@@ -98,9 +98,68 @@ const c_apps_icons = {
    go_tab: "M8 4h11a1 1 0 0 1 1 1v11M4 8h11a1 1 0 0 1 1 1v11H5a1 1 0 0 1-1-1z"
 };
 
+// NOTE: The node's mark as the tab's icon (2026-11-28), drawn on the 16 pixel grid so every edge lands on a pixel: the brackets
+// 2 px at the edges, their arms 4 px, the dots 2 px. As (x, y, width, height, part) - "b" a bracket, "d" a dot.
+const c_apps_favicon_rects = [ [ 0, 1, 2, 14, "b" ], [ 0, 1, 4, 2, "b" ], [ 0, 13, 4, 2, "b" ], [ 14, 1, 2, 14, "b" ],
+ [ 12, 1, 4, 2, "b" ], [ 12, 13, 4, 2, "b" ], [ 7, 3, 2, 2, "d" ], [ 7, 7, 2, 2, "d" ], [ 7, 11, 2, 2, "d" ] ];
+
+// NOTE: Built here rather than as a file - the node serves only the apps' own kinds of file - and with no request: an SVG that
+// follows the system's light or dark (the tab bar does), and a PNG drawn from the same squares for a browser without SVG icons.
+function apps_favicon( )
+{
+   if( document.querySelector( "link[rel='icon']" ) )
+      return;
+
+   var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><style>"
+    + ".b{fill:#4a5063}.d{fill:#5b6cf6}@media (prefers-color-scheme:dark){.b{fill:#aab1c2}.d{fill:#8f9bff}}</style>";
+
+   c_apps_favicon_rects.forEach( function( rect )
+   {
+      svg += "<rect class='" + rect[ 4 ] + "' x='" + rect[ 0 ] + "' y='" + rect[ 1 ] + "' width='" + rect[ 2 ] + "' height='" + rect[ 3 ] + "'/>";
+   } );
+
+   svg += "</svg>";
+
+   var canvas = document.createElement( "canvas" );
+
+   canvas.width = 32;
+   canvas.height = 32;
+
+   var context = canvas.getContext( "2d" );
+
+   if( context )
+   {
+      c_apps_favicon_rects.forEach( function( rect )
+      {
+         context.fillStyle = ( rect[ 4 ] === "b" ) ? "#5d6478" : "#5b6cf6";
+         context.fillRect( rect[ 0 ] * 2, rect[ 1 ] * 2, rect[ 2 ] * 2, rect[ 3 ] * 2 );
+      } );
+
+      var png = document.createElement( "link" );
+
+      png.rel = "icon";
+      png.type = "image/png";
+      png.setAttribute( "sizes", "32x32" );
+      png.href = canvas.toDataURL( "image/png" );
+
+      document.head.appendChild( png );
+   }
+
+   var vector = document.createElement( "link" );
+
+   vector.rel = "icon";
+   vector.type = "image/svg+xml";
+   vector.setAttribute( "sizes", "any" );
+   vector.href = "data:image/svg+xml," + encodeURIComponent( svg );
+
+   document.head.appendChild( vector );
+}
+
 function apps_build( host, options )
 {
    g_apps_options = options || { };
+
+   apps_favicon( );
 
    var wrap = apps_element( "div", "apps" );
 
