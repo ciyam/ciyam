@@ -821,6 +821,9 @@ function clear_session( )
 
    // NOTE: The next account on this page must not see this one's devices.
    g_devices = [ ];
+
+   // NOTE: Nor this one's picture (found by review).
+   forget_picture( );
    g_device_armed = "";
    g_shown_for = "";
 
@@ -887,6 +890,23 @@ function render_mine( )
 
 var g_picture_url = "";
 var g_picture_name = "";
+
+function forget_picture( )
+{
+   if( g_picture_url !== "" )
+      URL.revokeObjectURL( g_picture_url );
+
+   g_picture_url = "";
+   g_picture_name = "";
+
+   var avatar = document.getElementById( "mine_avatar" );
+
+   avatar.classList.remove( "has-picture" );
+   avatar.replaceChildren( );
+
+   document.getElementById( "mine_picture_change" ).textContent = "Add a picture";
+   document.getElementById( "mine_picture_remove" ).hidden = true;
+}
 
 function picture_query( )
 {
@@ -955,7 +975,13 @@ async function load_picture( )
 
       var blob = response.ok ? await response.blob( ) : null;
 
-      if( ( blob !== null ) && ( ciyam.access === asked_for ) )
+      if( ciyam.access !== asked_for )
+         return;
+
+      // NOTE: Listed but not read - the initial, as with none (found by review).
+      if( blob === null )
+         show_picture( "" );
+      else
          show_picture( URL.createObjectURL( new Blob( [ blob ], { type: ( g_picture_name === c_picture_names[ 0 ] ) ? "image/webp" : "image/jpeg" } ) ) );
    }
    catch( e )
@@ -1071,10 +1097,13 @@ async function remove_picture( )
    if( !await ask_dialog( { title: "Remove your picture?", text: "Your initial is shown in its place.", yes: "Remove", danger: true } ) )
       return;
 
-   for( var i = 0; i < c_picture_names.length; i++ )
-      await delete_picture( c_picture_names[ i ] );
+   // NOTE: The one there is ("load_picture( )") - and said if it wasn't removed (found by review).
+   var response = ( g_picture_name !== "" ) ? await delete_picture( g_picture_name ) : "";
 
-   show_alert( "Your picture is removed." );
+   if( is_error_response( response ) || is_timeout_response( response ) )
+      show_alert( "Your picture wasn't removed - try again.", true );
+   else
+      show_alert( "Your picture is removed." );
 
    await load_picture( );
 }
