@@ -98,6 +98,12 @@ const int64_t c_cws_ring_seconds = 20;
 
 constexpr const char* c_cws_request_ring_options_room = "room";
 
+// NOTE: How long a group call's LiveKit token lasts - asked for as the call is joined, it is needed only to get in (LiveKit
+// keeps a participant connected once joined).
+const int64_t c_cws_call_seconds = 600;
+
+constexpr const char* c_cws_request_call_options_room = "room";
+
 // NOTE: An answer to a key exchange left for the device it is for (2026-11-18: Give keys in one scan) - kept in
 // memory only, for at most ten minutes, handed over once; no more than a hundred waiting at once.
 const int64_t c_cws_handover_seconds = 600;
@@ -209,6 +215,7 @@ constexpr const char* c_web_storage_suffix = ".storage";
 
 constexpr const char* c_cws_artifacts_link = ".ciyam";
 
+constexpr const char* c_cws_uri_suffix_call = "call";
 constexpr const char* c_cws_uri_suffix_help = "help";
 constexpr const char* c_cws_uri_suffix_logs = "logs";
 constexpr const char* c_cws_uri_suffix_move = "move";
@@ -1461,6 +1468,53 @@ string ring_other_person( const string& caller, const string& room )
    }
 
    return other;
+}
+
+// NOTE: Whether "user" is one of "room"'s members - its "@irc_users_<room>" is each member's name after an '@'.
+bool is_room_member( const string& user, const string& room )
+{
+   bool rc = false;
+
+   if( !user.empty( ) && ( room.length( ) == 7 ) && ( room.find_first_not_of( "0123456789" ) == string::npos ) )
+   {
+      string users( get_system_variable( "@irc_users_" + room ) );
+
+      rc = ( ( users + '@' ).find( '@' + user + '@' ) != string::npos );
+   }
+
+   return rc;
+}
+
+// NOTE: The LiveKit room a node's room has its group calls in - named by the node, from the room's number and the LiveKit
+// secret, so a token is only ever for the room its member asked as, and LiveKit never learns the room's number.
+string livekit_room_name( const string& secret, const string& room )
+{
+   unsigned char buffer[ c_sha256_digest_size ];
+
+   hmac_sha256( secret, "ciyam call " + room, buffer );
+
+   return lower( hex_encode( buffer, c_sha256_digest_size ) ).substr( 0, 32 );
+}
+
+// NOTE: A LiveKit access token (a JWT signed HS256 with the API secret) to join "livekit_room" - to publish and subscribe, and
+// for "c_cws_call_seconds". The identity is the user's name and the device's first eight characters, so the same person on two
+// devices is two participants (LiveKit lets an identity in only once), and the name shown is the user's name.
+string livekit_token( const string& api_key, const string& secret,
+ const string& livekit_room, const string& user, const string& device, int64_t now )
+{
+   string header( "{\"alg\":\"HS256\",\"typ\":\"JWT\"}" );
+
+   string claims( "{\"iss\":\"" + escaped_json( api_key ) + "\",\"sub\":\"" + escaped_json( user + '#' + device.substr( 0, 8 ) )
+    + "\",\"name\":\"" + escaped_json( user ) + "\",\"nbf\":" + to_string( now - 10 ) + ",\"exp\":" + to_string( now + c_cws_call_seconds )
+    + ",\"video\":{\"room\":\"" + livekit_room + "\",\"roomJoin\":true,\"canPublish\":true,\"canSubscribe\":true,\"canPublishData\":true}}" );
+
+   string body( base64::encode( header, true ) + '.' + base64::encode( claims, true ) );
+
+   unsigned char buffer[ c_sha256_digest_size ];
+
+   hmac_sha256( secret, body, buffer );
+
+   return body + '.' + base64::encode( buffer, c_sha256_digest_size, true );
 }
 
 bool is_pin_token( const string& token )
@@ -3985,6 +4039,42 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      else
                         response = "{\"username\":\"" + escaped_json( relay_username ) + "\",\"credential\":\""
                          + relay_password + "\",\"address\":\"" + relay_address + "\",\"port\":\"" + relay_port + "\"}";
+                  }
+               }
+               // NOTE: Joining a room's group call (2026-11-28, "Group Calls with LiveKit") - for a member of the room only, LiveKit's
+               // address, a token to join the room's LiveKit room ("livekit_token( )"), and that room's name - the node's, not the
+               // person's choice ("livekit_room_name( )"). "[none]" if this node has no LiveKit (its address, key or secret not set).
+               else if( is_get_request && ( uri_suffix == c_cws_uri_suffix_call ) )
+               {
+                  found = true;
+
+                  string room;
+
+                  if( option_parameters.count( c_cws_request_call_options_room ) )
+                     room = option_parameters[ c_cws_request_call_options_room ];
+
+                  // NOTE: Each read once, then checked - as the relay's secret (a setting cleared in between, found by review).
+                  string url( get_livekit_url( ) );
+                  string api_key( get_livekit_api_key( ) );
+                  string secret( get_livekit_secret( ) );
+
+                  if( url.empty( ) || ( url == g_none_var ) || api_key.empty( ) || ( api_key == g_none_var )
+                   || secret.empty( ) || ( secret == g_none_var ) )
+                     use_none_response = true;
+                  else if( !is_room_member( username, room ) )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "Only a member of the room can join its call.";
+                  else
+                  {
+                     string livekit_room( livekit_room_name( secret, room ) );
+
+                     string token( livekit_token( api_key, secret, livekit_room, username, device, now ) );
+
+                     if( !is_json_output )
+                        response = url + '\n' + token + '\n' + livekit_room;
+                     else
+                        response = "{\"url\":\"" + escaped_json( url ) + "\",\"token\":\"" + token
+                         + "\",\"room\":\"" + livekit_room + "\"}";
                   }
                }
                // NOTE: The signed-in person's own ntfy topic, and the ntfy server - for their phone to subscribe to, so the
