@@ -821,11 +821,11 @@ function clear_session( )
 
    // NOTE: The next account on this page must not see this one's devices.
    g_devices = [ ];
+   g_device_armed = "";
+   g_shown_for = "";
 
    // NOTE: Nor this one's picture (found by review).
    forget_picture( );
-   g_device_armed = "";
-   g_shown_for = "";
 
    document.getElementById( "mine_devices_list" ).replaceChildren( );
 
@@ -986,7 +986,8 @@ async function load_picture( )
    }
    catch( e )
    {
-      show_picture( "" );
+      if( ciyam.access === asked_for )
+         show_picture( "" );
    }
 }
 
@@ -1097,15 +1098,25 @@ async function remove_picture( )
    if( !await ask_dialog( { title: "Remove your picture?", text: "Your initial is shown in its place.", yes: "Remove", danger: true } ) )
       return;
 
-   // NOTE: The one there is ("load_picture( )") - and said if it wasn't removed (found by review).
-   var response = ( g_picture_name !== "" ) ? await delete_picture( g_picture_name ) : "";
+   // NOTE: Both kinds, in case a change left the other behind - and said if the one shown wasn't removed, or one is still
+   // there afterwards (found by review).
+   var shown = g_picture_name;
+   var failed = false;
 
-   if( is_error_response( response ) || is_timeout_response( response ) )
+   for( var i = 0; i < c_picture_names.length; i++ )
+   {
+      var response = await delete_picture( c_picture_names[ i ] );
+
+      if( ( c_picture_names[ i ] === shown ) && ( is_error_response( response ) || is_timeout_response( response ) ) )
+         failed = true;
+   }
+
+   await load_picture( );
+
+   if( failed || ( g_picture_name !== "" ) )
       show_alert( "Your picture wasn't removed - try again.", true );
    else
       show_alert( "Your picture is removed." );
-
-   await load_picture( );
 }
 
 // NOTE: Desktop notifications from the chat (2026-10-20) - the switch here and in the chat's account menu are one
