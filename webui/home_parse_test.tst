@@ -141,6 +141,8 @@ ok   admin asking for the logs
 ok   admin asking for something not theirs
 ok   a member opens on Home
 ok   a member asking for an admin section
+ok   everyone's own sections - their files (2026-11-28)
+ok   - asked for: a member's and admin's
 ok   the roles
 
 == a member's Home =============================================
@@ -246,5 +248,17 @@ ok   - none for one that can't be: another place, no session, a batch, a passwor
 ok   - whose read it is: the account, device and session; none without a session
 ok   - a batch's answers in order, an answer with lines of its own or a refusal kept as it is
 ok   - none if not that many: refused whole, a node without batches, nothing
+
+== files =======================================================
+ok   a person's files - newest first, the time taken off the name; those with none after, by name
+ok   - none, nothing, a refusal
+ok   - a line ending CR LF, and a name starting with a short number kept whole
+ok   searched by the name shown, each word, case aside
+ok   counted as People are
+ok   pictures by their kind, any case; the rest downloaded
+ok   sizes for people
+ok   an upload refused - empty, or more than the node takes; the limit not known lets it be tried
+ok   a file's address - its owner's folder by (0), every part of the name encoded, the session after
+ok   deleted by its time when no other file has it; else whole, if the name needs no encoding; else not from here (2026-11-28)
 
 All checks passed.

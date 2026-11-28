@@ -1467,3 +1467,99 @@
       padding-bottom: 8px;
    }
 }
+
+/* NOTE: Files (2026-11-28) - each person's own files, laid out as People: a row each, its kind (or the picture itself), name, when,
+   Download and Delete. */
+.home-upload
+{
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   margin: 0 0 12px;
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+}
+
+.home-upload[hidden]
+{
+   display: none;
+}
+
+.home-upload-name
+{
+   flex: 0 1 auto;
+   min-width: 0;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+.home-upload progress
+{
+   flex: 1 1 120px;
+   margin: 0;
+}
+
+.home-file-mark
+{
+   display: inline-flex;
+   flex: none;
+   align-items: center;
+   justify-content: center;
+   width: 40px;
+   height: 40px;
+   overflow: hidden;
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-selected);
+   color: var(--color-chat-text-secondary);
+   font-family: var(--font-family-chat-mono);
+   font-size: 10px;
+   font-weight: 700;
+   letter-spacing: 0.04em;
+}
+
+.home-file-mark.has-picture
+{
+   background: var(--color-chat-bg-raised);
+}
+
+.home-file-picture
+{
+   width: 100%;
+   height: 100%;
+   object-fit: cover;
+}
+
+.home-file-name
+{
+   min-width: 0;
+   overflow-wrap: anywhere;
+}
+
+.home-file-when
+{
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+   white-space: nowrap;
+}
+
+.account-row-actions .home-file-download
+{
+   margin-right: 6px;
+}
+
+/* NOTE: Files being dragged over the list - dropped, they are uploaded. */
+#files_drop.is-dropping
+{
+   outline: 2px dashed var(--color-chat-accent);
+   outline-offset: -2px;
+}
+
+@media ( min-width: 641px )
+{
+   #files_section .account-table td
+   {
+      padding-top: 8px;
+      padding-bottom: 8px;
+   }
+}

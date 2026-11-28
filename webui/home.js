@@ -211,6 +211,7 @@ function home_main( )
    install_shell( );
    install_member_home( );
    install_admin( );
+   install_files( );
    install_console( );
 
    var source = linking_source( );
@@ -1589,9 +1590,10 @@ function build_shell( )
 
    var rail_apps = document.getElementById( "rail_apps" );
    var rail_sections = document.getElementById( "rail_sections" );
+   var rail_own = document.getElementById( "rail_own_sections" );
    var bottom = document.getElementById( "shell_bottombar" );
 
-   [ rail_apps, rail_sections, bottom ].forEach( function( element ) { element.replaceChildren( ); } );
+   [ rail_apps, rail_sections, rail_own, bottom ].forEach( function( element ) { element.replaceChildren( ); } );
 
    apps.forEach( function( app )
    {
@@ -1611,6 +1613,11 @@ function build_shell( )
 
    document.getElementById( "rail_node" ).hidden = ( sections.length === 0 );
 
+   home_own_sections( ).forEach( function( section )
+   {
+      rail_own.appendChild( rail_item( section.key, section.title, false, function( ) { shell_close_rail( ); go( section.key ); } ) );
+   } );
+
    var name = account_display_name( ciyam.username, ciyam.is_admin );
 
    // NOTE: The rail's only - a phone's top bar had one too, looking like the chat's account menu but not one, so it went
@@ -1624,12 +1631,13 @@ function go( section )
 {
    g_section = section;
 
-   [ "home", "overview", "health", "people", "keys", "alerts", "logs" ].forEach( function( key )
+   [ "home", "overview", "health", "people", "keys", "alerts", "logs", "files" ].forEach( function( key )
    {
       document.getElementById( "section_" + key ).hidden = ( key !== section );
    } );
 
-   var titles = { home: "Home", overview: "Overview", health: "Health", people: "People", keys: "Unlock keys", alerts: "Alerts", logs: "Logs" };
+   var titles = { home: "Home", overview: "Overview", health: "Health", people: "People", keys: "Unlock keys", alerts: "Alerts", logs: "Logs",
+    files: "Files" };
 
    set_text( "top_heading", titles[ section ] || "Home" );
 
@@ -3206,6 +3214,8 @@ function on_section_shown( section )
       show_alerts( );
    else if( section === "logs" )
       load_logs( );
+   else if( section === "files" )
+      load_files( );
 }
 
 function refresh_overview( )
@@ -4263,6 +4273,7 @@ function install_people( )
 function forget_admin( )
 {
    forget_people( );
+   forget_files( );
 
    g_lobby = null;
 
@@ -4316,6 +4327,440 @@ function forget_admin( )
    set_text( "stat_people", "…" );
    set_text( "stat_uptime", "…" );
    set_text( "stat_sessions", "…" );
+}
+
+// ====================================================================
+// Files (2026-11-28) - each person's own files on the node
+// ====================================================================
+
+// NOTE: The node's "upload" with a session puts a file in the person's own folder - "prefixed", its name starts with the Unix time,
+// so two of one name are both kept - "user-files" lists that folder and deletes from it by name, and "/(0)/<user>/<name>" with the
+// session fetches one ("user_file_url( )"). What the list and its search, count and pages show is "home_parse.js"'s.
+
+// NOTE: Room for the request around a file - the node's "/post-limit" is for the whole of it.
+const c_files_wrapping = 4096;
+
+const c_files_apart_ms = 1100;
+
+var g_files = null;
+var g_files_query = "";
+var g_files_page = 1;
+var g_files_limit = 0;
+var g_files_uploading = false;
+var g_files_alert_timer = null;
+
+// NOTE: The pictures drawn from copies fetched with the session, by name - kept while the list is, let go with it.
+var g_files_pictures = { };
+
+function files_query( )
+{
+   return "access=" + ciyam.access + "&device=" + ciyam.device + "&session=" + ciyam.sessid;
+}
+
+function files_alert( text, is_error )
+{
+   var alert = document.getElementById( "files_alert" );
+
+   alert.textContent = text;
+   alert.classList.toggle( "is-error", !!is_error );
+   alert.hidden = false;
+
+   if( g_files_alert_timer !== null )
+      window.clearTimeout( g_files_alert_timer );
+
+   g_files_alert_timer = is_error ? null : window.setTimeout( function( ) { alert.hidden = true; }, c_people_alert_ms );
+}
+
+function files_let_pictures_go( )
+{
+   Object.keys( g_files_pictures ).forEach( function( name ) { URL.revokeObjectURL( g_files_pictures[ name ] ); } );
+
+   g_files_pictures = { };
+}
+
+async function load_files( )
+{
+   var asked_for = ciyam.access;
+
+   // NOTE: Asked once a sign in - the most the node takes in one request, so a file too big is said before it is sent.
+   if( g_files_limit === 0 )
+   {
+      var limit = await request( function( done ) { return ciyam.fetch( ciyam.host_info + "/post-limit", "GET", done ); } );
+
+      g_files_limit = Math.max( 0, Number( limit ) || 0 );
+   }
+
+   var response = await request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files?" + files_query( ) + "&format=text", "GET", done );
+   } );
+
+   // NOTE: Signed out, or in again as someone else, while it was asked - the answer is not theirs.
+   if( ciyam.access !== asked_for )
+      return;
+
+   var problem = people_problem( response );
+   var files = ( problem === "" ) ? parse_user_files( response ) : null;
+
+   if( files === null )
+      files_alert( "Your files couldn't be listed: " + ( problem || error_text( response ) ), true );
+
+   files_let_pictures_go( );
+
+   g_files = files || [ ];
+
+   set_text( "files_note", ( g_files_limit > c_files_wrapping )
+    ? "Up to " + bytes_text( g_files_limit - c_files_wrapping ) + " a file. Drop one on the list to upload it too."
+    : "Drop a file on the list to upload it too." );
+
+   render_files( );
+}
+
+function render_files( )
+{
+   var body = document.getElementById( "files_rows" );
+
+   body.replaceChildren( );
+
+   var all = g_files || [ ];
+   var many = ( all.length > c_files_page_size );
+   var query = many ? g_files_query.trim( ) : "";
+   var matched = files_matching( all, query );
+   var shown = people_page( matched.length, g_files_page, c_files_page_size );
+
+   g_files_page = shown.page;
+
+   document.getElementById( "files_tools" ).hidden = !many;
+   document.getElementById( "files_pager" ).hidden = ( shown.pages <= 1 );
+
+   set_text( "files_count", files_count_text( all.length, matched.length, query !== "", shown ) );
+   set_text( "files_page", "Page " + shown.page + " of " + shown.pages );
+
+   document.getElementById( "files_prev" ).disabled = ( shown.page <= 1 );
+   document.getElementById( "files_next" ).disabled = ( shown.page >= shown.pages );
+
+   set_text( "files_empty", ( g_files === null ) ? "Loading..." : ( ( all.length === 0 ) ? "No files yet - upload one to keep it on your node."
+    : ( ( matched.length === 0 ) ? "No file matches that search." : "" ) ) );
+
+   matched.slice( shown.from, shown.to ).forEach( function( file ) { body.appendChild( file_row( file ) ); } );
+}
+
+function file_row( file )
+{
+   var row = document.getElementById( "tpl_file" ).content.firstElementChild.cloneNode( true );
+
+   var mark = row.querySelector( ".home-file-mark" );
+   var kind = /\.([a-z0-9]{1,5})$/i.exec( file.shown );
+
+   mark.textContent = kind ? kind[ 1 ].toUpperCase( ) : "FILE";
+
+   row.querySelector( ".account-name" ).textContent = file.shown;
+   row.querySelector( ".home-file-when" ).textContent = ( file.time !== null ) ? unix_label( file.time ) : "–";
+
+   var download = row.querySelector( ".home-file-download" );
+   var remove = row.querySelector( ".home-file-delete" );
+
+   download.setAttribute( "aria-label", "Download " + file.shown );
+   remove.setAttribute( "aria-label", "Delete " + file.shown );
+
+   download.addEventListener( "click", function( ) { download_file( file, download ); } );
+   remove.addEventListener( "click", function( ) { delete_file( file ); } );
+
+   if( file_is_picture( file.shown ) )
+      draw_picture( file, mark );
+
+   return row;
+}
+
+// NOTE: A picture drawn in its row from a copy fetched with the session - an "img" runs nothing in it. Never the node's address
+// itself, which would carry the session in the page's history.
+async function draw_picture( file, mark )
+{
+   var url = g_files_pictures[ file.name ];
+
+   if( !url )
+   {
+      var blob = await fetch_file( file );
+
+      if( ( blob === null ) || ( g_files === null ) )
+         return;
+
+      // NOTE: An SVG is drawn only as what it is - the node serves it as text (2026-11-28); the others' kinds a browser tells itself.
+      if( /\.svg$/i.test( file.shown ) )
+         blob = new Blob( [ blob ], { type: "image/svg+xml" } );
+
+      url = g_files_pictures[ file.name ] || URL.createObjectURL( blob );
+
+      g_files_pictures[ file.name ] = url;
+   }
+
+   var image = document.createElement( "img" );
+
+   image.className = "home-file-picture";
+   image.alt = "";
+   image.src = url;
+
+   mark.replaceChildren( image );
+   mark.classList.add( "has-picture" );
+}
+
+// NOTE: A copy of the file, or null - not through "ciyam.js", whose answers are text; a plain read, so not one at a time either.
+async function fetch_file( file )
+{
+   try
+   {
+      var response = await fetch( user_file_url( ciyam.host_info, ciyam.username || "admin", file.name, files_query( ) ) );
+
+      return response.ok ? await response.blob( ) : null;
+   }
+   catch( e )
+   {
+      return null;
+   }
+}
+
+// NOTE: Saved where the browser saves downloads, under the name it was uploaded with - never opened in a tab from the node's
+// address, where a page could read what this one keeps.
+async function download_file( file, button )
+{
+   button.disabled = true;
+
+   var blob = await fetch_file( file );
+
+   button.disabled = false;
+
+   if( blob === null )
+   {
+      files_alert( file.shown + " couldn't be downloaded - it may have been deleted. Refresh the list and try again.", true );
+
+      return;
+   }
+
+   var url = URL.createObjectURL( blob );
+   var link = document.createElement( "a" );
+
+   link.href = url;
+   link.download = file.shown;
+
+   document.body.appendChild( link );
+   link.click( );
+   link.remove( );
+
+   window.setTimeout( function( ) { URL.revokeObjectURL( url ); }, 60000 );
+}
+
+async function delete_file( file )
+{
+   var key = file_delete_key( file, g_files || [ ] );
+
+   if( key === "" )
+   {
+      files_alert( file.shown + " can't be deleted from here yet - another file was uploaded in the same second.", true );
+
+      return;
+   }
+
+   if( !await ask_dialog( { title: "Delete " + file.shown + "?", text: "It's removed from your node for good.", yes: "Delete", danger: true } ) )
+      return;
+
+   var asked_for = ciyam.access;
+
+   var response = await request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files/" + key + "?" + files_query( ) + "&format=text",
+       "DELETE", done );
+   } );
+
+   if( ciyam.access !== asked_for )
+      return;
+
+   if( people_problem( response ) !== "" )
+      files_alert( file.shown + " wasn't deleted: " + people_problem( response ), true );
+   else
+      files_alert( file.shown + " is deleted." );
+
+   await load_files( );
+}
+
+// NOTE: Each file chosen or dropped, one after another, its progress shown; the list read again once they are all sent.
+async function upload_files( list )
+{
+   var files = Array.prototype.slice.call( list || [ ] );
+
+   if( g_files_uploading || ( files.length === 0 ) )
+      return;
+
+   set_text( "files_error", "" );
+
+   var limit = ( g_files_limit > c_files_wrapping ) ? g_files_limit - c_files_wrapping : 0;
+   var problems = [ ];
+   var sent = 0;
+   var started = 0;
+
+   g_files_uploading = true;
+
+   document.getElementById( "files_upload" ).disabled = true;
+
+   for( var i = 0; i < files.length; i++ )
+   {
+      var problem = upload_problem( files[ i ].size, limit );
+
+      if( problem === "" )
+      {
+         set_text( "files_uploading_name", files[ i ].name + ( ( files.length > 1 ) ? " (" + ( i + 1 ) + " of " + files.length + ")" : "" ) );
+
+         // NOTE: A second apart, so each file's name starts with a time of its own - what a file is deleted by ("file_delete_key( )").
+         var wait = started + c_files_apart_ms - Date.now( );
+
+         if( wait > 0 )
+            await new Promise( function( resolve ) { window.setTimeout( resolve, wait ); } );
+
+         started = Date.now( );
+
+         problem = await upload_file( files[ i ] );
+      }
+
+      if( problem === "" )
+         ++sent;
+      else
+         problems.push( files[ i ].name + ": " + problem );
+   }
+
+   g_files_uploading = false;
+
+   document.getElementById( "files_uploading" ).hidden = true;
+   document.getElementById( "files_upload" ).disabled = false;
+
+   set_text( "files_error", problems.join( " " ) );
+
+   if( sent > 0 )
+   {
+      files_alert( ( sent === 1 ) ? "Uploaded." : sent + " files uploaded." );
+
+      await load_files( );
+   }
+}
+
+// NOTE: One file sent, resolving "" once the node has kept it in the person's folder, or why not. With a session the node answers
+// where it put it - without one (an expired session) it keeps only a hash, and the answer says so.
+function upload_file( file )
+{
+   return new Promise( function( resolve )
+   {
+      var bar = document.getElementById( "files_uploading_bar" );
+
+      bar.value = 0;
+
+      document.getElementById( "files_uploading" ).hidden = false;
+
+      var form = new FormData( );
+
+      form.append( "file", file, file.name );
+
+      var sending = new XMLHttpRequest( );
+
+      sending.open( "POST", ciyam.get_upload_url( ) + "?" + files_query( ) + "&prefixed=1" );
+
+      sending.upload.addEventListener( "progress", function( event )
+      {
+         if( event.lengthComputable && ( event.total > 0 ) )
+            bar.value = event.loaded / event.total;
+      } );
+
+      sending.addEventListener( "load", function( )
+      {
+         if( sending.status !== 200 )
+            resolve( "the node refused it (" + sending.status + ")." );
+         else if( String( sending.responseText ).indexOf( "/.user_files/" ) < 0 )
+            resolve( "the node didn't keep it - sign in again and try once more." );
+         else
+            resolve( "" );
+      } );
+
+      sending.addEventListener( "error", function( ) { resolve( "it didn't reach the node - check the connection and try again." ); } );
+
+      sending.send( form );
+   } );
+}
+
+function do_files_page( step )
+{
+   g_files_page += step;
+
+   render_files( );
+
+   var table = document.querySelector( "#files_section .account-table-wrap" );
+
+   if( table.getBoundingClientRect( ).top < 0 )
+      table.scrollIntoView( { block: "start" } );
+}
+
+function install_files( )
+{
+   var input = document.getElementById( "files_input" );
+   var drop = document.getElementById( "files_drop" );
+
+   input.multiple = true;
+
+   document.getElementById( "files_upload" ).addEventListener( "click", function( ) { input.click( ); } );
+
+   input.addEventListener( "change", function( )
+   {
+      var chosen = input.files;
+
+      upload_files( chosen ).then( function( ) { input.value = ""; } );
+   } );
+
+   document.getElementById( "files_search" ).addEventListener( "input", function( event )
+   {
+      g_files_query = event.target.value;
+      g_files_page = 1;
+
+      render_files( );
+   } );
+
+   document.getElementById( "files_prev" ).addEventListener( "click", function( ) { do_files_page( -1 ); } );
+   document.getElementById( "files_next" ).addEventListener( "click", function( ) { do_files_page( 1 ); } );
+
+   // NOTE: Files dropped on the list are uploaded as if chosen.
+   drop.addEventListener( "dragover", function( event )
+   {
+      if( event.dataTransfer && ( Array.prototype.indexOf.call( event.dataTransfer.types, "Files" ) >= 0 ) )
+      {
+         event.preventDefault( );
+
+         drop.classList.add( "is-dropping" );
+      }
+   } );
+
+   drop.addEventListener( "dragleave", function( ) { drop.classList.remove( "is-dropping" ); } );
+
+   drop.addEventListener( "drop", function( event )
+   {
+      event.preventDefault( );
+
+      drop.classList.remove( "is-dropping" );
+
+      upload_files( event.dataTransfer && event.dataTransfer.files );
+   } );
+}
+
+// NOTE: What Files holds is not left for whoever signs in next in this tab.
+function forget_files( )
+{
+   files_let_pictures_go( );
+
+   g_files = null;
+   g_files_query = "";
+   g_files_page = 1;
+   g_files_limit = 0;
+
+   document.getElementById( "files_search" ).value = "";
+   document.getElementById( "files_rows" ).replaceChildren( );
+   document.getElementById( "files_alert" ).hidden = true;
+
+   set_text( "files_error", "" );
+   set_text( "files_empty", "Loading..." );
 }
 
 // NOTE: Signing out of Home signs every app it opened out too - they were on its session (the design's

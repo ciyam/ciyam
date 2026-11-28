@@ -277,6 +277,8 @@ check( "admin asking for the logs", hp.home_section( true, "#logs" ), "logs" );
 check( "admin asking for something not theirs", hp.home_section( true, "#settings" ), "overview" );
 check( "a member opens on Home", hp.home_section( false, "" ), "home" );
 check( "a member asking for an admin section", hp.home_section( false, "#keys" ), "home" );
+check( "everyone's own sections - their files (2026-11-28)", keys( hp.home_own_sections( ) ), [ "files" ] );
+check( "- asked for: a member's and admin's", [ hp.home_section( false, "#files" ), hp.home_section( true, "#files" ) ], [ "files", "files" ] );
 
 check( "the roles", [ hp.role_text( true ), hp.role_text( false ) ], [ "Administrator", "Member" ] );
 
@@ -564,6 +566,48 @@ check( "- a batch's answers in order, an answer with lines of its own or a refus
 check( "- none if not that many: refused whole, a node without batches, nothing", [ hp.parse_batch( "Error: Invalid batch request.", boundary, 2 ),
  hp.parse_batch( "a\n" + boundary + "\nb", boundary, 3 ), hp.parse_batch( null, boundary, 2 ), hp.parse_batch( "a", boundary, 1 ) ],
  [ null, null, null, null ] );
+
+heading( "files" );
+
+var listed = hp.parse_user_files( "1764300000 report.pdf\nnotes.txt\n1764400000 photo of us.jpg\nabout.txt\n" );
+
+check( "a person's files - newest first, the time taken off the name; those with none after, by name", listed, [
+ { name: "1764400000 photo of us.jpg", shown: "photo of us.jpg", time: 1764400000 },
+ { name: "1764300000 report.pdf", shown: "report.pdf", time: 1764300000 },
+ { name: "about.txt", shown: "about.txt", time: null }, { name: "notes.txt", shown: "notes.txt", time: null } ] );
+check( "- none, nothing, a refusal", [ hp.parse_user_files( "[none]" ), hp.parse_user_files( "" ), hp.parse_user_files( null ),
+ hp.parse_user_files( "Error: This web session is not valid (or has expired)." ) ], [ [ ], [ ], [ ], null ] );
+check( "- a line ending CR LF, and a name starting with a short number kept whole", hp.parse_user_files( "12 rules.txt\r\n" ),
+ [ { name: "12 rules.txt", shown: "12 rules.txt", time: null } ] );
+
+check( "searched by the name shown, each word, case aside", [ hp.files_matching( listed, "PHOTO us" ).length,
+ hp.files_matching( listed, "txt" ).length, hp.files_matching( listed, "1764" ).length, hp.files_matching( listed, "  " ).length ], [ 1, 2, 0, 4 ] );
+
+var one_page = { page: 1, pages: 1, from: 0, to: 4 };
+
+check( "counted as People are", [ hp.files_count_text( 1, 1, false, one_page ), hp.files_count_text( 4, 4, false, one_page ),
+ hp.files_count_text( 23, 23, false, { page: 2, pages: 3, from: 10, to: 20 } ), hp.files_count_text( 4, 2, true, one_page ),
+ hp.files_count_text( 4, 0, true, one_page ), hp.files_count_text( 40, 23, true, { page: 2, pages: 3, from: 10, to: 20 } ) ],
+ [ "1 file", "4 files", "11–20 of 23 files", "2 of 4 match", "No file matches", "11–20 of 23 matching" ] );
+
+check( "pictures by their kind, any case; the rest downloaded", [ "a.png", "b.JPG", "c.svg", "d.webp", "e.html", "f", "g.png.exe", "" ]
+ .map( hp.file_is_picture ), [ true, true, true, true, false, false, false, false ] );
+
+check( "sizes for people", [ 0, 1, 512, 1024, 1536, 10 * 1024, 2.34 * 1024 * 1024, 1.2 * 1024 * 1024 * 1024 ].map( hp.bytes_text ),
+ [ "0 bytes", "1 byte", "512 bytes", "1 KB", "1.5 KB", "10 KB", "2.3 MB", "1.2 GB" ] );
+
+check( "an upload refused - empty, or more than the node takes; the limit not known lets it be tried", [ hp.upload_problem( 0, 1000 ),
+ hp.upload_problem( 2048, 1024 ), hp.upload_problem( 1024, 1024 ), hp.upload_problem( 5000, 0 ) ],
+ [ "That file is empty.", "That file is 2 KB - the node takes files up to 1 KB.", "", "" ] );
+
+check( "a file's address - its owner's folder by (0), every part of the name encoded, the session after",
+ hp.user_file_url( "https://node", "tester-1", "1764300000 a#b?c%.txt", "access=1&device=2&session=3" ),
+ "https://node/(0)/tester-1/1764300000%20a%23b%3Fc%25.txt?access=1&device=2&session=3" );
+
+var same_second = hp.parse_user_files( "1764500000 a.txt\n1764500000 b.txt\nplain.txt\nwith space.txt\n1764300000 report.pdf" );
+
+check( "deleted by its time when no other file has it; else whole, if the name needs no encoding; else not from here (2026-11-28)",
+ same_second.map( function( file ) { return hp.file_delete_key( file, same_second ); } ), [ "", "", "1764300000", "plain.txt", "" ] );
 
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );

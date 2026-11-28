@@ -332,6 +332,12 @@ http://www.opensource.org/licenses/mit-license.php.
          <div id="rail_sections"></div>
       </div>
 
+      <!-- NOTE: Everyone's own sections - their files (2026-11-28, "home_own_sections( )"). -->
+      <div class="shell-rail-group" id="rail_own">
+         <span class="shell-rail-heading">Yours</span>
+         <div id="rail_own_sections"></div>
+      </div>
+
       <div class="shell-rail-spacer"></div>
 
       <div class="shell-rail-user">
@@ -818,6 +824,23 @@ http://www.opensource.org/licenses/mit-license.php.
                </div>
             </section>
 
+            <!-- NOTE: A file's row in Files ("file_row( )") - its kind, or the picture itself, then its name, when, and what can be done. -->
+            <template id="tpl_file">
+               <tr>
+                  <td>
+                     <div class="account-who">
+                        <span class="home-file-mark"></span>
+                        <div class="account-name home-file-name"></div>
+                     </div>
+                  </td>
+                  <td><span class="home-file-when"></span></td>
+                  <td class="account-row-actions">
+                     <button type="button" class="chat-btn home-file-download">Download</button>
+                     <button type="button" class="chat-btn home-file-delete">Delete</button>
+                  </td>
+               </tr>
+            </template>
+
             <template id="tpl_person">
                <tr>
                   <td>
@@ -974,6 +997,58 @@ http://www.opensource.org/licenses/mit-license.php.
             </div>
             <p class="home-note" id="log_status" role="status"></p>
             <pre class="home-log" id="log_lines"></pre>
+         </section>
+
+         <!-- NOTE: Each person's own files on the node (2026-11-28) - uploaded into their own folder, listed, downloaded and deleted
+              ("home.js": "load_files( )"). A file is never opened from the node's address, where a page could read what this one
+              keeps: a picture is drawn from a copy fetched with the session, anything else is downloaded. -->
+         <section class="home-section" id="section_files" hidden>
+            <div class="account-alert" id="files_alert" role="status" hidden></div>
+
+            <section class="account-section account-section--wide" id="files_section">
+               <div class="account-head">
+                  <div>
+                     <h1 tabindex="-1">Files</h1>
+                     <p class="account-lede" id="files_lede">Your own files, kept on this node.</p>
+                  </div>
+                  <button type="button" class="chat-btn chat-btn--primary" id="files_upload">Upload a file</button>
+                  <input type="file" id="files_input" hidden>
+               </div>
+
+               <div class="home-upload" id="files_uploading" hidden>
+                  <span class="home-upload-name" id="files_uploading_name"></span>
+                  <progress class="chat-signin-progress" id="files_uploading_bar" max="1" value="0"></progress>
+               </div>
+               <div class="chat-error-text" id="files_error" role="alert"></div>
+
+               <!-- NOTE: Search and pages offered once there is more than a page, as People's ("render_files( )"). -->
+               <div class="home-people-tools" id="files_tools" hidden>
+                  <input type="search" class="chat-field home-people-search" id="files_search" placeholder="Search by name"
+                   aria-label="Search your files" autocomplete="off" spellcheck="false">
+                  <span class="home-people-count" id="files_count" role="status"></span>
+               </div>
+
+               <div class="account-card account-table-wrap" id="files_drop">
+                  <table class="account-table home-files-table">
+                     <thead>
+                        <tr>
+                           <th scope="col">File</th>
+                           <th scope="col">Uploaded</th>
+                           <th scope="col"><span class="account-sr">Actions</span></th>
+                        </tr>
+                     </thead>
+                     <tbody id="files_rows"></tbody>
+                  </table>
+                  <p class="account-empty" id="files_empty">Loading...</p>
+                  <nav class="home-pager" id="files_pager" aria-label="Pages of files" hidden>
+                     <button type="button" class="chat-btn" id="files_prev">&larr; Previous</button>
+                     <span class="home-pager-at" id="files_page"></span>
+                     <button type="button" class="chat-btn" id="files_next">Next &rarr;</button>
+                  </nav>
+               </div>
+
+               <p class="account-note" id="files_note">Drop a file on the list to upload it too.</p>
+            </section>
          </section>
       </main>
 

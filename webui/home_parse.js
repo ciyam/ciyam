@@ -533,6 +533,12 @@ function home_sections( is_admin )
    return is_admin ? c_home_admin_sections.slice( ) : [ ];
 }
 
+// NOTE: Everyone's own sections, under "Yours" in the menu - their files (2026-11-28).
+function home_own_sections( )
+{
+   return [ { key: "files", title: "Files" } ];
+}
+
 // NOTE: Where Home opens - admin on the node's Overview, which carries what needs them too ("admin is a
 // member too", the design); a member on their Home. "asked" is the address's "#...", kept when it is one of
 // the person's own sections.
@@ -540,7 +546,7 @@ function home_section( is_admin, asked )
 {
    var wanted = String( asked || "" ).replace( /^#/, "" );
 
-   var own = home_sections( is_admin ).map( function( section ) { return section.key; } );
+   var own = home_sections( is_admin ).concat( home_own_sections( ) ).map( function( section ) { return section.key; } );
 
    if( own.indexOf( wanted ) >= 0 )
       return wanted;
@@ -1128,6 +1134,137 @@ function people_count_text( total, matched, searching, shown )
    return ( ranged !== "" ) ? ranged + matched + " matching" : matched + " of " + total + " match";
 }
 
+// ---- Files (2026-11-28) - each person's own files on the node: the node's "upload" with a session puts one in their own folder,
+// "user-files" lists and deletes them, and "/(0)/<user>/<name>" with the session fetches one.
+
+// NOTE: How many files a page shows - and the search is offered only when there are more than this, as People.
+const c_files_page_size = 10;
+
+// NOTE: The kinds shown as a picture - drawn by an "img", which runs nothing in the file (an SVG's script included). Anything else
+// is only ever downloaded, never opened from the node's own address, where a page could read what this one keeps.
+const c_files_picture_kinds = [ "png", "jpg", "jpeg", "gif", "webp", "avif", "svg" ];
+
+// NOTE: The person's files from a "user-files" review in text - a name a line, "[none]" for none - newest first, then by name. A
+// name uploaded "prefixed" starts with its Unix time and a space: { name (as the node has it), shown (without the time), time (Unix
+// seconds, or null) }. null for an answer that isn't a list ("Error: ...").
+function parse_user_files( text )
+{
+   var answer = String( text == null ? "" : text ).trim( );
+
+   if( /^error/i.test( answer ) )
+      return null;
+
+   if( ( answer === "" ) || ( answer === "[none]" ) )
+      return [ ];
+
+   var files = answer.split( "\n" ).map( function( line ) { return line.replace( /\r$/, "" ); } )
+    .filter( function( line ) { return line !== ""; } ).map( function( name )
+   {
+      var prefixed = /^(\d{9,11}) (.+)$/.exec( name );
+
+      return { name: name, shown: prefixed ? prefixed[ 2 ] : name, time: prefixed ? Number( prefixed[ 1 ] ) : null };
+   } );
+
+   return files.sort( function( a, b )
+   {
+      if( ( a.time !== null ) && ( b.time !== null ) && ( a.time !== b.time ) )
+         return b.time - a.time;
+
+      if( ( a.time === null ) !== ( b.time === null ) )
+         return ( a.time === null ) ? 1 : -1;
+
+      return ( a.shown < b.shown ) ? -1 : ( ( a.shown > b.shown ) ? 1 : 0 );
+   } );
+}
+
+// NOTE: Those of "files" (from "parse_user_files( )") whose name has each word of "query", case aside. Nothing typed matches all.
+function files_matching( files, query )
+{
+   var words = String( query || "" ).toLowerCase( ).split( /\s+/ ).filter( function( word ) { return word !== ""; } );
+
+   return ( files || [ ] ).filter( function( file )
+   {
+      var name = file.shown.toLowerCase( );
+
+      return words.every( function( word ) { return name.indexOf( word ) >= 0; } );
+   } );
+}
+
+// NOTE: Above the list, as People's - "12 files", "11-20 of 23 files", "3 of 12 match", "11-20 of 23 matching", "No file matches".
+function files_count_text( total, matched, searching, shown )
+{
+   var ranged = ( shown.pages > 1 ) ? ( shown.from + 1 ) + "–" + shown.to + " of " : "";
+
+   if( !searching )
+      return ranged + counted( total, "file", "files" );
+
+   if( matched === 0 )
+      return "No file matches";
+
+   return ( ranged !== "" ) ? ranged + matched + " matching" : matched + " of " + total + " match";
+}
+
+// NOTE: Whether a file's name is one of the kinds shown as a picture ("c_files_picture_kinds").
+function file_is_picture( name )
+{
+   var found = /\.([a-z0-9]+)$/i.exec( String( name || "" ) );
+
+   return !!found && ( c_files_picture_kinds.indexOf( found[ 1 ].toLowerCase( ) ) >= 0 );
+}
+
+// NOTE: A size for people - "512 bytes", "1.5 KB", "2.3 MB", "1.2 GB" (1,024 to the next).
+function bytes_text( bytes )
+{
+   var size = Math.max( 0, Number( bytes ) || 0 );
+
+   if( size < 1024 )
+      return counted( size, "byte", "bytes" );
+
+   var units = [ "KB", "MB", "GB", "TB" ];
+   var unit = -1;
+
+   while( ( size >= 1024 ) && ( unit < ( units.length - 1 ) ) )
+   {
+      size /= 1024;
+      ++unit;
+   }
+
+   return ( ( size < 10 ) ? Math.round( size * 10 ) / 10 : Math.round( size ) ) + " " + units[ unit ];
+}
+
+// NOTE: Why a file can't be uploaded, or "" - empty, or more than the node takes ("/post-limit", 0 or less when not known).
+function upload_problem( size, limit )
+{
+   if( !( Number( size ) > 0 ) )
+      return "That file is empty.";
+
+   if( ( Number( limit ) > 0 ) && ( Number( size ) > Number( limit ) ) )
+      return "That file is " + bytes_text( size ) + " - the node takes files up to " + bytes_text( limit ) + ".";
+
+   return "";
+}
+
+// NOTE: What deletes "file" ("user-files/<this>"), one of "files", or "" if nothing can. The node matches a whole name or a Unix time
+// prefix, but takes the name as sent, not decoded (2026-11-28) - so a name needing encoding (a space: every "prefixed" one) can't be
+// given whole. Its time, then, if no other file has that time (the node deletes the first with it); otherwise the whole name, if it
+// needs no encoding. Uploads here are a second apart, so each has a time of its own ("upload_files( )").
+function file_delete_key( file, files )
+{
+   var shared = ( files || [ ] ).filter( function( other ) { return other.time === file.time; } ).length;
+
+   if( ( file.time !== null ) && ( shared === 1 ) )
+      return String( file.time );
+
+   return ( encodeURIComponent( file.name ) === file.name ) ? file.name : "";
+}
+
+// NOTE: The address a file is fetched from - its owner's folder, through the node's "(0)" for ".user_files" - with the session's
+// query ("access=...&device=...&session=...") on it. Every part of the name encoded: a space, "#", "?" or "%" among them.
+function user_file_url( base, user, name, query )
+{
+   return base + "/(0)/" + encodeURIComponent( user ) + "/" + encodeURIComponent( name ) + "?" + query;
+}
+
 // NOTE: Backing up or restoring a person's keys refused ("keys=REPLACE|RESTORE", commit "0592816e", 2026-11-04), in words - the
 // node's own for anything else. "Current keys" - none to back up; "Restore keys" - no backup to restore.
 function user_keys_problem_text( problem )
@@ -1232,6 +1369,16 @@ function parse_batch( text, boundary, count )
 if( typeof module !== "undefined" )
 {
    module.exports = {
+      parse_user_files: parse_user_files,
+      files_matching: files_matching,
+      files_count_text: files_count_text,
+      file_is_picture: file_is_picture,
+      bytes_text: bytes_text,
+      upload_problem: upload_problem,
+      user_file_url: user_file_url,
+      file_delete_key: file_delete_key,
+      c_files_page_size: c_files_page_size,
+      home_own_sections: home_own_sections,
       batch_part: batch_part,
       batch_owner: batch_owner,
       parse_batch: parse_batch,
