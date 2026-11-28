@@ -234,6 +234,7 @@ constexpr const char* c_query_param_name_token = "token";
 constexpr const char* c_query_param_name_format = "format";
 constexpr const char* c_query_param_name_verbose = "verbose";
 constexpr const char* c_query_param_name_prefixed = "prefixed";
+constexpr const char* c_query_param_name_override = "override";
 
 constexpr const char* c_query_param_value_json = "json";
 constexpr const char* c_query_param_value_text = "text";
@@ -1194,7 +1195,21 @@ void http_request_handler::on_start( )
                            if( params.count( c_query_param_name_prefixed ) )
                               local_filename += to_string( unix_time( ) ) + ' ';
 
-                           local_filename += valid_file_name( filename, &has_utf_chars );
+                           // NOTE: An "override" name is used in place of the file's own (and replaces any file of that name)
+                           // so a user can have one file at a known name - their profile picture, say (2026-11-28).
+                           string name( ( params.count( c_query_param_name_override ) && !params[ c_query_param_name_override ].empty( ) )
+                            ? params[ c_query_param_name_override ] : filename );
+
+                           name = valid_file_name( name, &has_utf_chars );
+
+                           // NOTE: Never a hidden file - one could be written but never read back or listed.
+                           while( !name.empty( ) && ( name[ 0 ] == '.' ) )
+                              name.erase( 0, 1 );
+
+                           if( name.empty( ) )
+                              name = c_upload_tmp_filename;
+
+                           local_filename += name;
                         }
 
                         // NOTE: If not a "web session" upload
