@@ -433,6 +433,17 @@ check( "- what the old browser forgets: the moved accounts' own; with none left,
 check( "- names said together", [ ap.move_names_text( [ ] ), ap.move_names_text( [ "Ann" ] ), ap.move_names_text( [ "Ann", "Bob" ] ),
  ap.move_names_text( [ "Ann", "Bob", "Cy" ] ) ], [ "", "Ann", "Ann and Bob", "Ann, Bob and Cy" ] );
 
+heading( "your picture" );
+
+check( "the middle square, as wide as the shorter side - landscape, portrait, square, nothing", [ ap.picture_crop( 4000, 3000 ),
+ ap.picture_crop( 1080, 1920 ), ap.picture_crop( 500, 500 ), ap.picture_crop( 0, 10 ) ],
+ [ { x: 500, y: 0, side: 3000 }, { x: 0, y: 420, side: 1080 }, { x: 0, y: 0, side: 500 }, { x: 0, y: 5, side: 0 } ] );
+check( "named for what the browser made - a WebP, else a JPEG", [ ap.picture_name( "image/webp" ), ap.picture_name( "image/jpeg" ),
+ ap.picture_name( "image/png" ) ], [ "profile.webp", "profile.jpg", "profile.jpg" ] );
+check( "found among the person's files - the WebP first; none; another file named like it doesn't count", [
+ ap.picture_found( "1764300000 report.pdf\nprofile.jpg\nprofile.webp\n" ), ap.picture_found( "profile.jpg" ), ap.picture_found( "[none]" ),
+ ap.picture_found( "1764300000 profile.webp" ), ap.picture_found( null ) ], [ "profile.webp", "profile.jpg", "", "", "" ] );
+
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );
 

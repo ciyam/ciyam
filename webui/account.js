@@ -875,6 +875,208 @@ function render_mine( )
    // NOTE: Your keys - "account_keys.js" (2026-10-25).
    if( typeof render_keys === "function" )
       render_keys( );
+
+   load_picture( );
+}
+
+// ====================================================================
+// Your picture (2026-11-28) - kept in the person's own files on the node under one name (the upload's "override"), made square and
+// small here first ("account_parse.js": "picture_crop( )", "picture_name( )") - which leaves out what a photo carries, such as
+// where it was taken. Drawn from a copy fetched with the session, never from the node's address in the page.
+// ====================================================================
+
+var g_picture_url = "";
+var g_picture_name = "";
+
+function picture_query( )
+{
+   return "access=" + ciyam.access + "&device=" + ciyam.device + "&session=" + ciyam.sessid;
+}
+
+// NOTE: The avatar - the picture if there is one ("url"), else the initial on its colour as before.
+function show_picture( url )
+{
+   var avatar = document.getElementById( "mine_avatar" );
+
+   if( g_picture_url !== "" )
+      URL.revokeObjectURL( g_picture_url );
+
+   g_picture_url = url;
+
+   if( url !== "" )
+   {
+      var image = document.createElement( "img" );
+
+      image.alt = "";
+      image.src = url;
+
+      avatar.replaceChildren( image );
+      avatar.style.background = "var(--color-chat-bg-raised)";
+   }
+   else
+   {
+      var shown = account_display_name( ciyam.username || "", ciyam.is_admin );
+
+      avatar.textContent = user_initial( shown );
+      avatar.style.background = "var(--color-sender-" + sender_colour_index( shown ) + ")";
+   }
+
+   avatar.classList.toggle( "has-picture", url !== "" );
+
+   document.getElementById( "mine_picture_change" ).textContent = ( url !== "" ) ? "Change picture" : "Add a picture";
+   document.getElementById( "mine_picture_remove" ).hidden = ( url === "" );
+}
+
+async function load_picture( )
+{
+   var asked_for = ciyam.access;
+
+   var listing = await request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files?" + picture_query( ) + "&format=text", "GET", done );
+   } );
+
+   if( ciyam.access !== asked_for )
+      return;
+
+   g_picture_name = picture_found( listing );
+
+   if( g_picture_name === "" )
+   {
+      show_picture( "" );
+
+      return;
+   }
+
+   try
+   {
+      var response = await fetch( ciyam.host_info + "/(0)/" + encodeURIComponent( ciyam.username || "admin" ) + "/" + g_picture_name
+       + "?" + picture_query( ) );
+
+      var blob = response.ok ? await response.blob( ) : null;
+
+      if( ( blob !== null ) && ( ciyam.access === asked_for ) )
+         show_picture( URL.createObjectURL( new Blob( [ blob ], { type: ( g_picture_name === c_picture_names[ 0 ] ) ? "image/webp" : "image/jpeg" } ) ) );
+   }
+   catch( e )
+   {
+      show_picture( "" );
+   }
+}
+
+function choose_picture( )
+{
+   document.getElementById( "mine_picture_input" ).click( );
+}
+
+// NOTE: The chosen picture's middle square, drawn at "c_picture_size" - a WebP, or a JPEG where the browser makes no WebP; null if
+// it isn't a picture the browser can open.
+async function picture_from( file )
+{
+   try
+   {
+      var bitmap = await createImageBitmap( file );
+      var crop = picture_crop( bitmap.width, bitmap.height );
+      var canvas = document.createElement( "canvas" );
+
+      canvas.width = c_picture_size;
+      canvas.height = c_picture_size;
+
+      canvas.getContext( "2d" ).drawImage( bitmap, crop.x, crop.y, crop.side, crop.side, 0, 0, c_picture_size, c_picture_size );
+
+      if( bitmap.close )
+         bitmap.close( );
+
+      var made = function( type, quality ) { return new Promise( function( resolve ) { canvas.toBlob( resolve, type, quality ); } ); };
+      var blob = await made( "image/webp", 0.85 );
+
+      if( !blob || ( blob.type !== "image/webp" ) )
+         blob = await made( "image/jpeg", 0.88 );
+
+      return blob;
+   }
+   catch( e )
+   {
+      return null;
+   }
+}
+
+async function change_picture( input )
+{
+   var file = input.files && input.files[ 0 ];
+
+   input.value = "";
+
+   if( !file )
+      return;
+
+   var asked_for = ciyam.access;
+   var blob = await picture_from( file );
+
+   if( blob === null )
+   {
+      show_alert( "That isn't a picture this browser can open - try a JPEG or PNG.", true );
+
+      return;
+   }
+
+   var name = picture_name( blob.type );
+   var form = new FormData( );
+
+   form.append( "file", blob, name );
+
+   var kept = "";
+
+   try
+   {
+      var response = await fetch( ciyam.get_upload_url( ) + "?" + picture_query( ) + "&override=" + name, { method: "POST", body: form } );
+
+      kept = response.ok ? await response.text( ) : "";
+   }
+   catch( e )
+   {
+      kept = "";
+   }
+
+   if( ciyam.access !== asked_for )
+      return;
+
+   // NOTE: With a session the node answers where it put it - without one (an expired session) it keeps only a hash.
+   if( kept.indexOf( "/.user_files/" ) < 0 )
+   {
+      show_alert( "Your picture wasn't saved - sign in again and try once more.", true );
+
+      return;
+   }
+
+   // NOTE: The other kind let go - a JPEG left behind by a WebP, or the other way round.
+   if( ( g_picture_name !== "" ) && ( g_picture_name !== name ) )
+      await delete_picture( g_picture_name );
+
+   show_alert( "Your picture is saved." );
+
+   await load_picture( );
+}
+
+function delete_picture( name )
+{
+   return request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files/" + name + "?" + picture_query( ) + "&format=text", "DELETE", done );
+   } );
+}
+
+async function remove_picture( )
+{
+   if( !await ask_dialog( { title: "Remove your picture?", text: "Your initial is shown in its place.", yes: "Remove", danger: true } ) )
+      return;
+
+   for( var i = 0; i < c_picture_names.length; i++ )
+      await delete_picture( c_picture_names[ i ] );
+
+   show_alert( "Your picture is removed." );
+
+   await load_picture( );
 }
 
 // NOTE: Desktop notifications from the chat (2026-10-20) - the switch here and in the chat's account menu are one

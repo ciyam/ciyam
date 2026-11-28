@@ -132,4 +132,9 @@ ok   - the new phone's report: signed in, and the rest not - only of the account
 ok   - what the old browser forgets: the moved accounts' own; with none left, all but its kept files
 ok   - names said together
 
+== your picture ================================================
+ok   the middle square, as wide as the shorter side - landscape, portrait, square, nothing
+ok   named for what the browser made - a WebP, else a JPEG
+ok   found among the person's files - the WebP first; none; another file named like it doesn't count
+
 All checks passed.

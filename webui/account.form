@@ -287,6 +287,12 @@ http://www.opensource.org/licenses/mit-license.php.
                      <div>
                         <div class="account-identity-name" id="mine_name"></div>
                         <div class="account-identity-meta"><span id="mine_type"></span></div>
+                        <!-- NOTE: Your picture (2026-11-28) - "account.js": "change_picture( )". -->
+                        <div class="account-picture-actions">
+                           <button type="button" class="chat-btn" id="mine_picture_change" onclick="choose_picture( )">Add a picture</button>
+                           <button type="button" class="chat-btn--link" id="mine_picture_remove" onclick="remove_picture( )" hidden>Remove</button>
+                           <input type="file" id="mine_picture_input" accept="image/*" onchange="change_picture( this )" hidden>
+                        </div>
                      </div>
                   </div>
                </div>
@@ -296,9 +302,8 @@ http://www.opensource.org/licenses/mit-license.php.
                   <div class="account-card account-form account-later">
                      <div>
                         <h2>About you <span class="account-later-badge">Later</span></h2>
-                        <p class="account-lede">A name to show in the chat in place of your username, a picture, and a line
-                         about you - kept on the node, so they're the same on every device. Your username stays the same for
-                         signing in.</p>
+                        <p class="account-lede">A name to show in the chat in place of your username, and a line about you -
+                         kept on the node, so they're the same on every device. Your username stays the same for signing in.</p>
                      </div>
                   </div>
                </div>

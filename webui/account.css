@@ -298,6 +298,34 @@
    font-size: 22px;
 }
 
+/* NOTE: Your picture in place of the initial (2026-11-28) - "show_picture( )". */
+.account-avatar.has-picture
+{
+   overflow: hidden;
+   background: var(--color-chat-bg-raised);
+}
+
+.account-avatar.has-picture img
+{
+   width: 100%;
+   height: 100%;
+   object-fit: cover;
+}
+
+.account-picture-actions
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 12px;
+   margin-top: 10px;
+}
+
+.account-picture-actions [hidden]
+{
+   display: none;
+}
+
 /* NOTE: A heading takes focus when its section opens, so a screen reader announces it - it is
    not something to act on, so it shows no focus ring. */
 h1[tabindex="-1"]:focus,

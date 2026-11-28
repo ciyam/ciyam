@@ -1078,9 +1078,50 @@ function move_names_text( names )
    return names.slice( 0, -1 ).join( ", " ) + " and " + names[ names.length - 1 ];
 }
 
+// ---- Your picture (2026-11-28) - kept in the person's own files on the node under one name ("override" on the upload), made
+// square and small in the browser first, which also leaves out what a photo carries (where it was taken).
+
+// NOTE: Its two names - a WebP, or a JPEG where the browser can't make a WebP (Safari).
+const c_picture_names = [ "profile.webp", "profile.jpg" ];
+
+const c_picture_size = 256;
+
+// NOTE: The square taken from a picture "width" by "height" - its middle, as wide as its shorter side: { x, y, side }.
+function picture_crop( width, height )
+{
+   var side = Math.max( 0, Math.min( Number( width ) || 0, Number( height ) || 0 ) );
+
+   return { x: Math.floor( ( ( Number( width ) || 0 ) - side ) / 2 ), y: Math.floor( ( ( Number( height ) || 0 ) - side ) / 2 ), side: side };
+}
+
+// NOTE: The name a picture of "type" (as the browser made it) is kept under.
+function picture_name( type )
+{
+   return ( type === "image/webp" ) ? c_picture_names[ 0 ] : c_picture_names[ 1 ];
+}
+
+// NOTE: Which of the picture's names is among the person's files ("user-files" in text, a name a line), or "" for none.
+function picture_found( listing )
+{
+   var names = String( listing || "" ).split( "\n" ).map( function( name ) { return name.trim( ); } );
+
+   for( var i = 0; i < c_picture_names.length; i++ )
+   {
+      if( names.indexOf( c_picture_names[ i ] ) >= 0 )
+         return c_picture_names[ i ];
+   }
+
+   return "";
+}
+
 if( typeof module !== "undefined" )
 {
    module.exports = {
+      picture_crop: picture_crop,
+      picture_name: picture_name,
+      picture_found: picture_found,
+      c_picture_names: c_picture_names,
+      c_picture_size: c_picture_size,
       move_link: move_link,
       parse_move_link: parse_move_link,
       move_check_code: move_check_code,
