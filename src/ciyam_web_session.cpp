@@ -1470,6 +1470,27 @@ string ring_other_person( const string& caller, const string& room )
    return other;
 }
 
+// NOTE: "str" from an address, URL-decoded - "%" and two hex digits as the character they stand for, anything else as it is.
+string url_decoded( const string& str )
+{
+   string s;
+
+   for( size_t i = 0; i < str.size( ); i++ )
+   {
+      if( ( str[ i ] == '%' ) && ( ( i + 2 ) < str.size( ) )
+       && isxdigit( ( unsigned char )str[ i + 1 ] ) && isxdigit( ( unsigned char )str[ i + 2 ] ) )
+      {
+         s += ( char )( ( hex_nibble( str[ i + 1 ] ) << 4 ) | hex_nibble( str[ i + 2 ] ) );
+
+         i += 2;
+      }
+      else
+         s += str[ i ];
+   }
+
+   return s;
+}
+
 // NOTE: Whether "user" is one of "room"'s members - its "@irc_users_<room>" is each member's name after an '@'.
 bool is_room_member( const string& user, const string& room )
 {
@@ -4351,7 +4372,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                   if( is_delete_request )
                   {
-                     string name_or_unix_time( uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_user_files_prefix ) ) );
+                     // NOTE: Decoded - a browser sends a name's space as "%20", and every "prefixed" name has one (ISS-062).
+                     string name_or_unix_time( url_decoded( uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_user_files_prefix ) ) ) );
 
                      if( name_or_unix_time.empty( ) )
                         // FUTURE: This message should be handled as a server string message.

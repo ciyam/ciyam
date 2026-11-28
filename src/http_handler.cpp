@@ -304,7 +304,8 @@ string& url_decode( string& str )
    {
       if( str[ i ] == '%' )
       {
-         if( i < ( str.size( ) - 2 ) )
+         // NOTE: As "i + 2 < size" - "size - 2" underflows for a string shorter than two (a lone "%" value).
+         if( ( i + 2 ) < str.size( ) )
          {
             char ch = hex_nibble( str[ i + 1 ], true );
 
@@ -319,6 +320,33 @@ string& url_decode( string& str )
    }
 
    return str;
+}
+
+// NOTE: Text made safe to put in an HTML page - the requested document's name, decoded, is put in the "not found" and
+// "has moved" pages, where "%3Cscript%3E" would otherwise run as a script of the node's own (2026-11-28).
+string escaped_html( const string& str )
+{
+   string s;
+
+   for( size_t i = 0; i < str.size( ); i++ )
+   {
+      char c = str[ i ];
+
+      if( c == '&' )
+         s += "&amp;";
+      else if( c == '<' )
+         s += "&lt;";
+      else if( c == '>' )
+         s += "&gt;";
+      else if( c == '"' )
+         s += "&quot;";
+      else if( c == '\'' )
+         s += "&#39;";
+      else
+         s += c;
+   }
+
+   return s;
 }
 
 string format_date_time( const date_time& dtm )
@@ -1497,6 +1525,38 @@ void http_request_handler::on_start( )
             if( !http_document.empty( ) && ( http_document[ 0 ] != '/' ) )
                http_document = '/' + http_document;
 
+            // NOTE: Decoded before any check, so each check sees the path as it will be opened - "%2E%2E" decoded
+            // only after the check below would be ".." it never saw, and a "%00" would end the name that is opened
+            // while the checks still read on past it (ISS-060 and ISS-061, 2026-11-28). A control character (a NUL
+            // among them) is never part of a document's name, so one is refused outright.
+            http_document = url_decode( http_document );
+
+            bool has_control_char = false;
+
+            for( size_t i = 0; i < http_document.size( ); i++ )
+            {
+               unsigned char ch = ( unsigned char )http_document[ i ];
+
+               if( ( ch < 0x20 ) || ( ch == 0x7f ) )
+               {
+                  has_control_char = true;
+
+                  break;
+               }
+            }
+
+            // NOTE: With a valid web session a document starting "(0)" is one of the user files ("(0)" in place of
+            // the hidden ".user_files" which would otherwise not be found).
+            bool is_user_file = false;
+
+            if( has_valid_session && ( http_document.find( c_user_files_marker ) == 1 ) )
+            {
+               is_user_file = true;
+
+               http_document.erase( 1, strlen( c_user_files_marker ) );
+               http_document.insert( 1, c_user_files_dir );
+            }
+
             bool rc = true;
 
             // NOTE: Do a sanity check to make sure that the document
@@ -1506,9 +1566,19 @@ void http_request_handler::on_start( )
             // the path does not exist).
             string check_path( absolute_path( path + http_document, &rc ) );
 
-            bool allowed = ( check_path.find( start ) == 0 );
+            string start_dir( start );
 
-            if( !allowed )
+            if( start_dir.empty( ) || ( start_dir[ start_dir.length( ) - 1 ] != '/' ) )
+               start_dir += '/';
+
+            // NOTE: Below the start directory itself, not merely starting with its name ("html2" is not in "html").
+            bool allowed = !has_control_char && ( ( check_path + '/' ).find( start_dir ) == 0 );
+
+            // NOTE: A user file must also be below the user files directory - so "(0)/../" can't reach the rest.
+            if( is_user_file )
+               allowed = allowed && ( check_path.find( start_dir + string( c_user_files_dir ) + '/' ) == 0 );
+
+            if( !allowed && !has_control_char && !is_user_file )
             {
                guard g( g_mutex );
 
@@ -1545,24 +1615,20 @@ void http_request_handler::on_start( )
 
             if( allowed )
             {
-               http_document = url_decode( http_document );
-
                found = file_exists( path + http_document );
 
-               if( !found && has_valid_session )
+               // NOTE: Ensures that hidden files stay hidden - for a user file, those below the user's own folder
+               // ("/.user_files/<user>/..."), the folder itself being hidden.
+               string visible_part( http_document );
+
+               if( is_user_file )
                {
-                  string::size_type pos = http_document.find( c_user_files_marker );
+                  string::size_type pos = http_document.find( '/', strlen( c_user_files_dir ) + 2 );
 
-                  if( pos == 1 )
-                  {
-                     http_document.erase( pos, strlen( c_user_files_marker ) );
-                     http_document.insert( pos, c_user_files_dir );
-                  }
-
-                  found = file_exists( path + http_document );
+                  visible_part = ( pos == string::npos ) ? string( "/." ) : http_document.substr( pos );
                }
-               // NOTE: Ensures that hidden files stay hidden.
-               else if( http_document.find( "/." ) != string::npos )
+
+               if( visible_part.find( "/." ) != string::npos )
                   found = false;
 
                if( found )
@@ -1895,7 +1961,7 @@ void http_request_handler::on_start( )
 
                response = ( has_file_extension ? c_not_found_html_response : c_not_endpoint_html_response );
 
-               replace( response, c_replace_document_marker, http_document );
+               replace( response, c_replace_document_marker, escaped_html( http_document ) );
             }
             else
             {
@@ -1904,7 +1970,7 @@ void http_request_handler::on_start( )
 
                response = c_has_moved_html_response;
 
-               replace( response, c_replace_document_marker, moved_document_url );
+               replace( response, c_replace_document_marker, escaped_html( moved_document_url ) );
             }
 
             if( !has_format_parameter )
