@@ -177,6 +177,9 @@ constexpr const char* c_function_set_not_in = "set_not_in";
 constexpr const char* c_cond_prefix_1 = "@if";
 constexpr const char* c_cond_prefix_2 = "@el";
 
+constexpr const char* c_envcond_brace_lft = "{";
+constexpr const char* c_envcond_brace_rgt = "}";
+
 constexpr const char* c_envcond_command_if = "if";
 constexpr const char* c_envcond_command_elif = "elif";
 constexpr const char* c_envcond_command_else = "else";
@@ -5008,6 +5011,63 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                   }
                   else if( token.empty( ) || is_skipping_to_label )
                      ; // i.e. do nothing
+                  else if( token == c_envcond_brace_lft )
+                  {
+                     if( dummy_conditions.empty( ) )
+                     {
+                        bool okay = false;
+
+                        if( !last_command.empty( )
+                         && ( last_command[ 0 ] == c_envcond_command_prefix ) )
+                        {
+                           string last_token( last_command.substr( 1 ) );
+
+                           string::size_type pos = last_token.find( ' ' );
+
+                           if( pos != string::npos )
+                              last_token.erase( pos );
+
+                           if( ( last_token == c_envcond_command_if )
+                            || ( last_token == c_envcond_command_elif )
+                            || ( last_token == c_envcond_command_else )
+                            || ( last_token == c_envcond_command_ifeq )
+                            || ( last_token == c_envcond_command_ifdef )
+                            || ( last_token == c_envcond_command_ifneq )
+                            || ( last_token == c_envcond_command_ifndef ) )
+                              okay = true;
+                        }
+
+                        if( !has_block.empty( ) )
+                        {
+                           if( has_block.back( ) )
+                              okay = false;
+                           else
+                              has_block.back( ) = true;
+                        }
+
+                        if( !okay )
+                           error_message = "unexpected missing condition before block start";
+                     }
+                  }
+                  else if( token == c_envcond_brace_rgt )
+                  {
+                     if( dummy_conditions.empty( ) )
+                     {
+                        bool okay = false;
+
+                        if( !has_block.empty( ) && has_block.back( ) )
+                           okay = true;
+
+                        if( !last_command.empty( ) && ( last_command[ 0 ] == c_envcond_command_prefix ) )
+                        {
+                           if( last_command.substr( 1 ) == c_envcond_brace_rgt )
+                              okay = false;
+                        }
+
+                        if( !okay )
+                           error_message = "unexpected conditional block finish";
+                     }
+                  }
                   else if( token == c_envcond_command_if )
                   {
                      if( !conditions.empty( ) && !conditions.back( ) )
@@ -5071,6 +5131,7 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                            throw runtime_error( "unknown op '" + op + " for 'if' expression" + error_context );
 
                         completed.push_back( false );
+                        has_block.push_back( false );
 
                         conditions.push_back( val );
                         has_matched.push_back( val );
@@ -5094,6 +5155,7 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                         bool val = ( cond_args[ 0 ] == cond_args[ 1 ] );
 
                         completed.push_back( false );
+                        has_block.push_back( false );
 
                         conditions.push_back( val );
                         has_matched.push_back( val );
@@ -5108,8 +5170,30 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                         if( conditions.empty( ) || completed.back( ) )
                            throw runtime_error( "no matching 'if' found for 'elif' expression" + error_context );
 
+                        if( !has_block.empty( ) && has_block.back( ) )
+                        {
+                           bool okay = false;
+
+                           if( !last_command.empty( )
+                            && ( last_command[ 0 ] == c_envcond_command_prefix ) )
+                           {
+                              if( last_command.substr( 1 ) == c_envcond_brace_rgt )
+                                 okay = true;
+                           }
+
+                           if( !okay )
+                           {
+                              has_block.back( ) = false;
+
+                              error_message = "unexpected non-endblock found before 'elif'";
+                           }
+                        }
+
                         if( conditions.back( ) )
                         {
+                           has_block.pop_back( );
+                           has_block.push_back( false );
+
                            conditions.pop_back( );
                            conditions.push_back( false );
                         }
@@ -5168,6 +5252,9 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                            else
                               throw runtime_error( "unknown op '" + op + " for 'elif' expression" + error_context );
 
+                           has_block.pop_back( );
+                           has_block.push_back( false );
+
                            conditions.pop_back( );
                            conditions.push_back( val );
 
@@ -5186,9 +5273,29 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                         if( conditions.empty( ) || completed.back( ) )
                            throw runtime_error( "no matching 'if' found for 'else' expression" + error_context );
 
+                        if( !has_block.empty( ) && has_block.back( ) )
+                        {
+                           bool okay = false;
+
+                           if( !last_command.empty( )
+                            && ( last_command[ 0 ] == c_envcond_command_prefix ) )
+                           {
+                              if( last_command.substr( 1 ) == c_envcond_brace_rgt )
+                                 okay = true;
+                           }
+
+                           if( !okay )
+                           {
+                              has_block.back( ) = false;
+
+                              error_message = "unexpected non-endblock found before 'else'";
+                           }
+                        }
+
                         bool val = ( conditions.back( ) || has_matched.back( ) );
 
                         completed.back( ) = true;
+                        has_block.back( ) = false;
 
                         conditions.pop_back( );
                         conditions.push_back( !val );
@@ -5215,6 +5322,7 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                      if( !dummy_conditions.empty( ) )
                      {
                         pop_cond = false;
+
                         dummy_conditions.pop_back( );
                      }
 
@@ -5223,7 +5331,27 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                         if( conditions.empty( ) )
                            throw runtime_error( "no matching 'if' found for 'endif' expression" + error_context );
 
+                        if( !has_block.empty( ) && has_block.back( ) )
+                        {
+                           bool okay = false;
+
+                           if( !last_command.empty( )
+                            && ( last_command[ 0 ] == c_envcond_command_prefix ) )
+                           {
+                              if( last_command.substr( 1 ) == c_envcond_brace_rgt )
+                                 okay = true;
+                           }
+
+                           if( !okay )
+                           {
+                              has_block.back( ) = false;
+
+                              error_message = "unexpected non-endblock found before 'endif'";
+                           }
+                        }
+
                         completed.pop_back( );
+                        has_block.pop_back( );
 
                         conditions.pop_back( );
                         has_matched.pop_back( );
@@ -5240,6 +5368,7 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                         bool val = !symbol.empty( );
 
                         completed.push_back( false );
+                        has_block.push_back( false );
 
                         conditions.push_back( val );
                         has_matched.push_back( val );
@@ -5263,6 +5392,7 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                         bool val = ( cond_args[ 0 ] != cond_args[ 1 ] );
 
                         completed.push_back( false );
+                        has_block.push_back( false );
 
                         conditions.push_back( val );
                         has_matched.push_back( val );
@@ -5286,6 +5416,7 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                         bool val = symbol.empty( );
 
                         completed.push_back( false );
+                        has_block.push_back( false );
 
                         conditions.push_back( val );
                         has_matched.push_back( val );
@@ -5445,6 +5576,9 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
       {
          if( add_to_history )
          {
+            if( str_for_history[ 0 ] != c_comment_command_prefix )
+               last_command = str_for_history;
+
 #ifdef __GNUG__
 #  ifdef RDLINE_SUPPORT
             if( !is_reading_input && isatty( STDIN_FILENO ) )
