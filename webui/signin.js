@@ -59,8 +59,6 @@ const c_signin_saved_mark = "  ·  saved password";
 
 const c_signin_title = "Sign in";
 
-const c_signin_lede = "One sign in for every part of your node.";
-
 var g_signin_options = { };
 
 var g_signin_ids = { access: "signin_access", submit: "signin_submit" };
@@ -129,7 +127,9 @@ function signin_build( host, options )
 
    form.appendChild( brand );
    form.appendChild( signin_element( "h2", { tabindex: "-1" }, c_signin_title ) );
-   form.appendChild( signin_element( "p", { class: "chat-signin-lede" }, c_signin_lede ) );
+   // NOTE: Empty, so not shown (2026-11-28: "One sign in for every part of your node." said nothing needed) - a locked node's
+   // Home says why it asks here ("signin_describe( )").
+   form.appendChild( signin_element( "p", { class: "chat-signin-lede" }, "" ) );
 
    // NOTE: Accounts moved to a new phone but not cleared from here ("Not now" - "account_move.js", 2026-11-23), offered again.
    var moved = signin_element( "div", { class: "signin-moved", id: "signin_moved", role: "status", hidden: "" } );

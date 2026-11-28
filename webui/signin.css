@@ -35,6 +35,12 @@
    display: none;
 }
 
+/* NOTE: The sign in's line under its heading, shown only when it has something to say - a locked node's Home (2026-11-28). */
+.chat-signin .chat-signin-lede:empty
+{
+   display: none;
+}
+
 /* NOTE: The card's rhythm puts space above a label that follows a field; a hint between them would
    otherwise take that space away. */
 .signin-hint + .chat-label

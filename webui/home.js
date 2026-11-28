@@ -331,7 +331,7 @@ async function check_node( )
 
    if( screen === "signin" )
    {
-      signin_describe( c_signin_title, c_signin_lede, true );
+      signin_describe( c_signin_title, "", true );
       signin_show( );
       show_view( "signin_view" );
    }
