@@ -88,6 +88,7 @@ class console_command_handler : public command_handler
 
    std::vector< std::string > args;
 
+   std::vector< bool > has_block;
    std::vector< bool > completed;
    std::vector< bool > conditions;
    std::vector< bool > has_matched;
@@ -102,6 +103,8 @@ class console_command_handler : public command_handler
    std::deque< std::map< std::string, std::string > > variables_prior_values;
 
    std::string label;
+
+   std::string last_command;
 
    std::string prior_command;
    std::string prompt_prefix;
