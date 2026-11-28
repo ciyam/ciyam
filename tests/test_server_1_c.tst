@@ -1,3 +1,17 @@
+Error: unexpected missing condition before block start at line #1
+Error: unexpected conditional block finish at line #2
+Error: unexpected missing condition before block start at line #5
+cond_no_block
+cmd_before_nested
+Error: unexpected missing condition before block start at line #14
+cond_is_block_1
+cond_is_block_2
+cond_is_nested_1
+cond_is_nested_2
+cmd_after_nested
+Error: unexpected non-endblock found before 'endif' at line #23
+cmd_after_block
+Error: unexpected non-endblock found before 'else' at line #26
 session_variable @progress_total 100000
 session_variable @progress_count 0
 session_variable @progress_value

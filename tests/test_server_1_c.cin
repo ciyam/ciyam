@@ -1,3 +1,32 @@
+@{
+@}
+@ifdef $DO_NOT_SET
+@{
+@{
+#oops(1)
+@}
+@else
+#cond_no_block
+@endif
+;
+@ifndef $DO_NOT_SET
+#cmd_before_nested
+@{
+#cond_is_block_1
+#cond_is_block_2
+@ifeq "$DO_NOT_SET" ""
+@{
+#cond_is_nested_1
+#cond_is_nested_2
+@}
+#cmd_after_nested
+@endif
+@}
+#cmd_after_block
+@else
+#oops(2)
+@endif
+;
 session_variable @progress_total 100000
 session_variable @progress_count 0
 session_variable @progress_value
