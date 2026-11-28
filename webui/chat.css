@@ -1808,11 +1808,9 @@ button.chat-avatar:hover
    margin-bottom: 8px;
 }
 
-.chat-rail-status .chat-spinner
+.chat-rail-status .chat-logo
 {
-   width: 11px;
-   height: 11px;
-   border-width: 1.5px;
+   --logo-size: 16px;
 }
 
 /* NOTE: The width of the rail, with its icon. */
@@ -4909,32 +4907,10 @@ button.chat-reaction:hover
    display: none;
 }
 
-/* NOTE: Defined here rather than reusing "c-spinner" from components.css - that
-   stylesheet is not loaded by this page, and pulling in 37 component classes for a
-   single spinner would risk colliding with the "chat-" rules. */
-.chat-spinner
+/* NOTE: Busy, the node's mark turns where a spinner was (2026-11-28) - "signin_logo( )". */
+.chat-loading .chat-logo
 {
-   display: inline-block;
-   width: 14px;
-   height: 14px;
-   border: 2px solid var(--color-chat-border);
-   border-top-color: var(--color-chat-accent);
-   border-radius: var(--radius-circle);
-   animation: chat-spin 0.7s linear infinite;
-}
-
-@keyframes chat-spin
-{
-   to { transform: rotate( 360deg ); }
-}
-
-@media (prefers-reduced-motion: reduce)
-{
-   .chat-spinner
-   {
-      animation: none;
-      border-top-color: var(--color-chat-border-strong);
-   }
+   --logo-size: 32px;
 }
 
 /* NOTE: An invitation whose room has already been joined stays as a shortcut to that

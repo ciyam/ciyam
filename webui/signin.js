@@ -373,10 +373,11 @@ function signin_build( host, options )
    host.appendChild( recover_build( ) );
 
    // NOTE: The page's own cards (Home's setting up and unlocking, the accounts page's joining steps and the rest) carry an
-   // empty "chat-logo" in their markup - the mark drawn into each, still; only the sign in's turns.
+   // empty "chat-logo" in their markup - the mark drawn into each, still; only the sign in's turns. Their busy rows mark theirs
+   // "chat-logo--busy" (2026-11-28: the spinner's place), kept turning.
    document.querySelectorAll( ".chat-logo:empty" ).forEach( function( empty )
    {
-      empty.parentNode.replaceChild( signin_logo( "" ), empty );
+      empty.parentNode.replaceChild( signin_logo( empty.classList.contains( "chat-logo--busy" ) ? "busy" : "" ), empty );
    } );
 
    return view;

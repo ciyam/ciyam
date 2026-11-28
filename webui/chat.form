@@ -119,7 +119,7 @@ http://www.opensource.org/licenses/mit-license.php.
          <div class="chat-rail-foot">
             <div class="chat-rail-status">
                <span class="chat-busy" id="chat_busy" hidden title="Waiting for the server">
-                  <span class="chat-spinner"></span>
+                  <span class="chat-logo chat-logo--busy"></span>
                </span>
                <span class="chat-poll-label" id="rail_poll"></span>
             </div>
@@ -223,7 +223,7 @@ http://www.opensource.org/licenses/mit-license.php.
          </div>
 
          <div class="chat-empty chat-loading" id="thread_loading" role="status" hidden>
-            <span class="chat-spinner"></span>
+            <span class="chat-logo chat-logo--busy"></span>
             <p>Loading your rooms&hellip;</p>
          </div>
 
