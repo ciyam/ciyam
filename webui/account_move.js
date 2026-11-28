@@ -4,7 +4,7 @@
 // in the root project directory or http://www.opensource.org/licenses/mit-license.php.
 
 // NOTE: Moving to a new phone (2026-11-23: "an option to 'transfer' a device ... suitable for when you've bought a phone to
-// replace your current one ... via QR code and not requiring a password to be entered"). Every account saved on this browser with
+// replace your current one ... via QR code and not requiring a password to be entered"). Every account saved on this device with
 // its password moves - the PIN, the saved password, the keys' access key, the settings - and the device token with them, which the
 // saved passwords were hashed with: to the node the new phone is the same device, in new hands.
 //
@@ -602,7 +602,7 @@ async function move_arrive( )
 
    if( signin_saved_pins( ).length > 0 )
    {
-      move_finish_new( { title: "This browser already has accounts", lede: "Use a browser with none, or clear this one with Reset this browser." } );
+      move_finish_new( { title: "This device already has accounts", lede: "Use a device with none, or clear this one with Reset this device." } );
 
       return;
    }
@@ -801,7 +801,7 @@ async function move_take( turn, sm, sealed )
     } } } );
 }
 
-// NOTE: What moved kept on this browser for the accounts that signed in here ("done") - remembered with their passwords, as on the
+// NOTE: What moved kept on this device for the accounts that signed in here ("done") - remembered with their passwords, as on the
 // old phone.
 function move_keep_here( bundle, done )
 {

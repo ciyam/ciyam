@@ -174,7 +174,7 @@ check( "init alone - list the saved accounts", cp.init_target( "", saved_here ),
 check( "init a PIN", cp.init_target( "40311", saved_here ), { pin: "40311" } );
 check( "init a saved account by name, any case", [ cp.init_target( "Verify-A", saved_here ), cp.init_target( " admin ", saved_here ) ],
  [ { pin: "20401" }, { pin: "10301" } ] );
-check( "- a name not saved here - said, with what to do", /No account called 'zoe' is saved on this browser - give its PIN instead/.test(
+check( "- a name not saved here - said, with what to do", /No account called 'zoe' is saved on this device - give its PIN instead/.test(
  cp.init_target( "zoe", saved_here ).error ), true );
 check( "- two saved by that name - the PIN asked for", /More than one account called 'sam'/.test(
  cp.init_target( "sam", [ { pin: "1", label: "Sam" }, { pin: "2", label: "sam" } ] ).error ), true );

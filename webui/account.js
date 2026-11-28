@@ -77,7 +77,7 @@ var g_request_quiet = false;
 
 function account_main( )
 {
-   // NOTE: Another browser's QR code for your keys ("account_keys.js") - out of the address before anything reads it.
+   // NOTE: Another device's QR code for your keys ("account_keys.js") - out of the address before anything reads it.
    if( typeof keys_take_link === "function" )
       keys_take_link( );
 
@@ -302,7 +302,7 @@ function adopt_session( credentials )
    ciyam.access = credentials.access;
    ciyam.device = credentials.device;
    ciyam.hashed = credentials.hashed;
-   // NOTE: The version this browser keeps for the PIN - the hash taken up was made that way (found by review, 2026-10-23).
+   // NOTE: The version this device keeps for the PIN - the hash taken up was made that way (found by review, 2026-10-23).
    ciyam.hash_version = ciyam.hash_version_for( ciyam.access );
    ciyam.sessid = credentials.sessid;
    ciyam.unique = credentials.unique;
@@ -1208,7 +1208,7 @@ async function do_change_password( event )
    var fresh = document.getElementById( "mine_password" ).value;
    var confirm = document.getElementById( "mine_confirm" ).value;
 
-   // NOTE: A session handed over without its hash - Home's after a reload, its password not saved on this browser -
+   // NOTE: A session handed over without its hash - Home's after a reload, its password not saved on this device -
    // cannot check the current password here, so it says so rather than calling it wrong (found by review).
    if( ciyam.hashed === "" )
    {

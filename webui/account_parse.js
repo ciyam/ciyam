@@ -309,7 +309,7 @@ function device_choice( entry )
     done: "The device " + name + " is blocked - it can't sign in as you again. If it may have your password saved, change your password too." };
 
    if( entry.current )
-      return { state: "This browser", actions: [ ] };
+      return { state: "This device", actions: [ ] };
 
    if( entry.signed_out )
       return { state: "Signed out", actions: [ block ] };
@@ -730,10 +730,10 @@ function written_signin_text( error )
 function admin_keys_text( result )
 {
    if( result === "made" )
-      return "Admin's keys are made from the node's twelve words, and on this browser - Give keys in People is ready.";
+      return "Admin's keys are made from the node's twelve words, and on this device - Give keys in People is ready.";
 
    if( result === "opened" )
-      return "Admin's keys, made from the node's twelve words, are open on this browser.";
+      return "Admin's keys, made from the node's twelve words, are open on this device.";
 
    if( result === "other" )
       return "Admin's keys on the node were made another way, so they're left as they are.";

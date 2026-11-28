@@ -84,7 +84,7 @@ http://www.opensource.org/licenses/mit-license.php.
 
          <!-- NOTE: As on the sign in - you are signed in once the account is made (2026-10-05). Both remembered to begin
               with (2026-11-01: friendlier for someone new - those who know better change it). -->
-         <label class="chat-label" for="join_retain">Remember on this browser</label>
+         <label class="chat-label" for="join_retain">Remember on this device</label>
          <select id="join_retain" class="chat-field">
             <option value="none">Nothing &mdash; forget this account</option>
             <option value="access">The PIN only</option>
@@ -361,7 +361,7 @@ http://www.opensource.org/licenses/mit-license.php.
                      </div>
 
                      <div class="account-keys-part" id="keys_words" hidden>
-                        <p class="account-lede">Write down your twelve words, on paper, in order. You type them on each browser you use
+                        <p class="account-lede">Write down your twelve words, on paper, in order. You type them on each device you use
                          your keys on, and they are the only way to get your keys back.</p>
                         <ol class="home-setup-words" id="keys_word_list"></ol>
                         <div class="recover-warning"><b>Shown only now.</b> Not a screenshot, not a file on this computer, not a photo.
@@ -388,7 +388,7 @@ http://www.opensource.org/licenses/mit-license.php.
                      <!-- NOTE: On a browser new to them, getting them comes first - most here have them from their administrator, with
                           no words of their own - and the words only on "I have my words" (2026-11-16) ("keys_show_enter( )"). -->
                      <div class="account-keys-part" id="keys_enter" hidden>
-                        <p class="account-lede" id="keys_enter_lede">Your keys are set up. To use them on this browser, type your
+                        <p class="account-lede" id="keys_enter_lede">Your keys are set up. To use them on this device, type your
                          twelve words.</p>
                         <div class="account-actions-row" id="keys_enter_choices">
                            <button type="button" class="chat-btn chat-btn--primary" id="keys_ask_start">Get them from another device</button>
@@ -453,9 +453,9 @@ http://www.opensource.org/licenses/mit-license.php.
                      </div>
 
                      <div class="account-keys-part" id="keys_here" hidden>
-                        <p class="account-lede" id="keys_here_lede">Your keys are on this browser.</p>
+                        <p class="account-lede" id="keys_here_lede">Your keys are on this device.</p>
                         <div class="account-actions-row">
-                           <button type="button" class="chat-btn" id="keys_forget">Forget them on this browser</button>
+                           <button type="button" class="chat-btn" id="keys_forget">Forget them on this device</button>
                            <button type="button" class="chat-btn" id="keys_change">Change the access key</button>
                         </div>
                         <!-- NOTE: A guard marked by the administrator (2026-11-23) - the words can't reset the password until the
@@ -569,7 +569,7 @@ http://www.opensource.org/licenses/mit-license.php.
             </div>
 
             <div class="account-card account-form account-keys-needed" id="contacts_need_keys" hidden>
-               <p class="account-lede">Your keys aren't on this browser yet - set them up, or type your twelve words, under Your
+               <p class="account-lede">Your keys aren't on this device yet - set them up, or type your twelve words, under Your
                 keys.</p>
                <div class="account-actions-row">
                   <a class="chat-btn" href="#keys">Go to Your keys</a>
@@ -643,7 +643,7 @@ http://www.opensource.org/licenses/mit-license.php.
          <section class="account-section" id="section_devices" hidden>
             <div>
                <h1 tabindex="-1">Devices</h1>
-               <p class="account-lede">Each browser this account has signed in from. Sign one out and it has to sign in again; block
+               <p class="account-lede">Each device this account has signed in from. Sign one out and it has to sign in again; block
                 one you've lost and it can't sign in as you again.</p>
             </div>
 
@@ -660,7 +660,7 @@ http://www.opensource.org/licenses/mit-license.php.
                </div>
 
                <div class="account-column-side">
-                  <!-- NOTE: Every account saved on this browser moved to a new phone, by one code - no passwords to type
+                  <!-- NOTE: Every account saved on this device moved to a new phone, by one code - no passwords to type
                        ("account_move.js", 2026-11-23). -->
                   <div class="account-card account-form" id="move_part">
                      <div>
@@ -675,7 +675,7 @@ http://www.opensource.org/licenses/mit-license.php.
 
                   <!-- NOTE: Another device (2026-10-25: the access key "passed via QR code for simplicity rather than needing to
                        provide the twelve words for every device"), by the exchange of two codes since 2026-11-05 - its code read here, and this
-                       browser's answer shown for it alone ("keys_device_answer( )"). Only once the keys are on this browser. -->
+                       browser's answer shown for it alone ("keys_device_answer( )"). Only once the keys are on this device. -->
                   <div class="account-card account-form account-keys-device" id="device_add_part" hidden>
                      <div>
                         <h2>Add another device</h2>
@@ -724,7 +724,7 @@ http://www.opensource.org/licenses/mit-license.php.
                   <div class="account-card account-form account-keys-needed" id="device_need_keys" hidden>
                      <div>
                         <h2>Add another device</h2>
-                        <p class="account-lede">To put your keys on another device from here, they need to be on this browser first -
+                        <p class="account-lede">To put your keys on another device from here, they need to be on this device first -
                          under Your keys.</p>
                      </div>
                      <div class="account-actions-row">
@@ -750,7 +750,7 @@ http://www.opensource.org/licenses/mit-license.php.
                      <div>
                         <h2>From the chat</h2>
                         <p class="account-lede">A notification on this computer when a message arrives and the chat is open in the
-                         background - who and where, never what was said. Kept for this account on this browser.</p>
+                         background - who and where, never what was said. Kept for this account on this device.</p>
                      </div>
 
                      <label class="account-check">

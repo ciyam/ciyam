@@ -693,7 +693,7 @@ ok   no room open, no room asked for
 ok   the room asked for
 ok   only a room number
 
-== remember on this browser ====================================
+== remember on this device =====================================
 ok   an account not saved shows Nothing
 ok   saved, no password: The PIN only
 ok   saved with a password: both

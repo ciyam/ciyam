@@ -1143,7 +1143,7 @@ check( "- a group's, with a room key or without", [ cp.group_encryption_note( tr
  "not encrypted - your keys could not be read just now; reload to try again" ] );
 // NOTE: The way to My account offered in the conversation (2026-11-05) - only for what My account would put right.
 check( "what would encrypt it - your keys set up", cp.encryption_action( cp.dm_encryption_note( "verify-a", false, false ) ),
- { label: "Set up your keys", section: "keys", text: "Messages here aren't encrypted until your keys are set up on this browser." } );
+ { label: "Set up your keys", section: "keys", text: "Messages here aren't encrypted until your keys are set up on this device." } );
 check( "- their contact code added", cp.encryption_action( cp.dm_encryption_note( "verify-a", true, false ) ),
  { label: "Add verify-a's contact code", section: "contacts", text: "Messages with verify-a aren't encrypted until you have added each other's"
  + " contact code." } );
@@ -1353,7 +1353,7 @@ check( "any other error as it is, less its 'Error:'", cp.sign_in_error_text( "Er
  "Web session is currently busy (try again shortly)." );
 check( "a blocked browser, said so (ISS-053) - not taken as a node set up again", [ cp.sign_in_error_text( "Error: This device is no longer available." ),
  cp.is_blocked_device_error( "Error: Invalid device identity 'abc'." ) ],
- [ "This browser has been blocked from signing in as this account, from My account on one of its devices.", false ] );
+ [ "This device has been blocked from signing in as this account, from My account on one of its devices.", false ] );
 check( "nothing", cp.sign_in_error_text( "" ), "" );
 check( "a wrong password on a locked node - the node's own words, as on any other (ISS-056)",
  cp.sign_in_error_text( "Error: Invalid password." ), "Invalid password." );
@@ -1438,7 +1438,7 @@ check( "the room asked for", cp.room_from_hash( "#room=0000004" ), "0000004" );
 check( "only a room number", [ cp.room_from_hash( "#room=12" ), cp.room_from_hash( "#room=0000004x" ), cp.room_from_hash( "#mine" ), cp.room_from_hash( "" ) ],
  [ "", "", "", "" ] );
 
-heading( "remember on this browser" );
+heading( "remember on this device" );
 
 check( "an account not saved shows Nothing", cp.retain_mode_of( "11111", "22222", false ), "none" );
 check( "saved, no password: The PIN only", cp.retain_mode_of( "11111,22222", "22222", false ), "access" );

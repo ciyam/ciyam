@@ -974,7 +974,7 @@ async function chat_may_send_unsealed( )
    // (found by review, 2026-11-13: refused) - is never sent to unencrypted, whatever it is called now.
    if( g_chat_keys && g_chat_keys.rooms.hasOwnProperty( g_room ) && ( chat_dm_other( ) === "" ) )
    {
-      show_alert( "Not sent: this room has a key on this browser, but the node now lists it as a room without one - messages here"
+      show_alert( "Not sent: this room has a key on this device, but the node now lists it as a room without one - messages here"
        + " aren't sent unencrypted.", "is-error" );
 
       return false;
@@ -1473,7 +1473,7 @@ async function chat_key_new_room( room, invitees )
       await chat_room_key_change( room, chat_random_room_key( ) );
 }
 
-// NOTE: The rooms this account made before it had keys (2026-11-05) - kept on this browser by number, as nothing on the node
+// NOTE: The rooms this account made before it had keys (2026-11-05) - kept on this device by number, as nothing on the node
 // says how a room was made. "cws.unkeyed_rooms_<name>".
 const c_unkeyed_rooms_prefix = "cws.unkeyed_rooms_";
 
@@ -1834,8 +1834,8 @@ async function do_remove_room_key( )
       chat_room_key_removed( room + "#" + removed, true );
 }
 
-// NOTE: The room keys removed on this browser - not added again by themselves when the direct message that brought one is seen
-// again (found by review, 2026-10-27); added by hand, one is forgotten from here. Kept for the account on this browser, as the
+// NOTE: The room keys removed on this device - not added again by themselves when the direct message that brought one is seen
+// again (found by review, 2026-10-27); added by hand, one is forgotten from here. Kept for the account on this device, as the
 // notifications switch is: only a mark of each "<room>#<key>" (found by review, 2026-11-06: the keys themselves stayed here after
 // sign out, for the next to use the browser to read). Those kept whole before are made marks as they are next read.
 function chat_room_keys_removed_name( )

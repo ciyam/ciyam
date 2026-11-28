@@ -3212,7 +3212,7 @@ function render_announcements( )
       all.id = "announcements_dismiss_all";
       all.className = "chat-btn chat-btn--small chat-announcements-all";
       all.textContent = "Dismiss all";
-      all.title = "Dismiss every announcement - they will not be shown again on this browser";
+      all.title = "Dismiss every announcement - they will not be shown again on this device";
 
       all.addEventListener( "click", do_dismiss_all_announcements );
 
@@ -3232,7 +3232,7 @@ function render_announcements( )
 
       var ok = node.querySelector( ".chat-announcement-ok" );
 
-      ok.title = "Dismiss - it will not be shown again on this browser";
+      ok.title = "Dismiss - it will not be shown again on this device";
 
       ok.addEventListener( "click", function( ) { do_dismiss_announcement( message.unique ); } );
 
@@ -3264,7 +3264,7 @@ function render_announcements( )
    show_thread_view( );
 }
 
-// NOTE: Two clicks, as Decline is - they go for good on this browser, and a slip of the pointer
+// NOTE: Two clicks, as Decline is - they go for good on this device, and a slip of the pointer
 // should not lose ones not yet read.
 function do_dismiss_all_announcements( )
 {
@@ -4998,7 +4998,7 @@ function apply_pinned( list )
    mark_pinned_rows( );
 }
 
-// NOTE: Open unless this account shut the room's strip on this browser (2026-10-14: they should stand out).
+// NOTE: Open unless this account shut the room's strip on this device (2026-10-14: they should stand out).
 function pinned_shut_key( )
 {
    return account_storage_key( c_storage_pinned_shut_by_name, ciyam.username, ciyam.is_admin );
@@ -5054,7 +5054,7 @@ function render_pinned( )
    host.textContent = "";
 
    // NOTE: Open, the pinned stand out (2026-10-14 - a to-do list, room guidelines); shut, the strip is one line - how
-   // many, and the first. The line opens and shuts it, kept for the room on this browser.
+   // many, and the first. The line opens and shuts it, kept for the room on this device.
    if( g_pinned.length > 0 )
    {
       var line = document.getElementById( "tpl_pinned_line" ).content.cloneNode( true ).querySelector( ".chat-pinned-line" );

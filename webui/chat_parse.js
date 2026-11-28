@@ -2439,7 +2439,7 @@ function encryption_action( note )
    var value = String( note || "" );
 
    if( value === "not encrypted - set up your keys on My account" )
-      return { label: "Set up your keys", section: "keys", text: "Messages here aren't encrypted until your keys are set up on this browser." };
+      return { label: "Set up your keys", section: "keys", text: "Messages here aren't encrypted until your keys are set up on this device." };
 
    var match = /^not encrypted - add (.+)'s contact code to Contacts on My account$/.exec( value );
 
@@ -3688,7 +3688,7 @@ const c_sign_in_no_session = "The node couldn't start a session just now - wait 
 
 // NOTE: The node's refusal of a blocked device (commit "d370affc", ISS-053) - its own error since, where it had "Invalid device
 // identity", which a sign in with a typed password takes as a node set up again and tries once more as a new device.
-const c_sign_in_blocked = "This browser has been blocked from signing in as this account, from My account on one of its devices.";
+const c_sign_in_blocked = "This device has been blocked from signing in as this account, from My account on one of its devices.";
 
 function is_blocked_device_error( error )
 {
@@ -4042,12 +4042,12 @@ function forget_source( )
    }
 }
 
-// NOTE: "Remember on this browser" - the chat's and the accounts page's sign in. "none" forgets
+// NOTE: "Remember on this device" - the chat's and the accounts page's sign in. "none" forgets
 // the account, "access" keeps its PIN, "full" its PIN and password hash. Three outcomes, not two:
 // the harness has had "creds retain partial" all along - keep the PIN, drop the password - which a
 // single checkbox could not express.
 // NOTE: A PIN is not shown once its account is made - it is meant to be known only by its user and the administrator, and
-// on screen anyone looking over a shoulder could read it (2026-10-10). Each PIN saved on this browser keeps its
+// on screen anyone looking over a shoulder could read it (2026-10-10). Each PIN saved on this device keeps its
 // account's name beside it ("cws.name_<pin>"), and the sign in's list shows that in place of the PIN.
 const c_saved_name_prefix = "cws.name_";
 
@@ -4119,13 +4119,13 @@ function stale_saved_names( keys, stored )
    } );
 }
 
-// NOTE: What is kept for one account on this browser whether or not it is remembered - its recent emoji, the
+// NOTE: What is kept for one account on this device whether or not it is remembered - its recent emoji, the
 // announcements it dismissed - is keyed by the account's name, not its PIN, so "Remember: Nothing" leaves no PIN behind
 // (2026-10-11). The "@" sets these keys apart from the ones kept by PIN before.
 const c_storage_dismissed_by_name = "cws.dismissed@";
 const c_storage_emoji_recent_by_name = "cws.emoji_recent@";
 
-// NOTE: The rooms whose pinned strip this account shut, on this browser - open is the default (2026-10-14: they
+// NOTE: The rooms whose pinned strip this account shut, on this device - open is the default (2026-10-14: they
 // should stand out - a to-do list, room guidelines). A list of room numbers, read by "parse_dismissed( )".
 const c_storage_pinned_shut_by_name = "cws.pinned_shut@";
 

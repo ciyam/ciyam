@@ -146,7 +146,7 @@ const c_creds_pin_length = 5;
 
 const c_creds_hashed_prefix = "cws.hashed_";
 
-// NOTE: Every key that belongs to one account on this browser - "cws.<name>_<pin>", the
+// NOTE: Every key that belongs to one account on this device - "cws.<name>_<pin>", the
 // harness's "arbitrary" value and the name shown for a saved PIN included, and those kept by PIN before
 // recent emoji and dismissals were kept by name. Removing an account completely takes all of them.
 const c_creds_account_prefixes = [ c_creds_hashed_prefix, "cws.name_", "cws.dismissed_", "cws.emoji_recent_", "cws.arbitrary_" ];
@@ -565,7 +565,7 @@ function plan_creds_retain( list, access, hashed, partial )
    return { list: format_access_list( entries ), remove: [ ], set: set, message: "(retained credentials completely for " + access + ")" };
 }
 
-// NOTE: Whom "init" signs in as - "accounts" are those saved on this browser, as the sign in lists them ({ pin, label }).
+// NOTE: Whom "init" signs in as - "accounts" are those saved on this device, as the sign in lists them ({ pin, label }).
 // Nothing given lists them ({ list }); five digits are a PIN; anything else is a saved account's name, any case.
 function init_target( target, accounts )
 {
@@ -585,7 +585,7 @@ function init_target( target, accounts )
    if( named.length > 1 )
       return { error: "More than one account called '" + text + "' is saved here - give its PIN instead" };
 
-   return { error: "No account called '" + text + "' is saved on this browser - give its PIN instead, or init alone to list them" };
+   return { error: "No account called '" + text + "' is saved on this device - give its PIN instead, or init alone to list them" };
 }
 
 // NOTE: "own" stands in for the caller's access where the harness used "***".

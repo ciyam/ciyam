@@ -335,8 +335,8 @@ check( "a claim not signed in - said why, with the way on", [ ap.written_signin_
  + " ready, but signing you in didn't work just now (something else) - open the chat and sign in there, then set up your keys on My account.",
  "Your account is ready, but signing you in didn't work just now - open the chat and sign in there, then set up your keys on My account." ] );
 check( "admin's keys at set up or recovery - made, opened, left, or not made", [ "made", "opened", "other", "failed" ].map( ap.admin_keys_text ),
- [ "Admin's keys are made from the node's twelve words, and on this browser - Give keys in People is ready.",
- "Admin's keys, made from the node's twelve words, are open on this browser.",
+ [ "Admin's keys are made from the node's twelve words, and on this device - Give keys in People is ready.",
+ "Admin's keys, made from the node's twelve words, are open on this device.",
  "Admin's keys on the node were made another way, so they're left as they are.",
  "Admin's keys couldn't be made just now - on My account, choose Use the node's twelve words under Your keys." ] );
 check( "the node's words said plainly under Your keys - admin's; nothing for everyone else, never offered them", [ ap.keys_words_text( true ),

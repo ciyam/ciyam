@@ -74,11 +74,11 @@ const c_palette_commands = [
    { command: "var <name> <text>", description: "set a variable" },
    { command: "history", description: "commands entered this session" },
    { command: "clear", description: "empty the output and clear the screen - in a list too" },
-   { command: "clear storage", description: "forget everything this browser keeps for the node, and reload - signed out" },
-   { command: "remove creds", description: "forget this account's saved PIN and password on this browser" },
-   { command: "remove creds <pin>", description: "forget another saved account on this browser (admin)", admin: true },
+   { command: "clear storage", description: "forget everything this device keeps for the node, and reload - signed out" },
+   { command: "remove creds", description: "forget this account's saved PIN and password on this device" },
+   { command: "remove creds <pin>", description: "forget another saved account on this device (admin)", admin: true },
    { command: "remove creds partial", description: "forget this account's saved password - keep its PIN" },
-   { command: "retain creds", description: "save this account's PIN and password on this browser" },
+   { command: "retain creds", description: "save this account's PIN and password on this device" },
    { command: "retain creds partial", description: "save this account's PIN only - not its password" },
    { command: "~run_script *", description: "list the server scripts (admin, dev)", raw: true },
    // NOTE: The server's commands for watching it work (2026-09-27). A trace level stays set, for every
@@ -237,7 +237,7 @@ function console_main( )
 
    document.getElementById( "apps_host" ).hidden = true;
 
-   // NOTE: Opened on its own, the sign in card is a step away, and back again - Remember, Reset this browser and recovery
+   // NOTE: Opened on its own, the sign in card is a step away, and back again - Remember, Reset this device and recovery
    // live there (2026-10-14).
    if( g_started_alone )
    {
@@ -402,7 +402,7 @@ function adopt_session( credentials )
    ciyam.access = credentials.access;
    ciyam.device = credentials.device;
    ciyam.hashed = credentials.hashed;
-   // NOTE: The version this browser keeps for the PIN - the hash taken up was made that way (found by review, 2026-10-23).
+   // NOTE: The version this device keeps for the PIN - the hash taken up was made that way (found by review, 2026-10-23).
    ciyam.hash_version = ciyam.hash_version_for( ciyam.access );
    ciyam.sessid = credentials.sessid;
    ciyam.unique = credentials.unique;
@@ -626,7 +626,7 @@ function enter_unsigned( )
    form.type = "button";
    form.id = "console_signin_form";
    form.className = "console-expander";
-   form.textContent = "or sign in with the form - for Remember, Reset this browser and recovery";
+   form.textContent = "or sign in with the form - for Remember, Reset this device and recovery";
 
    form.addEventListener( "click", show_signin_form );
 
@@ -1209,7 +1209,7 @@ function clear_storage( )
       return { ok: false };
    }
 
-   print_line( "Cleared - the device token, every saved account and this browser's settings for the node. Reloading...", "is-dim" );
+   print_line( "Cleared - the device token, every saved account and this device's settings for the node. Reloading...", "is-dim" );
 
    window.setTimeout( function( ) { location.reload( ); }, 600 );
 
@@ -1295,7 +1295,7 @@ function init_progress_for( line )
    };
 }
 
-// NOTE: Signing in at the prompt, the console opened on its own (2026-10-13) - an account saved on this browser by
+// NOTE: Signing in at the prompt, the console opened on its own (2026-10-13) - an account saved on this device by
 // name, or a PIN; the password asked only when none is saved. Nothing new is remembered: the sign in's Remember does that.
 async function run_init( target )
 {
@@ -1321,10 +1321,10 @@ async function run_init( target )
    if( chosen.list )
    {
       if( accounts.length === 0 )
-         print_line( "No accounts are saved on this browser - init <PIN> to sign in.", "is-dim" );
+         print_line( "No accounts are saved on this device - init <PIN> to sign in.", "is-dim" );
       else
       {
-         print_line( "Saved on this browser:", "is-dim" );
+         print_line( "Saved on this device:", "is-dim" );
 
          accounts.forEach( function( account )
          {
@@ -2403,7 +2403,7 @@ function print_help( )
     "  ntfy server [<host>|none]    the node's ntfy server, for its alerts and the phones - none: its configuration's",
     "  ntfy qr [<topic>] [web]      a topic as a QR code, to subscribe a phone - the node's own if none; web: ntfy's page",
     "  clear                        empty the output and the scrollback",
-    "  clear storage                forget everything this browser keeps for the node, and reload - signed out",
+    "  clear storage                forget everything this device keeps for the node, and reload - signed out",
     // NOTE: As the harness, naming another account's PIN is offered to admin only.
     ciyam.is_admin
      ? "  remove creds [<pin>]         forget a saved account here - partial keeps the PIN"

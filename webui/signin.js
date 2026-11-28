@@ -5,8 +5,8 @@
 
 // NOTE: The node's sign in, shared - one copy for every app, so the sign in is the same everywhere
 // (2026-10-08) - Home, the chat, the accounts page and the console, each of which had its own copy.
-// It is the accounts page's, the newest of the three: the saved accounts, "Remember on this browser", a typed
-// password tried again with a new device token after the node was set up again, "Reset this browser"; with
+// It is the accounts page's, the newest of the three: the saved accounts, "Remember on this device", a typed
+// password tried again with a new device token after the node was set up again, "Reset this device"; with
 // the chat's "Contacting the server..." while it signs in.
 //
 // The page builds it with "signin_build( host, options )", shows it with "signin_show( )" and may reword it
@@ -41,11 +41,11 @@ const c_signin_storage_device = "cws.device";
 const c_signin_storage_access = "cws.access";
 const c_signin_storage_hashed_prefix = "cws.hashed_";
 
-// NOTE: What opens an account's keys, kept on this browser ("account_keys.js", 2026-10-25) - a hash of its twelve words, not
+// NOTE: What opens an account's keys, kept on this device ("account_keys.js", 2026-10-25) - a hash of its twelve words, not
 // the words. Forgotten with the account, and the tab's copy on signing out ("signin_forget_tab_keys( )").
 const c_signin_storage_keys_prefix = "cws.user_keys_";
 
-// NOTE: One brought by another browser's QR code, held for the tab until the keys are shown ("account_keys.js").
+// NOTE: One brought by another device's QR code, held for the tab until the keys are shown ("account_keys.js").
 const c_signin_pending_keys_name = "cws.pending_keys";
 
 // NOTE: Who admin is giving keys to - from People to Your keys ("do_give_keys( )" in "home.js", 2026-11-11), held for the tab until
@@ -198,13 +198,13 @@ function signin_build( host, options )
 
    type_it.addEventListener( "click", function( ) { signin_type_password( true ); } );
 
-   saved.appendChild( signin_element( "span", { }, "The password is saved on this browser." ) );
+   saved.appendChild( signin_element( "span", { }, "The password is saved on this device." ) );
    saved.appendChild( document.createTextNode( " " ) );
    saved.appendChild( type_it );
 
    form.appendChild( saved );
 
-   form.appendChild( signin_element( "label", { class: "chat-label", for: "signin_retain" }, "Remember on this browser" ) );
+   form.appendChild( signin_element( "label", { class: "chat-label", for: "signin_retain" }, "Remember on this device" ) );
 
    var retain = signin_element( "select", { id: "signin_retain", class: "chat-field" } );
 
@@ -336,7 +336,7 @@ function signin_build( host, options )
 
    // NOTE: What it forgets is said by the question it asks first. Out of the way here - it forgets every account saved.
    var reset_line = signin_element( "div", { class: "signin-option chat-signin-centred" } );
-   var reset = signin_element( "button", { type: "button", class: "chat-btn--link", id: "signin_reset" }, "Reset this browser" );
+   var reset = signin_element( "button", { type: "button", class: "chat-btn--link", id: "signin_reset" }, "Reset this device" );
 
    reset.addEventListener( "click", signin_reset_browser );
 
@@ -475,7 +475,7 @@ async function signin_show_refusal( error )
    var locked = await signin_check_locked( );
 
    signin_set_text( "signin_error", ( is_unknown_device_error( error ) && !locked )
-    ? "This browser's saved sign in is from before the node was set up again - type your password."
+    ? "This device's saved sign in is from before the node was set up again - type your password."
     : sign_in_error_text( error ) );
 }
 
@@ -869,7 +869,7 @@ function signin_clear_moved( )
    signin_fill_saved( );
 }
 
-// NOTE: Read each time - another app may have replaced it since this page loaded ("Reset this browser").
+// NOTE: Read each time - another app may have replaced it since this page loaded ("Reset this device").
 function signin_stored_device( )
 {
    return signin_storage_get( c_signin_storage_device ) || "";
@@ -887,7 +887,7 @@ function signin_remember_device( )
    }
 }
 
-// NOTE: The accounts saved on this browser, by any app, ahead of "Enter a PIN...", the first chosen - by name, never by
+// NOTE: The accounts saved on this device, by any app, ahead of "Enter a PIN...", the first chosen - by name, never by
 // PIN (2026-10-10).
 function signin_fill_saved( )
 {
@@ -1045,7 +1045,7 @@ async function signin_reset_browser( )
    if( ciyam.sessid !== "" )
       return;
 
-   if( !await ask_dialog( { title: "Reset this browser?", text: "The device token, every saved account and this browser's other"
+   if( !await ask_dialog( { title: "Reset this device?", text: "The device token, every saved account and this device's other"
     + " settings for the node are forgotten.", yes: "Reset", danger: true } ) )
       return;
 
@@ -1241,7 +1241,7 @@ function signin_keep_session( )
 
          signin_forget_tab_keys( ciyam.access );
 
-         // NOTE: Only an account saved on this browser - "Remember: Nothing" leaves no PIN behind (found by review).
+         // NOTE: Only an account saved on this device - "Remember: Nothing" leaves no PIN behind (found by review).
          if( signin_saved_pins( ).indexOf( ciyam.access ) >= 0 )
             sessionStorage.setItem( c_signin_last_account_key, ciyam.access );
          else
@@ -1322,7 +1322,7 @@ window.addEventListener( "pageshow", function( ) { g_signin_leaving = false; } )
 // an error ("This web session is not valid", "No current session exists" - seen 2026-10-09), so only an error or no
 // answer counts. An empty reply is no answer: the listing always begins with the entrance's line of members, so even
 // someone in no rooms gets one (seen 2026-10-12 - tester-2, out of every room it could leave). The hashed password is
-// not kept for the tab, but where the person chose to save it on this browser it is here already - the accounts page
+// not kept for the tab, but where the person chose to save it on this device it is here already - the accounts page
 // needs it to check a password change.
 async function signin_resume( )
 {
@@ -1338,7 +1338,7 @@ async function signin_resume( )
    ciyam.username = kept.username;
    ciyam.is_admin = kept.is_admin;
    ciyam.hashed = signin_saved_hash( kept.access ) || "";
-   // NOTE: The version this browser keeps for the PIN - the hash taken up was made that way (found by review, 2026-10-23).
+   // NOTE: The version this device keeps for the PIN - the hash taken up was made that way (found by review, 2026-10-23).
    ciyam.hash_version = ciyam.hash_version_for( kept.access );
 
    var reply = "";
@@ -1614,9 +1614,9 @@ function recover_build( )
    done.appendChild( signin_element( "p", { class: "recover-note", id: "recover_done_note" }, words.done_note ) );
    done.appendChild( signin_element( "p", { class: "recover-note", id: "recover_keys_note" } ) );
 
-   // NOTE: Admin's PIN, and the password, remembered on this browser as setting up's end offers (2026-10-13) - the browser
+   // NOTE: Admin's PIN, and the password, remembered on this device as setting up's end offers (2026-10-13) - the browser
    // started afresh by the recovery, with this session's device as its own (2026-10-14).
-   done.appendChild( signin_element( "label", { class: "chat-label", for: "recover_retain" }, "Remember on this browser" ) );
+   done.appendChild( signin_element( "label", { class: "chat-label", for: "recover_retain" }, "Remember on this device" ) );
 
    var retain = signin_element( "select", { id: "recover_retain", class: "chat-field" } );
 
@@ -1625,7 +1625,7 @@ function recover_build( )
    retain.appendChild( new Option( "The PIN and the password", "full" ) );
 
    done.appendChild( retain );
-   done.appendChild( signin_element( "div", { class: "signin-hint" }, "This browser starts afresh - what it kept for the node from before"
+   done.appendChild( signin_element( "div", { class: "signin-hint" }, "This device starts afresh - what it kept for the node from before"
     + " was cleared. Saving the password as well signs you in without typing it." ) );
 
    var done_actions = signin_element( "div", { class: "chat-signin-actions" } );
@@ -2341,7 +2341,7 @@ async function signin_issue( issue )
    return answer;
 }
 
-// NOTE: An access key kept on this browser as My account keeps one ("keys_keep_here( )") - for as long as the account is remembered
+// NOTE: An access key kept on this device as My account keeps one ("keys_keep_here( )") - for as long as the account is remembered
 // here, otherwise for the tab.
 function signin_keep_keys( access )
 {
@@ -2581,7 +2581,7 @@ async function recover_submit( event )
 
    // NOTE: A recovery starts this browser afresh (2026-10-14) - most likely a new device, its storage empty, and
    // anything kept here from before suspect: its device token may be a node's first, random one, which no other node
-   // knows (later ones carry a checksum from the identity). So everything kept for the node goes, as "Reset this browser"
+   // knows (later ones carry a checksum from the identity). So everything kept for the node goes, as "Reset this device"
    // does - the session itself is the tab's - and this session's device becomes the browser's, its hash for Remember.
    try
    {

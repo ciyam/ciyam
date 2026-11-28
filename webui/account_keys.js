@@ -9,7 +9,7 @@
 // a hash of the words - which is what each browser keeps ("ciyam_user_keys.js"; a hash "won't help anyone trying to crack
 // the actual twelve words"). Another browser gets the access key from this one by the exchange of two codes ("keys_ask_start( )",
 // "keys_device_answer( )"), or makes it from the words typed.
-// It is kept while the account is remembered here, for the tab only when it is not, and goes with "Reset this browser" or the
+// It is kept while the account is remembered here, for the tab only when it is not, and goes with "Reset this device" or the
 // account forgotten at a sign in.
 //
 // What the card needs is read in the first time it is shown - "bip39.min.js" only when words are made or typed
@@ -124,7 +124,7 @@ function keys_kept_here( )
    }
 }
 
-// NOTE: For as long as the account is remembered on this browser - otherwise for the tab only.
+// NOTE: For as long as the account is remembered on this device - otherwise for the tab only.
 function keys_keep_here( access )
 {
    try
@@ -281,7 +281,7 @@ function keys_show( part )
 {
    c_keys_parts.forEach( function( id ) { document.getElementById( id ).hidden = ( id !== part ); } );
 
-   // NOTE: Contacts and Add another device have sections of their own (2026-10-26) - each needs the keys on this browser, and
+   // NOTE: Contacts and Add another device have sections of their own (2026-10-26) - each needs the keys on this device, and
    // says where to put them there until they are; nothing while they are still being looked for.
    var here = ( part === "keys_here" );
    var looking = ( part === "keys_loading" );
@@ -498,11 +498,11 @@ async function render_keys( )
       keys_show( "keys_none" );
    }
    else if( pending !== "" )
-      await keys_show_here( pending, "Your keys are now on this browser too.", true );
+      await keys_show_here( pending, "Your keys are now on this device too.", true );
    else if( state === "elsewhere" )
       keys_show_enter( "elsewhere" );
    else
-      await keys_show_here( here, "Your keys are on this browser.", false );
+      await keys_show_here( here, "Your keys are on this device.", false );
 
    if( render !== g_keys_render )
       return;
@@ -551,7 +551,7 @@ async function render_keys( )
          document.getElementById( "keys_device_use" ).focus( );
       }
       else
-         set_error( "keys_error", "Another device asked for your keys, but they aren't on this browser to give - type your twelve words"
+         set_error( "keys_error", "Another device asked for your keys, but they aren't on this device to give - type your twelve words"
           + " here first." );
    }
 }
@@ -592,16 +592,16 @@ function keys_show_enter( mode )
    document.getElementById( "keys_enter_lede" ).textContent = {
       // NOTE: Keys given by the administrator have no words of the person's own - getting them is said first (found by review,
       // 2026-11-14: they were told to type words they never had).
-      elsewhere: ciyam.is_admin ? "Your keys are set up. To use them on this browser, type your twelve words - or get them from"
-       + " another device that has them." + lost : "Your keys are set up. To use them on this browser, get them from another device"
+      elsewhere: ciyam.is_admin ? "Your keys are set up. To use them on this device, type your twelve words - or get them from"
+       + " another device that has them." + lost : "Your keys are set up. To use them on this device, get them from another device"
        + " that has them, or from your administrator." + lost,
-      other: ciyam.is_admin ? "The keys on the node were locked by another browser since. Type the twelve words they were set up with."
-       + lost : "The keys on the node were locked by another browser since. Get them again from a device that has them, or from your"
+      other: ciyam.is_admin ? "The keys on the node were locked by another device since. Type the twelve words they were set up with."
+       + lost : "The keys on the node were locked by another device since. Get them again from a device that has them, or from your"
        + " administrator." + lost,
       // NOTE: One's own - not offered to admin, whose keys come from the node's (2026-11-11); and only admin is offered those
       // (2026-11-14).
       restore: "Type the twelve words you set your keys up with, and they're made again from them.",
-      change: "Type your twelve words for a new access key. Use it if a browser or phone with your keys is lost: any other browser"
+      change: "Type your twelve words for a new access key. Use it if a device with your keys is lost: any other device"
        + " that has them will then need your words, or to get them from this one, again.",
       unmark: "Type the twelve words you made your keys from.",
       node: "Type the twelve words the node was set up with. Your keys are made from them and your PIN, so whoever has the node's"
@@ -634,7 +634,7 @@ function keys_show_enter( mode )
 }
 
 // NOTE: The keys opened with "access" and shown - or, if it does not open them, the words asked for. "from_link" - brought by
-// another browser's QR code, and kept only once it has opened them.
+// another device's QR code, and kept only once it has opened them.
 async function keys_show_here( access, lede, from_link )
 {
    var opened = null;
@@ -927,7 +927,7 @@ async function keys_make_and_save( entropy, lede, people, given )
 
       if( opened_access === "" )
       {
-         set_error( "keys_error", "Keys were set up for this account meanwhile, in another browser, from other words - reload the page and"
+         set_error( "keys_error", "Keys were set up for this account meanwhile, on another device, from other words - reload the page and"
           + " type those words to open them here." );
 
          return;
@@ -1461,7 +1461,7 @@ async function keys_ask_take( device, handed )
 
    keys_scan_stop( );
 
-   await keys_show_here( access, "Your keys are now on this browser too.", true );
+   await keys_show_here( access, "Your keys are now on this device too.", true );
 }
 
 // ---- Keys from the administrator - Give keys, from People
@@ -1474,7 +1474,7 @@ const c_keys_give_check = "ciyam give person check ";
 // NOTE: Who admin is giving keys to - { pin, name } - while Give keys shows.
 var g_keys_give = null;
 
-// NOTE: Who admin chose Give keys for while admin's own keys weren't on this browser - shown once they are.
+// NOTE: Who admin chose Give keys for while admin's own keys weren't on this device - shown once they are.
 var g_keys_give_waiting = null;
 
 // NOTE: Said above what asks for admin's keys - the node's words, or "Get them from another device".
@@ -1485,7 +1485,7 @@ function keys_give_wait( give )
 
    g_keys_give_waiting = give;
 
-   lede.textContent = "To give " + give.name + " their keys, yours need to be on this browser first - Give keys follows once they"
+   lede.textContent = "To give " + give.name + " their keys, yours need to be on this device first - Give keys follows once they"
     + " are. " + lede.textContent;
    lede.hidden = false;
 }
@@ -1553,7 +1553,7 @@ async function keys_given_open( device )
 async function keys_take_given( entropy )
 {
    var uk = keys_module( "user_keys" );
-   var lede = "Your keys are from your administrator, and on this browser.";
+   var lede = "Your keys are from your administrator, and on this device.";
    var rounds = 0;
 
    try
@@ -1874,7 +1874,7 @@ async function keys_give_go( )
    // NOTE: Never nothing said after a scan (2026-11-16).
    if( g_keys.access === "" )
    {
-      set_error( "give_error", "Your own keys aren't open on this browser - open Your keys, type the node's twelve words, then choose"
+      set_error( "give_error", "Your own keys aren't open on this device - open Your keys, type the node's twelve words, then choose"
        + " Give keys again." );
 
       return;
@@ -2505,7 +2505,7 @@ async function keys_enter_go( )
    // NOTE: The words are left in the field until the keys are open - wrong ones are put right, not typed again.
    if( g_keys.entering === "restore" )
    {
-      await keys_make_and_save( entropy, "Your keys are made again from your words, and on this browser." );
+      await keys_make_and_save( entropy, "Your keys are made again from your words, and on this device." );
 
       return;
    }
@@ -2529,7 +2529,7 @@ async function keys_enter_go( )
 
       // NOTE: Admin's with the people key kept in them, as setting up the node keeps it - so Give keys doesn't ask for the words
       // again (2026-11-16).
-      await keys_make_and_save( entropy, "Your keys are made from the node's words, and on this browser.", people );
+      await keys_make_and_save( entropy, "Your keys are made from the node's words, and on this device.", people );
 
       return;
    }
@@ -2610,7 +2610,7 @@ async function keys_enter_go( )
 
       entropy = "";
 
-      await keys_show_here( found.access, uk.guard_marked( keys_guard_now( ) ) ? "Your keys are on this browser."
+      await keys_show_here( found.access, uk.guard_marked( keys_guard_now( ) ) ? "Your keys are on this device."
        : "Your words can reset your password again.", false );
 
       return;
@@ -2634,7 +2634,7 @@ async function keys_enter_go( )
    // NOTE: Give keys waiting follows once the people key is kept, so it asks for nothing.
    var waiting = keys_give_waited( );
 
-   await keys_show_here( access, "Your keys are on this browser.", false );
+   await keys_show_here( access, "Your keys are on this device.", false );
 
    // NOTE: Kept with them unless it is there already, so Give keys doesn't ask for the words again (2026-11-16) - not kept,
    // and it asks for them once, as before.
@@ -2863,8 +2863,8 @@ async function keys_change_access( entropy, made )
 
    g_keys.node = node;
 
-   await keys_show_here( access, "Your access key is changed. Any other browser that had your keys needs your twelve words, or this"
-    + " browser's QR code, to use them again.", false );
+   await keys_show_here( access, "Your access key is changed. Any other device that had your keys needs your twelve words, or this"
+    + " device's QR code, to use them again.", false );
 }
 
 async function keys_start_again( )
@@ -2879,8 +2879,8 @@ async function keys_start_again( )
 
 async function keys_forget( )
 {
-   if( !await ask_dialog( { title: "Forget your keys on this browser?", text: "To use them here again you'll need your twelve words,"
-    + " or another browser's QR code.", yes: "Forget them", danger: true } ) )
+   if( !await ask_dialog( { title: "Forget your keys on this device?", text: "To use them here again you'll need your twelve words,"
+    + " or another device's QR code.", yes: "Forget them", danger: true } ) )
       return;
 
    keys_forget_here( );
@@ -2910,7 +2910,7 @@ function install_keys( )
    document.getElementById( "keys_check_back" ).addEventListener( "click", function( ) { keys_show( "keys_words" ); } );
    document.getElementById( "keys_save" ).addEventListener( "click", function( )
    {
-      keys_make_and_save( g_keys.entropy, "Your keys are on this browser." );
+      keys_make_and_save( g_keys.entropy, "Your keys are on this device." );
    } );
    document.getElementById( "keys_enter_go" ).addEventListener( "click", keys_enter_go );
    document.getElementById( "keys_enter_new" ).addEventListener( "click", keys_start_again );

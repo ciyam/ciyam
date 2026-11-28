@@ -646,7 +646,7 @@ function device_rows( devices )
    return ( devices || [ ] ).map( function( entry )
    {
       return {
-         label: entry.current ? "This browser" : short_device( entry.device ),
+         label: entry.current ? "This device" : short_device( entry.device ),
          title: entry.device,
          state: ( entry.current || entry.active ) ? "Signed in now" : ( entry.signed_out ? "Signed out" : "Not signed in" ),
          active: !!( entry.current || entry.active ),

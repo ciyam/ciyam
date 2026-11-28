@@ -194,13 +194,13 @@ http://www.opensource.org/licenses/mit-license.php.
          <!-- NOTE: Saved here as a sign in would, so the next visit needn't type them (2026-10-13) - the sign in's own
               choices; only when signed in. -->
          <div class="home-setup-retain" id="setup_retain_box">
-            <label class="chat-label" for="setup_retain">Remember on this browser</label>
+            <label class="chat-label" for="setup_retain">Remember on this device</label>
             <select class="chat-field" id="setup_retain">
                <option value="none">Nothing &mdash; forget this account</option>
                <option value="access" selected>The PIN only</option>
                <option value="full">The PIN and the password</option>
             </select>
-            <div class="signin-hint">Shared by every part of your node on this browser. Saving the password as well signs you in
+            <div class="signin-hint">Shared by every part of your node on this device. Saving the password as well signs you in
              without typing it.</div>
          </div>
          <label class="home-setup-tick">
@@ -630,7 +630,7 @@ http://www.opensource.org/licenses/mit-license.php.
          </section>
 
          <!-- NOTE: Unlock keys - made by admin while the node is unlocked, each shown once and used once. The node
-              cannot list them, so Home counts the ones made on this browser (the design's known limit). -->
+              cannot list them, so Home counts the ones made on this device (the design's known limit). -->
          <!-- NOTE: People - adding, handing over and removing accounts - moved here from the accounts page, which keeps My
               account and Welcome (2026-10-11: the node's administration in Home). Its look is "account.css", which
               the accounts page shares. Four views in the one section, as on the accounts page - the list, Add a person,
