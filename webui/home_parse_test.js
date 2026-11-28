@@ -604,11 +604,6 @@ check( "a file's address - its owner's folder by (0), every part of the name enc
  hp.user_file_url( "https://node", "tester-1", "1764300000 a#b?c%.txt", "access=1&device=2&session=3" ),
  "https://node/(0)/tester-1/1764300000%20a%23b%3Fc%25.txt?access=1&device=2&session=3" );
 
-var same_second = hp.parse_user_files( "1764500000 a.txt\n1764500000 b.txt\nplain.txt\nwith space.txt\n1764300000 report.pdf" );
-
-check( "deleted by its time when no other file has it; else whole, if the name needs no encoding; else not from here (2026-11-28)",
- same_second.map( function( file ) { return hp.file_delete_key( file, same_second ); } ), [ "", "", "1764300000", "plain.txt", "" ] );
-
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );
 

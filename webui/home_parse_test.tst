@@ -259,6 +259,5 @@ ok   pictures by their kind, any case; the rest downloaded
 ok   sizes for people
 ok   an upload refused - empty, or more than the node takes; the limit not known lets it be tried
 ok   a file's address - its owner's folder by (0), every part of the name encoded, the session after
-ok   deleted by its time when no other file has it; else whole, if the name needs no encoding; else not from here (2026-11-28)
 
 All checks passed.

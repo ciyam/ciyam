@@ -4340,8 +4340,6 @@ function forget_admin( )
 // NOTE: Room for the request around a file - the node's "/post-limit" is for the whole of it.
 const c_files_wrapping = 4096;
 
-const c_files_apart_ms = 1100;
-
 var g_files = null;
 var g_files_query = "";
 var g_files_page = 1;
@@ -4549,17 +4547,9 @@ async function download_file( file, button )
    window.setTimeout( function( ) { URL.revokeObjectURL( url ); }, 60000 );
 }
 
+// NOTE: By its whole name - the node decodes it (ISS-062, 2026-11-28).
 async function delete_file( file )
 {
-   var key = file_delete_key( file, g_files || [ ] );
-
-   if( key === "" )
-   {
-      files_alert( file.shown + " can't be deleted from here yet - another file was uploaded in the same second.", true );
-
-      return;
-   }
-
    if( !await ask_dialog( { title: "Delete " + file.shown + "?", text: "It's removed from your node for good.", yes: "Delete", danger: true } ) )
       return;
 
@@ -4567,7 +4557,7 @@ async function delete_file( file )
 
    var response = await request( function( done )
    {
-      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files/" + key + "?" + files_query( ) + "&format=text",
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files/" + encodeURIComponent( file.name ) + "?" + files_query( ) + "&format=text",
        "DELETE", done );
    } );
 
@@ -4595,7 +4585,6 @@ async function upload_files( list )
    var limit = ( g_files_limit > c_files_wrapping ) ? g_files_limit - c_files_wrapping : 0;
    var problems = [ ];
    var sent = 0;
-   var started = 0;
 
    g_files_uploading = true;
 
@@ -4608,14 +4597,6 @@ async function upload_files( list )
       if( problem === "" )
       {
          set_text( "files_uploading_name", files[ i ].name + ( ( files.length > 1 ) ? " (" + ( i + 1 ) + " of " + files.length + ")" : "" ) );
-
-         // NOTE: A second apart, so each file's name starts with a time of its own - what a file is deleted by ("file_delete_key( )").
-         var wait = started + c_files_apart_ms - Date.now( );
-
-         if( wait > 0 )
-            await new Promise( function( resolve ) { window.setTimeout( resolve, wait ); } );
-
-         started = Date.now( );
 
          problem = await upload_file( files[ i ] );
       }

@@ -1244,20 +1244,6 @@ function upload_problem( size, limit )
    return "";
 }
 
-// NOTE: What deletes "file" ("user-files/<this>"), one of "files", or "" if nothing can. The node matches a whole name or a Unix time
-// prefix, but takes the name as sent, not decoded (2026-11-28) - so a name needing encoding (a space: every "prefixed" one) can't be
-// given whole. Its time, then, if no other file has that time (the node deletes the first with it); otherwise the whole name, if it
-// needs no encoding. Uploads here are a second apart, so each has a time of its own ("upload_files( )").
-function file_delete_key( file, files )
-{
-   var shared = ( files || [ ] ).filter( function( other ) { return other.time === file.time; } ).length;
-
-   if( ( file.time !== null ) && ( shared === 1 ) )
-      return String( file.time );
-
-   return ( encodeURIComponent( file.name ) === file.name ) ? file.name : "";
-}
-
 // NOTE: The address a file is fetched from - its owner's folder, through the node's "(0)" for ".user_files" - with the session's
 // query ("access=...&device=...&session=...") on it. Every part of the name encoded: a space, "#", "?" or "%" among them.
 function user_file_url( base, user, name, query )
@@ -1376,7 +1362,6 @@ if( typeof module !== "undefined" )
       bytes_text: bytes_text,
       upload_problem: upload_problem,
       user_file_url: user_file_url,
-      file_delete_key: file_delete_key,
       c_files_page_size: c_files_page_size,
       home_own_sections: home_own_sections,
       batch_part: batch_part,
