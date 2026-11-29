@@ -610,6 +610,18 @@ http://www.opensource.org/licenses/mit-license.php.
                   <p class="home-note home-empty" id="rooms_note">Rooms you're in. Each keeps 3,000 messages, then drops the oldest.</p>
                </section>
 
+               <!-- NOTE: Everyone's files (2026-11-29) - the node's "user-files" with "usage", admin's alone ("show_files_usage( )"). -->
+               <section class="home-card home-health-card" id="health_files_card" aria-labelledby="health_files_heading">
+                  <div class="home-health-head">
+                     <h2 id="health_files_heading">Files</h2>
+                     <span class="home-health-pill" id="health_files_pill"></span>
+                  </div>
+                  <p class="home-health-line" id="health_files_line">&hellip;</p>
+                  <ul class="home-room-bars" id="health_files_people"></ul>
+                  <p class="home-health-line" id="health_files_disk"></p>
+                  <p class="home-note home-empty">Everyone's files on this node, the most first, and the disk they're kept on.</p>
+               </section>
+
                <section class="home-card home-health-card" id="health_schedule_card" aria-labelledby="health_schedule_heading">
                   <div class="home-health-head">
                      <h2 id="health_schedule_heading">Schedule</h2>
@@ -626,7 +638,6 @@ http://www.opensource.org/licenses/mit-license.php.
                   </div>
                   <div class="home-health-gap-grid">
                      <span><b>Chat memory</b>Store used, of its limit</span>
-                     <span><b>Files area</b>Space used and free</span>
                      <span><b>Sessions</b>The most allowed, and ending one</span>
                      <span><b>Devices</b>Signed in, everyone's</span>
                      <span><b>Updates</b>New version, and installing it</span>
@@ -666,12 +677,12 @@ http://www.opensource.org/licenses/mit-license.php.
                </div>
 
                <div class="account-card account-table-wrap">
-                  <table class="account-table">
+                  <table class="account-table" id="people_table">
                      <thead>
                         <tr>
-                           <th scope="col">Person</th>
-                           <th scope="col">PIN</th>
-                           <th scope="col">Status</th>
+                           <th scope="col" data-sort="person"><button type="button" class="home-sort">Person</button></th>
+                           <th scope="col" data-sort="pin"><button type="button" class="home-sort">PIN</button></th>
+                           <th scope="col" data-sort="status"><button type="button" class="home-sort">Status</button></th>
                            <th scope="col"><span class="account-sr">Actions</span></th>
                         </tr>
                      </thead>
@@ -834,10 +845,16 @@ http://www.opensource.org/licenses/mit-license.php.
                         <span class="account-pill account-pill--accent home-file-private" hidden>Private</span>
                      </div>
                   </td>
+                  <td><span class="home-file-size"></span></td>
                   <td><span class="home-file-when"></span></td>
+                  <!-- NOTE: Its actions in a menu, as a person's in People (2026-11-29: three a row) - "toggle_row_menu( )". -->
                   <td class="account-row-actions">
-                     <button type="button" class="chat-btn home-file-download">Download</button>
-                     <button type="button" class="chat-btn home-file-delete">Delete</button>
+                     <button type="button" class="chat-btn account-more" aria-haspopup="menu" aria-expanded="false">&#x22EF;</button>
+                     <div class="chat-new-menu account-more-menu" role="menu" hidden>
+                        <button type="button" role="menuitem" class="home-file-download">Download</button>
+                        <button type="button" role="menuitem" class="home-file-privacy"></button>
+                        <button type="button" role="menuitem" class="home-file-delete">Delete</button>
+                     </div>
                   </td>
                </tr>
             </template>
@@ -861,7 +878,7 @@ http://www.opensource.org/licenses/mit-license.php.
                   <td class="account-row-actions">
                      <span class="account-you" hidden>You</span>
                      <!-- NOTE: A person's actions in a menu of their own (2026-11-08: three buttons a row crowded it, a phone's
-                          most) - "toggle_person_menu( )"; each item shown only where it can be done. -->
+                          most) - "toggle_row_menu( )"; each item shown only where it can be done. -->
                      <button type="button" class="chat-btn account-more" aria-haspopup="menu" aria-expanded="false" hidden>&#x22EF;</button>
                      <div class="chat-new-menu account-more-menu" role="menu" hidden>
                         <button type="button" role="menuitem" class="account-give" hidden>Give keys</button>
@@ -1028,19 +1045,33 @@ http://www.opensource.org/licenses/mit-license.php.
                </div>
                <div class="chat-error-text" id="files_error" role="alert"></div>
 
-               <!-- NOTE: Search and pages offered once there is more than a page, as People's ("render_files( )"). -->
+               <!-- NOTE: What they use of the node (2026-11-29) - the limit and its bar wait on quotas being decided. -->
+               <div class="home-files-quota" id="files_quota">
+                  <span class="home-files-used" id="files_used">&hellip;</span>
+                  <span class="home-files-quota-bar" aria-hidden="true"><span></span></span>
+                  <span class="home-note" id="files_limit">No limit set yet</span>
+               </div>
+
+               <!-- NOTE: Search and pages offered once there is more than a page, as People's ("render_files( )"); the choice of
+                    private or not once there are both. -->
                <div class="home-people-tools" id="files_tools" hidden>
                   <input type="search" class="chat-field home-people-search" id="files_search" placeholder="Search by name"
                    aria-label="Search your files" autocomplete="off" spellcheck="false">
                   <span class="home-people-count" id="files_count" role="status"></span>
+                  <select class="chat-field home-files-which" id="files_which" aria-label="Which files" hidden>
+                     <option value="">All files</option>
+                     <option value="private">Private</option>
+                     <option value="open">Not private</option>
+                  </select>
                </div>
 
                <div class="account-card account-table-wrap" id="files_drop">
-                  <table class="account-table home-files-table">
+                  <table class="account-table home-files-table" id="files_table">
                      <thead>
                         <tr>
-                           <th scope="col">File</th>
-                           <th scope="col">Uploaded</th>
+                           <th scope="col" data-sort="name"><button type="button" class="home-sort">File</button></th>
+                           <th scope="col" data-sort="size"><button type="button" class="home-sort">Size</button></th>
+                           <th scope="col" data-sort="when"><button type="button" class="home-sort">Uploaded</button></th>
                            <th scope="col"><span class="account-sr">Actions</span></th>
                         </tr>
                      </thead>

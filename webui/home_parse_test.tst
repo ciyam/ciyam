@@ -260,5 +260,22 @@ ok   pictures by their kind, any case; the rest downloaded
 ok   sizes for people
 ok   an upload refused - empty, or more than the node takes; the limit not known lets it be tried
 ok   a file's address - its owner's folder by (0), every part of the name encoded, the session after
+ok   with details - the size, and when it changed where the name doesn't say when it was uploaded
+ok   filtered - private, not private, all
+ok   what they use, together
+
+== sorting a list by its headers ===============================
+ok   files: newest first to begin with; by name; by size, largest first
+ok   a header chosen: the same again turns it round; another starts its own way
+ok   compared: text case aside, numbers in it by size; numbers; lists by their first difference
+ok   ties keep the order they came in; an unknown column leaves it
+ok   people: admin, then by name, then those unclaimed by PIN - as always; by PIN; by status
+
+== everyone's files (admin) ====================================
+ok   the disk, then each person - the most first, then by name
+ok   - the disk not known; nobody's files; not an answer
+ok   Health's lines - everyone's files, the disk
+ok   a disk filling up, or nearly full, needs admin; one with room, or not known, doesn't
+ok   the disk: ok, under a tenth free, under a fiftieth, not known
 
 All checks passed.

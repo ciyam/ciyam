@@ -816,7 +816,8 @@ button.account-back,
    white-space: nowrap;
 }
 
-/* NOTE: A person's menu in People (2026-11-08) - "toggle_person_menu( )" places it; Remove said as what it is. */
+/* NOTE: A person's menu in People (2026-11-08), and a file's in Files (2026-11-29) - "toggle_row_menu( )" places it; Remove,
+   Disable and Delete said as what they are. */
 .account-more
 {
    min-width: 36px;
@@ -825,7 +826,8 @@ button.account-back,
 }
 
 .account-more-menu .account-remove,
-.account-more-menu .account-disable
+.account-more-menu .account-disable,
+.account-more-menu .home-file-delete
 {
    color: var(--color-chat-critical-text);
 }

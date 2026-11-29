@@ -609,6 +609,65 @@ check( "a file's address - its owner's folder by (0), every part of the name enc
  hp.user_file_url( "https://node", "tester-1", "1764300000 a#b?c%.txt", "access=1&device=2&session=3" ),
  "https://node/(0)/tester-1/1764300000%20a%23b%3Fc%25.txt?access=1&device=2&session=3" );
 
+var detailed = hp.parse_user_files( "1764600000 2048 1764300000 report.pdf\n1764700000 5 notes.txt\n1764650000 1048576 private/big.zip\n",
+ true );
+
+check( "with details - the size, and when it changed where the name doesn't say when it was uploaded", detailed, [
+ { name: "notes.txt", shown: "notes.txt", time: 1764700000, private: false, bytes: 5 },
+ { name: "private/big.zip", shown: "big.zip", time: 1764650000, private: true, bytes: 1048576 },
+ { name: "1764300000 report.pdf", shown: "report.pdf", time: 1764300000, private: false, bytes: 2048 } ] );
+
+check( "filtered - private, not private, all", [ "private", "open", "" ].map( function( which )
+ { return hp.files_filtered( detailed, which ).map( function( file ) { return file.shown; } ).join( "|" ); } ),
+ [ "big.zip", "notes.txt|report.pdf", "notes.txt|big.zip|report.pdf" ] );
+
+check( "what they use, together", [ hp.files_used_text( detailed ), hp.files_used_text( [ ] ) ], [ "3 files, 1 MB", "0 files, 0 bytes" ] );
+
+heading( "sorting a list by its headers" );
+
+var sorted_by = function( sort ) { return hp.list_sorted( detailed, sort, hp.c_files_sort_columns ).map( function( file ) { return file.shown; } ); };
+
+check( "files: newest first to begin with; by name; by size, largest first", [ sorted_by( hp.c_files_sort_default ),
+ sorted_by( { key: "name", descending: false } ), sorted_by( { key: "size", descending: true } ) ], [ [ "notes.txt", "big.zip", "report.pdf" ],
+ [ "big.zip", "notes.txt", "report.pdf" ], [ "big.zip", "report.pdf", "notes.txt" ] ] );
+check( "a header chosen: the same again turns it round; another starts its own way", [
+ hp.sort_chosen( { key: "when", descending: true }, "when", hp.c_files_sort_first_descending ),
+ hp.sort_chosen( { key: "when", descending: true }, "name", hp.c_files_sort_first_descending ),
+ hp.sort_chosen( { key: "name", descending: false }, "size", hp.c_files_sort_first_descending ) ],
+ [ { key: "when", descending: false }, { key: "name", descending: false }, { key: "size", descending: true } ] );
+check( "compared: text case aside, numbers in it by size; numbers; lists by their first difference", [ hp.values_compared( "file 9", "File 10" ),
+ hp.values_compared( 10, 9 ), hp.values_compared( [ 1, "b" ], [ 1, "a" ] ), hp.values_compared( "a", "A" ) ], [ -1, 1, 1, 0 ] );
+check( "ties keep the order they came in; an unknown column leaves it", [ hp.list_sorted( [ { v: 1, n: "x" }, { v: 1, n: "y" } ], { key: "v" },
+ { v: function( i ) { return i.v; } } ).map( function( i ) { return i.n; } ), hp.list_sorted( [ 3, 1 ], { key: "nope" }, { } ) ], [ [ "x", "y" ], [ 3, 1 ] ] );
+
+var crowd = [ { name: "zoe", pin: "20103", status: "active" }, { name: "", pin: "20109", status: "unclaimed" },
+ { name: "admin", pin: "admin", status: "admin" }, { name: "amy", pin: "20107", status: "inactive" }, { name: "", pin: "20104", status: "unclaimed" },
+ { name: "bob", pin: "20105", status: "active" } ];
+var people_by = function( sort ) { return hp.list_sorted( crowd, sort, hp.c_people_sort_columns ).map( function( p ) { return p.name || p.pin; } ); };
+
+check( "people: admin, then by name, then those unclaimed by PIN - as always; by PIN; by status", [ people_by( hp.c_people_sort_default ),
+ people_by( { key: "pin", descending: false } ), people_by( { key: "status", descending: false } ) ], [
+ [ "admin", "amy", "bob", "zoe", "20104", "20109" ], [ "zoe", "20104", "bob", "amy", "20109", "admin" ],
+ [ "admin", "bob", "zoe", "20104", "20109", "amy" ] ] );
+
+heading( "everyone's files (admin)" );
+
+var usage = hp.parse_files_usage( "5000000000 50000000000\n2048 2 tester-1\n1048576 3 admin\n2048 1 bob\n" );
+
+check( "the disk, then each person - the most first, then by name", usage, { free: 5000000000, size: 50000000000, people: [
+ { user: "admin", bytes: 1048576, files: 3 }, { user: "bob", bytes: 2048, files: 1 }, { user: "tester-1", bytes: 2048, files: 2 } ],
+ bytes: 1052672, files: 6 } );
+check( "- the disk not known; nobody's files; not an answer", [ hp.parse_files_usage( "0 0" ), hp.parse_files_usage( "Error: Only the ..." ) ],
+ [ { free: null, size: null, people: [ ], bytes: 0, files: 0 }, null ] );
+check( "Health's lines - everyone's files, the disk", [ hp.files_usage_text( usage ), hp.files_usage_text( hp.parse_files_usage( "0 0" ) ),
+ hp.files_disk_text( usage ), hp.files_disk_text( null ) ], [ "6 files, 1 MB - 3 people", "Nobody has uploaded a file yet",
+ "4.7 GB free of 47 GB on the disk.", "How much room the disk has isn't known." ] );
+check( "a disk filling up, or nearly full, needs admin; one with room, or not known, doesn't", [ { free: 4, size: 100 }, { free: 1, size: 100 }, usage,
+ null ].map( function( files ) { return hp.health_issues( { files: files } ).map( function( issue ) { return issue.level + ": " + issue.title; } ); } ),
+ [ [ "warn: The disk is filling up" ], [ "problem: The disk is nearly full" ], [ ], [ ] ] );
+check( "the disk: ok, under a tenth free, under a fiftieth, not known", [ usage, { free: 4, size: 100 }, { free: 1, size: 100 }, { free: null, size: null },
+ null ].map( hp.files_disk_state ), [ "ok", "warn", "problem", "quiet", "quiet" ] );
+
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );
 

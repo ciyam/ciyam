@@ -1549,6 +1549,135 @@
    display: none;
 }
 
+.home-file-size
+{
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+   white-space: nowrap;
+}
+
+/* NOTE: What the person uses (2026-11-29) - the bar and the limit wait on quotas being decided. */
+.home-files-quota
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 6px 12px;
+   font-size: var(--font-size-chat-meta);
+}
+
+.home-files-used
+{
+   font-weight: 600;
+   color: var(--color-chat-text);
+}
+
+.home-files-quota .home-note
+{
+   margin: 0;
+}
+
+.home-files-quota-bar
+{
+   flex: 1 1 160px;
+   max-width: 320px;
+   height: 6px;
+   overflow: hidden;
+   border-radius: var(--radius-pill);
+   background: var(--color-chat-bg-selected);
+}
+
+.home-files-quota-bar > span
+{
+   display: block;
+   width: 0;
+   height: 100%;
+   background: var(--color-chat-accent);
+}
+
+.home-files-which
+{
+   width: auto;
+   height: 40px;
+}
+
+.home-files-which[hidden]
+{
+   display: none;
+}
+
+/* NOTE: A list's headers that sort it (2026-11-29: Files and People) - each looks as a header does, with an arrow for the way the
+   list is sorted ("aria-sort"). */
+.home-sort
+{
+   display: inline-flex;
+   align-items: center;
+   gap: 4px;
+   padding: 0;
+   border: 0;
+   background: none;
+   font: inherit;
+   letter-spacing: inherit;
+   text-transform: inherit;
+   color: inherit;
+   cursor: pointer;
+}
+
+.home-sort:hover,
+th[aria-sort='ascending'] .home-sort,
+th[aria-sort='descending'] .home-sort
+{
+   color: var(--color-chat-text);
+}
+
+.home-sort:focus-visible
+{
+   outline: 2px solid var(--color-chat-accent);
+   outline-offset: 2px;
+   border-radius: 2px;
+}
+
+th[aria-sort='ascending'] .home-sort::after
+{
+   content: "\25B2";
+   font-size: 0.8em;
+}
+
+th[aria-sort='descending'] .home-sort::after
+{
+   content: "\25BC";
+   font-size: 0.8em;
+}
+
+/* NOTE: On a phone the rows are cards and the header goes (account.css) - a list that sorts keeps its headers as a row of them. */
+@media ( max-width: 640px )
+{
+   .account-table:has( .home-sort ) thead
+   {
+      display: block;
+   }
+
+   .account-table:has( .home-sort ) thead tr
+   {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      padding: 10px 14px;
+      border-top: 0;
+      background: var(--color-chat-bg-raised);
+   }
+
+   .account-table:has( .home-sort ) thead th
+   {
+      padding: 0;
+   }
+
+   .account-table:has( .home-sort ) thead th:not( [data-sort] )
+   {
+      display: none;
+   }
+}
+
 .home-file-name
 {
    min-width: 0;

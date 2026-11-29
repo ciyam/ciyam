@@ -2354,6 +2354,7 @@ async function load_overview( fresh )
    var sessions = await ask_node( c_home_sessions_request );
    var schedule = health ? await ask_node( c_home_schedule_request ) : null;
    var listeners = health ? await ask_node( c_home_listeners_request ) : null;
+   var files = health ? await read_files_usage( ) : null;
 
    if( ciyam.access !== asked_for )
       return;
@@ -2364,6 +2365,7 @@ async function load_overview( fresh )
    {
       show_schedule( schedule );
       show_listening( listeners );
+      show_files_usage( files );
    }
 
    var lobby = g_lobby;
@@ -2377,7 +2379,59 @@ async function load_overview( fresh )
    var filling = show_filling( is_error_response( listing ) ? null : derive_room_list( parse_fetch_response( listing ).rooms ),
     irc_unavailable( listing ) );
 
-   show_attention( health_issues( { secure: secure, keys: key_count, problems: problems, filling: filling } ) );
+   show_attention( health_issues( { secure: secure, keys: key_count, problems: problems, filling: filling, files: files } ) );
+}
+
+// NOTE: Everyone's use of their files (2026-11-29) - "parse_files_usage( )", or null where the node didn't say (one before it could).
+async function read_files_usage( )
+{
+   var reply = await request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files?" + files_query( ) + "&format=text&options=usage", "GET", done );
+   } );
+
+   return is_error_response( reply ) ? null : parse_files_usage( reply );
+}
+
+// NOTE: Health's Files card - everyone's files together, each person's share of them (the most first), and the disk they are kept on.
+function show_files_usage( usage )
+{
+   var list = document.getElementById( "health_files_people" );
+
+   list.replaceChildren( );
+
+   set_text( "health_files_line", ( usage === null ) ? "This node doesn't report everyone's files." : files_usage_text( usage ) );
+   set_text( "health_files_disk", ( usage === null ) ? "" : files_disk_text( usage ) );
+
+   var state = files_disk_state( usage );
+
+   set_health_pill( "health_files_pill", state, { ok: "OK", warn: "Filling up", problem: "Nearly full", quiet: "Not known" }[ state ] );
+
+   ( usage ? usage.people : [ ] ).slice( 0, c_overview_filling_shown ).forEach( function( person )
+   {
+      var percent = usage.bytes ? Math.round( person.bytes * 100 / usage.bytes ) : 0;
+      var item = document.createElement( "li" );
+      var name = document.createElement( "span" );
+      var bar = document.createElement( "span" );
+      var fill = document.createElement( "span" );
+      var count = document.createElement( "span" );
+
+      name.className = "home-room-bar-name";
+      name.textContent = person.user;
+
+      bar.className = "home-room-bar";
+      bar.setAttribute( "role", "img" );
+      bar.setAttribute( "aria-label", percent + "% of everyone's files" );
+
+      fill.style.width = Math.max( percent, 1 ) + "%";
+
+      count.className = "home-room-bar-count";
+      count.textContent = bytes_text( person.bytes ) + ", " + counted( person.files, "file", "files" );
+
+      bar.appendChild( fill );
+      item.append( name, bar, count );
+      list.appendChild( item );
+   } );
 }
 
 // NOTE: A time for Health, from a unique - "Today 15:03", as the chat's days say it.
@@ -3439,6 +3493,7 @@ var g_people_shown = { };
 // NOTE: People's search and the page shown (2026-10-28) - kept while Home is open, the page held within those there are.
 var g_people_query = "";
 var g_people_page = 1;
+var g_people_sort = c_people_sort_default;
 
 // NOTE: Show inactive ticked - the disabled listed too (2026-11-09: hidden unless asked for).
 var g_people_inactive = false;
@@ -3535,7 +3590,7 @@ function render_people( )
    var body = document.getElementById( "people_rows" );
 
    // NOTE: The rows drawn again - an open menu goes with its row.
-   g_person_menu = null;
+   g_row_menu = null;
 
    body.replaceChildren( );
 
@@ -3545,7 +3600,7 @@ function render_people( )
    if( inactive === 0 )
       g_people_inactive = false;
 
-   var listed = people_shown( g_people, g_people_inactive );
+   var listed = list_sorted( people_shown( g_people, g_people_inactive ), g_people_sort, c_people_sort_columns );
    var many = ( listed.length > c_people_page_size );
    var query = many ? g_people_query.trim( ) : "";
    var matched = people_matching( listed, query );
@@ -3558,6 +3613,8 @@ function render_people( )
    document.getElementById( "people_inactive_box" ).hidden = ( inactive === 0 );
    document.getElementById( "people_inactive" ).checked = g_people_inactive;
    document.getElementById( "people_pager" ).hidden = ( shown.pages <= 1 );
+
+   show_sort_headers( "people_table", g_people_sort );
 
    set_text( "people_inactive_text", "Show inactive (" + inactive + ")" );
    set_text( "people_count", people_count_text( listed.length, matched.length, query !== "", shown ) );
@@ -3621,14 +3678,14 @@ function render_people( )
 
       var more = row.querySelector( ".account-more" );
 
-      // NOTE: Each of the menu's items closes it first ("close_person_menu( )").
+      // NOTE: Each of the menu's items closes it first ("close_row_menu( )").
       var item = function( selector, label, act )
       {
          var button = row.querySelector( selector );
 
          button.hidden = false;
          button.setAttribute( "aria-label", label );
-         button.onclick = function( ) { close_person_menu( false ); act( ); };
+         button.onclick = function( ) { close_row_menu( false ); act( ); };
       };
 
       // NOTE: Their keys given, from the node's words and their PIN (2026-11-11) - to someone else who has claimed theirs.
@@ -3683,7 +3740,7 @@ function render_people( )
       {
          more.hidden = false;
          more.setAttribute( "aria-label", person.you ? "Your account's actions" : "Actions for " + called );
-         more.onclick = function( ) { toggle_person_menu( row ); };
+         more.onclick = function( ) { toggle_row_menu( row ); };
       }
 
       body.appendChild( row );
@@ -3731,16 +3788,35 @@ function toggle_pin( pin )
    render_people( );
 }
 
-// NOTE: A person's menu (2026-11-08) - one open at a time, its row's. Placed against the window under its button, or over it
-// where there is no room below, as the table's own box scrolls sideways and would cut it off; closed by a click elsewhere, Escape,
-// Tab, or the page moving.
-var g_person_menu = null;
-
-function toggle_person_menu( row )
+// NOTE: A list's column headers made to sort it (2026-11-29: Files and People alike) - each "th" with a "data-sort" key holds a
+// button; chosen, "chosen( sort )" is given the next sort ("sort_chosen( )"), the same column turning it round.
+function install_sort_headers( table_id, descending_first, current, chosen )
 {
-   var open = ( g_person_menu === row );
+   document.querySelectorAll( "#" + table_id + " th[data-sort] .home-sort" ).forEach( function( button )
+   {
+      button.addEventListener( "click", function( ) { chosen( sort_chosen( current( ), button.parentElement.dataset.sort, descending_first ) ); } );
+   } );
+}
 
-   close_person_menu( false );
+// NOTE: Which column a list is sorted by, and which way - "aria-sort" on its header, read aloud and drawn as its arrow.
+function show_sort_headers( table_id, sort )
+{
+   document.querySelectorAll( "#" + table_id + " th[data-sort]" ).forEach( function( header )
+   {
+      header.setAttribute( "aria-sort", ( header.dataset.sort === sort.key ) ? ( sort.descending ? "descending" : "ascending" ) : "none" );
+   } );
+}
+
+// NOTE: A row's menu - a person's in People (2026-11-08), a file's in Files (2026-11-29) - one open at a time. Placed against the
+// window under its button, or over it where there is no room below, as the table's own box scrolls sideways and would cut it off;
+// closed by a click elsewhere, Escape, Tab, or the page moving.
+var g_row_menu = null;
+
+function toggle_row_menu( row )
+{
+   var open = ( g_row_menu === row );
+
+   close_row_menu( false );
 
    if( open )
       return;
@@ -3748,7 +3824,7 @@ function toggle_person_menu( row )
    var more = row.querySelector( ".account-more" );
    var menu = row.querySelector( ".account-more-menu" );
 
-   g_person_menu = row;
+   g_row_menu = row;
 
    menu.hidden = false;
    more.setAttribute( "aria-expanded", "true" );
@@ -3762,14 +3838,14 @@ function toggle_person_menu( row )
    menu.style.left = Math.max( 8, at.right - menu.offsetWidth ) + "px";
    menu.style.right = "auto";
 
-   person_menu_items( row )[ 0 ].focus( );
+   row_menu_items( row )[ 0 ].focus( );
 }
 
-function close_person_menu( focus_button )
+function close_row_menu( focus_button )
 {
-   var row = g_person_menu;
+   var row = g_row_menu;
 
-   g_person_menu = null;
+   g_row_menu = null;
 
    if( row === null )
       return;
@@ -3781,32 +3857,32 @@ function close_person_menu( focus_button )
       row.querySelector( ".account-more" ).focus( );
 }
 
-function person_menu_items( row )
+function row_menu_items( row )
 {
    return Array.from( row.querySelectorAll( ".account-more-menu [role=menuitem]" ) ).filter( function( button ) { return !button.hidden; } );
 }
 
 document.addEventListener( "click", function( event )
 {
-   if( ( g_person_menu !== null ) && !g_person_menu.querySelector( ".account-row-actions" ).contains( event.target ) )
-      close_person_menu( false );
+   if( ( g_row_menu !== null ) && !g_row_menu.querySelector( ".account-row-actions" ).contains( event.target ) )
+      close_row_menu( false );
 } );
 
 document.addEventListener( "keydown", function( event )
 {
-   if( g_person_menu === null )
+   if( g_row_menu === null )
       return;
 
-   var items = person_menu_items( g_person_menu );
+   var items = row_menu_items( g_row_menu );
    var at = items.indexOf( document.activeElement );
 
    if( event.key === "Escape" )
    {
       event.preventDefault( );
-      close_person_menu( true );
+      close_row_menu( true );
    }
    else if( event.key === "Tab" )
-      close_person_menu( false );
+      close_row_menu( false );
    else if( ( ( event.key === "ArrowDown" ) || ( event.key === "ArrowUp" ) ) && ( items.length > 0 ) )
    {
       var down = ( event.key === "ArrowDown" );
@@ -3817,8 +3893,8 @@ document.addEventListener( "keydown", function( event )
    }
 } );
 
-window.addEventListener( "resize", function( ) { close_person_menu( false ); } );
-window.addEventListener( "scroll", function( ) { close_person_menu( false ); }, true );
+window.addEventListener( "resize", function( ) { close_row_menu( false ); } );
+window.addEventListener( "scroll", function( ) { close_row_menu( false ); }, true );
 
 // NOTE: Disabling, and removing one unclaimed, ask once more in the row itself, as the chat's "Block for good" does.
 function arm_remove( pin )
@@ -4195,6 +4271,7 @@ function forget_people( )
    g_people_shown = { };
    g_people_query = "";
    g_people_page = 1;
+   g_people_sort = c_people_sort_default;
    g_people_inactive = false;
 
    document.getElementById( "people_search" ).value = "";
@@ -4237,6 +4314,9 @@ function install_people( )
 
       render_people( );
    } );
+
+   install_sort_headers( "people_table", [ ], function( ) { return g_people_sort; },
+    function( sort ) { g_people_sort = sort; g_people_page = 1; g_people_armed = ""; render_people( ); } );
 
    document.getElementById( "people_prev" ).addEventListener( "click", function( ) { do_people_page( -1 ); } );
    document.getElementById( "people_next" ).addEventListener( "click", function( ) { do_people_page( 1 ); } );
@@ -4343,6 +4423,8 @@ const c_files_wrapping = 4096;
 var g_files = null;
 var g_files_query = "";
 var g_files_page = 1;
+var g_files_sort = c_files_sort_default;
+var g_files_which = "";
 var g_files_limit = 0;
 var g_files_uploading = false;
 var g_files_alert_timer = null;
@@ -4390,7 +4472,7 @@ async function load_files( )
 
    var response = await request( function( done )
    {
-      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files?" + files_query( ) + "&format=text", "GET", done );
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files?" + files_query( ) + "&format=text&options=details", "GET", done );
    } );
 
    // NOTE: Signed out, or in again as someone else, while it was asked - the answer is not theirs.
@@ -4398,7 +4480,7 @@ async function load_files( )
       return;
 
    var problem = people_problem( response );
-   var files = ( problem === "" ) ? parse_user_files( response ) : null;
+   var files = ( problem === "" ) ? parse_user_files( response, true ) : null;
 
    if( files === null )
       files_alert( "Your files couldn't be listed: " + ( problem || error_text( response ) ), true );
@@ -4418,20 +4500,37 @@ function render_files( )
 {
    var body = document.getElementById( "files_rows" );
 
+   // NOTE: The rows drawn again - an open menu goes with its row.
+   g_row_menu = null;
+
    body.replaceChildren( );
 
    var all = g_files || [ ];
-   var many = ( all.length > c_files_page_size );
+
+   // NOTE: The choice of private or not offered only while there are both (as People's "Show inactive") - not left set without it.
+   var both = all.some( function( file ) { return file.private; } ) && all.some( function( file ) { return !file.private; } );
+
+   if( !both )
+      g_files_which = "";
+
+   var listed = list_sorted( files_filtered( all, g_files_which ), g_files_sort, c_files_sort_columns );
+   var many = ( listed.length > c_files_page_size );
    var query = many ? g_files_query.trim( ) : "";
-   var matched = files_matching( all, query );
+   var matched = files_matching( listed, query );
    var shown = people_page( matched.length, g_files_page, c_files_page_size );
 
    g_files_page = shown.page;
 
-   document.getElementById( "files_tools" ).hidden = !many;
+   document.getElementById( "files_tools" ).hidden = !many && !both;
+   document.getElementById( "files_search" ).hidden = !many;
+   document.getElementById( "files_which" ).hidden = !both;
+   document.getElementById( "files_which" ).value = g_files_which;
    document.getElementById( "files_pager" ).hidden = ( shown.pages <= 1 );
 
-   set_text( "files_count", files_count_text( all.length, matched.length, query !== "", shown ) );
+   show_sort_headers( "files_table", g_files_sort );
+
+   set_text( "files_used", ( g_files === null ) ? "…" : files_used_text( all ) );
+   set_text( "files_count", files_count_text( listed.length, matched.length, query !== "", shown ) );
    set_text( "files_page", "Page " + shown.page + " of " + shown.pages );
 
    document.getElementById( "files_prev" ).disabled = ( shown.page <= 1 );
@@ -4454,16 +4553,23 @@ function file_row( file )
 
    row.querySelector( ".account-name" ).textContent = file.shown;
    row.querySelector( ".home-file-private" ).hidden = !file.private;
+   row.querySelector( ".home-file-size" ).textContent = bytes_text( file.bytes );
    row.querySelector( ".home-file-when" ).textContent = ( file.time !== null ) ? unix_label( file.time ) : "–";
 
+   var more = row.querySelector( ".account-more" );
    var download = row.querySelector( ".home-file-download" );
+   var privacy = row.querySelector( ".home-file-privacy" );
    var remove = row.querySelector( ".home-file-delete" );
 
-   download.setAttribute( "aria-label", "Download " + file.shown );
-   remove.setAttribute( "aria-label", "Delete " + file.shown );
+   more.setAttribute( "aria-label", "Actions for " + file.shown );
+   privacy.textContent = file.private ? "Make public" : "Make private";
 
-   download.addEventListener( "click", function( ) { download_file( file, download ); } );
-   remove.addEventListener( "click", function( ) { delete_file( file ); } );
+   more.addEventListener( "click", function( ) { toggle_row_menu( row ); } );
+
+   // NOTE: Each of the menu's items closes it first, as a person's do.
+   download.addEventListener( "click", function( ) { close_row_menu( false ); download_file( file, more ); } );
+   privacy.addEventListener( "click", function( ) { close_row_menu( false ); set_file_private( file, !file.private ); } );
+   remove.addEventListener( "click", function( ) { close_row_menu( false ); delete_file( file ); } );
 
    if( file_is_picture( file.shown ) )
       draw_picture( file, mark );
@@ -4546,6 +4652,33 @@ async function download_file( file, button )
    link.remove( );
 
    window.setTimeout( function( ) { URL.revokeObjectURL( url ); }, 60000 );
+}
+
+// NOTE: A file moved into or out of the private folder (2026-11-29) - made public only once asked, as anyone signed in can then open
+// it. FUTURE: once files are attached to messages, making one private takes it from the room as deleting it does - to be said here.
+async function set_file_private( file, make_private )
+{
+   if( !make_private && !await ask_dialog( { title: "Make " + file.shown + " public?", text: "Anyone signed in to this node can then open it.",
+    yes: "Make public" } ) )
+      return;
+
+   var asked_for = ciyam.access;
+
+   var response = await request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files/" + encodeURIComponent( file.name ) + "?" + files_query( ) + "&format=text&options="
+       + encodeURIComponent( "private=" + ( make_private ? "1" : "0" ) ), "PUT", done );
+   } );
+
+   if( ciyam.access !== asked_for )
+      return;
+
+   if( people_problem( response ) !== "" )
+      files_alert( file.shown + " wasn't changed: " + people_problem( response ), true );
+   else
+      files_alert( file.shown + ( make_private ? " is private - only you can open it." : " is public." ) );
+
+   await load_files( );
 }
 
 // NOTE: By its whole name - the node decodes it (ISS-062, 2026-11-28).
@@ -4695,13 +4828,41 @@ function install_files( )
       upload_files( chosen ).then( function( ) { input.value = ""; } );
    } );
 
-   document.getElementById( "files_search" ).addEventListener( "input", function( event )
+   var search = document.getElementById( "files_search" );
+
+   search.addEventListener( "input", function( )
    {
-      g_files_query = event.target.value;
+      g_files_query = search.value;
       g_files_page = 1;
 
       render_files( );
    } );
+
+   // NOTE: Escape clears it, as People's does.
+   search.addEventListener( "keydown", function( event )
+   {
+      if( ( event.key === "Escape" ) && ( search.value !== "" ) )
+      {
+         event.preventDefault( );
+
+         search.value = "";
+         g_files_query = "";
+         g_files_page = 1;
+
+         render_files( );
+      }
+   } );
+
+   document.getElementById( "files_which" ).addEventListener( "change", function( event )
+   {
+      g_files_which = event.target.value;
+      g_files_page = 1;
+
+      render_files( );
+   } );
+
+   install_sort_headers( "files_table", c_files_sort_first_descending, function( ) { return g_files_sort; },
+    function( sort ) { g_files_sort = sort; g_files_page = 1; render_files( ); } );
 
    document.getElementById( "files_prev" ).addEventListener( "click", function( ) { do_files_page( -1 ); } );
    document.getElementById( "files_next" ).addEventListener( "click", function( ) { do_files_page( 1 ); } );
@@ -4737,6 +4898,8 @@ function forget_files( )
    g_files = null;
    g_files_query = "";
    g_files_page = 1;
+   g_files_sort = c_files_sort_default;
+   g_files_which = "";
    g_files_limit = 0;
 
    document.getElementById( "files_search" ).value = "";

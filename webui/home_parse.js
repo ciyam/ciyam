@@ -743,6 +743,13 @@ function health_issues( facts )
        action: "Rooms", target: "health" } );
    } );
 
+   // NOTE: The disk everyone's files are kept on, once Health has read it (2026-11-29).
+   var disk = files_disk_state( facts.files );
+
+   if( ( disk === "warn" ) || ( disk === "problem" ) )
+      issues.push( { key: "disk", level: disk, title: ( disk === "problem" ) ? "The disk is nearly full" : "The disk is filling up",
+       detail: files_disk_text( facts.files ) + " Uploads stop when it's full.", action: "Files", target: "health" } );
+
    if( ( facts.secure !== false ) && ( facts.keys === 0 ) )
       issues.push( { key: "keys", level: "warn", title: "No unlock keys left",
        detail: "After a restart, only the master password unlocks the node.", action: "Make a key", target: "keys" } );
@@ -1134,6 +1141,70 @@ function people_count_text( total, matched, searching, shown )
    return ( ranged !== "" ) ? ranged + matched + " matching" : matched + " of " + total + " match";
 }
 
+// ---- A list sorted by its column headers (2026-11-29) - People and Files alike.
+
+// NOTE: Two values as a sort compares them - numbers by size, text case aside and with numbers in it by their size ("file 9"
+// before "file 10"), a list by its first difference.
+function values_compared( a, b )
+{
+   if( Array.isArray( a ) && Array.isArray( b ) )
+   {
+      for( var i = 0; i < Math.min( a.length, b.length ); i++ )
+      {
+         var each = values_compared( a[ i ], b[ i ] );
+
+         if( each !== 0 )
+            return each;
+      }
+
+      return a.length - b.length;
+   }
+
+   if( ( typeof a === "number" ) && ( typeof b === "number" ) )
+      return ( a < b ) ? -1 : ( ( a > b ) ? 1 : 0 );
+
+   return Math.sign( String( a ).localeCompare( String( b ), "en", { sensitivity: "base", numeric: true } ) );
+}
+
+// NOTE: "items" in the order of "sort" ({ key, descending }), each compared by its value from "columns[ key ]"; ties keep the order
+// they came in. Not sorted for a key "columns" doesn't have.
+function list_sorted( items, sort, columns )
+{
+   var value = sort && columns[ sort.key ];
+   var list = ( items || [ ] ).slice( );
+
+   if( !value )
+      return list;
+
+   return list.map( function( item, at ) { return { item: item, at: at, value: value( item ) }; } ).sort( function( a, b )
+   {
+      var order = values_compared( a.value, b.value );
+
+      return ( order !== 0 ) ? ( sort.descending ? -order : order ) : ( a.at - b.at );
+   } ).map( function( entry ) { return entry.item; } );
+}
+
+// NOTE: The sort once a column's header is chosen - the same column again turns it round; another starts its own way round, largest
+// first for those in "descending_first".
+function sort_chosen( sort, key, descending_first )
+{
+   if( sort && ( sort.key === key ) )
+      return { key: key, descending: !sort.descending };
+
+   return { key: key, descending: ( descending_first || [ ] ).indexOf( key ) >= 0 };
+}
+
+// NOTE: How People can be sorted, by its headers - by person to begin with, as it always was: admin first, then everyone by name,
+// then those not yet claimed by PIN; by status in the order admin, active, not yet claimed, inactive, then by name.
+const c_people_status_order = [ "admin", "active", "unclaimed", "inactive" ];
+
+const c_people_sort_columns = {
+ person: function( person ) { return [ ( person.status === "admin" ) ? 0 : ( ( person.name !== "" ) ? 1 : 2 ), person.name, person.pin ]; },
+ pin: function( person ) { return person.pin; },
+ status: function( person ) { return [ c_people_status_order.indexOf( person.status ), person.name, person.pin ]; } };
+
+const c_people_sort_default = { key: "person", descending: false };
+
 // ---- Files (2026-11-28) - each person's own files on the node: the node's "upload" with a session puts one in their own folder,
 // "user-files" lists and deletes them, and "/(0)/<user>/<name>" with the session fetches one.
 
@@ -1150,7 +1221,9 @@ const c_files_private_prefix = "private/";
 // NOTE: The person's files from a "user-files" review in text - a name a line, "[none]" for none - newest first, then by name. A
 // name uploaded "prefixed" starts with its Unix time and a space, and one in their private folder with "private/": { name (as the
 // node has it), shown (without either), time (Unix seconds, or null), private }. null for an answer that isn't a list ("Error: ...").
-function parse_user_files( text )
+// With "details" (2026-11-29), each line is "<modified> <bytes> <name>": "bytes" added, and "time" the modified time where the name
+// has none.
+function parse_user_files( text, details )
 {
    var answer = String( text == null ? "" : text ).trim( );
 
@@ -1161,13 +1234,24 @@ function parse_user_files( text )
       return [ ];
 
    var files = answer.split( "\n" ).map( function( line ) { return line.replace( /\r$/, "" ); } )
-    .filter( function( line ) { return line !== ""; } ).map( function( name )
+    .filter( function( line ) { return line !== ""; } ).map( function( line )
    {
+      var detail = details ? /^(\d+) (\d+) (.+)$/.exec( line ) : null;
+      var name = detail ? detail[ 3 ] : line;
       var is_private = ( name.indexOf( c_files_private_prefix ) === 0 );
       var own = is_private ? name.substring( c_files_private_prefix.length ) : name;
       var prefixed = /^(\d{9,11}) (.+)$/.exec( own );
+      var file = { name: name, shown: prefixed ? prefixed[ 2 ] : own, time: prefixed ? Number( prefixed[ 1 ] ) : null, private: is_private };
 
-      return { name: name, shown: prefixed ? prefixed[ 2 ] : own, time: prefixed ? Number( prefixed[ 1 ] ) : null, private: is_private };
+      if( details )
+      {
+         file.bytes = detail ? Number( detail[ 2 ] ) : 0;
+
+         if( ( file.time === null ) && detail )
+            file.time = Number( detail[ 1 ] );
+      }
+
+      return file;
    } );
 
    return files.sort( function( a, b )
@@ -1193,6 +1277,84 @@ function files_matching( files, query )
 
       return words.every( function( word ) { return name.indexOf( word ) >= 0; } );
    } );
+}
+
+// NOTE: Those of "files" a choice of which to show keeps (2026-11-29): "private", "open" (not private) or anything else for all.
+function files_filtered( files, which )
+{
+   return ( files || [ ] ).filter( function( file )
+   {
+      return ( which === "private" ) ? file.private : ( ( which === "open" ) ? !file.private : true );
+   } );
+}
+
+// NOTE: How the list of files can be sorted, by its headers ("list_sorted( )") - newest first to begin with; size and when start
+// largest and newest first.
+const c_files_sort_columns = { name: function( file ) { return file.shown; }, size: function( file ) { return file.bytes || 0; },
+ when: function( file ) { return file.time || 0; } };
+
+const c_files_sort_first_descending = [ "size", "when" ];
+
+const c_files_sort_default = { key: "when", descending: true };
+
+// NOTE: All the person's files together - "12 files, 3.4 MB" - for what they use of the node (2026-11-29: until there are quotas).
+function files_used_text( files )
+{
+   var all = files || [ ];
+
+   return counted( all.length, "file", "files" ) + ", " + bytes_text( all.reduce( function( sum, file ) { return sum + ( file.bytes || 0 ); }, 0 ) );
+}
+
+// NOTE: Everyone's use of their files, from a "user-files" review with "usage" (admin, 2026-11-29): a first line "<free> <size>" for
+// the disk (in bytes, both 0 where the node can't say), then "<bytes> <files> <user>" a person. { free, size (null where not known),
+// people: [ { user, bytes, files } ] largest first, then by name; bytes, files (all together) }; null for an answer that isn't one.
+function parse_files_usage( text )
+{
+   var lines = String( text == null ? "" : text ).trim( ).split( "\n" ).map( function( line ) { return line.replace( /\r$/, "" ); } );
+   var disk = /^(\d+) (\d+)$/.exec( lines[ 0 ] );
+
+   if( !disk )
+      return null;
+
+   var people = lines.slice( 1 ).map( function( line ) { return /^(\d+) (\d+) (.+)$/.exec( line ); } ).filter( function( found ) { return !!found; } )
+    .map( function( found ) { return { user: found[ 3 ], bytes: Number( found[ 1 ] ), files: Number( found[ 2 ] ) }; } );
+
+   people.sort( function( a, b ) { return ( b.bytes - a.bytes ) || ( ( a.user < b.user ) ? -1 : ( ( a.user > b.user ) ? 1 : 0 ) ); } );
+
+   var size = Number( disk[ 2 ] );
+
+   return { free: size ? Number( disk[ 1 ] ) : null, size: size || null, people: people,
+    bytes: people.reduce( function( sum, person ) { return sum + person.bytes; }, 0 ),
+    files: people.reduce( function( sum, person ) { return sum + person.files; }, 0 ) };
+}
+
+// NOTE: Health's line for everyone's files - "6 files, 1 MB - 3 people", or that there are none.
+function files_usage_text( usage )
+{
+   if( !usage || ( usage.files === 0 ) )
+      return "Nobody has uploaded a file yet";
+
+   return counted( usage.files, "file", "files" ) + ", " + bytes_text( usage.bytes ) + " - " + counted( usage.people.length, "person", "people" );
+}
+
+// NOTE: Health's line for the disk the files are kept on - "4.7 GB free of 47 GB", or that the node can't say.
+function files_disk_text( usage )
+{
+   if( !usage || ( usage.size === null ) )
+      return "How much room the disk has isn't known.";
+
+   return bytes_text( usage.free ) + " free of " + bytes_text( usage.size ) + " on the disk.";
+}
+
+// NOTE: How the disk the files are kept on stands - "ok", "warn" under a tenth free, "problem" under a fiftieth, "quiet" not known.
+function files_disk_state( usage )
+{
+   if( !usage || ( usage.size === null ) )
+      return "quiet";
+
+   var share = usage.free / usage.size;
+
+   return ( share < 0.02 ) ? "problem" : ( ( share < 0.1 ) ? "warn" : "ok" );
 }
 
 // NOTE: Above the list, as People's - "12 files", "11-20 of 23 files", "3 of 12 match", "11-20 of 23 matching", "No file matches".
@@ -1360,6 +1522,20 @@ function parse_batch( text, boundary, count )
 if( typeof module !== "undefined" )
 {
    module.exports = {
+      values_compared: values_compared,
+      list_sorted: list_sorted,
+      sort_chosen: sort_chosen,
+      c_people_sort_columns: c_people_sort_columns,
+      c_people_sort_default: c_people_sort_default,
+      c_files_sort_columns: c_files_sort_columns,
+      c_files_sort_first_descending: c_files_sort_first_descending,
+      c_files_sort_default: c_files_sort_default,
+      files_filtered: files_filtered,
+      files_used_text: files_used_text,
+      parse_files_usage: parse_files_usage,
+      files_usage_text: files_usage_text,
+      files_disk_text: files_disk_text,
+      files_disk_state: files_disk_state,
       parse_user_files: parse_user_files,
       files_matching: files_matching,
       files_count_text: files_count_text,
