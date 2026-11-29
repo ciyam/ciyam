@@ -233,8 +233,8 @@ constexpr const char* c_replace_document_marker = "DOCUMENT";
 constexpr const char* c_query_param_name_token = "token";
 constexpr const char* c_query_param_name_format = "format";
 constexpr const char* c_query_param_name_verbose = "verbose";
-constexpr const char* c_query_param_name_prefixed = "prefixed";
 constexpr const char* c_query_param_name_override = "override";
+constexpr const char* c_query_param_name_prefixed = "prefixed";
 
 constexpr const char* c_query_param_value_json = "json";
 constexpr const char* c_query_param_value_text = "text";

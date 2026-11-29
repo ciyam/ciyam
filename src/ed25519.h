@@ -18,9 +18,9 @@
 // 64 bytes "orlp" keeps: the clamped scalar, then the second half of the seed's SHA-512.
 
 const size_t c_ed25519_seed_size = 32;
+const size_t c_ed25519_signature_size = 64;
 const size_t c_ed25519_public_key_size = 32;
 const size_t c_ed25519_private_key_size = 64;
-const size_t c_ed25519_signature_size = 64;
 const size_t c_ed25519_shared_secret_size = 32;
 
 void ed25519_create_seed( unsigned char* p_seed );

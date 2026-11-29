@@ -118,8 +118,8 @@ const char* const c_listener_rpc_data = "rpc_data";
 
 
 const char* const c_tmp_ciyam_file_pid = "/tmp/ciyam/.pid";
-const char* const c_tmp_ciyam_file_ready = "/tmp/ciyam/.ready";
 const char* const c_tmp_ciyam_file_dummy = "/tmp/ciyam/dummy";
+const char* const c_tmp_ciyam_file_ready = "/tmp/ciyam/.ready";
 
 unsigned int g_port = 0;
 

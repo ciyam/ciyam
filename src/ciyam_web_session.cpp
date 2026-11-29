@@ -81,8 +81,8 @@ const size_t c_cws_device_replen = 7;
 
 const size_t c_cws_session_length = 20;
 
-const size_t c_cws_max_sessions_default = 100;
 const size_t c_cws_max_sessions_allowed = 1000;
+const size_t c_cws_max_sessions_default = 100;
 
 // NOTE: How long a session must have been idle before a new one (other than for "admin") can replace it when
 // the maximum number of sessions already exist (2026-11-17: "at least 10 minutes" - see ISS-039).
@@ -122,8 +122,8 @@ constexpr const char* c_cws_request_handover_options_answer = "answer";
 // of the "boundary" the page chose (random, so no answer can hold it). Reads only, with a session, and not many at once.
 const size_t c_cws_batch_most = 16;
 
-const size_t c_cws_batch_boundary_min = 16;
 const size_t c_cws_batch_boundary_max = 64;
+const size_t c_cws_batch_boundary_min = 16;
 
 constexpr const char* c_cws_request_batch_options_boundary = "boundary";
 
@@ -132,8 +132,8 @@ constexpr const char* c_cws_request_batch_options_boundary = "boundary";
 // new phone has no session, and the old one's ends as the new one signs in): each answers with a secret of its own, of which the
 // node keeps only the hash. Kept in memory only - two minutes until a new phone answers, then ten - one for each account opening
 // one, and no more than twenty at once.
-const int64_t c_cws_move_open_seconds = 120;
 const int64_t c_cws_move_seconds = 600;
+const int64_t c_cws_move_open_seconds = 120;
 
 const size_t c_cws_move_most = 20;
 const size_t c_cws_move_bundle_max = 8000;
@@ -153,8 +153,8 @@ constexpr const char* c_cws_request_move_options_report = "report";
 const int64_t c_cws_relay_seconds = 43200;
 const int64_t c_cws_relay_rounding = 3600;
 
-const size_t c_cws_relay_secret_min = 16;
 const size_t c_cws_relay_secret_max = 64;
+const size_t c_cws_relay_secret_min = 16;
 
 const size_t c_save_data_delay = 250;
 
@@ -180,8 +180,8 @@ constexpr const char* c_css_suffix = ".css";
 constexpr const char* c_keys_suffix = ".keys";
 constexpr const char* c_list_suffix = ".list";
 
-constexpr const char* c_keys_guard_prefix = "UK#:";
 constexpr const char* c_keys_guard_marker = "A";
+constexpr const char* c_keys_guard_prefix = "UK#:";
 
 const size_t c_keys_guard_max_rounds = 1000000;
 
@@ -235,8 +235,8 @@ constexpr const char* c_cws_uri_suffix_user_keys = "user-keys";
 constexpr const char* c_cws_uri_suffix_user_files = "user-files";
 constexpr const char* c_cws_uri_suffix_javascripts = "javascripts";
 constexpr const char* c_cws_uri_suffix_stylesheets = "stylesheets";
-constexpr const char* c_cws_uri_suffix_webcmdlists = "webcmdlists";
 constexpr const char* c_cws_uri_suffix_unlock_keys = "unlock-keys";
+constexpr const char* c_cws_uri_suffix_webcmdlists = "webcmdlists";
 constexpr const char* c_cws_uri_suffix_storage_modules = "storage-modules";
 
 constexpr const char* c_cws_uri_suffix_logs_prefix = "logs/";
@@ -249,8 +249,8 @@ constexpr const char* c_cws_uri_suffix_storages_prefix = "storages/";
 constexpr const char* c_cws_uri_suffix_user_files_prefix = "user-files/";
 constexpr const char* c_cws_uri_suffix_javascripts_prefix = "javascripts/";
 constexpr const char* c_cws_uri_suffix_stylesheets_prefix = "stylesheets/";
-constexpr const char* c_cws_uri_suffix_webcmdlists_prefix = "webcmdlists/";
 constexpr const char* c_cws_uri_suffix_unlock_keys_prefix = "unlock-keys/";
+constexpr const char* c_cws_uri_suffix_webcmdlists_prefix = "webcmdlists/";
 constexpr const char* c_cws_uri_suffix_storage_modules_prefix = "storage-modules/";
 constexpr const char* c_cws_uri_suffix_storage_instances_prefix = "storage-instances/";
 
@@ -332,9 +332,9 @@ constexpr const char* c_web_session_entrance_room_number = "0000000";
 
 constexpr const char* c_web_session_meta_message_prefix = "_/ ";
 
+constexpr const char* c_web_session_prompt_message_prefix = "_? ";
 constexpr const char* c_web_session_default_message_prefix = "_  ";
 constexpr const char* c_web_session_private_message_prefix = "_! ";
-constexpr const char* c_web_session_prompt_message_prefix = "_? ";
 
 constexpr const char c_web_session_prompt_marker = 'P';
 constexpr const char c_web_session_encrypted_marker = 'X';

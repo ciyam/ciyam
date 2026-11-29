@@ -75,8 +75,8 @@ namespace
 const int c_num_secret_bytes = 32;
 const int c_max_public_key_bytes = 65;
 
-const char* const c_key_curve_secp256k1 = "k1";
 const char* const c_key_curve_ed25519 = "ed";
+const char* const c_key_curve_secp256k1 = "k1";
 
 const char* const c_requires_ssl = "secp256k1 keys require SSL support";
 const char* const c_only_secp256k1 = "only secp256k1 keys support this";

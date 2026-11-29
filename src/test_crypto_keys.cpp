@@ -9,10 +9,10 @@
 #pragma hdrstop
 
 #ifndef HAS_PRECOMPILED_STD_HEADERS
+#  include <string>
 #  include <iomanip>
 #  include <iostream>
 #  include <stdexcept>
-#  include <string>
 #endif
 
 #include "crypto_keys.h"
