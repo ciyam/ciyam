@@ -28,6 +28,18 @@ thread         gt_         static TLS( session )* gtp_session;
 pointer        p_          char* p_ch;
 unique pointer up_         unique_ptr< char > up_char;
 ref count ptr  rp_         ref_count_ptr< private_key > rp_private_key;
+
+- for multiple constants (or other similar "lists" in code)
+(order according to names by length and then alphabetically)
+
+const int c_test_val_x = 5;
+const int c_test_val_y = 7;
+const int c_test_val_xx = 3;
+const int c_test_val_xy = 4;
+const int c_test_val_yx = 1;
+const int c_test_val_yy = 8;
+const int c_test_val_xxx = 6;
+const int c_test_val_yyy = 2;
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Operator Space Rules
@@ -78,36 +90,45 @@ between non-blank lines (this applies to generated code also).
 Block Style
 -----------
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-bool function_name( int n )
+bool function_name( int n, int& val )
 {
+   bool okay = true;
+
    int x = 0;
 
    for( int i = 0; i < n; i++ )
    {
-      // NOTE: If something fails return here.
+      // NOTE: If "Something" fails then stop.
       if( !Something( ) )
-          return false;
+      {
+         okay = false;
+
+         break;
+      }
       ...
    }
 
-   switch( x )
+   if( okay )
    {
-      case 0:
-      break; // i.e. don't indent after a case
+      switch( x )
+      {
+         case 0:
+         break; // i.e. don't indent after a case
 
-      case 1:
-      val *= 10;
-      break;
+         case 1:
+         val *= 10;
+         break;
 
-      case 2:
-      val *= 100;
-      break;
+         case 2:
+         val *= 100;
+         break;
 
-      default:
-      throw runtime_error( "unexpected x #" + to_string( x ) + " in function_name" );
+         default:
+         throw runtime_error( "unexpected x #" + to_string( x ) + " in function_name" );
+      }
    }
 
-   return true;
+   return okay;
 }
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -185,7 +206,7 @@ Apart from special cases in generated code comments should start with a "comment
 // i.e. 10 seconds (clarification about a constant value or similar)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The following special comment is available if needed to prevent a check_source error for initialisation:
+The following special comment is available if needed to prevent a "check_source" error for initialisation:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //__Ignore_Block
@@ -204,12 +225,6 @@ Macros
 ------
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#nospace
-#  twospaces
-#     fivespaces 
-#  twospaces
-#nospace
-
 #ifndef ONCE_GUARD_H
 #  define ONCE_GUARD_H
  
@@ -255,7 +270,7 @@ class class_name
 
 /* NOTE: Use of the "p_impl" idiom is encouraged to reduce dependencies
    and code that has been commented out such as the following should in
-   general never left when source is to be committed.
+   general never be left here when the source file is to be committed.
 
    private:
    data_t private_data;
@@ -274,7 +289,7 @@ Precedence
 ----------
 
 Although the following are operationally identical to reduce possible confusion the latter (using parenthesis
-for explicit precedence) should always be used.
+for explicit precedence) should always be preferred.
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 if( !value.empty( ) && value != c_true_value )

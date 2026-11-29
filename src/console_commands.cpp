@@ -5574,11 +5574,11 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
 
       if( !str_for_history.empty( ) )
       {
+         if( str_for_history[ 0 ] != c_comment_command_prefix )
+            last_command = str_for_history;
+
          if( add_to_history )
          {
-            if( str_for_history[ 0 ] != c_comment_command_prefix )
-               last_command = str_for_history;
-
 #ifdef __GNUG__
 #  ifdef RDLINE_SUPPORT
             if( !is_reading_input && isatty( STDIN_FILENO ) )
