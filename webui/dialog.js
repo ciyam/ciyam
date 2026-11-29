@@ -128,9 +128,10 @@ function dialog_end( answer )
    open.resolve( answer );
 }
 
-// NOTE: "options" - { title, text, yes, no, other, danger }; "no" null for one button only (as "tell_dialog( )" has it); "other"
+// NOTE: "options" - { title, text, yes, no, other, danger, focus }; "no" null for one button only (as "tell_dialog( )" has it); "other"
 // a third button's words, between the two, when there is a third choice. A danger's yes
-// is red, and its no has the focus, so Enter straight away does not do it.
+// is red, and its no has the focus, so Enter straight away does not do it; "focus" "no" gives the no the focus without the red
+// (2026-11-29: a file already uploaded - Enter skips it).
 function show_dialog( options )
 {
    var opts = options || { };
@@ -165,7 +166,7 @@ function show_dialog( options )
 
       scrim.hidden = false;
 
-      ( ( opts.danger && !no.hidden ) ? no : yes ).focus( );
+      ( ( ( opts.danger || ( opts.focus === "no" ) ) && !no.hidden ) ? no : yes ).focus( );
    } );
 }
 

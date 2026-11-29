@@ -262,6 +262,10 @@ ok   an upload refused - empty, or more than the node takes; the limit not known
 ok   a file's address - its owner's folder by (0), every part of the name encoded, the session after
 ok   with details - the size, and when it changed where the name doesn't say when it was uploaded
 ok   filtered - private, not private, all
+ok   an upload's name already there - each of that name, newest first, private ones too; none for a new name
+ok   - the same file: upload it again, or skip (Enter skips)
+ok   - a different one: replace it, keep both, or skip (Enter skips)
+ok   a digest as hex
 ok   what they use, together
 
 == sorting a list by its headers ===============================

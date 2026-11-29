@@ -621,6 +621,18 @@ check( "filtered - private, not private, all", [ "private", "open", "" ].map( fu
  { return hp.files_filtered( detailed, which ).map( function( file ) { return file.shown; } ).join( "|" ); } ),
  [ "big.zip", "notes.txt|report.pdf", "notes.txt|big.zip|report.pdf" ] );
 
+var twice = hp.parse_user_files( "1764600000 5 1764600000 notes.txt\n1764700000 9 private/1764700000 notes.txt\n1764650000 3 other.txt\n", true );
+
+check( "an upload's name already there - each of that name, newest first, private ones too; none for a new name", [
+ hp.files_named( twice, "notes.txt" ).map( function( file ) { return file.name; } ), hp.files_named( twice, "new.txt" ), hp.files_named( null, "x" ) ],
+ [ [ "private/1764700000 notes.txt", "1764600000 notes.txt" ], [ ], [ ] ] );
+check( "- the same file: upload it again, or skip (Enter skips)", hp.upload_clash_dialog( "a.pdf", true, "2026-11-29 14:38" ), { title: "a.pdf is already here",
+ text: "The same file, uploaded 2026-11-29 14:38.", yes: "Upload it again", no: "Skip", focus: "no" } );
+check( "- a different one: replace it, keep both, or skip (Enter skips)", hp.upload_clash_dialog( "a.pdf", false, "2026-11-29 14:38" ), {
+ title: "There's already a file called a.pdf", text: "Uploaded 2026-11-29 14:38, and not the same as this one.", yes: "Replace it",
+ other: "Keep both", no: "Skip", focus: "no" } );
+check( "a digest as hex", hp.bytes_hex( new Uint8Array( [ 0, 15, 16, 255 ] ).buffer ), "000f10ff" );
+
 check( "what they use, together", [ hp.files_used_text( detailed ), hp.files_used_text( [ ] ) ], [ "3 files, 1 MB", "0 files, 0 bytes" ] );
 
 heading( "sorting a list by its headers" );

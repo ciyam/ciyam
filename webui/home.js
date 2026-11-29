@@ -4429,6 +4429,11 @@ var g_files_limit = 0;
 var g_files_uploading = false;
 var g_files_alert_timer = null;
 
+// NOTE: How many of the person's files of an upload's name and size are checked against it by their contents, at most - and the
+// largest file hashed without the browser's own hashing (a page that isn't secure), where "sha2.min.js" would take too long.
+const c_files_hash_most = 3;
+const c_files_hash_slow_most = 8 * 1024 * 1024;
+
 // NOTE: The pictures drawn from copies fetched with the session, by name - kept while the list is, let go with it.
 var g_files_pictures = { };
 
@@ -4717,8 +4722,10 @@ async function upload_files( list )
    set_text( "files_error", "" );
 
    var limit = ( g_files_limit > c_files_wrapping ) ? g_files_limit - c_files_wrapping : 0;
+   var as_private = document.getElementById( "files_private" ).checked;
    var problems = [ ];
    var sent = 0;
+   var skipped = 0;
 
    g_files_uploading = true;
 
@@ -4727,12 +4734,24 @@ async function upload_files( list )
    for( var i = 0; i < files.length; i++ )
    {
       var problem = upload_problem( files[ i ].size, limit );
+      var choice = ( problem === "" ) ? await upload_choice( files[ i ] ) : null;
+
+      if( ( choice !== null ) && ( choice.act === "skip" ) )
+      {
+         ++skipped;
+
+         continue;
+      }
 
       if( problem === "" )
       {
          set_text( "files_uploading_name", files[ i ].name + ( ( files.length > 1 ) ? " (" + ( i + 1 ) + " of " + files.length + ")" : "" ) );
 
-         problem = await upload_file( files[ i ] );
+         // NOTE: A replacement is kept as the one it replaces was - private or not - and that one goes once it is.
+         problem = await upload_file( files[ i ], ( choice.act === "replace" ) ? choice.replaces.private : as_private );
+
+         if( ( problem === "" ) && ( choice.act === "replace" ) && people_problem( await remove_user_file( choice.replaces.name ) ) !== "" )
+            problems.push( files[ i ].name + ": uploaded, but the one it replaces wasn't removed - delete it from the list." );
       }
 
       if( problem === "" )
@@ -4750,15 +4769,94 @@ async function upload_files( list )
 
    if( sent > 0 )
    {
-      files_alert( ( sent === 1 ) ? "Uploaded." : sent + " files uploaded." );
+      files_alert( ( ( sent === 1 ) ? "Uploaded." : sent + " files uploaded." ) + ( ( skipped > 0 ) ? " " + skipped + " skipped." : "" ) );
 
       await load_files( );
    }
+   else if( skipped > 0 )
+      files_alert( "Nothing uploaded." );
+}
+
+// NOTE: What to do with an upload whose name is already there (2026-11-29) - { act: "upload" }, { act: "skip" }, or { act: "replace",
+// replaces } with the file it replaces. The same name and size is checked by its contents - the browser's hash of it against the
+// node's ("node_file_hash( )"); where that can't be told, it is taken as a different file. A name not there is just uploaded.
+async function upload_choice( file )
+{
+   var named = files_named( g_files, file.name );
+
+   if( named.length === 0 )
+      return { act: "upload" };
+
+   var same = null;
+   var sized = named.filter( function( each ) { return each.bytes === file.size; } );
+   var mine = ( sized.length > 0 ) ? await local_file_hash( file ) : null;
+
+   for( var i = 0; ( mine !== null ) && ( same === null ) && ( i < Math.min( sized.length, c_files_hash_most ) ); i++ )
+   {
+      if( await node_file_hash( sized[ i ] ) === mine )
+         same = sized[ i ];
+   }
+
+   if( same !== null )
+      return { act: ( await ask_dialog( upload_clash_dialog( file.name, true, unix_label( same.time ) ) ) === true ) ? "upload" : "skip" };
+
+   var answer = await ask_dialog( upload_clash_dialog( file.name, false, unix_label( named[ 0 ].time ) ) );
+
+   return ( answer === true ) ? { act: "replace", replaces: named[ 0 ] } : { act: ( answer === "other" ) ? "upload" : "skip" };
+}
+
+// NOTE: A file's SHA-256 as hex, or null - the browser's own where the page is secure (HTTPS, or localhost); elsewhere "sha2.min.js",
+// for a file small enough to hash that way quickly ("c_files_hash_slow_most").
+async function local_file_hash( file )
+{
+   try
+   {
+      if( window.crypto && window.crypto.subtle )
+         return bytes_hex( await window.crypto.subtle.digest( "SHA-256", await file.arrayBuffer( ) ) );
+
+      if( file.size > c_files_hash_slow_most )
+         return null;
+
+      var bytes = new Uint8Array( await file.arrayBuffer( ) );
+      var text = "";
+
+      for( var at = 0; at < bytes.length; at += 8192 )
+         text += String.fromCharCode.apply( null, bytes.subarray( at, at + 8192 ) );
+
+      return hex_sha256( text );
+   }
+   catch( e )
+   {
+      return null;
+   }
+}
+
+// NOTE: The node's SHA-256 of one of the person's files ("user-files/<name>" with "hash"), or null.
+async function node_file_hash( file )
+{
+   var reply = await request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files/" + encodeURIComponent( file.name ) + "?" + files_query( ) + "&format=text&options=hash",
+       "GET", done );
+   } );
+
+   var hash = String( reply || "" ).trim( ).toLowerCase( );
+
+   return /^[0-9a-f]{64}$/.test( hash ) ? hash : null;
+}
+
+// NOTE: One of the person's files deleted, asking nothing - the node's answer.
+function remove_user_file( name )
+{
+   return request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files/" + encodeURIComponent( name ) + "?" + files_query( ) + "&format=text", "DELETE", done );
+   } );
 }
 
 // NOTE: One file sent, resolving "" once the node has kept it in the person's folder, or why not. With a session the node answers
 // where it put it - without one (an expired session) it keeps only a hash, and the answer says so.
-function upload_file( file )
+function upload_file( file, as_private )
 {
    return new Promise( function( resolve )
    {
@@ -4774,9 +4872,8 @@ function upload_file( file )
 
       var sending = new XMLHttpRequest( );
 
-      // NOTE: "Private" ticked - kept where only its owner can open it (2026-11-29).
-      sending.open( "POST", ciyam.get_upload_url( ) + "?" + files_query( ) + "&prefixed=1"
-       + ( document.getElementById( "files_private" ).checked ? "&private=1" : "" ) );
+      // NOTE: "as_private" - kept where only its owner can open it (2026-11-29).
+      sending.open( "POST", ciyam.get_upload_url( ) + "?" + files_query( ) + "&prefixed=1" + ( as_private ? "&private=1" : "" ) );
 
       sending.upload.addEventListener( "progress", function( event )
       {

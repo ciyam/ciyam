@@ -1379,6 +1379,31 @@ function file_is_picture( name )
    return !!found && ( c_files_picture_kinds.indexOf( found[ 1 ].toLowerCase( ) ) >= 0 );
 }
 
+// NOTE: Those of the person's "files" shown as "name" - newest first - for an upload of that name (2026-11-29).
+function files_named( files, name )
+{
+   return ( files || [ ] ).filter( function( file ) { return file.shown === name; } )
+    .sort( function( a, b ) { return ( b.time || 0 ) - ( a.time || 0 ); } );
+}
+
+// NOTE: What is asked when an upload's name is already there ("ask_dialog( )"'s options) - "same", the same file ("when" it was
+// uploaded): Upload it again or Skip; else a different one of that name: Replace it, Keep both or Skip. Skip has the focus, so
+// Enter straight away uploads nothing twice and replaces nothing.
+function upload_clash_dialog( name, same, when )
+{
+   if( same )
+      return { title: name + " is already here", text: "The same file, uploaded " + when + ".", yes: "Upload it again", no: "Skip", focus: "no" };
+
+   return { title: "There's already a file called " + name, text: "Uploaded " + when + ", and not the same as this one.", yes: "Replace it", other: "Keep both",
+    no: "Skip", focus: "no" };
+}
+
+// NOTE: Bytes as lowercase hex - a digest from the browser's "crypto.subtle", to compare with the node's ("hash").
+function bytes_hex( buffer )
+{
+   return Array.prototype.map.call( new Uint8Array( buffer ), function( byte ) { return ( byte < 16 ? "0" : "" ) + byte.toString( 16 ); } ).join( "" );
+}
+
 // NOTE: A size for people - "512 bytes", "1.5 KB", "2.3 MB", "1.2 GB" (1,024 to the next).
 function bytes_text( bytes )
 {
@@ -1532,6 +1557,9 @@ if( typeof module !== "undefined" )
       c_files_sort_default: c_files_sort_default,
       files_filtered: files_filtered,
       files_used_text: files_used_text,
+      files_named: files_named,
+      upload_clash_dialog: upload_clash_dialog,
+      bytes_hex: bytes_hex,
       parse_files_usage: parse_files_usage,
       files_usage_text: files_usage_text,
       files_disk_text: files_disk_text,
