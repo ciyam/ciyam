@@ -22,6 +22,10 @@
 #  include <stdexcept>
 #endif
 
+#ifdef __GNUG__
+#  include <sys/statvfs.h>
+#endif
+
 #include "ciyam_web_session.h"
 
 #include "sio.h"
@@ -285,6 +289,11 @@ constexpr const char* c_cws_request_messages_update_options_posts = "posts";
 constexpr const char* c_cws_request_messages_update_options_closes = "closes";
 
 constexpr const char* c_cws_request_settings_update_options_value = "value";
+
+constexpr const char* c_cws_request_user_files_review_options_usage = "usage";
+constexpr const char* c_cws_request_user_files_review_options_details = "details";
+
+constexpr const char* c_cws_request_user_files_update_options_private = "private";
 
 constexpr const char* c_cws_request_unlock_keys_create_options_encrypted = "encrypted";
 
@@ -556,6 +565,79 @@ bool has_const_char_prefix( const string& s, const char* p, size_t plen )
 }
 
 #define HAS_CONST_CHAR_PREFIX( s, p ) has_const_char_prefix( s, p, CONST_LENGTH( p ) )
+
+// NOTE: How many files a folder of someone's files holds, and their bytes - added to "files" and "bytes".
+void add_user_files( const string& folder, size_t& files, int64_t& bytes )
+{
+   if( !dir_exists( folder ) )
+      return;
+
+   file_filter ff;
+
+   fs_iterator fs( folder, &ff );
+
+   while( fs.has_next( ) )
+   {
+      ++files;
+
+      bytes += file_size( fs.get_full_name( ) );
+   }
+}
+
+// NOTE: Everyone's use of their files, for admin (2026-11-29): a first line "<free> <size>" for the disk they are kept on (in
+// bytes, "0 0" where the node can't say), then "<bytes> <files> <user>" for each person with any (their private folder included).
+string user_files_usage( const string& all_user_files )
+{
+   uint64_t free_bytes = 0;
+   uint64_t size_bytes = 0;
+
+#ifdef __GNUG__
+   struct statvfs info;
+
+   if( statvfs( ( dir_exists( all_user_files ) ? all_user_files : g_html_dir ).c_str( ), &info ) == 0 )
+   {
+      free_bytes = ( uint64_t )info.f_bavail * info.f_frsize;
+      size_bytes = ( uint64_t )info.f_blocks * info.f_frsize;
+   }
+#endif
+
+   string response( to_string( free_bytes ) + ' ' + to_string( size_bytes ) );
+
+   if( dir_exists( all_user_files ) )
+   {
+      directory_filter df;
+
+      fs_iterator folders( all_user_files, &df );
+
+      // NOTE: The iterator's own root - made absolute, so not "all_user_files" as given (a relative path through a link).
+      string root( folders.get_root( ) );
+
+      while( folders.has_next( ) )
+      {
+         string user( folders.get_full_name( ) );
+
+         if( ( user.length( ) <= root.length( ) + 1 ) || ( user.find( root + '/' ) != 0 ) )
+            continue;
+
+         user.erase( 0, root.length( ) + 1 );
+
+         // NOTE: Only a person's own folder - not one inside it.
+         if( user.find( '/' ) != string::npos )
+            continue;
+
+         size_t files = 0;
+         int64_t bytes = 0;
+
+         add_user_files( all_user_files + '/' + user, files, bytes );
+         add_user_files( all_user_files + '/' + user + '/' + c_user_files_private_dir, files, bytes );
+
+         if( files )
+            response += '\n' + to_string( bytes ) + ' ' + to_string( files ) + ' ' + user;
+      }
+   }
+
+   return response;
+}
 
 template< typename T > string as_json_array(
  const string& name, const T& array, bool multiline = false )
@@ -4346,7 +4428,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   }
                }
                else if( ( is_get_request && ( uri_suffix == c_cws_uri_suffix_user_files ) )
-                || ( is_delete_request && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_user_files_prefix ) ) )
+                || ( ( is_put_request || is_delete_request ) && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_user_files_prefix ) ) )
                {
                   found = true;
 
@@ -4381,7 +4463,68 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         file_names.insert( private_prefix + fs.get_name( ) );
                   }
 
-                  if( is_delete_request )
+                  if( is_get_request && option_parameters.count( c_cws_request_user_files_review_options_usage ) )
+                  {
+                     if( access != g_cws_admin_token )
+                        // FUTURE: This message should be handled as a server string message.
+                        error = "Only the administrator can review everyone's use of files.";
+                     else
+                        response = user_files_usage( g_html_dir + '/' + string( c_user_files_dir ) );
+                  }
+                  else if( is_put_request )
+                  {
+                     // NOTE: A file moved into or out of its owner's private folder ("private=1" or "0", 2026-11-29), and
+                     // answered with its name as it is then - never over a file of the same name already there.
+                     string name( url_decoded( uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_user_files_prefix ) ) ) );
+
+                     string value( option_parameters.count( c_cws_request_user_files_update_options_private )
+                      ? option_parameters[ c_cws_request_user_files_update_options_private ] : string( ) );
+
+                     if( ( value != c_true_value ) && ( value != c_false_value ) )
+                        // FUTURE: This message should be handled as a server string message.
+                        error = "User file update requires 'private' to be either 1 or 0.";
+                     else if( !file_names.count( name ) )
+                        // FUTURE: This message should be handled as a server string message.
+                        error = "User file '" + name + "' was not found.";
+                     else
+                     {
+                        bool is_private = ( name.find( private_prefix ) == 0 );
+
+                        string new_name( name );
+
+                        if( ( value == c_true_value ) && !is_private )
+                           new_name = private_prefix + name;
+                        else if( ( value == c_false_value ) && is_private )
+                           new_name.erase( 0, private_prefix.length( ) );
+
+                        if( new_name != name )
+                        {
+                           string private_dir( web_user_files + '/' + c_user_files_private_dir );
+
+                           if( file_names.count( new_name ) )
+                              // FUTURE: This message should be handled as a server string message.
+                              error = "User file '" + new_name + "' already exists.";
+                           else
+                           {
+                              if( !dir_exists( private_dir ) )
+                                 create_dir( private_dir );
+
+                              if( !file_rename( web_user_files + '/' + name, web_user_files + '/' + new_name ) )
+                                 // FUTURE: This message should be handled as a server string message.
+                                 error = "User file '" + name + "' could not be moved.";
+                           }
+                        }
+
+                        if( error.empty( ) )
+                        {
+                           if( !is_json_output )
+                              response = new_name;
+                           else
+                              response = "{\"file\":\"" + escaped_json( new_name ) + "\"}";
+                        }
+                     }
+                  }
+                  else if( is_delete_request )
                   {
                      // NOTE: Decoded - a browser sends a name's space as "%20", and every "prefixed" name has one (ISS-062).
                      string name_or_unix_time( url_decoded( uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_user_files_prefix ) ) ) );
@@ -4428,6 +4571,23 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   }
                   else
                   {
+                     // NOTE: With "details", each as "<modified> <bytes> <name>" - when it last changed (unix time) and
+                     // its size (2026-11-29).
+                     if( option_parameters.count( c_cws_request_user_files_review_options_details ) )
+                     {
+                        set< string > detailed;
+
+                        for( set< string >::iterator i = file_names.begin( ); i != file_names.end( ); ++i )
+                        {
+                           string file_name( web_user_files + '/' + *i );
+
+                           detailed.insert( to_string( last_modification_time( file_name ) )
+                            + ' ' + to_string( file_size( file_name ) ) + ' ' + *i );
+                        }
+
+                        file_names = detailed;
+                     }
+
                      string all_names( join( file_names, '\n' ) );
 
                      if( all_names.empty( ) )
