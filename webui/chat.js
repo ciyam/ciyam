@@ -1751,7 +1751,8 @@ var g_members_drawn = "";
 
 function rooms_signature( )
 {
-   var parts = [ g_room, g_selected_invite, ciyam.is_admin ? "adm" : "std" ];
+   // NOTE: Whether the keys are read yet - the warnings on conversations that aren't encrypted wait for them (2026-11-29).
+   var parts = [ g_room, g_selected_invite, ciyam.is_admin ? "adm" : "std", ( ( g_chat_keys === null ) || g_chat_keys_unread ) ? "keys?" : "keys" ];
 
    for( var n = 0; n < g_invitations.length; n++ )
       parts.push( "invite:" + g_invitations[ n ].room + ":" + g_invitations[ n ].name + ":" + g_invitations[ n ].inviter );
@@ -1766,7 +1767,7 @@ function rooms_signature( )
       var r = g_rooms[ i ];
 
       // NOTE: The close label too - it moves on by itself, to "Closed" (found by "room_close.js": the rail kept "Closes today").
-      // NOTE: And whether it is encrypted here, so the rail's padlock shows as its key arrives.
+      // NOTE: And whether it is encrypted here, so the rail's warning goes as its key arrives.
       parts.push( r.room + ":" + r.name + ":" + r.owner + ":" + r.unread + "/" + r.total + ":" + r.posts + ":" + room_close_label( r.closes )
        + ":" + ( chat_room_encrypted( r.room, r ) ? "e" : "" ) );
    }
@@ -1927,8 +1928,8 @@ function update_rail_item( node, item )
 
       node.classList.toggle( "is-selected", ( item.invite.room === g_selected_invite ) );
 
-      // NOTE: Never a padlock - no key reaches an invitation before it is taken up.
-      node.querySelector( ".chat-room-encrypted" ).hidden = true;
+      // NOTE: Never a warning - no key reaches an invitation before it is taken up.
+      node.querySelector( ".chat-room-unencrypted" ).hidden = true;
 
       return;
    }
@@ -1967,8 +1968,9 @@ function update_rail_item( node, item )
 
    room_sub.hidden = ( room_sub.textContent === "" );
 
-   // NOTE: The padlock only once this browser holds the key - a shared secret with the other person, or the room key (2026-11-21).
-   node.querySelector( ".chat-room-encrypted" ).hidden = !chat_room_encrypted( entry.room, entry );
+   // NOTE: The warning for a conversation this browser can't encrypt - without a shared secret with the other person, or the room key
+   // (2026-11-29: a mark on those that aren't, not on those that are). None while the keys aren't read, so none shows only to go.
+   node.querySelector( ".chat-room-unencrypted" ).hidden = ( g_chat_keys === null ) || g_chat_keys_unread || chat_room_encrypted( entry.room, entry );
 
    var mark = node.querySelector( ".chat-room-lock" );
 

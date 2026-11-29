@@ -1687,14 +1687,14 @@ button.chat-avatar:hover
    border-color: var(--color-chat-border-selected);
 }
 
-/* NOTE: The header badge's padlock and green, in the space to the left of the name. */
-.chat-room-encrypted
+/* NOTE: A warning in the header badge's amber, in the space to the left of the name, for a conversation that isn't encrypted. */
+.chat-room-unencrypted
 {
    position: absolute;
    left: 10px;
    top: 13px;
    line-height: 0;
-   color: var(--color-chat-online-text);
+   color: var(--color-chat-warning);
 }
 
 .chat-room-top
