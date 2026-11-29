@@ -243,6 +243,7 @@ constexpr const char* c_replace_document_marker = "DOCUMENT";
 constexpr const char* c_query_param_name_names = "names";
 constexpr const char* c_query_param_name_token = "token";
 constexpr const char* c_query_param_name_format = "format";
+constexpr const char* c_query_param_name_private = "private";
 constexpr const char* c_query_param_name_verbose = "verbose";
 constexpr const char* c_query_param_name_override = "override";
 constexpr const char* c_query_param_name_prefixed = "prefixed";
@@ -1251,6 +1252,18 @@ void http_request_handler::on_start( )
                            if( !dir_exists( web_user_files ) )
                               throw runtime_error( "unable to create '" + web_user_files + "'" );
 
+                           // NOTE: A "private" upload is kept where only its owner can read it back (2026-11-29).
+                           if( params.count( c_query_param_name_private ) )
+                           {
+                              web_user_files += '/' + string( c_user_files_private_dir );
+
+                              if( !dir_exists( web_user_files ) )
+                                 create_dir( web_user_files );
+
+                              if( !dir_exists( web_user_files ) )
+                                 throw runtime_error( "unable to create '" + web_user_files + "'" );
+                           }
+
                            local_filename = web_user_files;
 
                            // NOTE: Need to use this
@@ -1751,6 +1764,26 @@ void http_request_handler::on_start( )
 
                if( visible_part.find( "/." ) != string::npos )
                   found = false;
+
+               // NOTE: A user's "private" folder is theirs alone - any session may read the rest of their files, as most
+               // will be their messages' attachments (2026-11-29). Checked on the path as it is opened, so "//private"
+               // and the like can't pass it by.
+               if( found && is_user_file )
+               {
+                  string user_and_rest( check_path.substr( start_dir.length( ) + strlen( c_user_files_dir ) + 1 ) );
+
+                  string::size_type pos = user_and_rest.find( '/' );
+
+                  string private_prefix( string( c_user_files_private_dir ) + '/' );
+
+                  if( ( pos != string::npos ) && ( user_and_rest.find( private_prefix, pos + 1 ) == pos + 1 ) )
+                  {
+                     string user_name( ( access == g_cws_admin_token ) ? string( c_admin ) : get_user_name( access ) );
+
+                     if( user_and_rest.substr( 0, pos ) != user_name )
+                        found = false;
+                  }
+               }
 
                if( found )
                {

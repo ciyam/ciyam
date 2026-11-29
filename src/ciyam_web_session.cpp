@@ -4370,6 +4370,17 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      }
                   }
 
+                  // NOTE: Those in their "private" folder too, which only they can read - as "private/<name>" (2026-11-29).
+                  string private_prefix( string( c_user_files_private_dir ) + '/' );
+
+                  if( dir_exists( web_user_files + '/' + c_user_files_private_dir ) )
+                  {
+                     fs_iterator fs( web_user_files + '/' + c_user_files_private_dir, &ff );
+
+                     while( fs.has_next( ) )
+                        file_names.insert( private_prefix + fs.get_name( ) );
+                  }
+
                   if( is_delete_request )
                   {
                      // NOTE: Decoded - a browser sends a name's space as "%20", and every "prefixed" name has one (ISS-062).
@@ -4384,7 +4395,13 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                         bool is_unix_time = false;
 
-                        if( name_or_unix_time.find_first_not_of( "0123456789" ) == string::npos )
+                        // NOTE: "private/<name or unix time>" for one in their private folder.
+                        string folder;
+
+                        if( name_or_unix_time.find( private_prefix ) == 0 )
+                           folder = private_prefix;
+
+                        if( name_or_unix_time.substr( folder.length( ) ).find_first_not_of( "0123456789" ) == string::npos )
                         {
                            is_unix_time = true;
 
