@@ -290,6 +290,7 @@ constexpr const char* c_cws_request_messages_update_options_closes = "closes";
 
 constexpr const char* c_cws_request_settings_update_options_value = "value";
 
+constexpr const char* c_cws_request_user_files_review_options_hash = "hash";
 constexpr const char* c_cws_request_user_files_review_options_usage = "usage";
 constexpr const char* c_cws_request_user_files_review_options_details = "details";
 
@@ -4428,7 +4429,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   }
                }
                else if( ( is_get_request && ( uri_suffix == c_cws_uri_suffix_user_files ) )
-                || ( ( is_put_request || is_delete_request ) && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_user_files_prefix ) ) )
+                || ( ( is_get_request || is_put_request || is_delete_request )
+                && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_user_files_prefix ) ) )
                {
                   found = true;
 
@@ -4463,7 +4465,31 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         file_names.insert( private_prefix + fs.get_name( ) );
                   }
 
-                  if( is_get_request && option_parameters.count( c_cws_request_user_files_review_options_usage ) )
+                  if( is_get_request && ( uri_suffix != c_cws_uri_suffix_user_files ) )
+                  {
+                     // NOTE: One of the user's files, with "hash" - its SHA-256 (2026-11-29), so a page can tell whether a file it
+                     // is about to upload is already there without fetching it.
+                     string name( url_decoded( uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_user_files_prefix ) ) ) );
+
+                     if( !option_parameters.count( c_cws_request_user_files_review_options_hash ) )
+                        // FUTURE: This message should be handled as a server string message.
+                        error = "User file review requires the 'hash' option.";
+                     else if( !file_names.count( name ) )
+                        // FUTURE: This message should be handled as a server string message.
+                        error = "User file '" + name + "' was not found.";
+                     else
+                     {
+                        sha256 hash;
+
+                        hash.update( web_user_files + '/' + name, true );
+
+                        response = hash.get_digest_as_string( );
+
+                        if( is_json_output )
+                           response = "{\"hash\":\"" + response + "\"}";
+                     }
+                  }
+                  else if( is_get_request && option_parameters.count( c_cws_request_user_files_review_options_usage ) )
                   {
                      if( access != g_cws_admin_token )
                         // FUTURE: This message should be handled as a server string message.
