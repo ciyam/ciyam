@@ -1144,9 +1144,12 @@ const c_files_page_size = 10;
 // is only ever downloaded, never opened from the node's own address, where a page could read what this one keeps.
 const c_files_picture_kinds = [ "png", "jpg", "jpeg", "gif", "webp", "avif", "svg" ];
 
+// NOTE: Before the name of a file in the person's private folder, which only they can open (2026-11-29).
+const c_files_private_prefix = "private/";
+
 // NOTE: The person's files from a "user-files" review in text - a name a line, "[none]" for none - newest first, then by name. A
-// name uploaded "prefixed" starts with its Unix time and a space: { name (as the node has it), shown (without the time), time (Unix
-// seconds, or null) }. null for an answer that isn't a list ("Error: ...").
+// name uploaded "prefixed" starts with its Unix time and a space, and one in their private folder with "private/": { name (as the
+// node has it), shown (without either), time (Unix seconds, or null), private }. null for an answer that isn't a list ("Error: ...").
 function parse_user_files( text )
 {
    var answer = String( text == null ? "" : text ).trim( );
@@ -1160,9 +1163,11 @@ function parse_user_files( text )
    var files = answer.split( "\n" ).map( function( line ) { return line.replace( /\r$/, "" ); } )
     .filter( function( line ) { return line !== ""; } ).map( function( name )
    {
-      var prefixed = /^(\d{9,11}) (.+)$/.exec( name );
+      var is_private = ( name.indexOf( c_files_private_prefix ) === 0 );
+      var own = is_private ? name.substring( c_files_private_prefix.length ) : name;
+      var prefixed = /^(\d{9,11}) (.+)$/.exec( own );
 
-      return { name: name, shown: prefixed ? prefixed[ 2 ] : name, time: prefixed ? Number( prefixed[ 1 ] ) : null };
+      return { name: name, shown: prefixed ? prefixed[ 2 ] : own, time: prefixed ? Number( prefixed[ 1 ] ) : null, private: is_private };
    } );
 
    return files.sort( function( a, b )

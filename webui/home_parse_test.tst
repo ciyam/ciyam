@@ -253,6 +253,7 @@ ok   - none if not that many: refused whole, a node without batches, nothing
 ok   a person's files - newest first, the time taken off the name; those with none after, by name
 ok   - none, nothing, a refusal
 ok   - a line ending CR LF, and a name starting with a short number kept whole
+ok   - one in their private folder marked, with or without its time; "private" alone an ordinary name
 ok   searched by the name shown, each word, case aside
 ok   counted as People are
 ok   pictures by their kind, any case; the rest downloaded

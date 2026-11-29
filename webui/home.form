@@ -831,6 +831,7 @@ http://www.opensource.org/licenses/mit-license.php.
                      <div class="account-who">
                         <span class="home-file-mark"></span>
                         <div class="account-name home-file-name"></div>
+                        <span class="account-pill account-pill--accent home-file-private" hidden>Private</span>
                      </div>
                   </td>
                   <td><span class="home-file-when"></span></td>
@@ -1009,9 +1010,15 @@ http://www.opensource.org/licenses/mit-license.php.
                <div class="account-head">
                   <div>
                      <h1 tabindex="-1">Files</h1>
-                     <p class="account-lede" id="files_lede">Your own files, kept on this node.</p>
+                     <p class="account-lede" id="files_lede">Your files on this node - anyone signed in here can open them, unless they're private.</p>
                   </div>
-                  <button type="button" class="chat-btn chat-btn--primary" id="files_upload">Upload a file</button>
+                  <div class="home-files-actions">
+                     <label class="account-check home-files-private">
+                        <input type="checkbox" id="files_private">
+                        <span>Private</span>
+                     </label>
+                     <button type="button" class="chat-btn chat-btn--primary" id="files_upload">Upload a file</button>
+                  </div>
                   <input type="file" id="files_input" hidden>
                </div>
 

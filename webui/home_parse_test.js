@@ -572,13 +572,18 @@ heading( "files" );
 var listed = hp.parse_user_files( "1764300000 report.pdf\nnotes.txt\n1764400000 photo of us.jpg\nabout.txt\n" );
 
 check( "a person's files - newest first, the time taken off the name; those with none after, by name", listed, [
- { name: "1764400000 photo of us.jpg", shown: "photo of us.jpg", time: 1764400000 },
- { name: "1764300000 report.pdf", shown: "report.pdf", time: 1764300000 },
- { name: "about.txt", shown: "about.txt", time: null }, { name: "notes.txt", shown: "notes.txt", time: null } ] );
+ { name: "1764400000 photo of us.jpg", shown: "photo of us.jpg", time: 1764400000, private: false },
+ { name: "1764300000 report.pdf", shown: "report.pdf", time: 1764300000, private: false },
+ { name: "about.txt", shown: "about.txt", time: null, private: false }, { name: "notes.txt", shown: "notes.txt", time: null, private: false } ] );
 check( "- none, nothing, a refusal", [ hp.parse_user_files( "[none]" ), hp.parse_user_files( "" ), hp.parse_user_files( null ),
  hp.parse_user_files( "Error: This web session is not valid (or has expired)." ) ], [ [ ], [ ], [ ], null ] );
 check( "- a line ending CR LF, and a name starting with a short number kept whole", hp.parse_user_files( "12 rules.txt\r\n" ),
- [ { name: "12 rules.txt", shown: "12 rules.txt", time: null } ] );
+ [ { name: "12 rules.txt", shown: "12 rules.txt", time: null, private: false } ] );
+check( "- one in their private folder marked, with or without its time; \"private\" alone an ordinary name",
+ hp.parse_user_files( "private/1764500000 tax.pdf\nprivate/keys.txt\nprivate\n" ), [
+ { name: "private/1764500000 tax.pdf", shown: "tax.pdf", time: 1764500000, private: true },
+ { name: "private/keys.txt", shown: "keys.txt", time: null, private: true },
+ { name: "private", shown: "private", time: null, private: false } ] );
 
 check( "searched by the name shown, each word, case aside", [ hp.files_matching( listed, "PHOTO us" ).length,
  hp.files_matching( listed, "txt" ).length, hp.files_matching( listed, "1764" ).length, hp.files_matching( listed, "  " ).length ], [ 1, 2, 0, 4 ] );

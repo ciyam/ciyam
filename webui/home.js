@@ -4453,6 +4453,7 @@ function file_row( file )
    mark.textContent = kind ? kind[ 1 ].toUpperCase( ) : "FILE";
 
    row.querySelector( ".account-name" ).textContent = file.shown;
+   row.querySelector( ".home-file-private" ).hidden = !file.private;
    row.querySelector( ".home-file-when" ).textContent = ( file.time !== null ) ? unix_label( file.time ) : "–";
 
    var download = row.querySelector( ".home-file-download" );
@@ -4640,7 +4641,9 @@ function upload_file( file )
 
       var sending = new XMLHttpRequest( );
 
-      sending.open( "POST", ciyam.get_upload_url( ) + "?" + files_query( ) + "&prefixed=1" );
+      // NOTE: "Private" ticked - kept where only its owner can open it (2026-11-29).
+      sending.open( "POST", ciyam.get_upload_url( ) + "?" + files_query( ) + "&prefixed=1"
+       + ( document.getElementById( "files_private" ).checked ? "&private=1" : "" ) );
 
       sending.upload.addEventListener( "progress", function( event )
       {

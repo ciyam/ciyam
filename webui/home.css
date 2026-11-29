@@ -1530,6 +1530,25 @@
    object-fit: cover;
 }
 
+/* NOTE: Private (2026-11-29) - uploads kept where only their owner can open them, and marked so in the list. */
+.home-files-actions
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 10px 16px;
+}
+
+.home-files-private
+{
+   font-size: var(--font-size-chat-meta);
+}
+
+.home-file-private[hidden]
+{
+   display: none;
+}
+
 .home-file-name
 {
    min-width: 0;
