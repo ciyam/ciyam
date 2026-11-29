@@ -41,6 +41,9 @@ const c_set_whole = "/app_worker/whole";
 
 const c_check_every_ms = 60000;
 
+// NOTE: The most files the node's "/file-times" answers for at once - with more kept, the full check is made.
+const c_file_times_most = 100;
+
 const c_file_pattern = /^\/[A-Za-z0-9_.\/-]+\.(html|form|js|css|list|woff2|woff|ttf|svg|png|ico|txt)$/;
 
 const c_worker_path = "/app_worker.js";
@@ -272,15 +275,83 @@ function check_soon( )
    return g_checking;
 }
 
+// NOTE: Whether every file kept is as the node has it, by when each last changed - all of them asked in one request ("/file-times",
+// 2026-11-29) rather than one each, which over a slow connection was most of a check's time. Only a sure answer counts: a file kept
+// without its time, one not answered or changed since, too many, or a node without the request, and the full check is made.
+async function all_unchanged( cache, requests )
+{
+   if( !requests.length || ( requests.length > c_file_times_most ) )
+      return false;
+
+   var kept = new Map( );
+
+   for( var request of requests )
+   {
+      var response = await cache.match( request );
+      var modified = response ? Date.parse( response.headers.get( "Last-Modified" ) || "" ) : NaN;
+      var fetched = response ? Date.parse( response.headers.get( "Date" ) || "" ) : NaN;
+
+      // NOTE: A copy fetched within a second or so of its file changing could have missed a second change in that same second,
+      // which the node's time (to the second) wouldn't show - so its contents are compared instead.
+      if( isNaN( modified ) || isNaN( fetched ) || ( fetched - modified < 2000 ) )
+         return false;
+
+      kept.set( new URL( request.url ).pathname.substring( 1 ), modified / 1000 );
+   }
+
+   var answer = "";
+
+   try
+   {
+      var response = await fetch( "/file-times?names=" + Array.from( kept.keys( ) ).map( encodeURIComponent ).join( "," ), { cache: "no-store" } );
+
+      if( !response.ok )
+         return false;
+
+      answer = await response.text( );
+   }
+   catch( e )
+   {
+      return false;
+   }
+
+   var times = new Map( );
+
+   answer.split( "\n" ).forEach( function( line )
+   {
+      var space = line.trim( ).indexOf( " " );
+
+      if( space > 0 )
+         times.set( line.trim( ).substring( space + 1 ), Number( line.trim( ).substring( 0, space ) ) );
+   } );
+
+   for( var [ path, modified ] of kept )
+   {
+      if( times.get( path ) !== modified )
+         return false;
+   }
+
+   return true;
+}
+
 // NOTE: Every file kept asked of the node again ("no-cache" - the browser's own copy revalidated, so an unchanged one costs a "not
-// modified"). If any has changed, the next set is made from the node's copies of them all, and marked whole only once it all is. One
-// the node no longer has is left out; one it can't give just now (down, an error) leaves the set as it is until the next check (found
-// by review, 2026-11-17: its old copy, kept in a new set, could have mixed two versions for as long as a page was open).
+// modified") - unless the node says in one answer that none has changed ("all_unchanged( )"). If any has changed, the next set is made
+// from the node's copies of them all, and marked whole only once it all is. One the node no longer has is left out; one it can't give
+// just now (down, an error) leaves the set as it is until the next check (found by review, 2026-11-17: its old copy, kept in a new set,
+// could have mixed two versions for as long as a page was open).
 async function check( )
 {
    var name = await current_set( );
    var cache = await caches.open( name );
    var requests = ( await cache.keys( ) ).filter( function( request ) { return new URL( request.url ).pathname !== c_set_whole; } );
+
+   if( await all_unchanged( cache, requests ) )
+   {
+      await tidy( name );
+
+      return;
+   }
+
    var fresh = [ ];
    var changed = false;
    var unread = false;
