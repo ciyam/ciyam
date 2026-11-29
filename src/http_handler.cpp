@@ -75,6 +75,10 @@ const size_t c_admin_access_check_cycles = 20;
 
 const size_t c_admin_identity_expiry_seconds = 300;
 
+// NOTE: How many names one "file-times" request may ask about, and how long each may be (more are left out).
+const size_t c_file_times_name_max = 200;
+const size_t c_file_times_names_max = 100;
+
 #include "ciyam_constants.h"
 
 constexpr const char* c_crlf = "\r\n";
@@ -130,7 +134,10 @@ constexpr const char* c_upload_endpoint = "/upload";
 constexpr const char* c_uptime_endpoint = "/uptime";
 constexpr const char* c_ip_addr_endpoint = "/ip-addr";
 constexpr const char* c_unix_now_endpoint = "/unix-now";
+constexpr const char* c_file_times_endpoint = "/file-times";
 constexpr const char* c_post_limit_endpoint = "/post-limit";
+
+constexpr const char* c_file_times_none_response = "[none]";
 
 constexpr const char* c_cws_endpoint = "/cws";
 constexpr const char* c_cws_endpoint_prefix = "/cws/";
@@ -233,6 +240,7 @@ constexpr const char* c_upload_tmp_filename = "upload.tmp";
 
 constexpr const char* c_replace_document_marker = "DOCUMENT";
 
+constexpr const char* c_query_param_name_names = "names";
 constexpr const char* c_query_param_name_token = "token";
 constexpr const char* c_query_param_name_format = "format";
 constexpr const char* c_query_param_name_verbose = "verbose";
@@ -351,6 +359,62 @@ string escaped_html( const string& str )
    }
 
    return s;
+}
+
+// NOTE: When a file below the web root last changed (as unix time) - for "file-times" (2026-11-29), and only for a file that
+// would be served to anyone: a name with a control character, a hidden one (anything below ".user_files" among them), a user's
+// keys, a session's own "ciyam_<access>" script or list, or anything that isn't a file below the web root, is not found.
+bool web_file_time( const string& name, int64_t& modified )
+{
+   if( name.empty( ) || ( name.size( ) > c_file_times_name_max ) )
+      return false;
+
+   string document( name );
+
+   if( document[ 0 ] != '/' )
+      document = '/' + document;
+
+   for( size_t i = 0; i < document.size( ); i++ )
+   {
+      unsigned char ch = ( unsigned char )document[ i ];
+
+      if( ( ch < 0x20 ) || ( ch == 0x7f ) )
+         return false;
+   }
+
+   if( document.find( "/." ) != string::npos )
+      return false;
+
+   string file_name( document.substr( document.rfind( '/' ) + 1 ) );
+
+   string::size_type pos = file_name.rfind( '.' );
+
+   if( ( pos != string::npos ) && ( lower( file_name.substr( pos + 1 ) ) == c_ext_keys ) )
+      return false;
+
+   if( file_name.find( c_ciyam_prefix ) == 0 )
+   {
+      string rest( file_name.substr( strlen( c_ciyam_prefix ) ) );
+
+      if( rest.substr( 0, rest.find( '.' ) ).find_first_not_of( "0123456789" ) == string::npos )
+         return false;
+   }
+
+   bool rc = true;
+
+   string check_path( absolute_path( g_html_dir + document, &rc ) );
+
+   string start_dir( file_target( g_html_dir ) );
+
+   if( start_dir.empty( ) || ( start_dir[ start_dir.length( ) - 1 ] != '/' ) )
+      start_dir += '/';
+
+   if( !rc || ( check_path.find( start_dir ) != 0 ) || !file_exists( check_path ) || dir_exists( check_path ) )
+      return false;
+
+   modified = last_modification_time( check_path );
+
+   return true;
 }
 
 string format_date_time( const date_time& dtm )
@@ -1525,6 +1589,45 @@ void http_request_handler::on_start( )
                   response = post_limit;
                else
                   response = "{\"post_limit\":\"" + escaped_json( post_limit ) + "\"}";
+            }
+            else if( http_document == c_file_times_endpoint )
+            {
+               found = true;
+
+               was_endpoint = true;
+
+               // NOTE: When each of the files named ("names", separated by commas) last changed, so a page's files can be
+               // checked against the node's in one request rather than one each (2026-11-29). A line "<unix time> <name>"
+               // for each that is found ("web_file_time( )") - any other left out - or "[none]".
+               vector< string > names;
+
+               if( params.count( c_query_param_name_names ) )
+                  split( params[ c_query_param_name_names ], names );
+
+               string text, json;
+
+               for( size_t i = 0; ( i < names.size( ) ) && ( i < c_file_times_names_max ); i++ )
+               {
+                  int64_t modified = 0;
+
+                  if( !web_file_time( names[ i ], modified ) )
+                     continue;
+
+                  if( !text.empty( ) )
+                  {
+                     text += '\n';
+                     json += ',';
+                  }
+
+                  text += to_string( modified ) + ' ' + names[ i ];
+
+                  json += "\"" + escaped_json( names[ i ] ) + "\":\"" + to_string( modified ) + "\"";
+               }
+
+               if( !is_json_output )
+                  response = !text.empty( ) ? text : string( c_file_times_none_response );
+               else
+                  response = "{\"file_times\":{" + json + "}}";
             }
          }
 
