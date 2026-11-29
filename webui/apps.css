@@ -38,6 +38,15 @@
    color: var(--color-chat-text);
 }
 
+/* NOTE: Each word trimmed to its capitals and baseline, so centring lines up the capitals - left to their fonts' own line boxes,
+   the mono "CIYAM" sat half a pixel above the mark and the sans name half a pixel below it (2026-11-29). */
+.apps-dot,
+.apps-current,
+.apps-wordmark
+{
+   text-box: trim-both cap alphabetic;
+}
+
 .apps-wordmark
 {
    color: inherit;
