@@ -1272,9 +1272,6 @@ void http_request_handler::on_start( )
 
                            local_filename += '/';
 
-                           if( params.count( c_query_param_name_prefixed ) )
-                              local_filename += to_string( unix_time( ) ) + ' ';
-
                            // NOTE: An "override" name is used in place of the file's own (and replaces any file of that name)
                            // so a user can have one file at a known name - their profile picture, say (2026-11-28).
                            string name( ( params.count( c_query_param_name_override ) && !params[ c_query_param_name_override ].empty( ) )
@@ -1288,6 +1285,18 @@ void http_request_handler::on_start( )
 
                            if( name.empty( ) )
                               name = c_upload_tmp_filename;
+
+                           // NOTE: A "prefixed" name is never one already there - two uploads of the same name in the same second
+                           // would otherwise have been one, the second over the first; the later is given the next second (2026-11-29).
+                           if( params.count( c_query_param_name_prefixed ) )
+                           {
+                              int64_t at = unix_time( );
+
+                              while( file_exists( local_filename + to_string( at ) + ' ' + name ) )
+                                 ++at;
+
+                              name = to_string( at ) + ' ' + name;
+                           }
 
                            local_filename += name;
                         }
