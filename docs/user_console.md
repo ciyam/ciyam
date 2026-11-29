@@ -121,6 +121,9 @@ Environment variables that are set in an input script will be restored after it 
 environment variable values are intended to be obtained from the input script then they need to be listed via
 the "@retain" command (other than ERROR and OUTPUT which are never restored).
 
+Space prefixing to prevent history is only applicable for interactive sessions and all leading spaces will be
+automatically trimmed for ".cin" scripts (so can and should be used to improve readability).
+
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 @retain COMBINED,REVERSED
 <channel_identity.cin abc123def aaa121aaa
@@ -283,12 +286,13 @@ One of the useful features of the console command handler are its special condit
 the '@' character) which can be used to form "if .. else .. endif" statements such as the following:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-[x.cin]
+#edit x.cin
+
 .system_variable @os
 @ifeq "$OUTPUT" "Linux"
-#This is a Linux OS
+   #This is a Linux OS
 @else
-#This is not a Linux OS
+   #This is not a Linux OS
 @endif
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -308,28 +312,33 @@ conditional tests "@ifdef" and "@ifndef" which test whether (or not) an environm
 These can be particularly useful for handling errors such as is being done in the following script:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-[x.cin]
+#edit x.cin
+
 storage_init Sample
 @ifndef $ERROR
-#(init Sample)
+   #(init Sample)
 @endif
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-It should be noted that CIYAM script conditional statements can be nested.
+It should be noted that CIYAM script conditional statements can be nested and "@{" and "@}" are available for
+optional "conditional block" marking (useful for editors that allow you to jump between matching braces). The
+following sample scripts should be copied into a file (such as "x.cin") and then executed as per those above.
 
 For comparison tests and to create a "ladder" of conditions "@if" and "@elif" can also be used as follows:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 @ifdef $ARG
-@if "$ARG" = "a"
-#(is "a")
-@elif "$ARG" = "b"
-#(is "b")
-@elif "$ARG" > "x"
-#(is > "x")
-@else
-#(is <= "x")
-@endif
+@{
+   @if "$ARG" = "a"
+      #(is "a")
+   @elif "$ARG" = "b"
+      #(is "b")
+   @elif "$ARG" > "x"
+      #(is > "x")
+   @else
+      #(is <= "x")
+   @endif
+@}
 @endif
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -337,17 +346,19 @@ For numerical comparison tests each operator needs to be prefixed with a "#" cha
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 @ifdef $ARG
-@if "$ARG" #= 0
-#(is 0)
-@elif "$ARG" #= 1
-#(is 1)
-@elif "$ARG" #< 0
-#(is < 0)
-@elif "$ARG" #> 5
-#(is > 5)
-@else
-#(is <= 5)
-@endif
+@{
+   @if "$ARG" #= 0
+      #(is 0)
+   @elif "$ARG" #= 1
+      #(is 1)
+   @elif "$ARG" #< 0
+      #(is < 0)
+   @elif "$ARG" #> 5
+      #(is > 5)
+   @else
+      #(is <= 5)
+   @endif
+@}
 @endif
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -355,15 +366,15 @@ Basic logical operators are also supported as follows (where non-numerics are on
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 @if "$ARG1" & "$ARG2"
-#(both ARG1 and ARG2)
+   #(both ARG1 and ARG2)
 @elif "$ARG1" | "$ARG2"
-#(either ARG1 or ARG2)
+   #(either ARG1 or ARG2)
 @endif
 
 @if "$ARG1" #& "$ARG2"
-#(both ARG1 and ARG2 non-zero)
+   #(both ARG1 and ARG2 non-zero)
 @elif "$ARG1" #| "$ARG2"
-#(either ARG1 or ARG2 non-zero)
+   #(either ARG1 or ARG2 non-zero)
 @endif
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -378,21 +389,24 @@ The following is an example of a simple loop that will output the numbers 0 to 9
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 I=0
+
 @label NEXT
-;
+
 @:LOOP
-;
+
 @ifeq $I 10
-@label DONE
+   @label DONE
 @endif
-;
+
 @skip
-;
+
 @:NEXT
+
 #$I
 I=@$I+1
+
 !!@:LOOP
-;
+
 @:DONE
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -406,21 +420,24 @@ Another simplistic looping approach that is suitable for small "list files" is a
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 @label NEXT
+
 MNEMONICS=@file:~grep "^un" mnemonics.txt
-;
+
 @:LOOP
-;
+
 @ifeq "$MNEMONICS" ""
-@label DONE
+   @label DONE
 @endif
-;
+
 @skip
-;
+
 @:NEXT
+
 #%MNEMONICS:1%
 MNEMONICS=%MNEMONICS:-1%
+
 !!@:LOOP
-;
+
 @:DONE
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -435,31 +452,34 @@ another that is also using the "@deque" session variable).
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 @label NEXT
+
 .session_variable @deque commence
 .session_variable @deque "@mnemonics.txt"
-;
+
 @:LOOP
 .session_variable @deque front
 NEXT_LINE=$OUTPUT
-;
+
 @ifeq "$NEXT_LINE" ""
-@label DONE
+   @label DONE
 @endif
-;
+
 @skip
-;
+
 @:NEXT
-;
+
 TEST_LINE=@repstr:and/:$NEXT_LINE
-;
+
 @ifneq "$NEXT_LINE" "$TEST_LINE"
-#$NEXT_LINE
+   #$NEXT_LINE
 @endif
-;
+
 .session_variable @deque pop_front
+
 !!@:LOOP
-;
+
 @:DONE
+
 .session_variable @deque complete
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -469,31 +489,33 @@ To determine whether or not an empty line is the EOF uses "@line:?" which will r
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 @label NEXT
-;
+
 NEXT_LINE=@line:mnemonics.txt
-;
+
 @:LOOP
-;
+
 @ifeq "$NEXT_LINE" ""
-CHECK=@line:?
-@ifndef $CHECK
-@label DONE
+@{
+   CHECK=@line:?
+   @ifndef $CHECK
+      @label DONE
+   @endif
+@}
 @endif
-@endif
-;
+
 @skip
-;
+
 @:NEXT
-;
+
 TEST_LINE=@repstr:and/:$NEXT_LINE
-;
+
 @ifneq "$NEXT_LINE" "$TEST_LINE"
-#$NEXT_LINE
+   #$NEXT_LINE
 @endif
-;
+
 NEXT_LINE=@line:
-;
+
 !!@:LOOP
-;
+
 @:DONE
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
