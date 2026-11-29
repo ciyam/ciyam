@@ -721,7 +721,7 @@ http://www.opensource.org/licenses/mit-license.php.
      too busy (2026-11-29, in place of the padlocks of 2026-11-21). -->
 <template id="tpl_room">
    <button type="button" class="chat-room">
-      <span class="chat-room-unencrypted" role="img" aria-label="Not encrypted" title="Not encrypted - messages here are sent as they are" hidden>
+      <span class="chat-room-unencrypted" role="img" aria-label="Not encrypted" title="Not encrypted on this device" hidden>
          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
             <path d="M8 2 14.6 13.6H1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
             <rect x="7.2" y="5.8" width="1.6" height="4.2" rx="0.8" fill="currentColor"/>

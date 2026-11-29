@@ -1379,6 +1379,18 @@ function file_is_picture( name )
    return !!found && ( c_files_picture_kinds.indexOf( found[ 1 ].toLowerCase( ) ) >= 0 );
 }
 
+// NOTE: Whether a file's name starts with when it was uploaded ("prefixed") - one that doesn't is kept at a name of its own (the
+// profile picture, by "override"), so replacing it keeps that name (found by review, 2026-11-29).
+function file_prefixed( file )
+{
+   var name = String( file && file.name || "" );
+
+   if( name.indexOf( c_files_private_prefix ) === 0 )
+      name = name.substring( c_files_private_prefix.length );
+
+   return /^\d{9,11} ./.test( name );
+}
+
 // NOTE: Those of the person's "files" shown as "name" - newest first - for an upload of that name (2026-11-29).
 function files_named( files, name )
 {
@@ -1558,6 +1570,7 @@ if( typeof module !== "undefined" )
       files_filtered: files_filtered,
       files_used_text: files_used_text,
       files_named: files_named,
+      file_prefixed: file_prefixed,
       upload_clash_dialog: upload_clash_dialog,
       bytes_hex: bytes_hex,
       parse_files_usage: parse_files_usage,

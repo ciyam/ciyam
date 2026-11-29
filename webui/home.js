@@ -4747,10 +4747,14 @@ async function upload_files( list )
       {
          set_text( "files_uploading_name", files[ i ].name + ( ( files.length > 1 ) ? " (" + ( i + 1 ) + " of " + files.length + ")" : "" ) );
 
-         // NOTE: A replacement is kept as the one it replaces was - private or not - and that one goes once it is.
-         problem = await upload_file( files[ i ], ( choice.act === "replace" ) ? choice.replaces.private : as_private );
+         // NOTE: A replacement is kept as the one it replaces was - private or not - and that one goes once it is; one kept at a
+         // name of its own (the profile picture) is written over at that name instead (found by review).
+         var replacing = ( choice.act === "replace" );
+         var in_place = replacing && !file_prefixed( choice.replaces );
 
-         if( ( problem === "" ) && ( choice.act === "replace" ) && people_problem( await remove_user_file( choice.replaces.name ) ) !== "" )
+         problem = await upload_file( files[ i ], replacing ? choice.replaces.private : as_private, in_place ? choice.replaces.shown : "" );
+
+         if( ( problem === "" ) && replacing && !in_place && people_problem( await remove_user_file( choice.replaces.name ) ) !== "" )
             problems.push( files[ i ].name + ": uploaded, but the one it replaces wasn't removed - delete it from the list." );
       }
 
@@ -4856,7 +4860,7 @@ function remove_user_file( name )
 
 // NOTE: One file sent, resolving "" once the node has kept it in the person's folder, or why not. With a session the node answers
 // where it put it - without one (an expired session) it keeps only a hash, and the answer says so.
-function upload_file( file, as_private )
+function upload_file( file, as_private, exact_name )
 {
    return new Promise( function( resolve )
    {
@@ -4873,7 +4877,9 @@ function upload_file( file, as_private )
       var sending = new XMLHttpRequest( );
 
       // NOTE: "as_private" - kept where only its owner can open it (2026-11-29).
-      sending.open( "POST", ciyam.get_upload_url( ) + "?" + files_query( ) + "&prefixed=1" + ( as_private ? "&private=1" : "" ) );
+      // NOTE: "exact_name" - kept at that name ("override"), over the one there; otherwise with when it was uploaded before its name.
+      sending.open( "POST", ciyam.get_upload_url( ) + "?" + files_query( ) + ( exact_name ? "&override=" + encodeURIComponent( exact_name ) : "&prefixed=1" )
+       + ( as_private ? "&private=1" : "" ) );
 
       sending.upload.addEventListener( "progress", function( event )
       {
@@ -4998,6 +5004,15 @@ function forget_files( )
    g_files_sort = c_files_sort_default;
    g_files_which = "";
    g_files_limit = 0;
+
+   // NOTE: Nor the Private tick, nor Health's figures for everyone's files (found by review).
+   document.getElementById( "files_private" ).checked = false;
+   document.getElementById( "health_files_people" ).replaceChildren( );
+   document.getElementById( "health_files_pill" ).className = "home-health-pill";
+
+   set_text( "health_files_pill", "" );
+   set_text( "health_files_line", "…" );
+   set_text( "health_files_disk", "" );
 
    document.getElementById( "files_search" ).value = "";
    document.getElementById( "files_rows" ).replaceChildren( );

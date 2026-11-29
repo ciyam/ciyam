@@ -631,6 +631,9 @@ check( "- the same file: upload it again, or skip (Enter skips)", hp.upload_clas
 check( "- a different one: replace it, keep both, or skip (Enter skips)", hp.upload_clash_dialog( "a.pdf", false, "2026-11-29 14:38" ), {
  title: "There's already a file called a.pdf", text: "Uploaded 2026-11-29 14:38, and not the same as this one.", yes: "Replace it",
  other: "Keep both", no: "Skip", focus: "no" } );
+check( "whether a name starts with when it was uploaded - a file kept at a name of its own doesn't", [ "1764600000 notes.txt",
+ "private/1764600000 notes.txt", "profile.webp", "private/keys.txt", "12 rules.txt", "1764600000" ].map( function( name )
+ { return hp.file_prefixed( { name: name } ); } ), [ true, true, false, false, false, false ] );
 check( "a digest as hex", hp.bytes_hex( new Uint8Array( [ 0, 15, 16, 255 ] ).buffer ), "000f10ff" );
 
 check( "what they use, together", [ hp.files_used_text( detailed ), hp.files_used_text( [ ] ) ], [ "3 files, 1 MB", "0 files, 0 bytes" ] );

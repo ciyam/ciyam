@@ -265,6 +265,7 @@ ok   filtered - private, not private, all
 ok   an upload's name already there - each of that name, newest first, private ones too; none for a new name
 ok   - the same file: upload it again, or skip (Enter skips)
 ok   - a different one: replace it, keep both, or skip (Enter skips)
+ok   whether a name starts with when it was uploaded - a file kept at a name of its own doesn't
 ok   a digest as hex
 ok   what they use, together
 
