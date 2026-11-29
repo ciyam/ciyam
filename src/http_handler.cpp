@@ -190,6 +190,9 @@ constexpr const char* c_http_keep_alive_header_info = "Keep-Alive: timeout=1, ma
 constexpr const char* c_http_keep_alive_header_info = "Keep-Alive: timeout=10, max=100";
 #endif
 
+constexpr const char* c_http_no_sniff_header_info = "X-Content-Type-Options: nosniff";
+constexpr const char* c_http_attachment_header_info = "Content-Disposition: attachment";
+
 constexpr const char* c_http_cache_control_no_cache = "no-cache";
 
 constexpr const char* c_http_content_type_font_ttf = "font/ttf";
@@ -1782,6 +1785,17 @@ void http_request_handler::on_start( )
                         osstr << c_http_content_type_text_plain_utf8;
 
                      osstr << c_crlf;
+
+                     // NOTE: A user file is only ever the type it is served as, and is downloaded rather than opened
+                     // (a picture aside) so an uploaded ".html", or an ".svg" (which can hold a script), can never be
+                     // run as one of the node's own pages (2026-11-29).
+                     if( is_user_file )
+                     {
+                        osstr << c_http_no_sniff_header_info << c_crlf;
+
+                        if( ( extension != c_ext_gif ) && ( extension != c_ext_jpg ) && ( extension != c_ext_png ) )
+                           osstr << c_http_attachment_header_info << c_crlf;
+                     }
 
                      // NOTE: No need to buffer file content if the
                      // request type is "HEAD" (but sets "response"
