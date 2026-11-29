@@ -254,10 +254,11 @@ ok   a person's files - newest first, the time taken off the name; those with no
 ok   - none, nothing, a refusal
 ok   - a line ending CR LF, and a name starting with a short number kept whole
 ok   - one in their private folder marked, with or without its time; "private" alone an ordinary name
+ok   - one prefixed with a unique (the Unix time and three digits more) - its time the seconds
 ok   searched by the name shown, each word, case aside
 ok   counted as People are
 ok   pictures by their kind, any case; the rest downloaded
-ok   sizes for people
+ok   sizes for people - in thousands, as the units mean; one that would round to 1000 said in the next
 ok   an upload refused - empty, or more than the node takes; the limit not known lets it be tried
 ok   a file's address - its owner's folder by (0), every part of the name encoded, the session after
 ok   with details - the size, and when it changed where the name doesn't say when it was uploaded

@@ -584,6 +584,10 @@ check( "- one in their private folder marked, with or without its time; \"privat
  { name: "private/1764500000 tax.pdf", shown: "tax.pdf", time: 1764500000, private: true },
  { name: "private/keys.txt", shown: "keys.txt", time: null, private: true },
  { name: "private", shown: "private", time: null, private: false } ] );
+check( "- one prefixed with a unique (the Unix time and three digits more) - its time the seconds",
+ hp.parse_user_files( "1764800000123 scan.pdf\nprivate/1764800000001 scan.pdf\n" ), [
+ { name: "1764800000123 scan.pdf", shown: "scan.pdf", time: 1764800000, private: false },
+ { name: "private/1764800000001 scan.pdf", shown: "scan.pdf", time: 1764800000, private: true } ] );
 
 check( "searched by the name shown, each word, case aside", [ hp.files_matching( listed, "PHOTO us" ).length,
  hp.files_matching( listed, "txt" ).length, hp.files_matching( listed, "1764" ).length, hp.files_matching( listed, "  " ).length ], [ 1, 2, 0, 4 ] );
@@ -598,8 +602,9 @@ check( "counted as People are", [ hp.files_count_text( 1, 1, false, one_page ), 
 check( "pictures by their kind, any case; the rest downloaded", [ "a.png", "b.JPG", "c.svg", "d.webp", "e.html", "f", "g.png.exe", "" ]
  .map( hp.file_is_picture ), [ true, true, true, true, false, false, false, false ] );
 
-check( "sizes for people", [ 0, 1, 512, 1024, 1536, 10 * 1024, 2.34 * 1024 * 1024, 1.2 * 1024 * 1024 * 1024 ].map( hp.bytes_text ),
- [ "0 bytes", "1 byte", "512 bytes", "1 KB", "1.5 KB", "10 KB", "2.3 MB", "1.2 GB" ] );
+check( "sizes for people - in thousands, as the units mean; one that would round to 1000 said in the next",
+ [ 0, 1, 512, 999, 1000, 1024, 1500, 10000, 999499, 999500, 2340000, 100000000, 1200000000 ].map( hp.bytes_text ),
+ [ "0 bytes", "1 byte", "512 bytes", "999 bytes", "1 KB", "1 KB", "1.5 KB", "10 KB", "999 KB", "1 MB", "2.3 MB", "100 MB", "1.2 GB" ] );
 
 check( "an upload refused - empty, or more than the node takes; the limit not known lets it be tried", [ hp.upload_problem( 0, 1000 ),
  hp.upload_problem( 2048, 1024 ), hp.upload_problem( 1024, 1024 ), hp.upload_problem( 5000, 0 ) ],
@@ -632,11 +637,11 @@ check( "- a different one: replace it, keep both, or skip (Enter skips)", hp.upl
  title: "There's already a file called a.pdf", text: "Uploaded 2026-11-29 14:38, and not the same as this one.", yes: "Replace it",
  other: "Keep both", no: "Skip", focus: "no" } );
 check( "whether a name starts with when it was uploaded - a file kept at a name of its own doesn't", [ "1764600000 notes.txt",
- "private/1764600000 notes.txt", "profile.webp", "private/keys.txt", "12 rules.txt", "1764600000" ].map( function( name )
- { return hp.file_prefixed( { name: name } ); } ), [ true, true, false, false, false, false ] );
+ "private/1764600000 notes.txt", "profile.webp", "private/keys.txt", "12 rules.txt", "1764600000", "1764600000123 notes.txt" ]
+ .map( function( name ) { return hp.file_prefixed( { name: name } ); } ), [ true, true, false, false, false, false, true ] );
 check( "a digest as hex", hp.bytes_hex( new Uint8Array( [ 0, 15, 16, 255 ] ).buffer ), "000f10ff" );
 
-check( "what they use, together", [ hp.files_used_text( detailed ), hp.files_used_text( [ ] ) ], [ "3 files, 1 MB", "0 files, 0 bytes" ] );
+check( "what they use, together", [ hp.files_used_text( detailed ), hp.files_used_text( [ ] ) ], [ "3 files, 1.1 MB", "0 files, 0 bytes" ] );
 
 heading( "sorting a list by its headers" );
 
@@ -675,8 +680,8 @@ check( "the disk, then each person - the most first, then by name", usage, { fre
 check( "- the disk not known; nobody's files; not an answer", [ hp.parse_files_usage( "0 0" ), hp.parse_files_usage( "Error: Only the ..." ) ],
  [ { free: null, size: null, people: [ ], bytes: 0, files: 0 }, null ] );
 check( "Health's lines - everyone's files, the disk", [ hp.files_usage_text( usage ), hp.files_usage_text( hp.parse_files_usage( "0 0" ) ),
- hp.files_disk_text( usage ), hp.files_disk_text( null ) ], [ "6 files, 1 MB - 3 people", "Nobody has uploaded a file yet",
- "4.7 GB free of 47 GB on the disk.", "How much room the disk has isn't known." ] );
+ hp.files_disk_text( usage ), hp.files_disk_text( null ) ], [ "6 files, 1.1 MB - 3 people", "Nobody has uploaded a file yet",
+ "5 GB free of 50 GB on the disk.", "How much room the disk has isn't known." ] );
 check( "a disk filling up, or nearly full, needs admin; one with room, or not known, doesn't", [ { free: 4, size: 100 }, { free: 1, size: 100 }, usage,
  null ].map( function( files ) { return hp.health_issues( { files: files } ).map( function( issue ) { return issue.level + ": " + issue.title; } ); } ),
  [ [ "warn: The disk is filling up" ], [ "problem: The disk is nearly full" ], [ ], [ ] ] );

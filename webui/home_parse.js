@@ -1218,6 +1218,16 @@ const c_files_picture_kinds = [ "png", "jpg", "jpeg", "gif", "webp", "avif", "sv
 // NOTE: Before the name of a file in the person's private folder, which only they can open (2026-11-29).
 const c_files_private_prefix = "private/";
 
+// NOTE: A "prefixed" name - its Unix time (9 to 11 digits), or since 2026-11-29 a "unix_unique" value (that time and three digits
+// more), then a space.
+const c_files_prefixed_name = /^(\d{9,14}) (.+)$/;
+
+// NOTE: The Unix seconds from a prefix - a "unix_unique" value's last three digits are a count within the second.
+function prefixed_seconds( digits )
+{
+   return ( digits.length > 11 ) ? Math.floor( Number( digits ) / 1000 ) : Number( digits );
+}
+
 // NOTE: The person's files from a "user-files" review in text - a name a line, "[none]" for none - newest first, then by name. A
 // name uploaded "prefixed" starts with its Unix time and a space, and one in their private folder with "private/": { name (as the
 // node has it), shown (without either), time (Unix seconds, or null), private }. null for an answer that isn't a list ("Error: ...").
@@ -1240,8 +1250,8 @@ function parse_user_files( text, details )
       var name = detail ? detail[ 3 ] : line;
       var is_private = ( name.indexOf( c_files_private_prefix ) === 0 );
       var own = is_private ? name.substring( c_files_private_prefix.length ) : name;
-      var prefixed = /^(\d{9,11}) (.+)$/.exec( own );
-      var file = { name: name, shown: prefixed ? prefixed[ 2 ] : own, time: prefixed ? Number( prefixed[ 1 ] ) : null, private: is_private };
+      var prefixed = c_files_prefixed_name.exec( own );
+      var file = { name: name, shown: prefixed ? prefixed[ 2 ] : own, time: prefixed ? prefixed_seconds( prefixed[ 1 ] ) : null, private: is_private };
 
       if( details )
       {
@@ -1388,7 +1398,7 @@ function file_prefixed( file )
    if( name.indexOf( c_files_private_prefix ) === 0 )
       name = name.substring( c_files_private_prefix.length );
 
-   return /^\d{9,11} ./.test( name );
+   return c_files_prefixed_name.test( name );
 }
 
 // NOTE: Those of the person's "files" shown as "name" - newest first - for an upload of that name (2026-11-29).
@@ -1416,20 +1426,22 @@ function bytes_hex( buffer )
    return Array.prototype.map.call( new Uint8Array( buffer ), function( byte ) { return ( byte < 16 ? "0" : "" ) + byte.toString( 16 ); } ).join( "" );
 }
 
-// NOTE: A size for people - "512 bytes", "1.5 KB", "2.3 MB", "1.2 GB" (1,024 to the next).
+// NOTE: A size for people - "512 bytes", "1.5 KB", "2.3 MB", "1.2 GB" - in thousands, as the units mean (2026-11-29: 1,024 to the
+// next said 100,000,000 bytes as "95 MB", when that is 95 MiB).
 function bytes_text( bytes )
 {
    var size = Math.max( 0, Number( bytes ) || 0 );
 
-   if( size < 1024 )
+   if( size < 1000 )
       return counted( size, "byte", "bytes" );
 
    var units = [ "KB", "MB", "GB", "TB" ];
    var unit = -1;
 
-   while( ( size >= 1024 ) && ( unit < ( units.length - 1 ) ) )
+   // NOTE: 999.5 rather than 1,000 - one that would round to "1000 KB" is said as "1 MB".
+   while( ( size >= 999.5 ) && ( unit < ( units.length - 1 ) ) )
    {
-      size /= 1024;
+      size /= 1000;
       ++unit;
    }
 
