@@ -2326,9 +2326,11 @@ check( "a group call's lines in the room, and who is in it", [ cp.group_call_lin
 check( "the node's call answer - LiveKit's address, a token and its room's name", cp.parse_call_token(
  "wss://node.example:7443\naaa.bbb_-.ccc\n0123456789abcdef0123456789abcdef\n" ),
  { url: "wss://node.example:7443", token: "aaa.bbb_-.ccc", room: "0123456789abcdef0123456789abcdef" } );
+check( "- an https address too, as the node's setting allows", cp.parse_call_token( "https://node.example/lk\naaa.bbb.ccc\n0123456789abcdef0123456789abcdef" ),
+ { url: "https://node.example/lk", token: "aaa.bbb.ccc", room: "0123456789abcdef0123456789abcdef" } );
 check( "- none on a node without LiveKit; refused, an error or anything else null", [ cp.parse_call_token( "[none]" ),
  cp.parse_call_token( "(error) not a member" ), cp.parse_call_token( "" ), cp.parse_call_token( null ),
- cp.parse_call_token( "https://node.example\naaa.bbb.ccc\n0123456789abcdef0123456789abcdef" ),
+ cp.parse_call_token( "http://node.example\naaa.bbb.ccc\n0123456789abcdef0123456789abcdef" ),
  cp.parse_call_token( "wss://node.example\naaa.bbb\n0123456789abcdef0123456789abcdef" ),
  cp.parse_call_token( "wss://node.example\naaa.bbb.ccc\n0123" ) ], [ "none", null, null, null, null, null, null ] );
 

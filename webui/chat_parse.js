@@ -5481,7 +5481,8 @@ function group_call_key_info( room )
 }
 
 // NOTE: The node's "call" answer in text - LiveKit's address, a token and the LiveKit room's name, a line each - as { url, token,
-// room }; "none" for a node with no LiveKit ("[none]"); null for anything else (refused, an error).
+// room }; "none" for a node with no LiveKit ("[none]"); null for anything else (refused, an error). The address "wss://" or "https://"
+// as the node's setting allows ("is_livekit_url" in "ciyam_web_session.cpp") - LiveKit turns "https" to "wss" itself.
 function parse_call_token( text )
 {
    var answer = String( text == null ? "" : text ).trim( );
@@ -5491,7 +5492,7 @@ function parse_call_token( text )
 
    var lines = answer.split( /\r?\n/ );
 
-   if( ( lines.length !== 3 ) || !/^wss?:\/\/[^\s\/]+(\/[^\s]*)?$/.test( lines[ 0 ] )
+   if( ( lines.length !== 3 ) || !/^(wss|https):\/\/[^\s\/]+(\/[^\s]*)?$/.test( lines[ 0 ] )
     || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test( lines[ 1 ] ) || !/^[0-9a-f]{32}$/.test( lines[ 2 ] ) )
       return null;
 
