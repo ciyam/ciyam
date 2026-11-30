@@ -385,7 +385,7 @@ async function do_group_call( )
       return;
 
    var call = { room: room, id: ( going !== null ) ? going.id : call_new_id( ), lk: null, worker: null, connected: false, started: 0, timer: null,
-    others: 0, encrypted: { } };
+    others: 0, url: "", encrypted: { } };
 
    g_group_call = call;
 
@@ -406,6 +406,8 @@ async function do_group_call( )
 
       if( token === null )
          throw group_call_problem( "The node didn't let you into the call - try again." );
+
+      call.url = token.url;
 
       await group_call_load( );
 
@@ -485,8 +487,9 @@ async function do_group_call( )
    }
    catch( e )
    {
+      // NOTE: Anything else - LiveKit's own - said with its server and port, and whether it was reached ("group_call_failed_text( )").
       if( g_group_call === call )
-         group_call_end_local( ( e && e.said ) ? e.message : "Couldn't join the call - check the connection and try again." );
+         group_call_end_local( ( e && e.said ) ? e.message : group_call_failed_text( call.url, group_call_failure_kind( e && e.message ) ) );
    }
 }
 
@@ -530,7 +533,7 @@ function group_call_listen( call )
       {
          var last = ( call.others === 0 );
 
-         group_call_end_local( "The call was lost." );
+         group_call_end_local( group_call_failed_text( call.url, "lost" ) );
 
          if( last )
             group_call_said_end( call );
