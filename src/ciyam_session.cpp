@@ -9511,6 +9511,102 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
          destroy_peerchain( identity, &handler );
       }
+      else if( command == c_cmd_ciyam_session_system_webui_person_info )
+      {
+         string all_user_pins( get_all_user_pins( ) );
+
+         if( !all_user_pins.empty( ) )
+         {
+            vector< string > user_pins;
+
+            split( all_user_pins, user_pins, '\n' );
+
+            string user_name, pwd_hash;
+
+            string cws_user_name_for( get_special_var_name( e_special_var_cws_username_for ) );
+
+            for( size_t i = 0; i < user_pins.size( ); i++ )
+            {
+               string next_pin( user_pins[ i ] );
+
+               if( !response.empty( ) )
+                  response += '\n';
+
+               get_user_info( next_pin, user_name, pwd_hash );
+
+               response += next_pin;
+
+               // NOTE: If no name currently exists but one has been either nominated
+               // (or suggested if has a '?' prefix) then append this in parentheses.
+               if( user_name.empty( ) )
+               {
+                  user_name = get_system_variable( cws_user_name_for + '_' + next_pin );
+
+                  if( !user_name.empty( ) )
+                     user_name = '(' + user_name + ')';
+               }
+
+               if( !user_name.empty( ) )
+                  response += ' ' + user_name;
+
+               if( !pwd_hash.empty( ) )
+                  response += ' ' + pwd_hash;
+            }
+         }
+      }
+      else if( command == c_cmd_ciyam_session_system_webui_person_create )
+      {
+         string pin_number( get_parm_val( parameters, c_cmd_ciyam_session_system_webui_person_create_pin_number ) );
+         string user_name( get_parm_val( parameters, c_cmd_ciyam_session_system_webui_person_create_user_name ) );
+
+         // NOTE: If PIN is 0 (or multiple 0's) then will choose
+         // a random five digit PIN value.
+         if( pin_number.find_first_not_of( "0" ) == string::npos )
+         {
+            for( size_t i = 0; i < 1000; i++ )
+            {
+               pin_number = random_characters( 5, 0, e_printable_type_numeric );
+
+               if( !has_user_info( pin_number ) )
+                  break;
+
+               pin_number.erase( );
+            }
+         }
+
+         if( pin_number.empty( ) )
+            throw runtime_error( "unexpected failure to find an available user PIN" );
+
+         possibly_expected_error = true;
+
+         add_new_user_info( pin_number );
+
+         string username_prefix( get_special_var_name( e_special_var_cws_username_for ) + '_' );
+
+         if( !user_name.empty( ) )
+            set_system_variable( '>' + username_prefix + pin_number, user_name );
+      }
+      else if( command == c_cmd_ciyam_session_system_webui_person_update )
+      {
+         string pin_number( get_parm_val( parameters, c_cmd_ciyam_session_system_webui_person_update_pin_number ) );
+         string pwd_hash( get_parm_val( parameters, c_cmd_ciyam_session_system_webui_person_update_pwd_hash ) );
+         string user_name( get_parm_val( parameters, c_cmd_ciyam_session_system_webui_person_update_user_name ) );
+
+         possibly_expected_error = true;
+
+         if( !has_user_name( pin_number ) )
+            set_new_user_info( pin_number, user_name, pwd_hash );
+         else
+            replace_user_pwd_hash( pin_number, pwd_hash );
+      }
+      else if( command == c_cmd_ciyam_session_system_webui_person_destroy )
+      {
+         string pin_number( get_parm_val( parameters, c_cmd_ciyam_session_system_webui_person_destroy_pin_number ) );
+
+         possibly_expected_error = true;
+
+         remove_user_info_from_storage( pin_number );
+      }
       else if( command == c_cmd_ciyam_session_test )
       {
          string arg_1( get_parm_val( parameters, c_cmd_ciyam_session_test_arg_1 ) );
