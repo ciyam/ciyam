@@ -140,7 +140,8 @@ function call_possible_here( )
 {
    var other = chat_dm_other( );
 
-   return ( other !== "" ) && ( chat_secret_with( other ) !== "" );
+   // NOTE: Not during a group call ("chat_call_group.js").
+   return ( other !== "" ) && ( chat_secret_with( other ) !== "" ) && ( g_group_call === null );
 }
 
 // NOTE: The Call button, in a conversation that can be called from (from "show_encryption( )", as the room or the keys change).
@@ -925,6 +926,10 @@ async function do_accept_call( )
    if( ( call === null ) || ( call.state !== "ringing" ) )
       return;
 
+   // NOTE: Answered during a group call, the group call is left first - one call at a time.
+   if( g_group_call !== null )
+      do_leave_group_call( );
+
    call_ring_sound( false );
 
    call.state = "connecting";
@@ -1122,6 +1127,7 @@ function call_end_local( said )
    call_ring_sound( false );
 
    call_show_open( );
+   group_call_show_button( );
 
    if( g_call_ring_timer !== null )
    {

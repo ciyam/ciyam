@@ -1293,6 +1293,7 @@ async function do_disconnect( already_ended )
 
    // NOTE: A call ends with the session - its camera and microphone let go ("chat_call.js").
    call_sign_out( );
+   group_call_sign_out( );
 
    chat_keys_forget( );
 
@@ -1930,6 +1931,7 @@ function update_rail_item( node, item )
 
       // NOTE: Never a warning - no key reaches an invitation before it is taken up.
       node.querySelector( ".chat-room-unencrypted" ).hidden = true;
+      node.querySelector( ".chat-room-call" ).hidden = true;
 
       return;
    }
@@ -1973,6 +1975,9 @@ function update_rail_item( node, item )
    // and none on Administration, which is never encrypted - a warning that can't be acted on is noise.
    node.querySelector( ".chat-room-unencrypted" ).hidden = ( g_chat_keys === null ) || g_chat_keys_unread
     || ( entry.room === c_reserved_room_no ) || chat_room_encrypted( entry.room, entry );
+
+   // NOTE: A group call going there, as last found ("chat_call_group.js").
+   node.querySelector( ".chat-room-call" ).hidden = !g_group_calls.hasOwnProperty( entry.room );
 
    var mark = node.querySelector( ".chat-room-lock" );
 
@@ -2144,6 +2149,7 @@ function show_encryption( )
 
    // NOTE: Calls are in an encrypted direct message - so offered as its encryption is shown ("chat_call.js").
    call_show_button( );
+   group_call_show_button( );
 
    // NOTE: The rail's padlocks follow a key or a contact as it changes - redrawn only if one did ("rooms_signature( )").
    render_rooms( );
@@ -7965,6 +7971,12 @@ async function poll_once( )
 
    // NOTE: A call rung, answered or ended in a direct message - looked for in each whose counts have changed ("chat_call.js").
    await call_watch( );
+
+   if( poll_ended( ) )
+      return;
+
+   // NOTE: A group call begun or ended in an encrypted room - looked for in each whose counts have changed ("chat_call_group.js").
+   await group_call_watch( );
 
    if( poll_ended( ) )
       return;

@@ -1,0 +1,663 @@
+// Copyright (c) 2026 CIYAM Developers
+//
+// Distributed under the MIT/X11 software license, please refer to the file license.txt
+// in the root project directory or http://www.opensource.org/licenses/mit-license.php.
+
+// NOTE: Group calls (2026-11-30) - in an encrypted room, through the node's own LiveKit, a media server beside it: each person's
+// camera and microphone go to it once, and it sends them on to the others. It can't see or hear them - every frame is encrypted in
+// the browser with the call's media key, made from the room key ("group_call_media_key( )"), which LiveKit never has. The node gives
+// a token for the room's call ("/cws/call") only to a member of the room, and names the LiveKit room itself.
+//
+// A call is said in the room with messages sealed with the room key - begun by the first to join, ended by the last to leave
+// ("group_call_going( )" in "chat_parse.js"). Nobody is rung: the room's header offers to join, and its row in the rail has a mark.
+//
+// The library ("livekit-client.umd.js", LiveKit's own, with its encryption worker - "livekit-client.license.txt") is read only when
+// a call is joined, so the chat is no heavier without one. Nothing is asked of any host but the node and its LiveKit.
+
+const c_group_call_library = "livekit-client.umd.js";
+const c_group_call_worker = "livekit-client.e2ee.worker.js";
+
+// NOTE: The call joined here, or null - { room, id, lk (LiveKit's room), connected, started (ms), timer, encrypted: { <identity>: bool } }.
+var g_group_call = null;
+
+// NOTE: The calls going in each room, as last read - { <room>: { id, from, at } } ("group_call_going( )").
+var g_group_calls = { };
+
+// NOTE: Each room's counts when last looked at for its call, and when (the node's Unix seconds) - so only what is new is read again.
+var g_group_call_seen = { };
+var g_group_call_looked = { };
+var g_group_call_looking = false;
+
+// NOTE: The library being read, or read - a promise.
+var g_group_call_loading = null;
+
+// NOTE: Whether a room can have a group call here - one with a room key, not a direct message between two.
+function group_call_room_ok( room )
+{
+   var entry = ( room === g_room ) ? { name: g_room_name, owner: g_room_owner } : find_room( room );
+
+   if( ( room === "" ) || !entry )
+      return false;
+
+   var other = dm_trusted( entry.name, entry.owner ) ? dm_other_person( entry.name, ciyam.username ) : "";
+
+   return ( other === "" ) && ( chat_room_key( room ) !== "" );
+}
+
+function group_call_may_start( room )
+{
+   var entry = find_room( room );
+
+   return !!entry && may_start_group_call( entry.posts, entry.owner, ciyam.username );
+}
+
+// NOTE: The header's call button - "Join call" where one is going, a phone to begin one where this person may, else none (from
+// "show_encryption( )", and as calls are found). None during a call, here or in another room.
+function group_call_show_button( )
+{
+   var button = document.getElementById( "thread_group_call" );
+
+   if( button === null )
+      return;
+
+   var possible = ( g_room !== "" ) && ( g_call === null ) && ( g_group_call === null ) && group_call_room_ok( g_room );
+   var going = possible ? ( g_group_calls[ g_room ] || null ) : null;
+
+   button.hidden = !possible || ( ( going === null ) && !group_call_may_start( g_room ) );
+   button.classList.toggle( "is-going", going !== null );
+
+   document.getElementById( "thread_group_call_label" ).hidden = ( going === null );
+
+   var title = ( going !== null ) ? ( going.from + " started a call - join it" ) : "Start a call";
+
+   button.title = title;
+   button.setAttribute( "aria-label", title );
+
+   group_call_show_open( );
+}
+
+function group_call_show_open( )
+{
+   var open = document.getElementById( "group_call_open" );
+
+   if( open !== null )
+      open.hidden = ( g_group_call === null ) || ( g_group_call.room === g_room );
+}
+
+function do_open_group_call_room( )
+{
+   if( ( g_group_call !== null ) && ( g_group_call.room !== g_room ) )
+      select_room( g_group_call.room, "" );
+}
+
+// ---- Looking for calls
+
+// NOTE: Of "messages" read from "room", its group call messages opened with its room key, oldest first.
+async function group_call_opened( room, messages )
+{
+   var key = chat_room_key( room );
+   var sealer = ciyam_module_named( "secure_message" );
+   var opened = [ ];
+
+   if( key === "" )
+      return opened;
+
+   for( var i = 0; i < messages.length; i++ )
+   {
+      var message = messages[ i ];
+
+      if( ( message.kind !== c_kind_chat ) || ( message_prefix( message.text ) !== "X" ) )
+         continue;
+
+      var plain = null;
+
+      try
+      {
+         plain = await sealer.open( key, message.text );
+      }
+      catch( e )
+      {
+         plain = null;
+      }
+
+      if( ( plain !== null ) && is_group_call_message( plain ) )
+         opened.push( { sender: message.sender, text: plain, unique: message.unique } );
+   }
+
+   return opened;
+}
+
+// NOTE: From the poll - each encrypted room whose counts have changed read for its call, quietly ("call_read_recent( )": its read
+// point not moved): the first time as far back as a call counts as going, and after that from just before the last look, the call
+// already known carried over. One begun too long ago and never ended is let go.
+async function group_call_watch( )
+{
+   if( g_group_call_looking || g_signing_out )
+      return;
+
+   g_group_call_looking = true;
+
+   try
+   {
+      var changed = false;
+      var rooms = g_rooms.slice( );
+
+      for( var room in g_group_calls )
+      {
+         if( g_group_calls.hasOwnProperty( room ) && ( group_call_going( [ group_call_as_opened( g_group_calls[ room ] ) ], call_now( ) ) === null ) )
+         {
+            delete g_group_calls[ room ];
+
+            changed = true;
+         }
+      }
+
+      for( var i = 0; i < rooms.length; i++ )
+      {
+         var entry = rooms[ i ];
+
+         if( !group_call_room_ok( entry.room ) )
+            continue;
+
+         var seen = entry.total + "/" + entry.unread;
+
+         if( g_group_call_seen[ entry.room ] === seen )
+            continue;
+
+         var now = call_now( );
+
+         if( !g_group_call_seen.hasOwnProperty( entry.room ) && ( entry.total === 0 ) )
+         {
+            g_group_call_seen[ entry.room ] = seen;
+            g_group_call_looked[ entry.room ] = now;
+
+            continue;
+         }
+
+         var since = g_group_call_looked.hasOwnProperty( entry.room ) ? ( g_group_call_looked[ entry.room ] - 30 ) : ( now - c_group_call_stale_seconds );
+         var messages = await call_read_recent( entry.room, since );
+
+         if( g_signing_out )
+            return;
+
+         // NOTE: Taken as seen only once read - one that could not be read is looked at again.
+         if( messages === null )
+            continue;
+
+         var opened = await group_call_opened( entry.room, messages );
+
+         if( g_signing_out )
+            return;
+
+         var was = g_group_calls[ entry.room ] || null;
+         var going = group_call_going( ( ( was !== null ) ? [ group_call_as_opened( was ) ] : [ ] ).concat( opened ), now );
+
+         g_group_call_seen[ entry.room ] = seen;
+         g_group_call_looked[ entry.room ] = now;
+
+         if( JSON.stringify( going ) !== JSON.stringify( was ) )
+         {
+            if( going !== null )
+               g_group_calls[ entry.room ] = going;
+            else
+               delete g_group_calls[ entry.room ];
+
+            changed = true;
+         }
+      }
+
+      if( changed )
+      {
+         render_rooms( true );
+         group_call_show_button( );
+      }
+   }
+   finally
+   {
+      g_group_call_looking = false;
+   }
+}
+
+// NOTE: A call already known, as the message that began it - so what is read next is taken on from it.
+function group_call_as_opened( going )
+{
+   return { sender: going.from, text: group_call_message( going.id, going.at, going.from, "start" ), unique: "" };
+}
+
+// ---- Joining and leaving
+
+function group_call_load( )
+{
+   if( g_group_call_loading === null )
+   {
+      g_group_call_loading = new Promise( function( resolve, reject )
+      {
+         if( typeof LivekitClient !== "undefined" )
+         {
+            resolve( );
+
+            return;
+         }
+
+         var script = document.createElement( "script" );
+
+         script.src = c_group_call_library;
+         script.onload = function( ) { resolve( ); };
+         script.onerror = function( )
+         {
+            g_group_call_loading = null;
+
+            reject( group_call_problem( "The call's library didn't load - check the connection and try again." ) );
+         };
+
+         document.head.appendChild( script );
+      } );
+   }
+
+   return g_group_call_loading;
+}
+
+// NOTE: What went wrong, said as it is - anything else thrown (LiveKit's own) is said plainly ("do_group_call( )").
+function group_call_problem( text )
+{
+   var problem = new Error( text );
+
+   problem.said = true;
+
+   return problem;
+}
+
+// NOTE: The node's token for the room's call - { url, token, room }, "none" with no LiveKit, null if refused or not answered.
+async function group_call_token( room )
+{
+   var text = null;
+
+   await serialised( function( )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/call?options=room=" + room + "&access=" + ciyam.access + "&device=" + ciyam.device
+       + "&format=text&session=" + ciyam.sessid, "GET", function( r ) { text = String( r || "" ); } );
+   } );
+
+   return parse_call_token( text );
+}
+
+// NOTE: The call's media key - HKDF-SHA256 of the room key, for this room's calls alone ("group_call_key_info( )"). A new room key
+// makes a new media key, so someone given the old one only can't follow a call begun after it changed.
+async function group_call_media_key( room )
+{
+   var key = chat_room_key( room );
+   var bytes = /^([0-9a-f]{2})+$/i.test( key ) ? new Uint8Array( key.match( /../g ).map( function( pair ) { return parseInt( pair, 16 ); } ) )
+    : new TextEncoder( ).encode( key );
+   var base = await crypto.subtle.importKey( "raw", bytes, "HKDF", false, [ "deriveBits" ] );
+
+   var info = new TextEncoder( ).encode( group_call_key_info( room ) );
+
+   return crypto.subtle.deriveBits( { name: "HKDF", hash: "SHA-256", salt: new Uint8Array( 0 ), info: info }, base, 256 );
+}
+
+// NOTE: A call begun or ended, said in its room, sealed with the room key - false if it could not be.
+async function group_call_say( room, id, kind )
+{
+   var key = chat_room_key( room );
+
+   if( ( key === "" ) || g_signing_out )
+      return false;
+
+   var sealed = await ciyam_module_named( "secure_message" ).seal( key, group_call_message( id, call_now( ), ciyam.username, kind ) );
+   var taken = false;
+
+   if( g_signing_out )
+      return false;
+
+   await serialised( function( )
+   {
+      return ciyam.create_message( room, "text=" + sealed, function( response ) { taken = !is_error_response( response ); } );
+   } );
+
+   return taken;
+}
+
+// NOTE: Joining the open room's call - or beginning one, said in the room once connected if nobody else is there.
+async function do_group_call( )
+{
+   var room = g_room;
+
+   if( ( g_group_call !== null ) || ( g_call !== null ) || !group_call_room_ok( room ) )
+      return;
+
+   var going = g_group_calls[ room ] || null;
+
+   if( ( going === null ) && !group_call_may_start( room ) )
+      return;
+
+   var call = { room: room, id: ( going !== null ) ? going.id : call_new_id( ), lk: null, connected: false, started: 0, timer: null, encrypted: { } };
+
+   g_group_call = call;
+
+   group_call_show_button( );
+   group_call_show( "Joining the call…" );
+
+   try
+   {
+      var token = await group_call_token( room );
+
+      if( token === "none" )
+         throw group_call_problem( "This node has no group calls set up." );
+
+      if( token === null )
+         throw group_call_problem( "The node didn't let you into the call - try again." );
+
+      await group_call_load( );
+
+      var key = await group_call_media_key( room );
+
+      if( g_group_call !== call )
+         return;
+
+      var lk_client = LivekitClient;
+      var provider = new lk_client.ExternalE2EEKeyProvider( );
+
+      // NOTE: Each person gets only the layers they show (simulcast, dynacast, adaptive stream), and video starts at 360p - a home
+      // connection's upload carries everyone's.
+      call.lk = new lk_client.Room( { adaptiveStream: true, dynacast: true, videoCaptureDefaults: { resolution: lk_client.VideoPresets.h360.resolution },
+       publishDefaults: { simulcast: true }, encryption: { keyProvider: provider, worker: new Worker( c_group_call_worker ) } } );
+
+      group_call_listen( call );
+
+      await provider.setKey( key );
+      await call.lk.setE2EEEnabled( true );
+      await call.lk.connect( token.url, token.token );
+
+      if( g_group_call !== call )
+      {
+         call.lk.disconnect( );
+
+         return;
+      }
+
+      call.connected = true;
+      call.encrypted[ call.lk.localParticipant.identity ] = call.lk.isE2EEEnabled;
+      call.started = Date.now( );
+      call.timer = window.setInterval( group_call_show_time, 1000 );
+
+      // NOTE: The camera and microphone if there are both, else the microphone alone, else just watching and listening.
+      try
+      {
+         await call.lk.localParticipant.enableCameraAndMicrophone( );
+      }
+      catch( e )
+      {
+         try
+         {
+            await call.lk.localParticipant.setMicrophoneEnabled( true );
+         }
+         catch( e2 )
+         {
+         }
+      }
+
+      if( g_group_call !== call )
+         return;
+
+      group_call_draw( );
+
+      if( ( going === null ) && ( call.lk.remoteParticipants.size === 0 ) )
+      {
+         g_group_calls[ room ] = { id: call.id, from: ciyam.username, at: call_now( ) };
+
+         render_rooms( true );
+
+         await group_call_say( room, call.id, "start" );
+      }
+   }
+   catch( e )
+   {
+      if( g_group_call === call )
+         group_call_end_local( ( e && e.said ) ? e.message : "Couldn't join the call - check the connection and try again." );
+   }
+}
+
+function group_call_listen( call )
+{
+   var lk_client = LivekitClient;
+   var events = lk_client.RoomEvent;
+   var redraw = function( ) { if( g_group_call === call ) group_call_draw( ); };
+
+   call.lk.on( events.ParticipantEncryptionStatusChanged, function( enabled, participant )
+   {
+      call.encrypted[ participant ? participant.identity : call.lk.localParticipant.identity ] = enabled;
+
+      redraw( );
+   } );
+
+   call.lk.on( events.TrackSubscribed, function( track )
+   {
+      if( ( g_group_call === call ) && ( track.kind === "audio" ) )
+         document.getElementById( "group_call_audio" ).appendChild( track.attach( ) );
+
+      redraw( );
+   } );
+
+   call.lk.on( events.TrackUnsubscribed, function( track )
+   {
+      if( track.kind === "audio" )
+         track.detach( ).forEach( function( element ) { element.remove( ); } );
+
+      redraw( );
+   } );
+
+   [ events.ParticipantConnected, events.ParticipantDisconnected, events.TrackMuted, events.TrackUnmuted, events.LocalTrackPublished,
+    events.LocalTrackUnpublished, events.ActiveSpeakersChanged ].forEach( function( event ) { call.lk.on( event, redraw ); } );
+
+   // NOTE: LiveKit keeps a call through a change of network itself - this is once it has given up.
+   call.lk.on( events.Disconnected, function( )
+   {
+      if( ( g_group_call === call ) && call.connected )
+         group_call_end_local( "The call was lost." );
+   } );
+}
+
+// NOTE: Leaving - and, the last to go, saying the call has ended.
+async function do_leave_group_call( )
+{
+   var call = g_group_call;
+
+   if( call === null )
+      return;
+
+   var last = call.connected && ( call.lk !== null ) && ( call.lk.remoteParticipants.size === 0 );
+
+   group_call_end_local( "" );
+
+   if( last )
+   {
+      delete g_group_calls[ call.room ];
+
+      render_rooms( true );
+      group_call_show_button( );
+
+      await group_call_say( call.room, call.id, "end" );
+   }
+}
+
+function group_call_end_local( said )
+{
+   var call = g_group_call;
+
+   g_group_call = null;
+
+   if( call !== null )
+   {
+      if( call.timer !== null )
+         window.clearInterval( call.timer );
+
+      if( call.lk !== null )
+         call.lk.disconnect( );
+   }
+
+   document.getElementById( "group_call_tiles" ).replaceChildren( );
+   document.getElementById( "group_call_audio" ).replaceChildren( );
+   document.getElementById( "group_call_time" ).textContent = "";
+   document.getElementById( "group_call_panel" ).hidden = true;
+
+   group_call_show_button( );
+   call_show_button( );
+
+   if( said )
+      show_alert( said, "is-info" );
+}
+
+// NOTE: Signing out - the call left here, nothing sent (the sign out's own request goes alone); and what was found forgotten.
+function group_call_sign_out( )
+{
+   if( g_group_call !== null )
+      group_call_end_local( "" );
+
+   g_group_calls = { };
+   g_group_call_seen = { };
+   g_group_call_looked = { };
+}
+
+async function do_mute_group_call( )
+{
+   var call = g_group_call;
+
+   if( ( call === null ) || !call.connected )
+      return;
+
+   try
+   {
+      await call.lk.localParticipant.setMicrophoneEnabled( !call.lk.localParticipant.isMicrophoneEnabled );
+   }
+   catch( e )
+   {
+      show_alert( "The microphone couldn't be turned on.", "is-info" );
+   }
+
+   group_call_draw( );
+}
+
+async function do_camera_group_call( )
+{
+   var call = g_group_call;
+
+   if( ( call === null ) || !call.connected )
+      return;
+
+   try
+   {
+      await call.lk.localParticipant.setCameraEnabled( !call.lk.localParticipant.isCameraEnabled );
+   }
+   catch( e )
+   {
+      show_alert( "The camera couldn't be turned on.", "is-info" );
+   }
+
+   group_call_draw( );
+}
+
+// ---- The panel
+
+function group_call_show( status )
+{
+   document.getElementById( "group_call_panel" ).hidden = false;
+   document.getElementById( "group_call_status" ).textContent = status;
+
+   group_call_show_open( );
+   group_call_controls( );
+}
+
+function group_call_controls( )
+{
+   var call = g_group_call;
+   var local = ( ( call !== null ) && call.connected ) ? call.lk.localParticipant : null;
+   var mute = document.getElementById( "group_call_mute" );
+   var camera = document.getElementById( "group_call_camera" );
+   var muted = ( local !== null ) && !local.isMicrophoneEnabled;
+   var dark = ( local !== null ) && !local.isCameraEnabled;
+
+   mute.hidden = camera.hidden = ( local === null );
+
+   mute.setAttribute( "aria-pressed", muted ? "true" : "false" );
+   mute.textContent = muted ? "Unmute" : "Mute";
+   camera.setAttribute( "aria-pressed", dark ? "true" : "false" );
+   camera.textContent = dark ? "Camera on" : "Camera off";
+}
+
+// NOTE: A tile for each person in the call - their video, or their name alone with none - with whether what comes from them is
+// encrypted (LiveKit says so of each; one it adds itself, or one with the wrong key, is not). The speaker outlined.
+function group_call_draw( )
+{
+   var call = g_group_call;
+
+   if( ( call === null ) || !call.connected )
+      return;
+
+   var lk_client = LivekitClient;
+   var me = call.lk.localParticipant;
+   var people = [ me ].concat( Array.from( call.lk.remoteParticipants.values( ) ) );
+   var tiles = document.getElementById( "group_call_tiles" );
+   var kept = { };
+
+   people.forEach( function( participant )
+   {
+      kept[ participant.identity ] = true;
+
+      var tile = group_call_tile( tiles, participant.identity );
+      var encrypted = ( call.encrypted[ participant.identity ] === true );
+      var state = tile.querySelector( ".chat-group-call-state" );
+      var camera = participant.getTrackPublication( lk_client.Track.Source.Camera );
+      var track = ( camera && camera.track && !camera.isMuted ) ? camera.track : null;
+      var video = tile.querySelector( "video" );
+
+      set_text( tile.querySelector( ".chat-group-call-name" ), ( participant.name || participant.identity ) + ( ( participant === me ) ? " (you)" : "" ) );
+      set_text( state, encrypted ? "Encrypted" : "Not encrypted" );
+
+      state.classList.toggle( "is-open", !encrypted );
+
+      if( ( track !== null ) && ( video.dataset.track !== String( track.sid || "" ) ) )
+      {
+         track.attach( video );
+
+         video.dataset.track = String( track.sid || "" );
+      }
+
+      tile.classList.toggle( "has-video", track !== null );
+      tile.classList.toggle( "is-speaking", !!participant.isSpeaking );
+   } );
+
+   Array.from( tiles.children ).forEach( function( tile )
+   {
+      if( !kept[ tile.dataset.identity ] )
+         tile.remove( );
+   } );
+
+   document.getElementById( "group_call_status" ).textContent = group_call_count_text( people.length );
+
+   group_call_controls( );
+}
+
+// NOTE: The tile for "identity", made if there is none - found by its data, never by a selector made from a name.
+function group_call_tile( tiles, identity )
+{
+   var found = Array.from( tiles.children ).filter( function( tile ) { return tile.dataset.identity === identity; } );
+
+   if( found.length > 0 )
+      return found[ 0 ];
+
+   var tile = document.getElementById( "tpl_group_call_tile" ).content.firstElementChild.cloneNode( true );
+
+   tile.dataset.identity = identity;
+
+   tiles.appendChild( tile );
+
+   return tile;
+}
+
+function group_call_show_time( )
+{
+   if( ( g_group_call === null ) || ( g_group_call.started === 0 ) )
+      return;
+
+   document.getElementById( "group_call_time" ).textContent = call_elapsed_text( ( Date.now( ) - g_group_call.started ) / 1000 );
+}

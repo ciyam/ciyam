@@ -689,10 +689,13 @@ function chat_draw_opened( element, opened )
 {
    // NOTE: A call's set-up is not shown as messages - its offer as the call, its end with how long it lasted, a decline; the rest not
    // at all ("call_line_text( )", "chat_call.js"). Not edited, nor reacted to.
-   if( opened.ok && is_call_message( opened.text ) )
+   // A group call's as "maya started a call" and "The call ended" ("chat_call_group.js") - none for one sealed as someone else.
+   if( opened.ok && ( is_call_message( opened.text ) || is_group_call_message( opened.text ) ) )
    {
-      var line = call_line_text( parse_call_message( opened.text ) );
       var call_row = element.closest( ".chat-message" );
+      var group_call = parse_group_call_message( opened.text );
+      var line = ( group_call === null ) ? call_line_text( parse_call_message( opened.text ) )
+       : ( ( ( call_row !== null ) && ( call_row.dataset.sender === group_call.from ) ) ? group_call_line_text( group_call, ciyam.username ) : "" );
 
       if( call_row !== null )
       {

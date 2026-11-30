@@ -5297,3 +5297,104 @@ button.chat-reaction:hover
    color: var(--color-chat-text-secondary);
    font-style: italic;
 }
+
+/* NOTE: Group calls (2026-11-30) - the header's button with "Join call" while one is going, the mark on the room's row in the rail,
+   and the panel: a tile for each person, as many across as fit, the speaker outlined. */
+.chat-group-call-start.is-going
+{
+   gap: 6px;
+   width: auto;
+   padding: 0 12px;
+   border-color: var(--color-chat-online);
+   background: var(--color-chat-online);
+   color: var(--color-chat-bg);
+   font-size: var(--font-size-chat-meta);
+}
+
+.chat-group-call-start.is-going:hover
+{
+   background: var(--color-chat-online-text);
+}
+
+.chat-room-call
+{
+   line-height: 0;
+   color: var(--color-chat-online-text);
+}
+
+.chat-room-call[hidden],
+.chat-group-call-start span[hidden]
+{
+   display: none;
+}
+
+.chat-group-call-tiles
+{
+   display: grid;
+   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+   gap: 6px;
+}
+
+.chat-group-call-tile
+{
+   position: relative;
+   aspect-ratio: 4 / 3;
+   overflow: hidden;
+   border: 2px solid transparent;
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-text-strong);
+}
+
+.chat-group-call-tile.is-speaking
+{
+   border-color: var(--color-chat-online);
+}
+
+.chat-group-call-tile video
+{
+   display: none;
+   width: 100%;
+   height: 100%;
+   object-fit: cover;
+}
+
+.chat-group-call-tile.has-video video
+{
+   display: block;
+}
+
+/* NOTE: The name at the foot of a tile with video, in the middle of one without. */
+.chat-group-call-who
+{
+   position: absolute;
+   right: 6px;
+   bottom: 6px;
+   left: 6px;
+   display: flex;
+   flex-wrap: wrap;
+   align-items: baseline;
+   gap: 6px;
+   color: var(--color-chat-bg);
+   font-size: var(--font-size-chat-meta);
+   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.chat-group-call-tile:not(.has-video) .chat-group-call-who
+{
+   top: 0;
+   bottom: 0;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+}
+
+.chat-group-call-name
+{
+   font-weight: 600;
+}
+
+.chat-group-call-state.is-open
+{
+   color: var(--color-chat-warning);
+   font-weight: 600;
+}
