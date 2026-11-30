@@ -853,8 +853,18 @@ class CIYAM
                   if( pos > 0 )
                      access = seed.substring( pos + 1 );
 
+                  // NOTE: A "username" prefixed with "!" (as
+                  // "<pin>:!<username>") was chosen with any
+                  // suggestion already seen, so it is used in
+                  // place of the suggestion rather than that
+                  // being returned as an error (2026-11-30).
+                  var chosen = ( extra.substr( 0, 1 ) == "!" );
+
+                  if( chosen )
+                     extra = extra.substr( 1 );
+
                   if( ( extra != "" )
-                   && ( access.substr( 0, 1 ) != "?" ) )
+                   && ( chosen || ( access.substr( 0, 1 ) != "?" ) ) )
                      access = extra;
 
                   this.seed = "";
