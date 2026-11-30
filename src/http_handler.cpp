@@ -1286,16 +1286,17 @@ void http_request_handler::on_start( )
                            if( name.empty( ) )
                               name = c_upload_tmp_filename;
 
-                           // NOTE: A "prefixed" name is never one already there - two uploads of the same name in the same second
-                           // would otherwise have been one, the second over the first; the later is given the next second (2026-11-29).
+                           // NOTE: A "prefixed" name starts with a "unix_unique" value (the Unix time and three digits more) so two
+                           // uploads of the same name in the same second are two files - and is never one already there, should the
+                           // clock have gone back since an earlier one (2026-11-30).
                            if( params.count( c_query_param_name_prefixed ) )
                            {
-                              int64_t at = unix_time( );
+                              string prefixed( to_string( unix_unique( ) ) + ' ' + name );
 
-                              while( file_exists( local_filename + to_string( at ) + ' ' + name ) )
-                                 ++at;
+                              while( file_exists( local_filename + prefixed ) )
+                                 prefixed = to_string( unix_unique( ) ) + ' ' + name;
 
-                              name = to_string( at ) + ' ' + name;
+                              name = prefixed;
                            }
 
                            local_filename += name;
