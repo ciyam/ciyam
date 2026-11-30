@@ -1,675 +1,796 @@
 ; Copyright (c) 2026 CIYAM Developers
-
+;
 ; Distributed under the MIT/X11 software license, please refer to the file license.txt
 ; in the root project directory or http://www.opensource.org/licenses/mit-license.php.
 
 NUM_ARGS=0
 @ifdef $1
-NUM_ARGS=@$NUM_ARGS+1
+   NUM_ARGS=@$NUM_ARGS+1
 @endif
 @ifdef $2
-NUM_ARGS=@$NUM_ARGS+1
+   NUM_ARGS=@$NUM_ARGS+1
 @endif
 @ifdef $3
-NUM_ARGS=@$NUM_ARGS+1
+   NUM_ARGS=@$NUM_ARGS+1
 @endif
 @ifdef $4
-NUM_ARGS=@$NUM_ARGS+1
+   NUM_ARGS=@$NUM_ARGS+1
 @endif
 @ifdef $5
-NUM_ARGS=@$NUM_ARGS+1
+   NUM_ARGS=@$NUM_ARGS+1
 @endif
 
 ERROR=
 RETURN=
 
 @ifneq "$NUM_ARGS" "5"
-ERROR=Room, names, message, sender and session id are required for "irc_send_message".
+   ERROR=Room, names, message, sender and session id are required for "irc_send_message".
 @else
+@{
+   ROOM=$1
+   NAMES=$2
+   MESSAGE=$3
+   USER_NAME=$4
+   SESSION_ID=$5
 
-ROOM=$1
-NAMES=$2
-MESSAGE=$3
-USER_NAME=$4
-SESSION_ID=$5
+   @retain *
+   <prefixes.cin
 
-@retain *
-<prefixes.cin
+   CHANGED=
+   HAS_LOCK=
 
-CHANGED=
-HAS_LOCK=
+   TARGET_ROOM=
 
-TARGET_ROOM=
+   ENTRANCE_ROOM=0000000
+   RESERVED_ROOM=0000001
 
-ENTRANCE_ROOM=0000000
-RESERVED_ROOM=0000001
-
-POS=@strpos:_:$ROOM
+   POS=@strpos:_:$ROOM
    @ifdef $POS
-   TARGET_ROOM=@substr:0,$POS:$ROOM
-   POS=@$POS+1
-   ROOM=@substr:$POS:$ROOM
+   @{
+      TARGET_ROOM=@substr:0,$POS:$ROOM
+      POS=@$POS+1
+      ROOM=@substr:$POS:$ROOM
+   @}
    @endif
 
    @ifeq "$ROOM" "$ENTRANCE_ROOM"
-   ROOM=$RESERVED_ROOM
+      ROOM=$RESERVED_ROOM
    @endif
 
-; NOTE: Checks all MESSAGE characters
-; provided are in the base64 URL set.
-.regex "^([-_0-9a-zA-Z]+)$" "$MESSAGE"
+   ; NOTE: Checks all MESSAGE characters
+   ; provided are in the base64 URL set.
+   .regex "^([-_0-9a-zA-Z]+)$" "$MESSAGE"
 
    @ifneq "$MESSAGE" "$OUTPUT"
-   ERROR=Invalid message format (needs to be base64).
+      ERROR=Invalid message format (needs to be base64).
    @else
-   PREFIX=@substr:0,$PREFIX_LENGTH_ENCODED:$MESSAGE
+   @{
+      PREFIX=@substr:0,$PREFIX_LENGTH_ENCODED:$MESSAGE
 
-   ; NOTE: Check for the special message prefix
-   ; and (unless is "admin") is disallowing any
-   ; non-special messages in the reserved room
-   ; (other than a special private "~<name>" for
-   ; one user name - so not "ALL" or "OTHERS" and
-   ; not the sender's own name, which would have
-   ; it go to everyone - or a private edit which
-   ; for such a message is only permitted to be
-   ; its sender's delete).
-   SPECIAL=
+      ; NOTE: Check for the special message prefix
+      ; and (unless is "admin") is disallowing any
+      ; non-special messages in the reserved room
+      ; (other than a special private "~<name>" for
+      ; one user name - so not "ALL" or "OTHERS" and
+      ; not the sender's own name, which would have
+      ; it go to everyone - or a private edit which
+      ; for such a message is only permitted to be
+      ; its sender's delete).
+      SPECIAL=
       @ifeq "$PREFIX" "$SYSTEM_PREFIX_ENCODED"
-      SPECIAL=1
+         SPECIAL=1
       @endif
 
       @ifeq "$ROOM" "$RESERVED_ROOM"
+      @{
          @ifneq "$USER_NAME" "admin"
+         @{
             @ifndef $SPECIAL
-            RESERVED_OKAY=
-            RESERVED_PAIRED=@strpos:~:$NAMES
+            @{
+               RESERVED_OKAY=
+               RESERVED_PAIRED=@strpos:~:$NAMES
                @ifdef $RESERVED_PAIRED
-               .regex "^(~[-a-z0-9]+)$" "$NAMES"
+               @{
+                  .regex "^(~[-a-z0-9]+)$" "$NAMES"
                   @ifeq "$OUTPUT" "$NAMES"
+                  @{
                      @ifneq "$NAMES" "~$USER_NAME"
-                     RESERVED_OKAY=1
+                        RESERVED_OKAY=1
                      @endif
+                  @}
                   @endif
+               @}
                @endif
 
                @ifndef $RESERVED_OKAY
+               @{
                   @ifeq "$PREFIX" "$PRIVATE_PREFIX_ENCODED"
-                  .regex "^([0-9]{13})$" "$NAMES"
+                  @{
+                     .regex "^([0-9]{13})$" "$NAMES"
                      @ifeq "$OUTPUT" "$NAMES"
-                     RESERVED_OKAY=1
+                        RESERVED_OKAY=1
                      @endif
+                  @}
                   @endif
+               @}
                @endif
 
                @ifndef $RESERVED_OKAY
-               ERROR=Normal messages for this room are disallowed.
+                  ERROR=Normal messages for this room are disallowed.
                @endif
+            @}
             @endif
+         @}
          @endif
+      @}
       @endif
 
-   ; NOTE: Attempts to push a "queue item" in order to check whether or not
-   ; the default maximum queue items size has been exceeded (uses a "dummy"
-   ; user name value so that this size is always the same for all users).
-   DUMMY_USER_NAME=xxxxxxxxxxxx
-   DUMMY_UNIX_UNIQUE=0000000000000
+      ; NOTE: Attempts to push a "queue item" in order to check whether or not
+      ; the default maximum queue items size has been exceeded (uses a "dummy"
+      ; user name value so that this size is always the same for all users).
+      DUMMY_USER_NAME=xxxxxxxxxxxx
+      DUMMY_UNIX_UNIQUE=0000000000000
 
-   LEN_UNIX_UNIQUE=@strlen:$DUMMY_UNIX_UNIQUE
+      LEN_UNIX_UNIQUE=@strlen:$DUMMY_UNIX_UNIQUE
 
-   .system_variable @queue_irc "$DUMMY_UNIX_UNIQUE $DUMMY_USER_NAME $MESSAGE"
+      .system_variable @queue_irc "$DUMMY_UNIX_UNIQUE $DUMMY_USER_NAME $MESSAGE"
       @ifndef $ERROR
-      .system_variable @queue_irc ""
+         .system_variable @queue_irc ""
       @endif
 
-   .system_variable @irc_lock 1 "" 100
+      .system_variable @irc_lock 1 "" 100
       @ifneq "$OUTPUT" "0"
-      HAS_LOCK=1
+         HAS_LOCK=1
       @else
-      ERROR=Unable to obtain the system IRC lock (try again later).
+         ERROR=Unable to obtain the system IRC lock (try again later).
       @endif
 
-   .system_variable @irc_close_$ROOM
+      .system_variable @irc_close_$ROOM
       @ifdef $OUTPUT
-      NOW=@unix:
+      @{
+         NOW=@unix:
          @if $NOW #> $OUTPUT
-         ERROR=This room has been closed.
+            ERROR=This room has been closed.
          @endif
+      @}
       @endif
 
-   ROOM_POSTS=
+      ROOM_POSTS=
       @ifndef $ERROR
-      .system_variable @irc_posts_$ROOM
+      @{
+         .system_variable @irc_posts_$ROOM
          @ifdef $OUTPUT
-         ROOM_POSTS=$OUTPUT
+            ROOM_POSTS=$OUTPUT
          @endif
 
-      IS_OWNER=
-      .system_variable @irc_owner_$ROOM
+         IS_OWNER=
+         .system_variable @irc_owner_$ROOM
          @ifeq "$OUTPUT" "$USER_NAME"
-         IS_OWNER=1
+            IS_OWNER=1
          @endif
 
          @ifeq "$ROOM_POSTS" "OWN"
+         @{
             @ifndef $IS_OWNER
+            @{
                @ifndef $SPECIAL
-               ERROR=Message creation for this room is owner only.
+                  ERROR=Message creation for this room is owner only.
                @endif
+            @}
             @endif
+         @}
          @elif "$ROOM_POSTS" = "NONE"
+         @{
             @ifndef $SPECIAL
-            ERROR=Message creation is not permitted for this room.
+               ERROR=Message creation is not permitted for this room.
             @endif
+         @}
          @elif "$ROOM_POSTS" = "REACT"
+         @{
             @ifndef $SPECIAL
-            IS_NOT_OKAY=
+            @{
+               IS_NOT_OKAY=
                @ifdef $IS_OWNER
-               IS_NOT_OKAY=1
-               @else
-               MSG_LENGTH=@strlen:$MESSAGE
-                  @ifneq $MSG_LENGTH 7
                   IS_NOT_OKAY=1
+               @else
+               @{
+                  MSG_LENGTH=@strlen:$MESSAGE
+                  @ifneq $MSG_LENGTH 7
+                     IS_NOT_OKAY=1
                   @endif
+               @}
                @endif
                @ifdef $IS_NOT_OKAY
-               ERROR=Message reactions are only permitted for this room.
+                  ERROR=Message reactions are only permitted for this room.
                @endif
+            @}
             @endif
+         @}
          @endif
+      @}
       @endif
 
       @ifndef $ERROR
-
-      TARGET=
+      @{
+         TARGET=
          @ifeq "$PREFIX" "$NORMAL_PREFIX_ENCODED"
-         PREFIX=
-         TARGET=public
+         @{
+            PREFIX=
+            TARGET=public
+         @}
          @elif "$PREFIX" = "$PRIVATE_PREFIX_ENCODED"
-         PREFIX=
-         TARGET=private
+         @{
+            PREFIX=
+            TARGET=private
+         @}
          @elif "$PREFIX" = "$NORMAL_CRYPT_PREFIX_ENCODED"
-         PREFIX=
-         TARGET=public
+         @{
+            PREFIX=
+            TARGET=public
+         @}
          @elif "$PREFIX" = "$PRIVATE_CRYPT_PREFIX_ENCODED"
-         PREFIX=
-         TARGET=private
+         @{
+            PREFIX=
+            TARGET=private
+         @}
          @endif
 
          @ifdef $PREFIX
-         .session_variable  -id=$SESSION_ID @ip_addr
+         @{
+            .session_variable  -id=$SESSION_ID @ip_addr
             @ifeq "$OUTPUT" "::1"
-            PREFIX=
+               PREFIX=
             @elif "$OUTPUT" = "127.0.0.1"
-            PREFIX=
+               PREFIX=
             @endif
 
             @ifdef $PREFIX
-            ERROR=Unexpected invalid message prefix.
+               ERROR=Unexpected invalid message prefix.
             @endif
-
+         @}
          @endif
-
+      @}
       @endif
+   @}
    @endif
 
-EDIT_MESSAGE=
-USER_MESSAGE=
+   EDIT_MESSAGE=
+   USER_MESSAGE=
 
-IS_SPECIAL=
+   IS_SPECIAL=
 
-POS=@strpos:~:$NAMES
+   POS=@strpos:~:$NAMES
    @ifdef $POS
-   IS_SPECIAL=1
-   POS=@$POS+1
-   NAMES=@substr:$POS:$NAMES
+   @{
+      IS_SPECIAL=1
+      POS=@$POS+1
+      NAMES=@substr:$POS:$NAMES
+   @}
    @endif
 
-ISSUED_PREFIX=message
+   ISSUED_PREFIX=message
 
-POS=@strpos:_:$NAMES
+   POS=@strpos:_:$NAMES
    @ifdef $POS
-   ISSUED_PREFIX=@substr:0,$POS:$NAMES
-   POS=@$POS+1
-   NAMES=@substr:$POS:$NAMES
+   @{
+      ISSUED_PREFIX=@substr:0,$POS:$NAMES
+      POS=@$POS+1
+      NAMES=@substr:$POS:$NAMES
+   @}
    @endif
 
-NAMES_LEN=@strlen:$NAMES
+   NAMES_LEN=@strlen:$NAMES
    @ifeq "$NAMES_LEN" "13"
-   .regex "^([0-9]{13})$" "$NAMES"
+   @{
+      .regex "^([0-9]{13})$" "$NAMES"
       @ifeq "$OUTPUT" "$NAMES"
-      EDIT_MESSAGE=1
+         EDIT_MESSAGE=1
       @endif
+   @}
    @endif
 
-; NOTE: Will not allow the
-; creation of any messages
-; that are just spaces (an
-; edit to which is delete).
-IS_BLANK=
+   ; NOTE: Will not allow the
+   ; creation of any messages
+   ; that are just spaces (an
+   ; edit to which is delete).
+   IS_BLANK=
    MLEN=@strlen:$MESSAGE
 
    ; NOTE: Only the first three characters of the encoded prefix
    ; are used (as the padding below starts with its fourth "g").
-      @ifeq "$TARGET" "public"
+   @ifeq "$TARGET" "public"
       CHECK_SPACES=@substr:0,3:$NORMAL_PREFIX_ENCODED
-      @else
+   @else
       CHECK_SPACES=@substr:0,3:$PRIVATE_PREFIX_ENCODED
-      @endif
+   @endif
 
    NUM_TRAILING=0
-      @if $MLEN #> 3
+   @if $MLEN #> 3
+   @{
       MLEN=@$MLEN-3
 
       NUM_REPEATED=@$MLEN/4
       NUM_TRAILING=@$MLEN#4
 
-         @ifneq $NUM_REPEATED 0
+      @ifneq $NUM_REPEATED 0
+      @{
          PADDING=@padlen:$NUM_REPEATED,.:
          PADDING=@repstr:./gICA:$PADDING
          CHECK_SPACES=%CHECK_SPACES%$PADDING
-         @endif
+      @}
+      @endif
 
-         @ifeq $NUM_TRAILING 1
+      @ifeq $NUM_TRAILING 1
          CHECK_SPACES=%CHECK_SPACES%g
-         @elif $NUM_TRAILING = 2
+      @elif $NUM_TRAILING = 2
          CHECK_SPACES=%CHECK_SPACES%gI
-         @elif $NUM_TRAILING = 3
+      @elif $NUM_TRAILING = 3
          CHECK_SPACES=%CHECK_SPACES%gIA
-         @endif
       @endif
+   @}
+   @endif
 
-      @ifeq "$MESSAGE" "$CHECK_SPACES"
-         @ifndef $EDIT_MESSAGE
+   @ifeq "$MESSAGE" "$CHECK_SPACES"
+   @{
+      @ifndef $EDIT_MESSAGE
          ERROR=Invalid blank message for IRC.
-         @else
+      @else
          IS_BLANK=1
-         @endif
       @endif
-
+   @}
+   @endif
+@}
 @endif
 
 @ifndef $ERROR
-
+@{
    @ifdef $EDIT_MESSAGE
-
-   NOT_FOUND=
-   NOT_EDITABLE=
-   .system_variable @keyed_irc_%ROOM%:$NAMES
+   @{
+      NOT_FOUND=
+      NOT_EDITABLE=
+      .system_variable @keyed_irc_%ROOM%:$NAMES
 
       @ifndef $OUTPUT
-      NOT_FOUND=1
+         NOT_FOUND=1
       @else
-      SOURCE_MESSAGE=$OUTPUT
+      @{
+         SOURCE_MESSAGE=$OUTPUT
 
-      SOURCE_PARTS=@repstr: /\n:$SOURCE_MESSAGE
+         SOURCE_PARTS=@repstr: /\n:$SOURCE_MESSAGE
 
-      IS_REACTION=
+         IS_REACTION=
 
-      PIN_AUTHOR=$USER_NAME
+         PIN_AUTHOR=$USER_NAME
 
-      PRIVATE_PIN=
+         PRIVATE_PIN=
 
-      PREFIX=@substr:0,$PREFIX_LENGTH_ENCODED:%SOURCE_PARTS:2%
+         PREFIX=@substr:0,$PREFIX_LENGTH_ENCODED:%SOURCE_PARTS:2%
 
-      ; NOTE: A special message ("_<sender>_<other>_")
-      ; can't be edited or reacted to but its sender is
-      ; permitted to delete it (i.e. edit it to blank).
-      IS_PAIRED=
-      SOURCE_AUTHOR=%SOURCE_PARTS:1%
-      FIRST_CHAR=@substr:0,1:$SOURCE_AUTHOR
+         ; NOTE: A special message ("_<sender>_<other>_")
+         ; can't be edited or reacted to but its sender is
+         ; permitted to delete it (i.e. edit it to blank).
+         IS_PAIRED=
+         SOURCE_AUTHOR=%SOURCE_PARTS:1%
+         FIRST_CHAR=@substr:0,1:$SOURCE_AUTHOR
          @ifeq "$FIRST_CHAR" "_"
-         IS_PAIRED=1
-         PAIRED_OWNER=_%USER_NAME%_
-         PAIRED_LENGTH=@strlen:$PAIRED_OWNER
-         PAIRED_PREFIX=@substr:0,$PAIRED_LENGTH:$SOURCE_AUTHOR
+         @{
+            IS_PAIRED=1
+            PAIRED_OWNER=_%USER_NAME%_
+            PAIRED_LENGTH=@strlen:$PAIRED_OWNER
+            PAIRED_PREFIX=@substr:0,$PAIRED_LENGTH:$SOURCE_AUTHOR
             @ifeq "$PAIRED_PREFIX" "$PAIRED_OWNER"
+            @{
                @ifdef $IS_BLANK
-               SOURCE_AUTHOR=$USER_NAME
+                  SOURCE_AUTHOR=$USER_NAME
                @endif
+            @}
             @endif
+         @}
          @endif
 
-      ; NOTE: Only the room's owner can pin (or unpin)
-      ; messages but can do so for any user's message.
+         ; NOTE: Only the room's owner can pin (or unpin)
+         ; messages but can do so for any user's message.
 
          @ifneq "$USER_NAME" "$SOURCE_AUTHOR"
+         @{
             @ifeq "$MESSAGE" "$NORMAL_PREFIX_ENCODED"
+            @{
                @ifdef $IS_OWNER
-               PIN_AUTHOR=%SOURCE_PARTS:1%
-               OLD_MESSAGE=%SOURCE_PARTS:2%
+               @{
+                  PIN_AUTHOR=%SOURCE_PARTS:1%
+                  OLD_MESSAGE=%SOURCE_PARTS:2%
 
                   @ifeq "$PREFIX" "$SYSTEM_PREFIX_ENCODED"
-                  NOT_EDITABLE=1
+                     NOT_EDITABLE=1
                   @elif "$PREFIX" = "$PRIVATE_PREFIX_ENCODED"
-                  PRIVATE_PIN=1
+                     PRIVATE_PIN=1
                   @elif "$PREFIX" = "$PRIVATE_CRYPT_PREFIX_ENCODED"
-                  PRIVATE_PIN=1
+                     PRIVATE_PIN=1
                   @endif
+               @}
                @else
-               NOT_FOUND=1
+                  NOT_FOUND=1
                @endif
+            @}
             @else
-            NOT_FOUND=1
-            MSG_LENGTH=@strlen:$MESSAGE
+            @{
+               NOT_FOUND=1
+               MSG_LENGTH=@strlen:$MESSAGE
                @ifeq $MSG_LENGTH 7
+               @{
                   @ifndef $IS_PAIRED
-                  IS_REACTION=1
+                     IS_REACTION=1
                   @endif
+               @}
                @endif
+            @}
             @endif
+         @}
          @else
-         OLD_MESSAGE=%SOURCE_PARTS:2%
+         @{
+            OLD_MESSAGE=%SOURCE_PARTS:2%
 
-         OLD_PREFIX=@substr:0,$PREFIX_LENGTH_ENCODED:$OLD_MESSAGE
+            OLD_PREFIX=@substr:0,$PREFIX_LENGTH_ENCODED:$OLD_MESSAGE
 
-         OLD_TARGET=public
+            OLD_TARGET=public
             @ifeq "$OLD_PREFIX" "$PRIVATE_PREFIX_ENCODED"
-            OLD_TARGET=private
+               OLD_TARGET=private
             @elif "$OLD_PREFIX" = "$PRIVATE_CRYPT_PREFIX_ENCODED"
-            OLD_TARGET=private
+               OLD_TARGET=private
             @endif
 
-         BAD_TARGET=
+            BAD_TARGET=
             @ifeq "$PREFIX" "$SYSTEM_PREFIX_ENCODED"
-            NOT_EDITABLE=1
+               NOT_EDITABLE=1
             @elif "$TARGET" != "$OLD_TARGET"
-            BAD_TARGET=1
+               BAD_TARGET=1
             @endif
-
+         @}
          @endif
 
          @ifdef $NOT_FOUND
+         @{
             @ifndef $IS_REACTION
-            ERROR=Source message for edit was not found (or is not own).
+               ERROR=Source message for edit was not found (or is not own).
             @else
-            DECODED=@base64:$MESSAGE
-            REACTION=@substr:$PREFIX_LENGTH_DECODED:$DECODED
+            @{
+               DECODED=@base64:$MESSAGE
+               REACTION=@substr:$PREFIX_LENGTH_DECODED:$DECODED
 
-            ; NOTE: Only accepts values
-            ; that are between 0 and 9.
-            REACT_NUM=@$REACTION+0
+               ; NOTE: Only accepts values
+               ; that are between 0 and 9.
+               REACT_NUM=@$REACTION+0
                @if $REACT_NUM #> 9
-               REACTION=00
+                  REACTION=00
                @endif
 
-            HASH_OFF=10
-            SHORT_LEN=6
+               HASH_OFF=10
+               SHORT_LEN=6
 
-            HASH=@sha256:$USER_NAME
-            SHORT=@substr:$HASH_OFF,$SHORT_LEN:$HASH
+               HASH=@sha256:$USER_NAME
+               SHORT=@substr:$HASH_OFF,$SHORT_LEN:$HASH
 
-            .system_variable @keyed_irc_%ROOM%_MR:$NAMES
-            REACTIONS=$OUTPUT
+               .system_variable @keyed_irc_%ROOM%_MR:$NAMES
+               REACTIONS=$OUTPUT
 
                @ifdef $REACTIONS
+               @{
+                  REPLACEMENT=
 
-               REPLACEMENT=
+                  LINES=@repstr:o/\n:$REACTIONS
 
-               LINES=@repstr:o/\n:$REACTIONS
+                  @label RNEXT
 
-               @label RNEXT
-
-               @:RLOOP
-               NEXT_LINE=%LINES:1%
+                  @:RLOOP
+                  NEXT_LINE=%LINES:1%
 
                   @ifndef $NEXT_LINE
-                  @label END_RLOOP
+                     @label END_RLOOP
                   @endif
 
-               @skip
+                  @skip
 
-               @:RNEXT
+                  @:RNEXT
 
-               EMOJI=@substr:0,2:$NEXT_LINE
+                  EMOJI=@substr:0,2:$NEXT_LINE
 
                   @ifdef $REACTION
+                  @{
                      @if $REACTION #< $EMOJI
+                     @{
                         @ifndef $REPLACEMENT
-                        REPLACEMENT=%REACTION%%SHORT%x
+                           REPLACEMENT=%REACTION%%SHORT%x
                         @else
-                        REPLACEMENT=%REPLACEMENT%o%REACTION%%SHORT%x
+                           REPLACEMENT=%REPLACEMENT%o%REACTION%%SHORT%x
                         @endif
-                     REACTION=
+                        REACTION=
+                     @}
                      @endif
+                  @}
                   @endif
 
-               SHORTS=@substr:2:$NEXT_LINE
+                  SHORTS=@substr:2:$NEXT_LINE
 
-               REMOVE=@repstr:%SHORT%x/:$SHORTS
+                  REMOVE=@repstr:%SHORT%x/:$SHORTS
                   @ifneq "$SHORTS" "$REMOVE"
-                  SHORTS=@strlit:$REMOVE
+                     SHORTS=@strlit:$REMOVE
                   @else
+                  @{
                      @ifeq "$EMOJI" "$REACTION"
-                     SHORTS=@strlit:%SHORTS%%SHORT%x
+                        SHORTS=@strlit:%SHORTS%%SHORT%x
                      @endif
+                  @}
                   @endif
 
                   @ifeq "$EMOJI" "$REACTION"
-                  REACTION=
+                     REACTION=
                   @endif
 
                   @ifdef $SHORTS
+                  @{
                      @ifndef $REPLACEMENT
-                     REPLACEMENT=$EMOJI
+                        REPLACEMENT=$EMOJI
                      @else
-                     REPLACEMENT=%REPLACEMENT%o$EMOJI
+                        REPLACEMENT=%REPLACEMENT%o$EMOJI
                      @endif
-                  REPLACEMENT=%REPLACEMENT%$SHORTS
+                     REPLACEMENT=%REPLACEMENT%$SHORTS
+                  @}
                   @endif
 
                   @ifeq "$REPLACEMENT" "$EMOJI"
-                  REPLACEMENT=
+                     REPLACEMENT=
                   @endif
 
-               LINES=%LINES:-1%
+                  LINES=%LINES:-1%
 
-               !!@:RLOOP
+                  !!@:RLOOP
 
-               @:END_RLOOP
-
+                  @:END_RLOOP
+               @}
                @endif
 
                @ifdef $REACTION
+               @{
                   @ifndef $REPLACEMENT
-                  REPLACEMENT=%REACTION%%SHORT%x
+                     REPLACEMENT=%REACTION%%SHORT%x
                   @else
-                  REPLACEMENT=%REPLACEMENT%o%REACTION%%SHORT%x
+                     REPLACEMENT=%REPLACEMENT%o%REACTION%%SHORT%x
                   @endif
+               @}
                @endif
-
-            CHANGED=1
-            .system_variable @keyed_irc_%ROOM%_MR:$NAMES "$REPLACEMENT"
-            @endif
-         @elif "$BAD_TARGET" = "1"
-         ERROR=Source message must not be modified to or from private.
-         @elif "$NOT_EDITABLE" = "1"
-         ERROR=Source message is designated as a system generated message.
-         @else
-         ; NOTE: If the new message is just a prefix then will pin/unpin it.
-            @ifeq  "$MESSAGE" "$PRIVATE_PREFIX_ENCODED"
-            ERROR=Pinning of private messages is not supported.
-            @elif "$PRIVATE_PIN" = "1"
-            ERROR=Pinning of private messages is not supported.
-            @else
-               @ifeq "$MESSAGE" "$NORMAL_PREFIX_ENCODED"
-                  @ifndef $IS_OWNER
-                  ERROR=Pinning messages for this room is owner only.
-                  @else
-                  .system_variable @keyed_irc_%ROOM%_MP:$NAMES
-                     @ifdef $OUTPUT
-                     .system_variable @keyed_irc_%ROOM%_MP:$NAMES ""
-                     @else
-                     .system_variable @keyed_irc_%ROOM%_MP
-                     PINNED=$OUTPUT
-                        @ifdef %PINNED:8%
-                        ERROR=Maximum pinned messages for this room already exist.
-                        @else
-                        .system_variable @keyed_irc_%ROOM%_MP:$NAMES "$PIN_AUTHOR $OLD_MESSAGE"
-                        @endif
-                     @endif
-                  @endif
-               @else
-               .system_gen_key -unix_unique
-               UNIX_UNIQUE=$OUTPUT
 
                CHANGED=1
-                  @ifeq "$MESSAGE" "$OLD_MESSAGE"
-                  .system_variable @keyed_irc_%ROOM%_ME:$NAMES ""
-                  @else
-                  .system_variable @keyed_irc_%ROOM%_ME:$NAMES "$UNIX_UNIQUE $MESSAGE"
-                  @endif
-               @endif
+               .system_variable @keyed_irc_%ROOM%_MR:$NAMES "$REPLACEMENT"
+            @}
             @endif
+         @}
+         @elif "$BAD_TARGET" = "1"
+            ERROR=Source message must not be modified to or from private.
+         @elif "$NOT_EDITABLE" = "1"
+            ERROR=Source message is designated as a system generated message.
+         @else
+         @{
+            ; NOTE: If the new message is just a prefix then will pin/unpin it.
+            @ifeq  "$MESSAGE" "$PRIVATE_PREFIX_ENCODED"
+               ERROR=Pinning of private messages is not supported.
+            @elif "$PRIVATE_PIN" = "1"
+               ERROR=Pinning of private messages is not supported.
+            @else
+            @{
+               @ifeq "$MESSAGE" "$NORMAL_PREFIX_ENCODED"
+               @{
+                  @ifndef $IS_OWNER
+                     ERROR=Pinning messages for this room is owner only.
+                  @else
+                  @{
+                     .system_variable @keyed_irc_%ROOM%_MP:$NAMES
+                     @ifdef $OUTPUT
+                        .system_variable @keyed_irc_%ROOM%_MP:$NAMES ""
+                     @else
+                     @{
+                        .system_variable @keyed_irc_%ROOM%_MP
+                        PINNED=$OUTPUT
+                        @ifdef %PINNED:8%
+                           ERROR=Maximum pinned messages for this room already exist.
+                        @else
+                           .system_variable @keyed_irc_%ROOM%_MP:$NAMES "$PIN_AUTHOR $OLD_MESSAGE"
+                        @endif
+                     @}
+                     @endif
+                  @}
+                  @endif
+               @}
+               @else
+               @{
+                  .system_gen_key -unix_unique
+                  UNIX_UNIQUE=$OUTPUT
+
+                  CHANGED=1
+                  @ifeq "$MESSAGE" "$OLD_MESSAGE"
+                     .system_variable @keyed_irc_%ROOM%_ME:$NAMES ""
+                  @else
+                     .system_variable @keyed_irc_%ROOM%_ME:$NAMES "$UNIX_UNIQUE $MESSAGE"
+                  @endif
+               @}
+               @endif
+            @}
+            @endif
+         @}
          @endif
-
+      @}
       @endif
-
+   @}
    @else
-   ROOM_AND_USER=@strlit:%ROOM%_$USER_NAME
+   @{
+      ROOM_AND_USER=@strlit:%ROOM%_$USER_NAME
 
-   NAMES_CHECK=@repstr:./_:$NAMES
+      NAMES_CHECK=@repstr:./_:$NAMES
 
-   ; NOTE: For multiple names use
-   ; a dot separator and if found
-   ; replaces as the following is
-   ; illustrating:
+      ; NOTE: For multiple names use
+      ; a dot separator and if found
+      ; replaces as the following is
+      ; illustrating:
 
-   ; xxx.yyy
-   ; @xxx@yyy
+      ; xxx.yyy
+      ; @xxx@yyy
 
       @ifneq "$NAMES" "$NAMES_CHECK"
-      NAMES=.$NAMES
-      NAMES=@repstr:./@:.$NAMES
+      @{
+         NAMES=.$NAMES
+         NAMES=@repstr:./@:.$NAMES
+      @}
       @endif
 
-   ; NOTE: This is for "_/ ?".
+      ; NOTE: This is for "_/ ?".
       @ifeq "$MESSAGE" "%RESERVED_PREFIX_ENCODED%Pw"
-      PREFIX=$RESERVED_PREFIX_ENCODED
+         PREFIX=$RESERVED_PREFIX_ENCODED
       @else
-      PREFIX=@substr:0,$PREFIX_LENGTH_ENCODED:$MESSAGE
+         PREFIX=@substr:0,$PREFIX_LENGTH_ENCODED:$MESSAGE
       @endif
 
-   ; NOTE: Prefix being "_/ ".
+      ; NOTE: Prefix being "_/ ".
       @ifeq "$PREFIX" "$RESERVED_PREFIX_ENCODED"
-
+      @{
          @ifeq "$MESSAGE" "%RESERVED_PREFIX_ENCODED%Y2xlYXI"
-         CHANGED=1
-         .system_variable @queue_irc_$ROOM_AND_USER ""
-         RETURN=History for '$USER_NAME' in $ROOM cleared.
+         @{
+            CHANGED=1
+            .system_variable @queue_irc_$ROOM_AND_USER ""
+            RETURN=History for '$USER_NAME' in $ROOM cleared.
+         @}
          @else
-         RETURN=Available commands are:\n
-         RETURN=$RETURN\nhelp (show this output)
-         RETURN=$RETURN\nclear (clears room history)
+         @{
+            RETURN=Available commands are:\n
+            RETURN=$RETURN\nhelp (show this output)
+            RETURN=$RETURN\nclear (clears room history)
+         @}
          @endif
-
+      @}
       @else
+      @{
+         .system_variable @irc_users_$ROOM
+         IRC_USERS=@strlit:$OUTPUT
 
-      .system_variable @irc_users_$ROOM
-      IRC_USERS=@strlit:$OUTPUT
-
-      ; NOTE: IF has been removed will ensure that the
-      ; "remove" message is also sent to the USER (for
-      ; reference if is later re-joined).
-      .session_variable -id=$SESSION_ID @irc_is_remove
+         ; NOTE: IF has been removed will ensure that the
+         ; "remove" message is also sent to the USER (for
+         ; reference if is later re-joined).
+         .session_variable -id=$SESSION_ID @irc_is_remove
          @ifdef $OUTPUT
-         IRC_USERS=@strlit:@$USER_NAME$IRC_USERS
+            IRC_USERS=@strlit:@$USER_NAME$IRC_USERS
          @endif
 
          @ifdef $IRC_USERS
-
+         @{
             @ifneq "$NAMES" "ALL"
+            @{
                @ifeq "$NAMES" "OTHERS"
-               IRC_USERS=@repstr:@%USER_NAME%@/@:%IRC_USERS%@
+                  IRC_USERS=@repstr:@%USER_NAME%@/@:%IRC_USERS%@
                @elif "$NAMES" != "$USER_NAME"
-               IRC_USERS=@set_all_in:@:$NAMES $IRC_USERS
+               @{
+                  IRC_USERS=@set_all_in:@:$NAMES $IRC_USERS
 
-               LIST=@repstr:@/,:$IRC_USERS
-               IRC_USERS=,$LIST
-               IRC_USERS=@repstr:,/@:$IRC_USERS
+                  LIST=@repstr:@/,:$IRC_USERS
+                  IRC_USERS=,$LIST
+                  IRC_USERS=@repstr:,/@:$IRC_USERS
 
                   @ifdef $TARGET_ROOM
-                  ISSUED_PREFIX=$ISSUED_PREFIX for $TARGET_ROOM
+                     ISSUED_PREFIX=$ISSUED_PREFIX for $TARGET_ROOM
                   @endif
 
-               USER_MESSAGE=%SYSTEM_PREFIX_DECODED%issued ($ISSUED_PREFIX sent to $LIST)
-               USER_MESSAGE=@base64::$USER_MESSAGE
+                  USER_MESSAGE=%SYSTEM_PREFIX_DECODED%issued ($ISSUED_PREFIX sent to $LIST)
+                  USER_MESSAGE=@base64::$USER_MESSAGE
 
-               ; NOTE: A special message is also
-               ; queued for its sender to see it.
+                  ; NOTE: A special message is also
+                  ; queued for its sender to see it.
                   @ifdef $IS_SPECIAL
+                  @{
                      @ifdef $IRC_USERS
-                     IRC_USERS=@strlit:%IRC_USERS%@$USER_NAME
+                        IRC_USERS=@strlit:%IRC_USERS%@$USER_NAME
                      @endif
+                  @}
                   @endif
+               @}
                @endif
+            @}
             @endif
 
-         IRC_USER_SUFFIXES=@repstr:@/|:$IRC_USERS
+            IRC_USER_SUFFIXES=@repstr:@/|:$IRC_USERS
 
-         CREATED_KEYED=
+            CREATED_KEYED=
 
-         .system_gen_key -unix_unique
-         UNIX_UNIQUE=$OUTPUT
+            .system_gen_key -unix_unique
+            UNIX_UNIQUE=$OUTPUT
 
             @ifdef $IRC_USER_SUFFIXES
-            CHANGED=1
-            .session_variable -id=$SESSION_ID @search
+            @{
+               CHANGED=1
+               .session_variable -id=$SESSION_ID @search
                @ifdef $OUTPUT
-               .session_variable @search $OUTPUT
-               .session_variable -id=$SESSION_ID @replace
-               .session_variable @replace $OUTPUT
+               @{
+                  .session_variable @search $OUTPUT
+                  .session_variable -id=$SESSION_ID @replace
+                  .session_variable @replace $OUTPUT
+               @}
                @else
+               @{
                   @ifndef $SPECIAL
-                  CREATED_KEYED=1
+                  @{
+                     CREATED_KEYED=1
                      @ifndef $IS_SPECIAL
-                     .system_variable @keyed_irc_$ROOM:$UNIX_UNIQUE "$USER_NAME $MESSAGE"
+                        .system_variable @keyed_irc_$ROOM:$UNIX_UNIQUE "$USER_NAME $MESSAGE"
                      @else
-                     .system_variable @keyed_irc_$ROOM:$UNIX_UNIQUE "_%USER_NAME%_%NAMES%_ $MESSAGE"
+                        .system_variable @keyed_irc_$ROOM:$UNIX_UNIQUE "_%USER_NAME%_%NAMES%_ $MESSAGE"
                      @endif
-                  .system_variable @queue_irc_%ROOM%_$IRC_USER_SUFFIXES "$UNIX_UNIQUE @"
+                     .system_variable @queue_irc_%ROOM%_$IRC_USER_SUFFIXES "$UNIX_UNIQUE @"
+                  @}
                   @endif
+               @}
                @endif
 
                @ifndef $CREATED_KEYED
-               .system_variable @queue_irc_%ROOM%_$IRC_USER_SUFFIXES "$UNIX_UNIQUE $USER_NAME $MESSAGE"
+                  .system_variable @queue_irc_%ROOM%_$IRC_USER_SUFFIXES "$UNIX_UNIQUE $USER_NAME $MESSAGE"
                @endif
 
                @ifdef $USER_MESSAGE
-               .system_variable @queue_irc_$ROOM_AND_USER "$UNIX_UNIQUE $USER_NAME $USER_MESSAGE"
+                  .system_variable @queue_irc_$ROOM_AND_USER "$UNIX_UNIQUE $USER_NAME $USER_MESSAGE"
                @endif
-
+            @}
             @endif
-
+         @}
          @endif
-
+      @}
       @endif
-
+   @}
    @endif
-
+@}
 @endif
 
 PREFIX=
 ERROR_OR_RETURN=
 
 @ifdef $CHANGED
-.system_variable @irc_alter 1
+   .system_variable @irc_alter 1
 @endif
 
 @ifdef $HAS_LOCK
-.system_variable @irc_lock ""
+   .system_variable @irc_lock ""
 @endif
 
 @ifdef $ERROR
-PREFIX=Error:$SP
-ERROR_OR_RETURN=$ERROR
+@{
+   PREFIX=Error:$SP
+   ERROR_OR_RETURN=$ERROR
+@}
 @elif "$RETURN" != ""
-ERROR_OR_RETURN=:$RETURN
+   ERROR_OR_RETURN=:$RETURN
 @endif
 
 @ifdef $ERROR_OR_RETURN
-.session_variable @args_file
+@{
+   .session_variable @args_file
    @ifndef $OUTPUT
-   #$PREFIX$ERROR_OR_RETURN
+      #$PREFIX$ERROR_OR_RETURN
    @else
-   .system_variable $OUTPUT "$ERROR_OR_RETURN"
+      .system_variable $OUTPUT "$ERROR_OR_RETURN"
    @endif
+@}
 @endif

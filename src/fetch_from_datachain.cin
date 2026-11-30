@@ -1,129 +1,141 @@
 ; Copyright (c) 2024-2026 CIYAM Developers
-
+;
 ; Distributed under the MIT/X11 software license, please refer to the file license.txt
 ; in the root project directory or http://www.opensource.org/licenses/mit-license.php.
 
 NUM_ARGS=0
 @ifdef $1
-NUM_ARGS=@$NUM_ARGS+1
+   NUM_ARGS=@$NUM_ARGS+1
 @endif
 @ifdef $2
-NUM_ARGS=@$NUM_ARGS+1
+   NUM_ARGS=@$NUM_ARGS+1
 @endif
 
 @ifneq "$NUM_ARGS" "2"
-#Usage: fetch_from_datachain.cin <storage> <identity>
+   #Usage: fetch_from_datachain.cin <storage> <identity>
 @else
-ERROR=
+@{
+   ERROR=
 
-STORAGE=$1
-IDENTITY=$2
+   STORAGE=$1
+   IDENTITY=$2
 
-.system_variable $$%IDENTITY%_error ""
+   .system_variable $$%IDENTITY%_error ""
 
-.session_variable $IDENTITY 1
+   .session_variable $IDENTITY 1
 
-.session_variable @uuid
-UUID=$OUTPUT
+   .session_variable @uuid
+   UUID=$OUTPUT
 
-; NOTE: Wait for peers to finish syncing.
-@:WAIT_LOOP
+   ; NOTE: Wait for peers to finish syncing.
+   @:WAIT_LOOP
 
-@label WAIT_NEXT
-.session_variable -num_found $IDENTITY
+   @label WAIT_NEXT
+   .session_variable -num_found $IDENTITY
    @ifeq "$OUTPUT" "1"
-   @label WAIT_DONE
+      @label WAIT_DONE
    @endif
 
-@skip
+   @skip
 
-@:WAIT_NEXT
-.wait 1000
-!!@:WAIT_LOOP
+   @:WAIT_NEXT
+   .wait 1000
+   !!@:WAIT_LOOP
 
-@:WAIT_DONE
+   @:WAIT_DONE
 
-.file_hash -q bc.$IDENTITY.zenith
+   .file_hash -q bc.$IDENTITY.zenith
    @ifdef $OUTPUT
-   .file_core -header bc.$IDENTITY.zenith h
+   @{
+      .file_core -header bc.$IDENTITY.zenith h
       @ifndef $ERROR
-      ZENITH_HEIGHT=$OUTPUT
+      @{
+         ZENITH_HEIGHT=$OUTPUT
 
-      .storage_init $STORAGE
+         .storage_init $STORAGE
          @ifndef $ERROR
-         .storage_datachain_details $IDENTITY -height
+         @{
+            .storage_datachain_details $IDENTITY -height
             @ifndef $ERROR
-            CURRENT_HEIGHT=$OUTPUT
+               CURRENT_HEIGHT=$OUTPUT
             @endif
 
-         @:FETCH_LOOP
+            @:FETCH_LOOP
 
-         @label FETCH_NEXT
+            @label FETCH_NEXT
 
             @ifdef $ERROR
-            @label FETCH_DONE
-            @else
-            IS_LESS=@$CURRENT_HEIGHT<$ZENITH_HEIGHT
-               @ifneq "$IS_LESS" "1"
                @label FETCH_DONE
+            @else
+            @{
+               IS_LESS=@$CURRENT_HEIGHT<$ZENITH_HEIGHT
+               @ifneq "$IS_LESS" "1"
+                  @label FETCH_DONE
                @endif
+            @}
             @endif
 
-         @skip
+            @skip
 
-         @:FETCH_NEXT
+            @:FETCH_NEXT
 
-         CURRENT_HEIGHT=@$CURRENT_HEIGHT+1
+            CURRENT_HEIGHT=@$CURRENT_HEIGHT+1
 
-         <extract_peer_data_bundle.cin $IDENTITY $CURRENT_HEIGHT
+            <extract_peer_data_bundle.cin $IDENTITY $CURRENT_HEIGHT
 
-         BUNDLE_FILE=@files::$IDENTITY.bun.gz
+            BUNDLE_FILE=@files::$IDENTITY.bun.gz
 
             @ifdef $BUNDLE_FILE
-            ~rm -f $IDENTITY.log
-            ~./unbundle -qq $BUNDLE_FILE $IDENTITY.log
-            DATA_LOG_FILE=@files::$IDENTITY.log
+            @{
+               ~rm -f $IDENTITY.log
+               ~./unbundle -qq $BUNDLE_FILE $IDENTITY.log
+               DATA_LOG_FILE=@files::$IDENTITY.log
                @ifdef $DATA_LOG_FILE
-               .session_variable @uid_check peer
-               .session_variable @datachain $IDENTITY
-               .session_variable @key_suffix $IDENTITY
-               .session_variable @skip_set_vars 1
-               .session_variable @peer_limited_arguments 1
-               .storage_transaction_start
-               .session_restrict $UUID perform_create,perform_update
-               <$DATA_LOG_FILE
-               .session_restrict $UUID ""
+               @{
+                  .session_variable @uid_check peer
+                  .session_variable @datachain $IDENTITY
+                  .session_variable @key_suffix $IDENTITY
+                  .session_variable @skip_set_vars 1
+                  .session_variable @peer_limited_arguments 1
+                  .storage_transaction_start
+                  .session_restrict $UUID perform_create,perform_update
+                  <$DATA_LOG_FILE
+                  .session_restrict $UUID ""
                   @ifndef $ERROR
-                  .storage_transaction_commit
+                     .storage_transaction_commit
                   @else
-                  .storage_transaction_rollback
+                     .storage_transaction_rollback
                   @endif
-               .session_variable @datachain ""
-               .session_variable @key_suffix ""
-               .session_variable @skip_set_vars ""
-               .session_variable @peer_limited_arguments ""
-               ~rm $DATA_LOG_FILE
+                  .session_variable @datachain ""
+                  .session_variable @key_suffix ""
+                  .session_variable @skip_set_vars ""
+                  .session_variable @peer_limited_arguments ""
+                  ~rm $DATA_LOG_FILE
+               @}
                @endif
-            ~rm $BUNDLE_FILE
+               ~rm $BUNDLE_FILE
+            @}
             @endif
 
             @ifndef $ERROR
-            .storage_datachain_details $IDENTITY -height=$CURRENT_HEIGHT
+               .storage_datachain_details $IDENTITY -height=$CURRENT_HEIGHT
             @endif
 
-         !!@:FETCH_LOOP
+            !!@:FETCH_LOOP
 
-         @:FETCH_DONE
+            @:FETCH_DONE
 
-         .storage_term
-
+            .storage_term
+         @}
          @endif
+      @}
       @endif
+   @}
    @endif
 
-.system_variable @datachain_fetching
+   .system_variable @datachain_fetching
    @ifdef $OUTPUT
-   .system_variable @datachain_fetching @decrement
+      .system_variable @datachain_fetching @decrement
    @endif
-
+@}
 @endif

@@ -311,25 +311,25 @@ RESULT=@$NUM_A>$NUM_B
 RESULT=@$NUM_A>=$NUM_B
 #$RESULT
 @ifdef $Y
-#ifdef true
+   #ifdef true
 @else
-#ifdef false
+   #ifdef false
 @endif
 @ifndef $Y
-#ifndef true
+   #ifndef true
 @else
-#ifndef false
+   #ifndef false
 @endif
 Y=
 @ifdef $Y
-#ifdef true
+   #ifdef true
 @else
-#ifdef false
+   #ifdef false
 @endif
 @ifndef $Y
-#ifndef true
+   #ifndef true
 @else
-#ifndef false
+   #ifndef false
 @endif
 ASC=1234567890
 #$ASC
@@ -361,33 +361,33 @@ ENCODED=@aschex:$ASCTEXT
 #$ENCODED
 DECODED=@hexasc:$ENCODED
 @ifeq "$ASCTEXT" "$DECODED"
-#(matched)
+   #(matched)
 @else
-#(did not match)
+   #(did not match)
 @endif
 ;
 X=x
 Y=y
 @ifeq $X $Y
-#@ifeq $X $Y true
+   #@ifeq $X $Y true
 @else
-#@ifeq $X $Y false
+   #@ifeq $X $Y false
 @endif
 @ifneq $X $Y
-#@ifneq $X $Y true
+   #@ifneq $X $Y true
 @else
-#@ifneq $X $Y false
+   #@ifneq $X $Y false
 @endif
 X=$Y
 @ifeq $X $Y
-#@ifeq $X $Y true
+   #@ifeq $X $Y true
 @else
-#@ifeq $X $Y false
+   #@ifeq $X $Y false
 @endif
 @ifneq $X $Y
-#@ifneq $X $Y true
+   #@ifneq $X $Y true
 @else
-#@ifneq $X $Y false
+   #@ifneq $X $Y false
 @endif
 X=xxyyzz
 #$X
@@ -682,9 +682,9 @@ SHARED_1=$OUTPUT
 crypto_ed25519_shared $SECRET_2 $PUBKEY_1
 SHARED_2=$OUTPUT
 @ifeq "$SHARED_1" "$SHARED_2"
-#(shared secret matches)
+   #(shared secret matches)
 @else
-#(SHARED SECRET DID NOT MATCH)
+   #(SHARED SECRET DID NOT MATCH)
 @endif
 ;
 KVAR_1=@secret:test_1
@@ -698,9 +698,9 @@ PUBK_2=@public:$KVAR_2
 SSEC_1=@shared:$KVAR_1:$PUBK_2
 SSEC_2=@shared:$KVAR_2:$PUBK_1
 @ifeq "$SSEC_1" "$SSEC_2"
-#(shared secret matches)
+   #(shared secret matches)
 @else
-#(SHARED SECRET DID NOT MATCH)
+   #(SHARED SECRET DID NOT MATCH)
 @endif
 ;
 regex .* (test)
@@ -823,37 +823,37 @@ TEST_VALUE=a0b1c2d3e4f5
 #$TEST_VALUE
 CHECK_VALUE=@regex:^[0-9a-fA-F]{12,15}$:$TEST_VALUE
 @ifneq "$TEST_VALUE" "$CHECK_VALUE"
-#(UNEXPECTED MISMATCH #1)
+   #(UNEXPECTED MISMATCH #1)
 @endif
 TEST_VALUE=A0B1C2D3E4F501
 #$TEST_VALUE
 CHECK_VALUE=@regex:^[0-9a-fA-F]{12,15}$:$TEST_VALUE
 @ifneq "$TEST_VALUE" "$CHECK_VALUE"
-#(UNEXPECTED MISMATCH #2)
+   #(UNEXPECTED MISMATCH #2)
 @endif
 TEST_VALUE=a0b1c2d3e4f50102
 #$TEST_VALUE
 CHECK_VALUE=@regex:^[0-9a-fA-F]{12,16}$:$TEST_VALUE
 @ifneq "$TEST_VALUE" "$CHECK_VALUE"
-#(UNEXPECTED MISMATCH #3)
+   #(UNEXPECTED MISMATCH #3)
 @endif
 TEST_VALUE=A0B1C2D3E4F50102
 #$TEST_VALUE
 CHECK_VALUE=@regex:^[0-9a-fA-F]{12,16}$:$TEST_VALUE
 @ifneq "$TEST_VALUE" "$CHECK_VALUE"
-#(UNEXPECTED MISMATCH #4)
+   #(UNEXPECTED MISMATCH #4)
 @endif
 TEST_VALUE=A0B1C2D3E4F5010203
 #$TEST_VALUE
 CHECK_VALUE=@regex:^[0-9a-fA-F]{12,16}$:$TEST_VALUE
 @ifeq "$TEST_VALUE" "$CHECK_VALUE"
-#(UNEXPECTED MATCH #1)
+   #(UNEXPECTED MATCH #1)
 @endif
 TEST_VALUE=a0b1c2d3e4f50102gg
 #$TEST_VALUE
 CHECK_VALUE=@regex:^[0-9a-fA-F]{12,16}$:$TEST_VALUE
 @ifeq "$TEST_VALUE" "$CHECK_VALUE"
-#(UNEXPECTED MATCH #2)
+   #(UNEXPECTED MATCH #2)
 @endif
 ;
 soundex no

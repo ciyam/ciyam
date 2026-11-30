@@ -91,7 +91,7 @@ file_kill -recurse root
 TEST=@file:~./diff -q test1/xxx test1/yyy
 #$SYSTEM_RETVAL
 @ifneq "$SYSTEM_RETVAL" "0"
-#$TEST
+   #$TEST
 @endif
 ~rm test1/yyy
 TEST=@file:~./diff -q test1/xxx test1/yyy

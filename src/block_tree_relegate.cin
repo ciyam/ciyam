@@ -1,71 +1,80 @@
 ; Copyright (c) 2022-2026 CIYAM Developers
-
+;
 ; Distributed under the MIT/X11 software license, please refer to the file license.txt
 ; in the root project directory or http://www.opensource.org/licenses/mit-license.php.
 
 @ifndef $1
-#NOTE: This script requires a blockchain identity (otherwise "-backup" or "-shared").
+   #NOTE: This script requires a blockchain identity (otherwise "-backup" or "-shared").
 @else
-ERROR=
+@{
+   ERROR=
 
-IDENT=$1
-TREE_TAG=$2
+   IDENT=$1
+   TREE_TAG=$2
 
    @ifeq "$1" "-backup"
-   .system_variable @blockchain_backup_identity
-   IDENT=$OUTPUT
+   @{
+      .system_variable @blockchain_backup_identity
+      IDENT=$OUTPUT
+   @}
    @endif
 
    @ifeq "$1" "-shared"
-   .system_variable @blockchain_shared_identity
-   IDENT=$OUTPUT
+   @{
+      .system_variable @blockchain_shared_identity
+      IDENT=$OUTPUT
+   @}
    @endif
 
    @ifeq "$2" ""
-   TREE_TAG=ciyam
+      TREE_TAG=ciyam
    @endif
 
-.file_hash $TREE_TAG
+   .file_hash $TREE_TAG
    @ifndef $ERROR
-   TREE_HASH=$OUTPUT
+   @{
+      TREE_HASH=$OUTPUT
 
-   .session_variable @deque commence
+      .session_variable @deque commence
 
-   .file_info -recurse -d=-2 $TREE_HASH
-   .session_variable @deque "~$OUTPUT"
-   @:LOOP
+      .file_info -recurse -d=-2 $TREE_HASH
+      .session_variable @deque "~$OUTPUT"
+      @:LOOP
 
-   @label NEXT
-   .session_variable @deque front
+      @label NEXT
+      .session_variable @deque front
       @ifndef $OUTPUT
-      @label END_LOOP
+         @label END_LOOP
       @endif
 
-   @skip
+      @skip
 
-   @:NEXT
-   NEXT=$OUTPUT
+      @:NEXT
+      NEXT=$OUTPUT
 
-   .regex " ([a-f0-9]{64}) " "$NEXT"
+      .regex " ([a-f0-9]{64}) " "$NEXT"
 
-   .file_relegate $OUTPUT $IDENT
+      .file_relegate $OUTPUT $IDENT
 
       @ifdef $ERROR
-      .session_variable @deque ""
+         .session_variable @deque ""
       @else
-      .session_variable @deque pop_front
+         .session_variable @deque pop_front
       @endif
 
-   !!@:LOOP
+      !!@:LOOP
 
-   @:END_LOOP
+      @:END_LOOP
 
       @ifndef $ERROR
-      .file_tag -remove $TREE_TAG
-      .file_relegate $TREE_HASH $IDENT
+      @{
+         .file_tag -remove $TREE_TAG
+         .file_relegate $TREE_HASH $IDENT
+      @}
       @endif
 
-   .session_variable @deque complete
-
+      .session_variable @deque complete
+   @}
    @endif
+@}
 @endif

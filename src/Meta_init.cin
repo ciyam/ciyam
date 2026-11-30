@@ -5,10 +5,12 @@
 ; in the root project directory or http://www.opensource.org/licenses/mit-license.php.
 
 @ifdef %CIYAM_TEST_STORAGE%
-SQL_FILE=@files::ciyam.sql
+@{
+   SQL_FILE=@files::ciyam.sql
    @ifdef $SQL_FILE
-   ~rm ciyam.sql
+      ~rm ciyam.sql
    @endif
+@}
 @endif
 storage_init -admin %CIYAM_STORAGE%
 module_load Meta
@@ -20,35 +22,35 @@ session_variable @init_log_id ""
 session_variable @allow_async false
 session_variable @package_type_path .
 @ifdef %CIYAM_TEST_STORAGE%
-session_variable @attached_file_path .
+   session_variable @attached_file_path .
 @endif
 ~cp Standard.package.bun.gz new.package.bun.gz
 pc admin 20120102 100 135100 Standard "135101=New_Package_Type"
 pu admin 20120102 100 135100 Standard "135103=new.package.bun.gz"
 pe admin 20120102 100 135100 Standard 135410
 @ifdef %CIYAM_TEST_STORAGE%
-~rm Standard.info
+   ~rm Standard.info
 @endif
 ~cp Auto_Code.package.bun.gz new.package.bun.gz
 pc admin 20120102 100 135100 Auto_Code "135101=New_Package_Type"
 pu admin 20120102 100 135100 Auto_Code "135103=new.package.bun.gz"
 pe admin 20120102 100 135100 Auto_Code 135410
 @ifdef %CIYAM_TEST_STORAGE%
-~rm Auto_Code.info
+   ~rm Auto_Code.info
 @endif
 ~cp User.package.bun.gz new.package.bun.gz
 pc admin 20120102 100 135100 User "135101=New_Package_Type"
 pu admin 20120102 100 135100 User "135103=new.package.bun.gz"
 pe admin 20120102 100 135100 User 135410
 @ifdef %CIYAM_TEST_STORAGE%
-~rm User.info
+   ~rm User.info
 @endif
 ~cp Group.package.bun.gz new.package.bun.gz
 pc admin 20120102 100 135100 Group "135101=New_Package_Type"
 pu admin 20120102 100 135100 Group "135103=new.package.bun.gz"
 pe admin 20120102 100 135100 Group 135410
 @ifdef %CIYAM_TEST_STORAGE%
-~rm Group.info
+   ~rm Group.info
 @endif
 ~rm new.package.bun.gz
 storage_term
