@@ -1426,8 +1426,8 @@ function bytes_hex( buffer )
    return Array.prototype.map.call( new Uint8Array( buffer ), function( byte ) { return ( byte < 16 ? "0" : "" ) + byte.toString( 16 ); } ).join( "" );
 }
 
-// NOTE: A size for people - "512 bytes", "1.5 KB", "2.3 MB", "1.2 GB" - in thousands, as the units mean (2026-11-29: 1,024 to the
-// next said 100,000,000 bytes as "95 MB", when that is 95 MiB).
+// NOTE: A size for people - "512 bytes", "1.5 kB", "2.3 MB", "1.2 GB" - in thousands, as the units mean (2026-11-29: 1,024 to the
+// next said 100,000,000 bytes as "95 MB", when that is 95 MiB), with "kB" as "format_bytes" in the server writes it (2026-11-30).
 function bytes_text( bytes )
 {
    var size = Math.max( 0, Number( bytes ) || 0 );
@@ -1435,10 +1435,10 @@ function bytes_text( bytes )
    if( size < 1000 )
       return counted( size, "byte", "bytes" );
 
-   var units = [ "KB", "MB", "GB", "TB" ];
+   var units = [ "kB", "MB", "GB", "TB" ];
    var unit = -1;
 
-   // NOTE: 999.5 rather than 1,000 - one that would round to "1000 KB" is said as "1 MB".
+   // NOTE: 999.5 rather than 1,000 - one that would round to "1000 kB" is said as "1 MB".
    while( ( size >= 999.5 ) && ( unit < ( units.length - 1 ) ) )
    {
       size /= 1000;

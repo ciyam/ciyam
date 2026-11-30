@@ -604,11 +604,11 @@ check( "pictures by their kind, any case; the rest downloaded", [ "a.png", "b.JP
 
 check( "sizes for people - in thousands, as the units mean; one that would round to 1000 said in the next",
  [ 0, 1, 512, 999, 1000, 1024, 1500, 10000, 999499, 999500, 2340000, 100000000, 1200000000 ].map( hp.bytes_text ),
- [ "0 bytes", "1 byte", "512 bytes", "999 bytes", "1 KB", "1 KB", "1.5 KB", "10 KB", "999 KB", "1 MB", "2.3 MB", "100 MB", "1.2 GB" ] );
+ [ "0 bytes", "1 byte", "512 bytes", "999 bytes", "1 kB", "1 kB", "1.5 kB", "10 kB", "999 kB", "1 MB", "2.3 MB", "100 MB", "1.2 GB" ] );
 
 check( "an upload refused - empty, or more than the node takes; the limit not known lets it be tried", [ hp.upload_problem( 0, 1000 ),
  hp.upload_problem( 2048, 1024 ), hp.upload_problem( 1024, 1024 ), hp.upload_problem( 5000, 0 ) ],
- [ "That file is empty.", "That file is 2 KB - the node takes files up to 1 KB.", "", "" ] );
+ [ "That file is empty.", "That file is 2 kB - the node takes files up to 1 kB.", "", "" ] );
 
 check( "a file's address - its owner's folder by (0), every part of the name encoded, the session after",
  hp.user_file_url( "https://node", "tester-1", "1764300000 a#b?c%.txt", "access=1&device=2&session=3" ),
