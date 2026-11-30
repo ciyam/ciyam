@@ -2333,6 +2333,9 @@ check( "- none on a node without LiveKit; refused, an error or anything else nul
  cp.parse_call_token( "http://node.example\naaa.bbb.ccc\n0123456789abcdef0123456789abcdef" ),
  cp.parse_call_token( "wss://node.example\naaa.bbb\n0123456789abcdef0123456789abcdef" ),
  cp.parse_call_token( "wss://node.example\naaa.bbb.ccc\n0123" ) ], [ "none", null, null, null, null, null, null ] );
+check( "whether the node has group calls - its LiveKit address set, none, or not known", [ cp.group_calls_set_up( "wss://node.example:7443\n" ),
+ cp.group_calls_set_up( "https://node.example/lk" ), cp.group_calls_set_up( "@none" ), cp.group_calls_set_up( "Error: timed out" ),
+ cp.group_calls_set_up( "" ), cp.group_calls_set_up( null ) ], [ true, true, false, null, null, null ] );
 
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );

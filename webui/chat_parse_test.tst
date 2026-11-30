@@ -1022,5 +1022,6 @@ ok   a group call's lines in the room, and who is in it
 ok   the node's call answer - LiveKit's address, a token and its room's name
 ok   - an https address too, as the node's setting allows
 ok   - none on a node without LiveKit; refused, an error or anything else null
+ok   whether the node has group calls - its LiveKit address set, none, or not known
 
 All checks passed.

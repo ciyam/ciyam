@@ -5480,6 +5480,18 @@ function group_call_key_info( room )
    return "ciyam call " + room;
 }
 
+// NOTE: Whether the node has group calls, from its "livekit_url" setting (anyone may read it) - true with LiveKit's address,
+// false with none ("@none"), null for anything else (an error, a time-out: not known, so asked again).
+function group_calls_set_up( text )
+{
+   var answer = String( text == null ? "" : text ).trim( );
+
+   if( answer === "@none" )
+      return false;
+
+   return /^(wss|https):\/\/[^\s\/]+(\/[^\s]*)?$/.test( answer ) ? true : null;
+}
+
 // NOTE: The node's "call" answer in text - LiveKit's address, a token and the LiveKit room's name, a line each - as { url, token,
 // room }; "none" for a node with no LiveKit ("[none]"); null for anything else (refused, an error). The address "wss://" or "https://"
 // as the node's setting allows ("is_livekit_url" in "ciyam_web_session.cpp") - LiveKit turns "https" to "wss" itself.
@@ -5524,6 +5536,7 @@ if( typeof module !== "undefined" )
       group_call_count_text: group_call_count_text,
       group_call_key_info: group_call_key_info,
       parse_call_token: parse_call_token,
+      group_calls_set_up: group_calls_set_up,
       c_group_call_stale_seconds: c_group_call_stale_seconds,
       c_format_colours: c_format_colours,
       c_format_codes: c_format_codes,
