@@ -162,6 +162,7 @@ ok   a device shortened
 ok   people matching - nothing typed, everyone
 ok   - a name, case aside
 ok   - a PIN, or part of one
+ok   - the name waiting for one unclaimed (2026-11-30)
 ok   - the status as shown
 ok   - every word found
 ok   people shown - the inactive left out

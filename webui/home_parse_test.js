@@ -332,6 +332,8 @@ function pins_of( people )
 check( "people matching - nothing typed, everyone", hp.people_matching( folk, "  " ).length, 4 );
 check( "- a name, case aside", pins_of( hp.people_matching( folk, "VERIFY" ) ), [ "20401", "20402" ] );
 check( "- a PIN, or part of one", pins_of( hp.people_matching( folk, "314" ) ), [ "31415" ] );
+check( "- the name waiting for one unclaimed (2026-11-30)", pins_of( hp.people_matching( [ { pin: "20101", name: "", nominated: "dave",
+ suggested: false, status: "unclaimed" }, { pin: "20202", name: "", status: "unclaimed" } ], "dav" ) ), [ "20101" ] );
 check( "- the status as shown", pins_of( hp.people_matching( folk, "not yet" ) ), [ "31415" ] );
 check( "- every word found", [ hp.people_matching( folk, "verify active" ).length, hp.people_matching( folk, "verify admin" ).length ], [ 2, 0 ] );
 

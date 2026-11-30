@@ -3649,12 +3649,15 @@ function render_people( )
       }
       else
       {
+         // NOTE: The name waiting for one unclaimed, if any (2026-11-30) - shown as not theirs yet.
+         var unclaimed = people_unclaimed_text( person );
+
          avatar.classList.add( "is-unknown" );
 
-         name.textContent = "No username yet";
+         name.textContent = unclaimed.name;
          name.classList.add( "is-unknown" );
 
-         row.querySelector( ".account-sub" ).textContent = "Waiting for its first sign in";
+         row.querySelector( ".account-sub" ).textContent = unclaimed.sub;
       }
 
       var shown = !!g_people_shown[ person.pin ];
@@ -3674,7 +3677,7 @@ function render_people( )
       var confirm = row.querySelector( ".account-confirm" );
 
       // NOTE: Named, not by PIN - the PIN may be hidden.
-      var called = person.name || "this unclaimed account";
+      var called = person.name || ( person.nominated ? "the account waiting for " + person.nominated : "this unclaimed account" );
 
       var more = row.querySelector( ".account-more" );
 
@@ -3949,7 +3952,8 @@ async function do_remove( pin )
    if( people_problem( response ) !== "" )
       people_alert( "Not removed: " + people_problem( response ), true );
    else
-      people_alert( ( person && person.name ? person.name : "The unclaimed account" ) + " was removed." );
+      people_alert( ( ( person && person.name ) ? person.name : ( ( person && person.nominated ) ? "The account waiting for " + person.nominated
+       : "The unclaimed account" ) ) + " was removed." );
 
    load_people( );
 }

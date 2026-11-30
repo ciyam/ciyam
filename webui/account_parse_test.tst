@@ -28,6 +28,9 @@ ok   keys - none, not backed up, backed up; none for one unclaimed
 ok   - said under the name
 ok   disabled - inactive, the mark taken off, no keys said, among the others by name
 ok   - their PIN and username still taken
+ok   unclaimed with a name waiting - still unclaimed and nameless, by PIN, the name kept apart
+ok   - as People shows it
+ok   - a nominated name not offered for another code; a suggested one may be
 
 == a PIN admin chooses =========================================
 ok   both

@@ -1102,14 +1102,15 @@ function people_shown( people, inactive )
 }
 
 // NOTE: Those of "people" (from "parse_people( )") matching "query" - each of its words found in the name, the PIN or the
-// status as People shows it ("not yet claimed"), case aside. Nothing typed matches everyone.
+// status as People shows it ("not yet claimed"), case aside - and the name waiting for one unclaimed (2026-11-30). Nothing typed
+// matches everyone.
 function people_matching( people, query )
 {
    var words = String( query || "" ).toLowerCase( ).split( /\s+/ ).filter( function( word ) { return word !== ""; } );
 
    return ( people || [ ] ).filter( function( person )
    {
-      var said = ( person.name + " " + person.pin + " " + ( c_people_status_words[ person.status ] || "" ) ).toLowerCase( );
+      var said = ( person.name + " " + ( person.nominated || "" ) + " " + person.pin + " " + ( c_people_status_words[ person.status ] || "" ) ).toLowerCase( );
 
       return words.every( function( word ) { return said.indexOf( word ) >= 0; } );
    } );

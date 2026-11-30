@@ -99,12 +99,19 @@ const c_people_keys_unsaved = "!";
 const c_people_inactive = "~";
 const c_people_disabled_hash = "0".repeat( 64 );
 
+// NOTE: Starting the name of one unclaimed with a name waiting for it (2026-11-30 - "e5d57ae3"): "_<name>" nominated, "_?<name>"
+// only suggested ("c_account_suggestion_prefix").
+const c_people_waiting = "_";
+
 // NOTE: The users review, as text - a line per account, "<pin> <username>", with nothing after
 // the space for an account nobody has claimed. admin's own PIN is not in it - admin is not an
 // account in the system ODS - so it is added, as "own_name". admin comes first, then everyone
 // by name - the inactive (disabled) in their place among them (2026-11-09: seen where
 // they are once shown) - then the unclaimed by PIN. Each row's "keys" - "none", "unsaved" or
 // "saved" from the name's end, or "" for one unclaimed or inactive and for admin added.
+//
+// One unclaimed may have a name waiting for it ("c_people_waiting") - its "name" stays "" (nobody has it yet), the name waiting
+// in "nominated" ("" if none), "suggested" true if it is only suggested.
 function parse_people( text, own_pin, own_name )
 {
    var rows = [ ];
@@ -119,6 +126,19 @@ function parse_people( text, own_pin, own_name )
       var name = ( match[ 2 ] || "" ).trim( );
       var keys = "";
       var inactive = false;
+      var nominated = "";
+      var suggested = false;
+
+      if( name.charAt( 0 ) === c_people_waiting )
+      {
+         nominated = name.substring( 1 );
+         suggested = ( nominated.charAt( 0 ) === c_account_suggestion_prefix );
+
+         if( suggested )
+            nominated = nominated.substring( 1 );
+
+         name = "";
+      }
 
       if( name !== "" )
       {
@@ -132,7 +152,7 @@ function parse_people( text, own_pin, own_name )
             name = name.slice( 0, -1 );
       }
 
-      var row = { pin: match[ 1 ], name: name, you: ( match[ 1 ] === own_pin ), keys: keys };
+      var row = { pin: match[ 1 ], name: name, you: ( match[ 1 ] === own_pin ), keys: keys, nominated: nominated, suggested: suggested };
 
       row.status = row.you ? "admin" : ( ( name === "" ) ? "unclaimed" : ( inactive ? "inactive" : "active" ) );
 
@@ -140,7 +160,7 @@ function parse_people( text, own_pin, own_name )
    } );
 
    if( ( ( own_pin || "" ) !== "" ) && !rows.some( function( row ) { return row.you; } ) )
-      rows.push( { pin: own_pin, name: own_name || "", you: true, status: "admin", keys: "" } );
+      rows.push( { pin: own_pin, name: own_name || "", you: true, status: "admin", keys: "", nominated: "", suggested: false } );
 
    var rank = { admin: 0, active: 1, inactive: 1, unclaimed: 2 };
 
@@ -162,6 +182,20 @@ function parse_people( text, own_pin, own_name )
 function people_keys_text( keys )
 {
    return { none: "No keys yet", unsaved: "Keys need backing up", saved: "Keys backed up" }[ keys ] || "";
+}
+
+// NOTE: People's row for one unclaimed (2026-11-30) - the name waiting for it, if any, as its name, and under it what it waits for.
+function people_unclaimed_text( person )
+{
+   var waiting = ( person && person.nominated ) ? person.nominated : "";
+
+   if( waiting === "" )
+      return { name: "No username yet", sub: "Waiting for its first sign in" };
+
+   if( person.suggested )
+      return { name: waiting, sub: "Waiting for its first sign in - this username suggested" };
+
+   return { name: waiting, sub: "Waiting for its first sign in - this username kept for them" };
 }
 
 // NOTE: The options for "create user" with a PIN admin chooses. Both parts are optional:
@@ -196,6 +230,10 @@ function nominate_problem( pin, username, people )
 
    if( ( username !== "" ) && people.some( function( row ) { return row.name === username; } ) )
       return "Someone already has the username " + username + ".";
+
+   // NOTE: Nominated for another code - the node takes it, but whichever is claimed second can't have it.
+   if( ( username !== "" ) && people.some( function( row ) { return ( row.nominated === username ) && !row.suggested; } ) )
+      return "Another code is already waiting for the username " + username + ".";
 
    return "";
 }
@@ -1179,6 +1217,7 @@ if( typeof module !== "undefined" )
       contact_code: contact_code,
       parse_contact_code: parse_contact_code,
       people_keys_text: people_keys_text,
+      people_unclaimed_text: people_unclaimed_text,
       contact_problem: contact_problem,
       exchange_contact_problem: exchange_contact_problem,
       contact_rows: contact_rows,

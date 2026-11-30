@@ -83,10 +83,11 @@ var review = [ "40712 admin", "20101 ", "51093 bob", "20401 alice", "35887 ", "n
 
 check( "admin first, then by name, then unclaimed by PIN", ap.parse_people( review, "40712" ).map( function( r ) { return r.pin + ":" + r.status; } ),
  [ "40712:admin", "20401:active", "51093:active", "20101:unclaimed", "35887:unclaimed" ] );
-check( "a row", ap.parse_people( review, "40712" )[ 1 ], { pin: "20401", name: "alice", you: false, keys: "saved", status: "active" } );
+check( "a row", ap.parse_people( review, "40712" )[ 1 ], { pin: "20401", name: "alice", you: false, keys: "saved", nominated: "",
+ suggested: false, status: "active" } );
 check( "admin is not in the review - added from the session", ap.parse_people( "20401 alice\n", "40712", "admin" ),
- [ { pin: "40712", name: "admin", you: true, status: "admin", keys: "" }, { pin: "20401", name: "alice", you: false, keys: "saved",
- status: "active" } ] );
+ [ { pin: "40712", name: "admin", you: true, status: "admin", keys: "", nominated: "", suggested: false }, { pin: "20401", name: "alice",
+ you: false, keys: "saved", nominated: "", suggested: false, status: "active" } ] );
 check( "nobody, and no session", ap.parse_people( "", "" ), [ ] );
 check( "Windows line ends", ap.parse_people( "20401 alice\r\n35887 \r\n", "" ).map( function( r ) { return r.name; } ), [ "alice", "" ] );
 // NOTE: The keys state ending each name (2026-11-07) - taken off it, and kept.
@@ -101,6 +102,16 @@ check( "disabled - inactive, the mark taken off, no keys said, among the others 
 check( "- their PIN and username still taken", [ ap.nominate_problem( "20401", "", ap.parse_people( "20401 alice~\n", "" ) ),
  ap.nominate_problem( "", "alice", ap.parse_people( "20401 alice~\n", "" ) ) ], [ "PIN 20401 is already in use.",
  "Someone already has the username alice." ] );
+// NOTE: The name waiting for one unclaimed (2026-11-30 - "e5d57ae3"): "_" and a nominated name, "_?" and a suggested one.
+var waiting = ap.parse_people( "20101 _dave\n35887 _?erin\n20202 \n20401 alice\n", "" );
+check( "unclaimed with a name waiting - still unclaimed and nameless, by PIN, the name kept apart", waiting.map( function( r )
+ { return r.pin + ":" + r.status + ":" + r.name + ":" + r.nominated + ":" + r.suggested + ":" + r.keys; } ), [ "20401:active:alice::false:saved",
+ "20101:unclaimed::dave:false:", "20202:unclaimed:::false:", "35887:unclaimed::erin:true:" ] );
+check( "- as People shows it", [ ap.people_unclaimed_text( waiting[ 1 ] ), ap.people_unclaimed_text( waiting[ 3 ] ),
+ ap.people_unclaimed_text( waiting[ 2 ] ) ], [ { name: "dave", sub: "Waiting for its first sign in - this username kept for them" },
+ { name: "erin", sub: "Waiting for its first sign in - this username suggested" }, { name: "No username yet", sub: "Waiting for its first sign in" } ] );
+check( "- a nominated name not offered for another code; a suggested one may be", [ ap.nominate_problem( "", "dave", waiting ),
+ ap.nominate_problem( "", "erin", waiting ) ], [ "Another code is already waiting for the username dave.", "" ] );
 
 // --------------------------------------------------------------------
 heading( "a PIN admin chooses" );
