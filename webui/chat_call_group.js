@@ -17,8 +17,10 @@
 const c_group_call_library = "livekit-client.umd.js";
 const c_group_call_worker = "livekit-client.e2ee.worker.js";
 
-// NOTE: How long whether the node has group calls is taken as known before it is asked again - an admin may set LiveKit up meanwhile.
+// NOTE: How long whether the node has group calls is taken as known before it is asked again - an admin may set LiveKit up meanwhile;
+// and, not known (an answer not understood), how long before it is asked again.
 const c_group_call_setting_seconds = 300;
+const c_group_call_unknown_seconds = 30;
 
 // NOTE: The call joined here, or null - { room, id, lk (LiveKit's room), connected, started (ms), timer, encrypted: { <identity>: bool } }.
 var g_group_call = null;
@@ -69,6 +71,12 @@ function group_call_show_button( )
    if( button === null )
       return;
 
+   // NOTE: What went wrong with a call is for its own room - closed on opening another.
+   var panel = document.getElementById( "group_call_panel" );
+
+   if( ( g_group_call === null ) && !panel.hidden && ( panel.dataset.room !== g_room ) )
+      panel.hidden = true;
+
    var keyed = ( g_room !== "" ) && group_call_room_ok( g_room );
 
    if( keyed )
@@ -94,8 +102,9 @@ function group_call_show_button( )
 // shown again with the answer. An answer not understood (an error, a time-out) leaves it as it was, to be asked again.
 async function group_call_check_setting( )
 {
-   if( g_group_calls_asking || g_signing_out || ( ( g_group_calls_set_up !== null )
-    && ( ( Date.now( ) - g_group_calls_asked ) < ( c_group_call_setting_seconds * 1000 ) ) ) )
+   var wait = ( g_group_calls_set_up !== null ) ? c_group_call_setting_seconds : c_group_call_unknown_seconds;
+
+   if( g_group_calls_asking || g_signing_out || ( ( g_group_calls_asked !== 0 ) && ( ( Date.now( ) - g_group_calls_asked ) < ( wait * 1000 ) ) ) )
       return;
 
    g_group_calls_asking = true;
@@ -186,6 +195,10 @@ async function group_call_opened( room, messages )
 // already known carried over. One begun too long ago and never ended is let go.
 async function group_call_watch( )
 {
+   // NOTE: Whether the node has group calls asked again when due - from here too, so one answer not understood isn't the last.
+   if( !g_signing_out && ( g_room !== "" ) && group_call_room_ok( g_room ) )
+      group_call_check_setting( );
+
    if( g_group_call_looking || g_signing_out || ( g_group_calls_set_up === false ) )
       return;
 
@@ -385,7 +398,7 @@ async function do_group_call( )
       return;
 
    var call = { room: room, id: ( going !== null ) ? going.id : call_new_id( ), lk: null, worker: null, connected: false, started: 0, timer: null,
-    others: 0, url: "", encrypted: { } };
+    others: 0, url: "", connecting: false, encrypted: { } };
 
    g_group_call = call;
 
@@ -436,7 +449,12 @@ async function do_group_call( )
 
       await provider.setKey( key );
       await call.lk.setE2EEEnabled( true );
+
+      call.connecting = true;
+
       await call.lk.connect( token.url, token.token );
+
+      call.connecting = false;
 
       if( g_group_call !== call )
       {
@@ -487,9 +505,11 @@ async function do_group_call( )
    }
    catch( e )
    {
-      // NOTE: Anything else - LiveKit's own - said with its server and port, and whether it was reached ("group_call_failed_text( )").
+      // NOTE: LiveKit's failure to connect said with its server and port, and whether it was reached ("group_call_failed_text( )");
+      // anything else, here in the browser (the key, the worker, the encryption, after connecting), names no server.
       if( g_group_call === call )
-         group_call_end_local( ( e && e.said ) ? e.message : group_call_failed_text( call.url, group_call_failure_kind( e && e.message ) ) );
+         group_call_end_local( ( e && e.said ) ? e.message : group_call_failed_text( call.url, call.connecting
+          ? group_call_failure_kind( e && e.message ) : "other" ) );
    }
 }
 
@@ -601,6 +621,8 @@ function group_call_end_local( said )
 
    status.textContent = said || "";
    status.classList.toggle( "is-problem", !!said );
+
+   document.getElementById( "group_call_panel" ).dataset.room = ( call !== null ) ? call.room : "";
 
    document.getElementById( "group_call_leave" ).textContent = said ? "Close" : "Leave";
    document.getElementById( "group_call_panel" ).hidden = !said;
