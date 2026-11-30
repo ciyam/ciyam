@@ -2283,6 +2283,56 @@ check( "- none when the node has no relay, or answers otherwise, or the host is 
  cp.call_relay_servers( "1794043200:maya\nAbCdEfGhIjKlMnOpQrStUvWx+/0=", "" ).length ] ), [ 0, 0, 0, 0, 0, 0, 0, 0 ] );
 
 console.log( "" );
+console.log( "group calls" );
+
+check( "a group call's messages - made and read back", [ cp.group_call_message( "0a1b2c3d", 1794043200, "maya", "start" ),
+ cp.parse_group_call_message( "☎group 0a1b2c3d 1794043200 maya end" ) ],
+ [ "☎group 0a1b2c3d 1794043200 maya start", { id: "0a1b2c3d", at: 1794043200, from: "maya", kind: "end" } ] );
+check( "- not one: a one-to-one call's, another kind, a bad id or name, something after it", [
+ "☎call 0a1b2c3d 1794043200 maya offer 1/1", "☎group 0a1b2c3d 1794043200 maya ring", "☎group 0a1b2c3 1794043200 maya start",
+ "☎group 0a1b2c3d 1794043200 Maya start", "☎group 0a1b2c3d 1794043200 maya start x", "" ].map( cp.is_group_call_message ),
+ [ false, false, false, false, false, false ] );
+
+var group_now = 1794043200;
+var group_opened = function( list ) { return list.map( function( m ) { return { sender: m[ 0 ], text: m[ 1 ], unique: m[ 2 ] }; } ); };
+
+check( "the call going - begun, by whom and when the node posted it", cp.group_call_going( group_opened( [
+ [ "maya", "☎group 0a1b2c3d 1794043100 maya start", "1794043150001" ] ] ), group_now ), { id: "0a1b2c3d", from: "maya", at: 1794043150 } );
+check( "- none once ended, by anyone, whichever call it was joined by", [ cp.group_call_going( group_opened( [
+ [ "maya", "☎group 0a1b2c3d 1794043100 maya start", "1794043100000" ], [ "tom", "☎group 0a1b2c3d 1794043190 tom end", "1794043190000" ] ] ),
+ group_now ), cp.group_call_going( group_opened( [ [ "maya", "☎group 0a1b2c3d 1794043100 maya start", "1794043100000" ],
+ [ "tom", "☎group 11111111 1794043101 tom start", "1794043101000" ], [ "maya", "☎group 0a1b2c3d 1794043190 maya end", "1794043190000" ] ] ),
+ group_now ) ], [ null, null ] );
+check( "- begun again after an end", cp.group_call_going( group_opened( [ [ "maya", "☎group 0a1b2c3d 1794043000 maya start", "1794043000000" ],
+ [ "maya", "☎group 0a1b2c3d 1794043050 maya end", "1794043050000" ], [ "tom", "☎group 22222222 1794043100 tom start", "1794043100000" ] ] ),
+ group_now ), { id: "22222222", from: "tom", at: 1794043100 } );
+check( "- not one sealed as someone else, nor one begun over four hours ago, nor other messages", [ cp.group_call_going( group_opened( [
+ [ "tom", "☎group 0a1b2c3d 1794043100 maya start", "1794043100000" ] ] ), group_now ), cp.group_call_going( group_opened( [
+ [ "maya", "☎group 0a1b2c3d 1794028700 maya start", "1794028700000" ] ] ), group_now ), cp.group_call_going( group_opened( [
+ [ "maya", "hello", "1794043100000" ] ] ), group_now ), cp.group_call_going( null, group_now ) ], [ null, null, null, null ] );
+check( "- four hours to the second still going", cp.group_call_going( group_opened( [ [ "maya", "☎group 0a1b2c3d 1794028800 maya start",
+ "1794028800000" ] ] ), group_now ) !== null, true );
+
+check( "who may begin a call - anyone where anyone may post; the owner or admin where only the owner may; nobody where none may",
+ [ cp.may_start_group_call( "any", "maya", "tom" ), cp.may_start_group_call( "own", "maya", "tom" ), cp.may_start_group_call( "own", "maya", "maya" ),
+ cp.may_start_group_call( "own", "maya", "admin" ), cp.may_start_group_call( "none", "maya", "maya" ),
+ cp.may_start_group_call( "react", "maya", "maya" ) ], [ true, false, true, true, false, false ] );
+
+check( "a group call's lines in the room, and who is in it", [ cp.group_call_line_text( { kind: "start", from: "maya" }, "tom" ),
+ cp.group_call_line_text( { kind: "start", from: "tom" }, "tom" ), cp.group_call_line_text( { kind: "end", from: "maya" }, "tom" ),
+ cp.group_call_line_text( null, "tom" ), cp.group_call_count_text( 1 ), cp.group_call_count_text( 3 ), cp.group_call_key_info( "0000004" ) ],
+ [ "maya started a call", "You started a call", "The call ended", "", "Just you so far", "3 in the call", "ciyam call 0000004" ] );
+
+check( "the node's call answer - LiveKit's address, a token and its room's name", cp.parse_call_token(
+ "wss://node.example:7443\naaa.bbb_-.ccc\n0123456789abcdef0123456789abcdef\n" ),
+ { url: "wss://node.example:7443", token: "aaa.bbb_-.ccc", room: "0123456789abcdef0123456789abcdef" } );
+check( "- none on a node without LiveKit; refused, an error or anything else null", [ cp.parse_call_token( "[none]" ),
+ cp.parse_call_token( "(error) not a member" ), cp.parse_call_token( "" ), cp.parse_call_token( null ),
+ cp.parse_call_token( "https://node.example\naaa.bbb.ccc\n0123456789abcdef0123456789abcdef" ),
+ cp.parse_call_token( "wss://node.example\naaa.bbb\n0123456789abcdef0123456789abcdef" ),
+ cp.parse_call_token( "wss://node.example\naaa.bbb.ccc\n0123" ) ], [ "none", null, null, null, null, null, null ] );
+
+console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );
 
 process.exit( failures === 0 ? 0 : 1 );

@@ -5392,6 +5392,112 @@ function call_relay_servers( text, host )
    return servers;
 }
 
+// ---- Group calls (2026-11-30: through the node's LiveKit, in an encrypted room - "chat_call_group.js"). A call is said in the room
+// with messages sealed with its room key: "<marker>group <id> <at> <from> start" as one is begun, and "end" from the last to leave -
+// "id" eight hex digits, "at" the Unix seconds it was sealed, "from" who sealed it. Nobody is rung (2026-11-30: ringing everyone in a
+// large room is noise) - the room's header and its row in the rail say a call is going, and anyone with the room key may join it.
+
+const c_group_call_prefix = "☎group ";
+const c_group_call_pattern = new RegExp( "^☎group ([0-9a-f]{8}) ([0-9]{10}) ([-a-z0-9]{3,12}) (start|end)$" );
+
+// NOTE: How long a call begun and never said to have ended counts as going - the last to leave may have closed the page instead.
+const c_group_call_stale_seconds = 4 * 60 * 60;
+
+function group_call_message( id, at, from, kind )
+{
+   return c_group_call_prefix + id + " " + at + " " + from + " " + kind;
+}
+
+// NOTE: One of a group call's messages, opened - { id, at, from, kind } - or null if it is not one.
+function parse_group_call_message( text )
+{
+   var match = c_group_call_pattern.exec( String( text || "" ) );
+
+   return ( match === null ) ? null : { id: match[ 1 ], at: parseInt( match[ 2 ], 10 ), from: match[ 3 ], kind: match[ 4 ] };
+}
+
+function is_group_call_message( text )
+{
+   return parse_group_call_message( text ) !== null;
+}
+
+// NOTE: The call going in a room, from "opened" - [ { sender, text, unique } ] opened with its room key, oldest first - as { id, from,
+// at } (when the node posted its start, in Unix seconds), or null for none: the latest begun and not ended since, posted within
+// "c_group_call_stale_seconds" of "now" (the node's time). One sealed by anyone but whom the node says sent it is not taken. An end
+// ends whichever call is going - two begun at once are the one call, the LiveKit room being the room's, and the last to leave may
+// have joined by either.
+function group_call_going( opened, now )
+{
+   var going = null;
+
+   ( opened || [ ] ).forEach( function( message )
+   {
+      var call = parse_group_call_message( message.text );
+
+      if( ( call === null ) || ( call.from !== message.sender ) )
+         return;
+
+      if( call.kind === "start" )
+         going = { id: call.id, from: call.from, at: call_message_seconds( message.unique, call.at ) };
+      else
+         going = null;
+   } );
+
+   return ( ( going !== null ) && ( ( now - going.at ) <= c_group_call_stale_seconds ) ) ? going : null;
+}
+
+// NOTE: Whether "me" may begin a call in a room - not where nobody may post (nor reactions only), and only its owner or admin where
+// only the owner may (2026-11-30). Joining one going needs only the room key.
+function may_start_group_call( posts, owner, me )
+{
+   if( ( posts === c_posts_none ) || ( posts === c_posts_react ) )
+      return false;
+
+   return ( posts !== c_posts_own ) || ( me === owner ) || ( me === "admin" );
+}
+
+// NOTE: A group call's message as its line in the room ("" for anything else).
+function group_call_line_text( call, me )
+{
+   if( call === null )
+      return "";
+
+   if( call.kind === "end" )
+      return "The call ended";
+
+   return ( ( call.from === me ) ? "You" : call.from ) + " started a call";
+}
+
+// NOTE: Who is in the call, for its bar - "Just you so far", "2 in the call".
+function group_call_count_text( count )
+{
+   return ( count <= 1 ) ? "Just you so far" : count + " in the call";
+}
+
+// NOTE: What the call's media key is made from the room key with (HKDF-SHA256's "info") - a key for this room's calls alone.
+function group_call_key_info( room )
+{
+   return "ciyam call " + room;
+}
+
+// NOTE: The node's "call" answer in text - LiveKit's address, a token and the LiveKit room's name, a line each - as { url, token,
+// room }; "none" for a node with no LiveKit ("[none]"); null for anything else (refused, an error).
+function parse_call_token( text )
+{
+   var answer = String( text == null ? "" : text ).trim( );
+
+   if( answer === "[none]" )
+      return "none";
+
+   var lines = answer.split( /\r?\n/ );
+
+   if( ( lines.length !== 3 ) || !/^wss?:\/\/[^\s\/]+(\/[^\s]*)?$/.test( lines[ 0 ] )
+    || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test( lines[ 1 ] ) || !/^[0-9a-f]{32}$/.test( lines[ 2 ] ) )
+      return null;
+
+   return { url: lines[ 0 ], token: lines[ 1 ], room: lines[ 2 ] };
+}
+
 // NOTE: Exported for Node.js; in the browser these are plain globals.
 if( typeof module !== "undefined" )
 {
@@ -5408,6 +5514,16 @@ if( typeof module !== "undefined" )
       call_states: call_states,
       call_line_text: call_line_text,
       call_elapsed_text: call_elapsed_text,
+      group_call_message: group_call_message,
+      parse_group_call_message: parse_group_call_message,
+      is_group_call_message: is_group_call_message,
+      group_call_going: group_call_going,
+      may_start_group_call: may_start_group_call,
+      group_call_line_text: group_call_line_text,
+      group_call_count_text: group_call_count_text,
+      group_call_key_info: group_call_key_info,
+      parse_call_token: parse_call_token,
+      c_group_call_stale_seconds: c_group_call_stale_seconds,
       c_format_colours: c_format_colours,
       c_format_codes: c_format_codes,
       shorthand_to_ansi: shorthand_to_ansi,

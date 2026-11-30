@@ -1009,4 +1009,17 @@ ok   - on the relay's own port when the node gives one - after its address, or a
 ok   - "3478:5349" (the turn_port setting) - TLS on the second, at the page's host by name only; a bad one, no relay
 ok   - none when the node has no relay, or answers otherwise, or the host is odd
 
+group calls
+ok   a group call's messages - made and read back
+ok   - not one: a one-to-one call's, another kind, a bad id or name, something after it
+ok   the call going - begun, by whom and when the node posted it
+ok   - none once ended, by anyone, whichever call it was joined by
+ok   - begun again after an end
+ok   - not one sealed as someone else, nor one begun over four hours ago, nor other messages
+ok   - four hours to the second still going
+ok   who may begin a call - anyone where anyone may post; the owner or admin where only the owner may; nobody where none may
+ok   a group call's lines in the room, and who is in it
+ok   the node's call answer - LiveKit's address, a token and its room's name
+ok   - none on a node without LiveKit; refused, an error or anything else null
+
 All checks passed.
