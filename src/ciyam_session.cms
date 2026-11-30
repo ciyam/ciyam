@@ -158,6 +158,10 @@ system_peerchain_info|peerchain_info "output all peerchain identities or specifi
 system_peerchain_create|peerchain_create "create a new peerchain entry" [<val/-num=5/num_extra>][<val/-auto=1/auto_start>][<val/-type=0/peer_type>][<oval/-extra=/extra_value>][<oval/-secret=/shared_secret>]<val//identity><val//host_and_port><val//description>
 system_peerchain_update|peerchain_update "update an exisiting peerchain entry" [<val/-num=/num_extra>][<val/-auto=/auto_start>][<oval/-type=/peer_type>][<oval/-secret=/shared_secret>][<val/-host_info=/host_and_port>]<val//identity>[<val//description>]
 system_peerchain_destroy|peerchain_destroy "destroy an existing peerchain entry" <val//identity>
+system_webui_person_info|person_info "output all webui person information"
+system_webui_person_create|person_create "create a new webui person entry" <val//pin_number>[<val//user_name>]
+system_webui_person_update|person_update "update an existing webui person entry" <val//pin_number>[<val//pwd_hash>][<val//user_name>]
+system_webui_person_destroy|person_destroy "destroy an existing webui person entry" <val//pin_number>
 test "test command for prototyping" [<oval//arg_1>][<oval//arg_2>][<oval//arg_3>]
 utc_now "get the current UTC time"
 utc_offset "get UTC offset for a timezone" <val//tz_name><val//utc_time>

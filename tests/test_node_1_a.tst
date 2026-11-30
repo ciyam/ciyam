@@ -112,7 +112,7 @@ Create a user with access pin '11111' then list users.
 [
   {
     "pin": "11111",
-    "name": ""
+    "name": "_test-1"
   }
 ]
 
@@ -121,7 +121,7 @@ Error: Access token '11111' has already been allocated.
 [
   {
     "pin": "11111",
-    "name": ""
+    "name": "_test-1"
   }
 ]
 
@@ -130,7 +130,7 @@ Error: Invalid nominated access token '1111' was provided.
 [
   {
     "pin": "11111",
-    "name": ""
+    "name": "_test-1"
   }
 ]
 
@@ -184,7 +184,7 @@ Create a user with access pin '22222' then list users.
   },
   {
     "pin": "22222",
-    "name": ""
+    "name": "_?test-2"
   }
 ]
 
@@ -215,7 +215,7 @@ Create a user with access pin '33333' then list users.
   },
   {
     "pin": "33333",
-    "name": ""
+    "name": "_?test-3"
   }
 ]
 
