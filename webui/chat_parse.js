@@ -5481,7 +5481,8 @@ function group_call_key_info( room )
 }
 
 // NOTE: Whether the node has group calls, from its "livekit_url" setting (anyone may read it) - true with LiveKit's address,
-// false with none ("@none"), null for anything else (an error, a time-out: not known, so asked again).
+// false with none ("@none"), null for anything else (an error, a time-out: not known, so asked again). "ws" and "http" as well as
+// "wss" and "https" - set as a setting it is one of the latter, but from the node's config file it isn't checked.
 function group_calls_set_up( text )
 {
    var answer = String( text == null ? "" : text ).trim( );
@@ -5489,7 +5490,7 @@ function group_calls_set_up( text )
    if( answer === "@none" )
       return false;
 
-   return /^(wss|https):\/\/[^\s\/]+(\/[^\s]*)?$/.test( answer ) ? true : null;
+   return /^(wss?|https?):\/\/[^\s\/]+(\/[^\s]*)?$/.test( answer ) ? true : null;
 }
 
 // NOTE: LiveKit's server as a person can check it - "host:port" from its address, the port it has or the one its scheme implies
@@ -5505,12 +5506,19 @@ function call_server_text( url )
 }
 
 // NOTE: A group call that couldn't be joined, or was lost, said with LiveKit's server and port (2026-11-30: to tell a wrong address
-// or certificate from a blocked port) - "media" when the server was reached but the call's media didn't connect (LiveKit's "could not
-// establish pc connection": its media ports, apart from the server's); "lost" for one that was going.
+// or certificate from a blocked port) - "join" when it wasn't reached; "media" when it was but the call's media didn't connect
+// (LiveKit's "could not establish pc connection": its media ports, apart from the server's); "refused" when it refused the node's
+// token (its key or secret); "lost" for one that was going; "other" for anything here in the browser, which names no server.
 function group_call_failed_text( url, kind )
 {
    var server = call_server_text( url );
    var at = ( server !== "" ) ? " " + server : "";
+
+   if( kind === "other" )
+      return "Couldn't start the call in this browser - reload the page and try again.";
+
+   if( kind === "refused" )
+      return "The call server" + at + " refused the node's token - LiveKit's key or secret on the node may be wrong.";
 
    if( kind === "lost" )
       return "The call was lost - the connection to the call server" + at + " dropped.";
@@ -5521,15 +5529,22 @@ function group_call_failed_text( url, kind )
    return "Couldn't reach the call server" + at + " - check the connection and try again.";
 }
 
-// NOTE: Which "group_call_failed_text( )" a failure to join is, from what LiveKit threw - "media" for its peer connection.
+// NOTE: Which "group_call_failed_text( )" a failure to connect is, from what LiveKit threw - "media" for its peer connection (ICE as a
+// word, not within "device" or "service"), "refused" for its token, else "join".
 function group_call_failure_kind( message )
 {
-   return /pc connection|peer ?connection|ice/i.test( String( message || "" ) ) ? "media" : "join";
+   var said = String( message || "" );
+
+   if( /pc connection|peer ?connection|\bice\b/i.test( said ) )
+      return "media";
+
+   return /unauthori[sz]ed|invalid (authorization|token)|\b401\b/i.test( said ) ? "refused" : "join";
 }
 
 // NOTE: The node's "call" answer in text - LiveKit's address, a token and the LiveKit room's name, a line each - as { url, token,
 // room }; "none" for a node with no LiveKit ("[none]"); null for anything else (refused, an error). The address "wss://" or "https://"
-// as the node's setting allows ("is_livekit_url" in "ciyam_web_session.cpp") - LiveKit turns "https" to "wss" itself.
+// as the node's setting allows ("is_livekit_url" in "ciyam_web_session.cpp"), or "ws://" or "http://" from its config file - LiveKit
+// turns "https" to "wss" itself.
 function parse_call_token( text )
 {
    var answer = String( text == null ? "" : text ).trim( );
@@ -5539,7 +5554,7 @@ function parse_call_token( text )
 
    var lines = answer.split( /\r?\n/ );
 
-   if( ( lines.length !== 3 ) || !/^(wss|https):\/\/[^\s\/]+(\/[^\s]*)?$/.test( lines[ 0 ] )
+   if( ( lines.length !== 3 ) || !/^(wss?|https?):\/\/[^\s\/]+(\/[^\s]*)?$/.test( lines[ 0 ] )
     || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test( lines[ 1 ] ) || !/^[0-9a-f]{32}$/.test( lines[ 2 ] ) )
       return null;
 

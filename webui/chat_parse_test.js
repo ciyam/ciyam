@@ -2330,25 +2330,35 @@ check( "- an https address too, as the node's setting allows", cp.parse_call_tok
  { url: "https://node.example/lk", token: "aaa.bbb.ccc", room: "0123456789abcdef0123456789abcdef" } );
 check( "- none on a node without LiveKit; refused, an error or anything else null", [ cp.parse_call_token( "[none]" ),
  cp.parse_call_token( "(error) not a member" ), cp.parse_call_token( "" ), cp.parse_call_token( null ),
- cp.parse_call_token( "http://node.example\naaa.bbb.ccc\n0123456789abcdef0123456789abcdef" ),
+ cp.parse_call_token( "ftp://node.example\naaa.bbb.ccc\n0123456789abcdef0123456789abcdef" ),
  cp.parse_call_token( "wss://node.example\naaa.bbb\n0123456789abcdef0123456789abcdef" ),
  cp.parse_call_token( "wss://node.example\naaa.bbb.ccc\n0123" ) ], [ "none", null, null, null, null, null, null ] );
 check( "whether the node has group calls - its LiveKit address set, none, or not known", [ cp.group_calls_set_up( "wss://node.example:7443\n" ),
- cp.group_calls_set_up( "https://node.example/lk" ), cp.group_calls_set_up( "@none" ), cp.group_calls_set_up( "Error: timed out" ),
- cp.group_calls_set_up( "" ), cp.group_calls_set_up( null ) ], [ true, true, false, null, null, null ] );
+ cp.group_calls_set_up( "https://node.example/lk" ), cp.group_calls_set_up( "ws://10.0.0.5:7880" ), cp.group_calls_set_up( "@none" ),
+ cp.group_calls_set_up( "Error: timed out" ), cp.group_calls_set_up( "" ), cp.group_calls_set_up( null ) ], [ true, true, true, false, null, null, null ] );
+check( "- an address from the node's config file, not checked as a setting is - ws or http too", cp.parse_call_token(
+ "ws://10.0.0.5:7880\naaa.bbb.ccc\n0123456789abcdef0123456789abcdef" ), { url: "ws://10.0.0.5:7880", token: "aaa.bbb.ccc",
+ room: "0123456789abcdef0123456789abcdef" } );
 check( "the call server as host and port - its own, or its scheme's; nothing for an address not understood", [
- cp.call_server_text( "wss://antares.local:7443" ), cp.call_server_text( "https://node.example/lk" ), cp.call_server_text( "ws://10.0.0.5" ),
- cp.call_server_text( "wss://[fd00::5]:7443/x" ), cp.call_server_text( "antares.local:7443" ), cp.call_server_text( null ) ],
- [ "antares.local:7443", "node.example:443", "10.0.0.5:80", "[fd00::5]:7443", "", "" ] );
-check( "- a join that failed, its media, or a call lost, each naming it", [ cp.group_call_failed_text( "wss://antares.local:7443", "join" ),
- cp.group_call_failed_text( "wss://antares.local:7443", "media" ), cp.group_call_failed_text( "wss://antares.local:7443", "lost" ),
- cp.group_call_failed_text( "", "join" ) ], [ "Couldn't reach the call server antares.local:7443 - check the connection and try again.",
- "Reached the call server antares.local:7443, but the call's sound and video couldn't connect - its media ports may be blocked.",
- "The call was lost - the connection to the call server antares.local:7443 dropped.",
+ cp.call_server_text( "wss://node.example:7443" ), cp.call_server_text( "https://node.example/lk" ), cp.call_server_text( "ws://10.0.0.5" ),
+ cp.call_server_text( "wss://[fd00::5]:7443/x" ), cp.call_server_text( "node.example:7443" ), cp.call_server_text( null ) ],
+ [ "node.example:7443", "node.example:443", "10.0.0.5:80", "[fd00::5]:7443", "", "" ] );
+check( "- a join that failed, its media, its token refused, or a call lost, each naming it; one in the browser naming none", [
+ cp.group_call_failed_text( "wss://node.example:7443", "join" ), cp.group_call_failed_text( "wss://node.example:7443", "media" ),
+ cp.group_call_failed_text( "wss://node.example:7443", "refused" ), cp.group_call_failed_text( "wss://node.example:7443", "lost" ),
+ cp.group_call_failed_text( "wss://node.example:7443", "other" ), cp.group_call_failed_text( "", "join" ) ],
+ [ "Couldn't reach the call server node.example:7443 - check the connection and try again.",
+ "Reached the call server node.example:7443, but the call's sound and video couldn't connect - its media ports may be blocked.",
+ "The call server node.example:7443 refused the node's token - LiveKit's key or secret on the node may be wrong.",
+ "The call was lost - the connection to the call server node.example:7443 dropped.",
+ "Couldn't start the call in this browser - reload the page and try again.",
  "Couldn't reach the call server - check the connection and try again." ] );
-check( "- which, from what LiveKit threw", [ cp.group_call_failure_kind( "could not establish pc connection" ),
- cp.group_call_failure_kind( "ICE negotiation timed out" ), cp.group_call_failure_kind( "could not establish signal connection: Failed to fetch" ),
- cp.group_call_failure_kind( null ) ], [ "media", "media", "join", "join" ] );
+check( "- which, from what LiveKit threw - ICE a word, not in \"device\" or \"service\"", [
+ cp.group_call_failure_kind( "could not establish pc connection" ), cp.group_call_failure_kind( "ICE negotiation timed out" ),
+ cp.group_call_failure_kind( "could not establish signal connection: Failed to fetch" ), cp.group_call_failure_kind( "Requested device not found" ),
+ cp.group_call_failure_kind( "503 Service Unavailable" ), cp.group_call_failure_kind( "could not establish signal connection: invalid authorization token" ),
+ cp.group_call_failure_kind( "unauthorized" ), cp.group_call_failure_kind( null ) ],
+ [ "media", "media", "join", "join", "join", "refused", "refused", "join" ] );
 
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );
