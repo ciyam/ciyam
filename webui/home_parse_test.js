@@ -631,6 +631,13 @@ var twice = hp.parse_user_files( "1764600000 5 1764600000 notes.txt\n1764700000 
 check( "an upload's name already there - each of that name, newest first, private ones too; none for a new name", [
  hp.files_named( twice, "notes.txt" ).map( function( file ) { return file.name; } ), hp.files_named( twice, "new.txt" ), hp.files_named( null, "x" ) ],
  [ [ "private/1764700000 notes.txt", "1764600000 notes.txt" ], [ ], [ ] ] );
+
+var one_second = "1764900000 1 1764900000001 a.txt\n1764900000 2 1764900000002 a.txt\n1764900000 3 1764900000 a.txt\n"
+ + "1764900000 4 1764900000000 a.txt\n";
+
+check( "- two in the same second, the later 'unix_unique' first (the old prefix the earliest), in the list too", [
+ hp.files_named( hp.parse_user_files( one_second, true ), "a.txt" ).map( function( file ) { return file.bytes; } ),
+ hp.parse_user_files( one_second, true ).map( function( file ) { return file.bytes; } ) ], [ [ 2, 1, 4, 3 ], [ 2, 1, 4, 3 ] ] );
 check( "- the same file: upload it again, or skip (Enter skips)", hp.upload_clash_dialog( "a.pdf", true, "2026-11-29 14:38" ), { title: "a.pdf is already here",
  text: "The same file, uploaded 2026-11-29 14:38.", yes: "Upload it again", no: "Skip", focus: "no" } );
 check( "- a different one: replace it, keep both, or skip (Enter skips)", hp.upload_clash_dialog( "a.pdf", false, "2026-11-29 14:38" ), {

@@ -264,6 +264,7 @@ ok   a file's address - its owner's folder by (0), every part of the name encode
 ok   with details - the size, and when it changed where the name doesn't say when it was uploaded
 ok   filtered - private, not private, all
 ok   an upload's name already there - each of that name, newest first, private ones too; none for a new name
+ok   - two in the same second, the later 'unix_unique' first (the old prefix the earliest), in the list too
 ok   - the same file: upload it again, or skip (Enter skips)
 ok   - a different one: replace it, keep both, or skip (Enter skips)
 ok   whether a name starts with when it was uploaded - a file kept at a name of its own doesn't

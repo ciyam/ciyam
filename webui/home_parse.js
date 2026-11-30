@@ -1228,6 +1228,16 @@ function prefixed_seconds( digits )
    return ( digits.length > 11 ) ? Math.floor( Number( digits ) / 1000 ) : Number( digits );
 }
 
+// NOTE: A file's prefix as a "unix_unique" value, 0 for none - so two of one name in the same second are still in the order they
+// were uploaded (2026-11-30). A Unix time's is just before its second's first, as the earlier way came before.
+function prefixed_unique( name )
+{
+   var own = ( name.indexOf( c_files_private_prefix ) === 0 ) ? name.substring( c_files_private_prefix.length ) : name;
+   var found = c_files_prefixed_name.exec( own );
+
+   return !found ? 0 : ( ( found[ 1 ].length > 11 ) ? Number( found[ 1 ] ) : ( Number( found[ 1 ] ) * 1000 ) - 1 );
+}
+
 // NOTE: The person's files from a "user-files" review in text - a name a line, "[none]" for none - newest first, then by name. A
 // name uploaded "prefixed" starts with its Unix time and a space, and one in their private folder with "private/": { name (as the
 // node has it), shown (without either), time (Unix seconds, or null), private }. null for an answer that isn't a list ("Error: ...").
@@ -1272,7 +1282,7 @@ function parse_user_files( text, details )
       if( ( a.time === null ) !== ( b.time === null ) )
          return ( a.time === null ) ? 1 : -1;
 
-      return ( a.shown < b.shown ) ? -1 : ( ( a.shown > b.shown ) ? 1 : 0 );
+      return ( a.shown < b.shown ) ? -1 : ( ( a.shown > b.shown ) ? 1 : ( prefixed_unique( b.name ) - prefixed_unique( a.name ) ) );
    } );
 }
 
@@ -1405,7 +1415,7 @@ function file_prefixed( file )
 function files_named( files, name )
 {
    return ( files || [ ] ).filter( function( file ) { return file.shown === name; } )
-    .sort( function( a, b ) { return ( b.time || 0 ) - ( a.time || 0 ); } );
+    .sort( function( a, b ) { return ( ( b.time || 0 ) - ( a.time || 0 ) ) || ( prefixed_unique( b.name ) - prefixed_unique( a.name ) ); } );
 }
 
 // NOTE: What is asked when an upload's name is already there ("ask_dialog( )"'s options) - "same", the same file ("when" it was
