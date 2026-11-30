@@ -330,7 +330,8 @@ async function do_group_call( )
    if( ( going === null ) && !group_call_may_start( room ) )
       return;
 
-   var call = { room: room, id: ( going !== null ) ? going.id : call_new_id( ), lk: null, connected: false, started: 0, timer: null, encrypted: { } };
+   var call = { room: room, id: ( going !== null ) ? going.id : call_new_id( ), lk: null, worker: null, connected: false, started: 0, timer: null,
+    others: 0, encrypted: { } };
 
    g_group_call = call;
 
@@ -355,12 +356,20 @@ async function do_group_call( )
          return;
 
       var lk_client = LivekitClient;
+
+      // NOTE: Never joined unencrypted - a browser that can't encrypt each frame says so rather than being told to check the connection.
+      if( !lk_client.isE2EESupported( ) )
+         throw group_call_problem( "This browser can't encrypt a call - try another one to join." );
+
       var provider = new lk_client.ExternalE2EEKeyProvider( );
+
+      // NOTE: Its own worker, stopped as the call ends ("group_call_end_local( )").
+      call.worker = new Worker( c_group_call_worker );
 
       // NOTE: Each person gets only the layers they show (simulcast, dynacast, adaptive stream), and video starts at 360p - a home
       // connection's upload carries everyone's.
       call.lk = new lk_client.Room( { adaptiveStream: true, dynacast: true, videoCaptureDefaults: { resolution: lk_client.VideoPresets.h360.resolution },
-       publishDefaults: { simulcast: true }, encryption: { keyProvider: provider, worker: new Worker( c_group_call_worker ) } } );
+       publishDefaults: { simulcast: true }, encryption: { keyProvider: provider, worker: call.worker } } );
 
       group_call_listen( call );
 
@@ -380,7 +389,7 @@ async function do_group_call( )
       call.started = Date.now( );
       call.timer = window.setInterval( group_call_show_time, 1000 );
 
-      // NOTE: The camera and microphone if there are both, else the microphone alone, else just watching and listening.
+      // NOTE: The camera and microphone if there are both, else the microphone alone, else just watching and listening - said so.
       try
       {
          await call.lk.localParticipant.enableCameraAndMicrophone( );
@@ -390,9 +399,12 @@ async function do_group_call( )
          try
          {
             await call.lk.localParticipant.setMicrophoneEnabled( true );
+
+            show_alert( "In the call without your camera - the browser didn't allow it.", "is-info" );
          }
          catch( e2 )
          {
+            show_alert( "In the call without your camera and microphone - the browser didn't allow them.", "is-info" );
          }
       }
 
@@ -401,7 +413,9 @@ async function do_group_call( )
 
       group_call_draw( );
 
-      if( ( going === null ) && ( call.lk.remoteParticipants.size === 0 ) )
+      // NOTE: Begun - or one said to be going found empty, left without its end (a connection lost, or the last unable to post it):
+      // begun again, so it is said to be going from now and ended as this person leaves.
+      if( ( call.lk.remoteParticipants.size === 0 ) && group_call_may_start( room ) )
       {
          g_group_calls[ room ] = { id: call.id, from: ciyam.username, at: call_now( ) };
 
@@ -449,11 +463,19 @@ function group_call_listen( call )
    [ events.ParticipantConnected, events.ParticipantDisconnected, events.TrackMuted, events.TrackUnmuted, events.LocalTrackPublished,
     events.LocalTrackUnpublished, events.ActiveSpeakersChanged ].forEach( function( event ) { call.lk.on( event, redraw ); } );
 
-   // NOTE: LiveKit keeps a call through a change of network itself - this is once it has given up.
+   // NOTE: LiveKit keeps a call through a change of network itself - this is once it has given up. Its end said if nobody else was
+   // left (the node may still be reached when LiveKit is not).
    call.lk.on( events.Disconnected, function( )
    {
       if( ( g_group_call === call ) && call.connected )
+      {
+         var last = ( call.others === 0 );
+
          group_call_end_local( "The call was lost." );
+
+         if( last )
+            group_call_said_end( call );
+      }
    } );
 }
 
@@ -470,14 +492,18 @@ async function do_leave_group_call( )
    group_call_end_local( "" );
 
    if( last )
-   {
-      delete g_group_calls[ call.room ];
+      await group_call_said_end( call );
+}
 
-      render_rooms( true );
-      group_call_show_button( );
+// NOTE: The call's end said in its room, by the last to leave - and no longer shown as going here.
+async function group_call_said_end( call )
+{
+   delete g_group_calls[ call.room ];
 
-      await group_call_say( call.room, call.id, "end" );
-   }
+   render_rooms( true );
+   group_call_show_button( );
+
+   await group_call_say( call.room, call.id, "end" );
 }
 
 function group_call_end_local( said )
@@ -493,6 +519,9 @@ function group_call_end_local( said )
 
       if( call.lk !== null )
          call.lk.disconnect( );
+
+      if( call.worker !== null )
+         call.worker.terminate( );
    }
 
    document.getElementById( "group_call_tiles" ).replaceChildren( );
@@ -531,7 +560,7 @@ async function do_mute_group_call( )
    }
    catch( e )
    {
-      show_alert( "The microphone couldn't be turned on.", "is-info" );
+      show_alert( "The microphone couldn't be changed - the browser may not allow it.", "is-info" );
    }
 
    group_call_draw( );
@@ -550,7 +579,7 @@ async function do_camera_group_call( )
    }
    catch( e )
    {
-      show_alert( "The camera couldn't be turned on.", "is-info" );
+      show_alert( "The camera couldn't be changed - the browser may not allow it.", "is-info" );
    }
 
    group_call_draw( );
@@ -631,6 +660,9 @@ function group_call_draw( )
       if( !kept[ tile.dataset.identity ] )
          tile.remove( );
    } );
+
+   // NOTE: Kept for a lost connection, when LiveKit may have let its list go ("group_call_listen( )").
+   call.others = people.length - 1;
 
    document.getElementById( "group_call_status" ).textContent = group_call_count_text( people.length );
 

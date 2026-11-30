@@ -742,10 +742,6 @@ http://www.opensource.org/licenses/mit-license.php.
      text, usernames and room names all originate with other users.
      ================================================================ -->
 
-<!-- NOTE: The rail shows the name, the unread count and any lock or invitation - the room's
-     number and owner are in the Room section once it is selected. A conversation that isn't encrypted has a warning sign to the
-     left of its name, in a space every row keeps so the names line up - most are expected to be, so a mark on each that is was
-     too busy (2026-11-29, in place of the padlocks of 2026-11-21). -->
 <!-- NOTE: One person in a group call - their video (sound comes apart, "group_call_audio"), name and encryption state. -->
 <template id="tpl_group_call_tile">
    <div class="chat-group-call-tile">
@@ -757,6 +753,10 @@ http://www.opensource.org/licenses/mit-license.php.
    </div>
 </template>
 
+<!-- NOTE: The rail shows the name, the unread count and any lock or invitation - the room's
+     number and owner are in the Room section once it is selected. A conversation that isn't encrypted has a warning sign to the
+     left of its name, in a space every row keeps so the names line up - most are expected to be, so a mark on each that is was
+     too busy (2026-11-29, in place of the padlocks of 2026-11-21). -->
 <template id="tpl_room">
    <button type="button" class="chat-room">
       <span class="chat-room-unencrypted" role="img" aria-label="Not encrypted" title="Not encrypted on this device" hidden>
