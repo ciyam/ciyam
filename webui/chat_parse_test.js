@@ -2336,6 +2336,19 @@ check( "- none on a node without LiveKit; refused, an error or anything else nul
 check( "whether the node has group calls - its LiveKit address set, none, or not known", [ cp.group_calls_set_up( "wss://node.example:7443\n" ),
  cp.group_calls_set_up( "https://node.example/lk" ), cp.group_calls_set_up( "@none" ), cp.group_calls_set_up( "Error: timed out" ),
  cp.group_calls_set_up( "" ), cp.group_calls_set_up( null ) ], [ true, true, false, null, null, null ] );
+check( "the call server as host and port - its own, or its scheme's; nothing for an address not understood", [
+ cp.call_server_text( "wss://antares.local:7443" ), cp.call_server_text( "https://node.example/lk" ), cp.call_server_text( "ws://10.0.0.5" ),
+ cp.call_server_text( "wss://[fd00::5]:7443/x" ), cp.call_server_text( "antares.local:7443" ), cp.call_server_text( null ) ],
+ [ "antares.local:7443", "node.example:443", "10.0.0.5:80", "[fd00::5]:7443", "", "" ] );
+check( "- a join that failed, its media, or a call lost, each naming it", [ cp.group_call_failed_text( "wss://antares.local:7443", "join" ),
+ cp.group_call_failed_text( "wss://antares.local:7443", "media" ), cp.group_call_failed_text( "wss://antares.local:7443", "lost" ),
+ cp.group_call_failed_text( "", "join" ) ], [ "Couldn't reach the call server antares.local:7443 - check the connection and try again.",
+ "Reached the call server antares.local:7443, but the call's sound and video couldn't connect - its media ports may be blocked.",
+ "The call was lost - the connection to the call server antares.local:7443 dropped.",
+ "Couldn't reach the call server - check the connection and try again." ] );
+check( "- which, from what LiveKit threw", [ cp.group_call_failure_kind( "could not establish pc connection" ),
+ cp.group_call_failure_kind( "ICE negotiation timed out" ), cp.group_call_failure_kind( "could not establish signal connection: Failed to fetch" ),
+ cp.group_call_failure_kind( null ) ], [ "media", "media", "join", "join" ] );
 
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );

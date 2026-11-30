@@ -5492,6 +5492,41 @@ function group_calls_set_up( text )
    return /^(wss|https):\/\/[^\s\/]+(\/[^\s]*)?$/.test( answer ) ? true : null;
 }
 
+// NOTE: LiveKit's server as a person can check it - "host:port" from its address, the port it has or the one its scheme implies
+// (443), "" for an address not understood.
+function call_server_text( url )
+{
+   var found = String( url == null ? "" : url ).trim( ).match( /^(wss|https|ws|http):\/\/([^\s\/:]+|\[[0-9a-fA-F:.]+\])(?::([0-9]+))?(\/|$)/ );
+
+   if( !found )
+      return "";
+
+   return found[ 2 ] + ":" + ( found[ 3 ] || ( ( ( found[ 1 ] === "wss" ) || ( found[ 1 ] === "https" ) ) ? "443" : "80" ) );
+}
+
+// NOTE: A group call that couldn't be joined, or was lost, said with LiveKit's server and port (2026-11-30: to tell a wrong address
+// or certificate from a blocked port) - "media" when the server was reached but the call's media didn't connect (LiveKit's "could not
+// establish pc connection": its media ports, apart from the server's); "lost" for one that was going.
+function group_call_failed_text( url, kind )
+{
+   var server = call_server_text( url );
+   var at = ( server !== "" ) ? " " + server : "";
+
+   if( kind === "lost" )
+      return "The call was lost - the connection to the call server" + at + " dropped.";
+
+   if( kind === "media" )
+      return "Reached the call server" + at + ", but the call's sound and video couldn't connect - its media ports may be blocked.";
+
+   return "Couldn't reach the call server" + at + " - check the connection and try again.";
+}
+
+// NOTE: Which "group_call_failed_text( )" a failure to join is, from what LiveKit threw - "media" for its peer connection.
+function group_call_failure_kind( message )
+{
+   return /pc connection|peer ?connection|ice/i.test( String( message || "" ) ) ? "media" : "join";
+}
+
 // NOTE: The node's "call" answer in text - LiveKit's address, a token and the LiveKit room's name, a line each - as { url, token,
 // room }; "none" for a node with no LiveKit ("[none]"); null for anything else (refused, an error). The address "wss://" or "https://"
 // as the node's setting allows ("is_livekit_url" in "ciyam_web_session.cpp") - LiveKit turns "https" to "wss" itself.
@@ -5537,6 +5572,9 @@ if( typeof module !== "undefined" )
       group_call_key_info: group_call_key_info,
       parse_call_token: parse_call_token,
       group_calls_set_up: group_calls_set_up,
+      call_server_text: call_server_text,
+      group_call_failed_text: group_call_failed_text,
+      group_call_failure_kind: group_call_failure_kind,
       c_group_call_stale_seconds: c_group_call_stale_seconds,
       c_format_colours: c_format_colours,
       c_format_codes: c_format_codes,

@@ -1023,5 +1023,8 @@ ok   the node's call answer - LiveKit's address, a token and its room's name
 ok   - an https address too, as the node's setting allows
 ok   - none on a node without LiveKit; refused, an error or anything else null
 ok   whether the node has group calls - its LiveKit address set, none, or not known
+ok   the call server as host and port - its own, or its scheme's; nothing for an address not understood
+ok   - a join that failed, its media, or a call lost, each naming it
+ok   - which, from what LiveKit threw
 
 All checks passed.
