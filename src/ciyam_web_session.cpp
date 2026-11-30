@@ -3262,15 +3262,11 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
             string name_or_suggestion( get_system_variable( g_cws_username_for_prefix + pin ) );
 
-            // NOTE: A suggestion ('?' prefixed) is only provided once whereas a nominated
-            // username is kept until the user has been claimed (as it must then be used).
+            // NOTE: A suggestion ('?' prefixed) or a nominated username is kept until the user has
+            // been claimed - a username chosen with the suggestion seen is passed '!' prefixed (as
+            // "<pin>:!<username>" to "ciyam.js") rather than relying upon it being cleared.
             if( !name_or_suggestion.empty( ) )
-            {
                seed += ' ' + name_or_suggestion;
-
-               if( name_or_suggestion[ 0 ] == '?' )
-                  set_system_variable( g_cws_username_for_prefix + access, "" );
-            }
          }
       }
       else

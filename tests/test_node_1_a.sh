@@ -174,8 +174,8 @@ else
  node ../webui/ciyam.js -quiet "" 22222:test "" "" $test_password
 
  echo ""
- echo "Connect using 22222:test with '\$test_password' (after suggestion)."
- node ../webui/ciyam.js "" 22222:test $device "" $test_password
+ echo "Connect using 22222:!test with '\$test_password' (after suggestion)."
+ node ../webui/ciyam.js "" 22222:!test $device "" $test_password
 
  echo ""
  echo "Attempt to update password for 11111 to '\$test_password' as 22222."
@@ -191,12 +191,12 @@ else
  node ../webui/ciyam.js -quiet "" 33333:test "" "" $test_password
 
  echo ""
- echo "Attempt to connect using 33333:test with '\$test_password' (after suggestion)."
- node ../webui/ciyam.js -quiet "" 33333:test "" "" $test_password
+ echo "Attempt to connect using 33333:!test with '\$test_password' (after suggestion)."
+ node ../webui/ciyam.js -quiet "" 33333:!test "" "" $test_password
 
  echo ""
- echo "Connect using 33333:testing with '\$test_password' and list users"
- node ../webui/ciyam.js "" 33333:testing $device "" $test_password
+ echo "Connect using 33333:!testing with '\$test_password' and list users"
+ node ../webui/ciyam.js "" 33333:!testing $device "" $test_password
  env CIYAM_NODE_COMMAND=users node ../webui/ciyam.js -quiet "" 33333 $device "" $test_password
 
  echo ""

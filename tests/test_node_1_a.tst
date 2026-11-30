@@ -191,7 +191,7 @@ Create a user with access pin '22222' then list users.
 Attempt to connect using 22222:test with '$test_password'.
 Error: ?test-2
 
-Connect using 22222:test with '$test_password' (after suggestion).
+Connect using 22222:!test with '$test_password' (after suggestion).
 CIYAM [http://localhost:13031]
 {"name":"CIYAM", "version":"0.0.0", "security":"(NONE)"}
 [std]@test
@@ -222,10 +222,10 @@ Create a user with access pin '33333' then list users.
 Attempt to connect using 33333:test with '$test_password'.
 Error: ?test-3
 
-Attempt to connect using 33333:test with '$test_password' (after suggestion).
+Attempt to connect using 33333:!test with '$test_password' (after suggestion).
 Error: Username 'test' has already been taken.
 
-Connect using 33333:testing with '$test_password' and list users
+Connect using 33333:!testing with '$test_password' and list users
 CIYAM [http://localhost:13031]
 {"name":"CIYAM", "version":"0.0.0", "security":"(NONE)"}
 [std]@testing
