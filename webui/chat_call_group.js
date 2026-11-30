@@ -17,6 +17,9 @@
 const c_group_call_library = "livekit-client.umd.js";
 const c_group_call_worker = "livekit-client.e2ee.worker.js";
 
+// NOTE: How long whether the node has group calls is taken as known before it is asked again - an admin may set LiveKit up meanwhile.
+const c_group_call_setting_seconds = 300;
+
 // NOTE: The call joined here, or null - { room, id, lk (LiveKit's room), connected, started (ms), timer, encrypted: { <identity>: bool } }.
 var g_group_call = null;
 
@@ -30,6 +33,12 @@ var g_group_call_looking = false;
 
 // NOTE: The library being read, or read - a promise.
 var g_group_call_loading = null;
+
+// NOTE: Whether the node has group calls ("group_calls_set_up( )") - null until known; when it was asked (ms); and whether it is being
+// asked. None offered until it is known that there are (2026-11-30: a phone on a node without LiveKit only failed).
+var g_group_calls_set_up = null;
+var g_group_calls_asked = 0;
+var g_group_calls_asking = false;
 
 // NOTE: Whether a room can have a group call here - one with a room key, not a direct message between two.
 function group_call_room_ok( room )
@@ -60,7 +69,12 @@ function group_call_show_button( )
    if( button === null )
       return;
 
-   var possible = ( g_room !== "" ) && ( g_call === null ) && ( g_group_call === null ) && group_call_room_ok( g_room );
+   var keyed = ( g_room !== "" ) && group_call_room_ok( g_room );
+
+   if( keyed )
+      group_call_check_setting( );
+
+   var possible = keyed && ( g_group_calls_set_up === true ) && ( g_call === null ) && ( g_group_call === null );
    var going = possible ? ( g_group_calls[ g_room ] || null ) : null;
 
    button.hidden = !possible || ( ( going === null ) && !group_call_may_start( g_room ) );
@@ -74,6 +88,46 @@ function group_call_show_button( )
    button.setAttribute( "aria-label", title );
 
    group_call_show_open( );
+}
+
+// NOTE: Asked of the node when not known, or known for longer than "c_group_call_setting_seconds" - in the background, the button
+// shown again with the answer. An answer not understood (an error, a time-out) leaves it as it was, to be asked again.
+async function group_call_check_setting( )
+{
+   if( g_group_calls_asking || g_signing_out || ( ( g_group_calls_set_up !== null )
+    && ( ( Date.now( ) - g_group_calls_asked ) < ( c_group_call_setting_seconds * 1000 ) ) ) )
+      return;
+
+   g_group_calls_asking = true;
+
+   var text = null;
+
+   try
+   {
+      await serialised( function( )
+      {
+         return ciyam.fetch( ciyam.get_cws_url( ) + "/settings/livekit_url?access=" + ciyam.access + "&device=" + ciyam.device
+          + "&format=text&session=" + ciyam.sessid, "GET", function( r ) { text = String( r || "" ); } );
+      } );
+   }
+   finally
+   {
+      g_group_calls_asking = false;
+   }
+
+   if( g_signing_out )
+      return;
+
+   var known = group_calls_set_up( text );
+
+   g_group_calls_asked = Date.now( );
+
+   if( ( known !== null ) && ( known !== g_group_calls_set_up ) )
+   {
+      g_group_calls_set_up = known;
+
+      group_call_show_button( );
+   }
 }
 
 function group_call_show_open( )
@@ -132,7 +186,7 @@ async function group_call_opened( room, messages )
 // already known carried over. One begun too long ago and never ended is let go.
 async function group_call_watch( )
 {
-   if( g_group_call_looking || g_signing_out )
+   if( g_group_call_looking || g_signing_out || ( g_group_calls_set_up === false ) )
       return;
 
    g_group_call_looking = true;
@@ -343,7 +397,12 @@ async function do_group_call( )
       var token = await group_call_token( room );
 
       if( token === "none" )
-         throw group_call_problem( "This node has no group calls set up." );
+      {
+         g_group_calls_set_up = false;
+         g_group_calls_asked = Date.now( );
+
+         throw group_call_problem( "Group calls aren't set up on this node - an admin adds LiveKit's address, key and secret." );
+      }
 
       if( token === null )
          throw group_call_problem( "The node didn't let you into the call - try again." );
@@ -484,8 +543,13 @@ async function do_leave_group_call( )
 {
    var call = g_group_call;
 
+   // NOTE: Close, under what went wrong ("group_call_end_local( )").
    if( call === null )
+   {
+      document.getElementById( "group_call_panel" ).hidden = true;
+
       return;
+   }
 
    var last = call.connected && ( call.lk !== null ) && ( call.lk.remoteParticipants.size === 0 );
 
@@ -527,22 +591,31 @@ function group_call_end_local( said )
    document.getElementById( "group_call_tiles" ).replaceChildren( );
    document.getElementById( "group_call_audio" ).replaceChildren( );
    document.getElementById( "group_call_time" ).textContent = "";
-   document.getElementById( "group_call_panel" ).hidden = true;
 
+   // NOTE: What went wrong said in the panel, under the button that asked for the call, until closed (2026-11-30: in the bar at the
+   // top of the page it went unseen).
+   var status = document.getElementById( "group_call_status" );
+
+   status.textContent = said || "";
+   status.classList.toggle( "is-problem", !!said );
+
+   document.getElementById( "group_call_leave" ).textContent = said ? "Close" : "Leave";
+   document.getElementById( "group_call_panel" ).hidden = !said;
+
+   group_call_controls( );
+   group_call_show_open( );
    group_call_show_button( );
    call_show_button( );
-
-   if( said )
-      show_alert( said, "is-info" );
 }
 
 // NOTE: Signing out - the call left here, nothing sent (the sign out's own request goes alone); and what was found forgotten.
 function group_call_sign_out( )
 {
-   if( g_group_call !== null )
-      group_call_end_local( "" );
+   group_call_end_local( "" );
 
    g_group_calls = { };
+   g_group_calls_set_up = null;
+   g_group_calls_asked = 0;
    g_group_call_seen = { };
    g_group_call_looked = { };
 }
@@ -591,6 +664,8 @@ function group_call_show( status )
 {
    document.getElementById( "group_call_panel" ).hidden = false;
    document.getElementById( "group_call_status" ).textContent = status;
+   document.getElementById( "group_call_status" ).classList.remove( "is-problem" );
+   document.getElementById( "group_call_leave" ).textContent = "Leave";
 
    group_call_show_open( );
    group_call_controls( );

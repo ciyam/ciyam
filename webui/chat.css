@@ -5223,6 +5223,11 @@ button.chat-reaction:hover
    font-size: var(--font-size-chat-body);
 }
 
+.chat-call-status.is-problem
+{
+   color: var(--color-chat-warning-text);
+}
+
 .chat-call-time
 {
    color: var(--color-chat-text-secondary);
