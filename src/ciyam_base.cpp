@@ -13214,7 +13214,9 @@ void get_user_info( const string& pin, string& name, string& pwd_hash )
    if( !g_user_pwd_hashes.count( pin ) )
       throw runtime_error( "user info pin '" + pin + "' was not found" );
 
-   if( g_user_pin_names.count( pin ) )
+   if( !g_user_pin_names.count( pin ) )
+      name.erase( );
+   else
       name = g_user_pin_names[ pin ];
 
    pwd_hash = g_user_pwd_hashes[ pin ];
@@ -13259,6 +13261,15 @@ void set_new_user_info( const string& pin,
          throw runtime_error( "user name '" + name + "' has already been used" );
 
       gup_ofs->store_as_text_file( pin, name + ' ' + pwd_hash );
+
+      gup_ofs->set_root_folder( c_system_variables_folder );
+
+      string cws_user_name( get_special_var_name( e_special_var_cws_username_for ) + '_' + pin );
+
+      if( gup_ofs->has_file( cws_user_name ) )
+         gup_ofs->remove_file( cws_user_name );
+
+      set_system_variable( cws_user_name, "" );
 
       g_user_name_pins[ name ] = pin;
       g_user_pin_names[ pin ] = name;
@@ -13313,6 +13324,15 @@ void remove_user_info_from_storage( const string& pin )
       throw runtime_error( "user info for '" + pin + "' does not exist" );
 
    gup_ofs->remove_file( pin );
+
+   gup_ofs->set_root_folder( c_system_variables_folder );
+
+   string cws_user_name( get_special_var_name( e_special_var_cws_username_for ) + '_' + pin );
+
+   if( gup_ofs->has_file( cws_user_name ) )
+      gup_ofs->remove_file( cws_user_name );
+
+   set_system_variable( cws_user_name, "" );
 
    g_user_name_pins.erase( g_user_pin_names[ pin ] );
    g_user_pin_names.erase( pin );
