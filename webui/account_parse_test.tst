@@ -30,7 +30,7 @@ ok   disabled - inactive, the mark taken off, no keys said, among the others by 
 ok   - their PIN and username still taken
 ok   unclaimed with a name waiting - still unclaimed and nameless, by PIN, the name kept apart
 ok   - as People shows it
-ok   - a nominated name not offered for another code; a suggested one may be
+ok   - a name waiting not given to another account, set or suggested; only a suggestion beside a suggestion
 
 == a PIN admin chooses =========================================
 ok   both

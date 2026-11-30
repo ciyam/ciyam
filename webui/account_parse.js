@@ -193,9 +193,9 @@ function people_unclaimed_text( person )
       return { name: "No username yet", sub: "Waiting for its first sign in" };
 
    if( person.suggested )
-      return { name: waiting, sub: "Waiting for its first sign in - this username suggested" };
+      return { name: waiting, sub: "Waiting for its first sign in - username suggested" };
 
-   return { name: waiting, sub: "Waiting for its first sign in - this username kept for them" };
+   return { name: waiting, sub: "Waiting for its first sign in - username set" };
 }
 
 // NOTE: The options for "create user" with a PIN admin chooses. Both parts are optional:
@@ -216,8 +216,10 @@ function nominated_options( pin, username, suggestion )
 
 // NOTE: What is wrong with a PIN and username admin is about to nominate, or "". The server
 // takes a username already in use, or one that is not valid, without complaint, so they are
-// checked here against the people already listed.
-function nominate_problem( pin, username, people )
+// checked here against the people already listed - and against a username already waiting for
+// another account (2026-11-30): whichever is claimed second can't have it, unless both are only
+// suggested ("suggestion" true for this one), when the second just chooses another.
+function nominate_problem( pin, username, people, suggestion )
 {
    if( ( pin !== "" ) && !is_account_pin( pin ) )
       return "A PIN is 5 digits.";
@@ -231,9 +233,8 @@ function nominate_problem( pin, username, people )
    if( ( username !== "" ) && people.some( function( row ) { return row.name === username; } ) )
       return "Someone already has the username " + username + ".";
 
-   // NOTE: Nominated for another code - the node takes it, but whichever is claimed second can't have it.
-   if( ( username !== "" ) && people.some( function( row ) { return ( row.nominated === username ) && !row.suggested; } ) )
-      return "Another code is already waiting for the username " + username + ".";
+   if( ( username !== "" ) && people.some( function( row ) { return ( row.nominated === username ) && !( row.suggested && suggestion ); } ) )
+      return "Another account is already waiting for the username " + username + ".";
 
    return "";
 }

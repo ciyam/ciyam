@@ -108,10 +108,12 @@ check( "unclaimed with a name waiting - still unclaimed and nameless, by PIN, th
  { return r.pin + ":" + r.status + ":" + r.name + ":" + r.nominated + ":" + r.suggested + ":" + r.keys; } ), [ "20401:active:alice::false:saved",
  "20101:unclaimed::dave:false:", "20202:unclaimed:::false:", "35887:unclaimed::erin:true:" ] );
 check( "- as People shows it", [ ap.people_unclaimed_text( waiting[ 1 ] ), ap.people_unclaimed_text( waiting[ 3 ] ),
- ap.people_unclaimed_text( waiting[ 2 ] ) ], [ { name: "dave", sub: "Waiting for its first sign in - this username kept for them" },
- { name: "erin", sub: "Waiting for its first sign in - this username suggested" }, { name: "No username yet", sub: "Waiting for its first sign in" } ] );
-check( "- a nominated name not offered for another code; a suggested one may be", [ ap.nominate_problem( "", "dave", waiting ),
- ap.nominate_problem( "", "erin", waiting ) ], [ "Another code is already waiting for the username dave.", "" ] );
+ ap.people_unclaimed_text( waiting[ 2 ] ) ], [ { name: "dave", sub: "Waiting for its first sign in - username set" },
+ { name: "erin", sub: "Waiting for its first sign in - username suggested" }, { name: "No username yet", sub: "Waiting for its first sign in" } ] );
+check( "- a name waiting not given to another account, set or suggested; only a suggestion beside a suggestion",
+ [ ap.nominate_problem( "", "dave", waiting, false ), ap.nominate_problem( "", "dave", waiting, true ), ap.nominate_problem( "", "erin", waiting, false ),
+ ap.nominate_problem( "", "erin", waiting, true ) ], [ "Another account is already waiting for the username dave.",
+ "Another account is already waiting for the username dave.", "Another account is already waiting for the username erin.", "" ] );
 
 // --------------------------------------------------------------------
 heading( "a PIN admin chooses" );

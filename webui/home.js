@@ -4109,7 +4109,7 @@ async function do_add( event )
 
    if( by_pin )
    {
-      var problem = nominate_problem( pin, username, g_people );
+      var problem = nominate_problem( pin, username, g_people, suggestion );
 
       if( problem !== "" )
       {
