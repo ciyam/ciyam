@@ -1978,11 +1978,7 @@ bool has_web_session_access_token( const string& token,
                string pwd_hash( sha256( password ).get_digest_as_string( ) );
 
                if( name != c_admin )
-               {
                   set_new_user_info( token, name, pwd_hash );
-
-                  set_system_variable( g_cws_username_for_prefix + token, "" );
-               }
                else
                {
                   ofstream outf( token_file );
@@ -3264,15 +3260,15 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
          {
             seed = g_none_var;
 
-            string suggestion( get_system_variable( g_cws_username_for_prefix + pin ) );
+            string name_or_suggestion( get_system_variable( g_cws_username_for_prefix + pin ) );
 
-            // NOTE: A suggestion ('?' prefixed) is only provided once whereas a nominated username
-            // is kept until the user has been claimed (as it must then be used).
-            if( !suggestion.empty( ) )
+            // NOTE: A suggestion ('?' prefixed) is only provided once whereas a nominated
+            // username is kept until the user has been claimed (as it must then be used).
+            if( !name_or_suggestion.empty( ) )
             {
-               seed += ' ' + suggestion;
+               seed += ' ' + name_or_suggestion;
 
-               if( suggestion[ 0 ] == '?' )
+               if( name_or_suggestion[ 0 ] == '?' )
                   set_system_variable( g_cws_username_for_prefix + access, "" );
             }
          }
@@ -4753,7 +4749,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                             ( !is_secret ? e_printable_type_numeric : e_printable_type_alpha_lower ), &pin ) );
 
                            if( !nominated_username.empty( ) )
-                              set_system_variable( g_cws_username_for_prefix + access_token, nominated_username );
+                              set_system_variable( '>' + g_cws_username_for_prefix + access_token, nominated_username );
 
                            if( !is_json_output )
                               response = access_token;
@@ -4889,8 +4885,6 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         string removed_username( get_user_name( pin ) );
 
                         remove_user_info_from_storage( pin );
-
-                        set_system_variable( g_cws_username_for_prefix + pin, "" );
 
                         // NOTE: Their alerts key too - see "remove_alerts_key".
                         if( !removed_username.empty( ) )
@@ -5029,6 +5023,13 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                               if( changed_keys )
                                  next_name += '!';
                            }
+                        }
+                        else
+                        {
+                           next_name = get_system_variable( g_cws_username_for_prefix + next_pin );
+
+                           if( !next_name.empty( ) )
+                              next_name = '_' + next_name;
                         }
 
                         if( !is_json_output )
