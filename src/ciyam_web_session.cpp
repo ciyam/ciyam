@@ -4158,13 +4158,19 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                    || secret.empty( ) || ( secret == g_none_var ) )
                      use_none_response = true;
                   else if( !is_room_member( username, room ) )
+                  {
+                     TRACE_LOG( TRACE_VERBOSE | TRACE_SESSION, "(web_session) call refused for " + username + " in room " + room );
+
                      // FUTURE: This message should be handled as a server string message.
                      error = "Only a member of the room can join its call.";
+                  }
                   else
                   {
                      string livekit_room( livekit_room_name( secret, room ) );
 
                      string token( livekit_token( api_key, secret, livekit_room, username, device, now ) );
+
+                     TRACE_LOG( TRACE_VERBOSE | TRACE_SESSION, "(web_session) call token for " + username + " in room " + room );
 
                      if( !is_json_output )
                         response = url + '\n' + token + '\n' + livekit_room;
