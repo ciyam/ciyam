@@ -59,6 +59,13 @@ http://www.opensource.org/licenses/mit-license.php.
                   <span>Desktop notifications</span>
                   <span class="chat-notify-item-state" id="menu_notify_state"></span>
                </button>
+               <!-- NOTE: Light, dark or as the device is set (2026-12-01) - each click the next, kept for the device ("theme.js"); on
+                    My account's Devices too. -->
+               <button type="button" class="chat-user-menu-item chat-notify-item" role="menuitem" id="menu_theme"
+                onclick="do_menu_theme( )">
+                  <span>Theme</span>
+                  <span class="chat-notify-item-state" id="menu_theme_state"></span>
+               </button>
                <button type="button" class="chat-user-menu-item" role="menuitem" onclick="do_menu_sign_out( )">Sign out</button>
             </div>
          </div>

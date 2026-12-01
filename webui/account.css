@@ -177,6 +177,13 @@
    cursor: pointer;
 }
 
+.account-theme-choices
+{
+   display: flex;
+   flex-direction: column;
+   gap: 10px;
+}
+
 .account-check input
 {
    width: 18px;

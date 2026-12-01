@@ -1030,4 +1030,9 @@ ok   the call server as host and port - its own, or its scheme's; nothing for an
 ok   - a join that failed, its media, its token refused, or a call lost, each naming it; one in the browser naming none
 ok   - which, from what LiveKit threw - ICE a word, not in "device" or "service"
 
+the theme
+ok   light, dark or as the device is set (2026-12-01) - anything else kept is the device's
+ok   - stepped through in turn, back to the device's
+ok   - said
+
 All checks passed.

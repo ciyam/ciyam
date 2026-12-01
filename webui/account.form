@@ -758,6 +758,24 @@ http://www.opensource.org/licenses/mit-license.php.
 
                      <div class="chat-error-text" id="mine_devices_error" role="alert"></div>
                   </div>
+
+                  <!-- NOTE: Light, dark or as the device is set (2026-12-01) - for every app on this device ("theme.js"); in the
+                       chat's account menu too. -->
+                  <div class="account-card account-form" id="mine_theme">
+                     <div>
+                        <h2>Theme</h2>
+                        <p class="account-lede">How the apps look on this device.</p>
+                     </div>
+
+                     <div class="account-theme-choices" role="radiogroup" aria-label="Theme">
+                        <label class="account-check"><input type="radio" name="mine_theme" value="device"
+                         onchange="do_mine_theme( this.value )"> Match this device</label>
+                        <label class="account-check"><input type="radio" name="mine_theme" value="light"
+                         onchange="do_mine_theme( this.value )"> Light</label>
+                        <label class="account-check"><input type="radio" name="mine_theme" value="dark"
+                         onchange="do_mine_theme( this.value )"> Dark</label>
+                     </div>
+                  </div>
                </div>
 
                <div class="account-column-side">

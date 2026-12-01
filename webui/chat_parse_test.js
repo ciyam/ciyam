@@ -12,6 +12,7 @@
 
 const cp = require( "./chat_parse.js" );
 const ce = require( "./chat_emoji.js" );
+const th = require( "./theme.js" );
 
 var failures = 0;
 
@@ -2369,6 +2370,15 @@ check( "- which, from what LiveKit threw - ICE a word, not in \"device\" or \"se
  cp.group_call_failure_kind( "503 Service Unavailable" ), cp.group_call_failure_kind( "could not establish signal connection: invalid authorization token" ),
  cp.group_call_failure_kind( "unauthorized" ), cp.group_call_failure_kind( null ) ],
  [ "media", "media", "join", "join", "join", "refused", "refused", "join" ] );
+
+console.log( "" );
+console.log( "the theme" );
+
+check( "light, dark or as the device is set (2026-12-01) - anything else kept is the device's", [ "light", "dark", null, "", "blue" ]
+ .map( th.theme_choice ), [ "light", "dark", "device", "device", "device" ] );
+check( "- stepped through in turn, back to the device's", [ "device", "light", "dark", "blue" ].map( th.theme_next ),
+ [ "light", "dark", "device", "light" ] );
+check( "- said", [ "device", "light", "dark" ].map( th.theme_label ), [ "Match this device", "Light", "Dark" ] );
 
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );

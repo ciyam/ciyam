@@ -403,12 +403,32 @@ function do_toggle_user_menu( )
    }
 
    show_notify_switch( );
+   show_theme_choice( );
 
    menu.hidden = false;
 
    document.getElementById( "user_avatar" ).setAttribute( "aria-expanded", "true" );
 
    menu.querySelector( ".chat-user-menu-item" ).focus( );
+}
+
+// NOTE: Light, dark or as the device is set (2026-12-01, "theme.js") - the menu stays open, so each step is seen.
+function show_theme_choice( )
+{
+   document.getElementById( "menu_theme_state" ).textContent = theme_label( theme_get( ) );
+}
+
+function do_menu_theme( )
+{
+   theme_set( theme_next( theme_get( ) ) );
+
+   show_theme_choice( );
+}
+
+// NOTE: Changed in another tab ("theme.js").
+function on_theme_changed( )
+{
+   show_theme_choice( );
 }
 
 // ====================================================================

@@ -885,6 +885,7 @@ function render_mine( )
    set_error( "mine_error", "" );
 
    show_mine_notify( );
+   show_mine_theme( );
 
    load_devices( );
 
@@ -1130,6 +1131,25 @@ async function remove_picture( )
       show_alert( "Your picture wasn't removed - try again.", true );
    else
       show_alert( "Your picture is removed." );
+}
+
+// NOTE: Light, dark or as the device is set (2026-12-01, "theme.js") - one choice with the chat's account menu.
+function show_mine_theme( )
+{
+   var choice = theme_get( );
+
+   document.querySelectorAll( "input[name='mine_theme']" ).forEach( function( radio ) { radio.checked = ( radio.value === choice ); } );
+}
+
+function do_mine_theme( choice )
+{
+   theme_set( choice );
+}
+
+// NOTE: Changed in another tab ("theme.js").
+function on_theme_changed( )
+{
+   show_mine_theme( );
 }
 
 // NOTE: Desktop notifications from the chat (2026-10-20) - the switch here and in the chat's account menu are one
