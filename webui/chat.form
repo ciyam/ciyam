@@ -288,6 +288,11 @@ http://www.opensource.org/licenses/mit-license.php.
          <div class="chat-held" id="held_list" hidden></div>
 
          <div class="chat-composer" id="composer" hidden>
+            <!-- NOTE: Your own message deleted - Undo for a few seconds (2026-12-01, "offer_undo_delete( )"). -->
+            <div class="chat-undo" id="undo_delete" role="status" hidden>
+               <span>Message deleted</span>
+               <button type="button" class="chat-btn chat-btn--small" id="undo_delete_button" onclick="do_undo_delete( )">Undo</button>
+            </div>
             <!-- NOTE: A direct message not encrypted for want of keys or a contact code - the way to it on My account offered
                  (2026-11-05), "Not now" leaving it off for the room until the next sign in. "show_encryption( )". -->
             <div class="chat-composer-keys" id="composer_keys" role="region" aria-label="Encryption" hidden>

@@ -109,6 +109,9 @@
    --color-chat-private-bg: #fdf1d8;
    --color-chat-private-border: #e8c27a;
    --color-chat-private-strong: #93540f;
+   /* NOTE: A private message's row, and the box while writing one (2026-12-01) - washed in amber, a rule down its edge. */
+   --color-chat-private-wash: #fdf6e6;
+   --color-chat-private-rule: #e0a943;
 
    /* ------------------------------------------------------------------
       Sender identity colours.
@@ -263,6 +266,8 @@
       --color-chat-private-bg: #2e2412;
       --color-chat-private-border: #6e5222;
       --color-chat-private-strong: #9a6414;
+      --color-chat-private-wash: #231d12;
+      --color-chat-private-rule: #b98a3a;
 
       --color-sender-1: #8f9bff;
       --color-sender-2: #4cc38a;
@@ -320,6 +325,8 @@
    --color-chat-private-bg: #2e2412;
    --color-chat-private-border: #6e5222;
    --color-chat-private-strong: #9a6414;
+   --color-chat-private-wash: #231d12;
+   --color-chat-private-rule: #b98a3a;
 
    --color-sender-1: #8f9bff;
    --color-sender-2: #4cc38a;
@@ -379,6 +386,8 @@
    --color-chat-private-bg: #fdf1d8;
    --color-chat-private-border: #e8c27a;
    --color-chat-private-strong: #93540f;
+   --color-chat-private-wash: #fdf6e6;
+   --color-chat-private-rule: #e0a943;
 
    --color-sender-1: #4351d4;
    --color-sender-2: #2f8f68;

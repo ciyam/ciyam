@@ -361,9 +361,10 @@
    background: var(--color-chat-bg);
 }
 
+/* NOTE: Washed as a private message's row is (2026-12-01) - the rule down its side is the box's own ("chat.css"). */
 .chat-composer.is-styled.is-private .chat-input-wrap
 {
-   background: var(--color-chat-private-bg);
+   background: var(--color-chat-private-wash);
 }
 
 .chat-composer.is-styled .chat-input-wrap:has(.chat-input:disabled)

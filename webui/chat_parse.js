@@ -856,10 +856,10 @@ function pair_private_copies( messages )
 function private_label( entry )
 {
    if( entry.recipients && entry.recipients.length )
-      return { text: "to " + entry.recipients.join( ", " ),
+      return { text: "Private to " + entry.recipients.join( ", " ),
        title: "Private - only you and " + entry.recipients.join( ", " ) + " can see this" };
 
-   return { text: "to you", title: "Private - sent to you, not to the whole room" };
+   return { text: "Private to you", title: "Private - sent to you, not to the whole room" };
 }
 
 // NOTE: What the message box says about who will see what is typed - 2026-09-28: a

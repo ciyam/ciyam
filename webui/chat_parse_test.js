@@ -888,8 +888,8 @@ check( "an edited one in the old form is unchanged", cp.parse_message_line( "179
 check( "a message starting ! in the old format is not private", cp.parse_message_line( "1790514104000 admin  !not private" ).private, false );
 check( "and keeps its !", cp.parse_message_line( "1790514104000 admin  !not private" ).text, "!not private" );
 
-check( "label on a received one", cp.private_label( received_side[ 1 ] ), { text: "to you", title: "Private - sent to you, not to the whole room" } );
-check( "label on a sent copy", cp.private_label( sent_side[ 2 ] ), { text: "to verify-a", title: "Private - only you and verify-a can see this" } );
+check( "label on a received one", cp.private_label( received_side[ 1 ] ), { text: "Private to you", title: "Private - sent to you, not to the whole room" } );
+check( "label on a sent copy", cp.private_label( sent_side[ 2 ] ), { text: "Private to verify-a", title: "Private - only you and verify-a can see this" } );
 check( "the sender is added to for", cp.with_sender( [ "verify-a" ], "admin" ), [ "verify-a", "admin" ] );
 check( "only once", cp.with_sender( [ "verify-a", "admin" ], "admin" ), [ "verify-a", "admin" ] );
 check( "not when unknown", cp.with_sender( [ "verify-a" ], "" ), [ "verify-a" ] );

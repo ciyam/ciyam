@@ -2685,33 +2685,50 @@ button.chat-avatar:hover
    align-self: center;
 }
 
-/* NOTE: A private message drawn as a folded note passed in the room (2026-11-04: in a meeting, a note slid in front of one
-   person - known at a glance for what it is, with no other room to look in). A slip of paper as wide as its words, a corner
-   folded down, a shadow under it; the pill still says who it is to. */
-.chat-message.is-private .chat-message-text
+/* NOTE: A private message (2026-12-01, was a folded note from 2026-11-04) - its row washed in amber from edge to edge with a
+   rule down its side, and "Private to you" above the words, which read as any other. Known at a glance, and a run of them is
+   one band. The row reaches into the list's padding, its own padding putting it back in line. */
+.chat-message.is-private
 {
-   position: relative;
-   justify-self: start;
-   max-width: 100%;
-   padding: 5px 24px 6px 9px;
-   border: 1px solid var(--color-chat-private-border);
-   border-radius: var(--radius-xs) 0 var(--radius-xs) var(--radius-xs);
-   background: var(--color-chat-private-bg);
-   box-shadow: 1px 2px 4px color-mix(in srgb, var(--color-chat-private-strong) 18%, transparent);
+   margin: 0 -12px;
+   padding-left: 12px;
+   padding-right: 12px;
+   border-radius: var(--radius-xs);
+   background: var(--color-chat-private-wash);
+   box-shadow: inset 3px 0 0 var(--color-chat-private-rule);
 }
 
-/* NOTE: The folded corner - the room's background cut from it, and the fold beneath. */
-.chat-message.is-private .chat-message-text::after
+.chat-message.is-private + .chat-message.is-private
 {
-   content: "";
-   position: absolute;
-   top: -1px;
-   right: -1px;
-   width: 14px;
-   height: 14px;
-   background: linear-gradient(225deg, var(--color-chat-bg) 50%, var(--color-chat-private-border) 50%);
-   border-bottom-left-radius: 3px;
-   pointer-events: none;
+   margin-top: -2px;
+   border-top-left-radius: 0;
+   border-top-right-radius: 0;
+}
+
+.chat-message.is-private:has( + .chat-message.is-private )
+{
+   border-bottom-left-radius: 0;
+   border-bottom-right-radius: 0;
+}
+
+.chat-message.is-private .chat-private
+{
+   display: flex;
+   align-items: center;
+   width: fit-content;
+   margin: 0 0 1px;
+   padding: 0;
+   border: 0;
+   background: none;
+   font-family: var(--font-family-chat);
+   font-size: var(--font-size-chat-tiny);
+   letter-spacing: 0.01em;
+}
+
+/* NOTE: Said once for a run to the same people ("regroup_thread( )") - after the rule above, which it overrides. */
+.chat-message.is-private-continued .chat-private
+{
+   display: none;
 }
 
 /* NOTE: A message keeps its line breaks - typed with shift+enter. */
@@ -3293,11 +3310,47 @@ button.chat-reaction:hover
    color: var(--color-chat-critical-text);
 }
 
-/* NOTE: A message edited to spaces - deleted (2026-10-15): said so, quietly, where it was. */
-.chat-message.is-deleted .chat-message-body
+/* NOTE: A message edited to spaces - deleted (2026-10-15) - is not shown (2026-12-01: there is nothing left to read). The row is
+   kept, so it is still known by its unique; its day's divider goes too if nothing else is left ("regroup_thread( )"). */
+.chat-message.is-deleted
 {
-   font-style: italic;
-   color: var(--color-chat-text-faint);
+   display: none;
+}
+
+/* NOTE: One deleted as it was read - folded away, so the thread doesn't jump ("fold_away( )"). */
+.chat-message.is-folding-away
+{
+   overflow: hidden;
+   transition: height var(--duration-medium) var(--easing-standard), opacity var(--duration-medium) var(--easing-standard),
+    padding var(--duration-medium) var(--easing-standard);
+}
+
+@media ( prefers-reduced-motion: reduce )
+{
+   .chat-message.is-folding-away
+   {
+      transition: none;
+   }
+}
+
+/* NOTE: Your own message deleted - Undo for a few seconds, above the message box ("offer_undo_delete( )"). */
+.chat-undo
+{
+   position: absolute;
+   left: 50%;
+   bottom: calc(100% + 10px);
+   z-index: 5;
+   transform: translateX(-50%);
+   display: flex;
+   align-items: center;
+   gap: 14px;
+   padding: 6px 6px 6px 14px;
+   border: 1px solid var(--color-chat-border-overlay);
+   border-radius: var(--radius-md);
+   background: var(--color-chat-bg-overlay);
+   box-shadow: var(--shadow-chat-overlay);
+   font-size: var(--font-size-chat-meta);
+   white-space: nowrap;
 }
 
 /* NOTE: A room at its most pinned - the pin is there, but says why it cannot be used. */
@@ -3683,16 +3736,18 @@ button.chat-reaction:hover
    font-weight: 600;
 }
 
+/* NOTE: The box as a private message's row is drawn (2026-12-01) - washed, with the rule down its side. */
 .chat-composer.is-private .chat-input
 {
    border-color: var(--color-chat-private-border);
-   background: var(--color-chat-private-bg);
+   background: var(--color-chat-private-wash);
+   box-shadow: inset 3px 0 0 var(--color-chat-private-rule);
 }
 
 .chat-composer.is-private .chat-input:focus
 {
    border-color: var(--color-chat-private-strong);
-   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-chat-private-border) 45%, transparent);
+   box-shadow: inset 3px 0 0 var(--color-chat-private-rule), 0 0 0 3px color-mix(in srgb, var(--color-chat-private-border) 45%, transparent);
 }
 
 .chat-composer.is-private .chat-recipient

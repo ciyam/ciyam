@@ -1365,6 +1365,8 @@ async function do_disconnect( already_ended )
 
    clear_pinned( );
 
+   hide_undo_delete( );
+
    // NOTE: The room's messages go too - hidden was not enough, as those opened with this account's keys stayed in the page,
    // readable there until the next room was opened (found by review, 2026-11-01).
    document.getElementById( "message_list" ).replaceChildren( );
@@ -2057,8 +2059,10 @@ function select_room( room, token )
    g_edit_original = "";
    g_recipients = [ ];
 
-   // NOTE: The last room's pinned are not this one's - its first read brings its own.
+   // NOTE: The last room's pinned are not this one's - its first read brings its own; nor its Undo.
    clear_pinned( );
+
+   hide_undo_delete( );
 
    // NOTE: The last room's members are not this one's - kept, they made a new conversation look
    // "not private" until its own member list arrived.
@@ -2348,6 +2352,8 @@ function select_invitation( room )
    g_members = [ ];
 
    clear_pinned( );
+
+   hide_undo_delete( );
 
    g_selected_invite = room;
 
@@ -4020,6 +4026,10 @@ function render_seen_markers( )
 
       var target = row;
 
+      // NOTE: Read up to a deleted message, which isn't shown - marked on the last row shown before it (2026-12-01).
+      while( ( target.classList.contains( "is-deleted" ) || target.classList.contains( "chat-day" ) ) && target.previousElementSibling )
+         target = target.previousElementSibling;
+
       while( target.classList.contains( "is-folded" ) && target.previousElementSibling )
       {
          target = target.previousElementSibling;
@@ -4119,6 +4129,11 @@ function regroup_thread( )
 
    Array.prototype.slice.call( list.children ).forEach( function( row )
    {
+      // NOTE: A deleted message isn't shown (2026-12-01), so it neither starts a run nor breaks one - the next of the same
+      // person's keeps its name if the first was deleted.
+      if( row.classList.contains( "is-deleted" ) )
+         return;
+
       var foldable = row.classList.contains( "chat-notice" ) && ( c_notice_run_verbs.indexOf( row.dataset.verb ) >= 0 );
 
       if( !foldable || ( ( run.length > 0 ) && ( ( run[ 0 ].dataset.verb !== row.dataset.verb ) || ( run[ 0 ].dataset.day !== row.dataset.day ) ) ) )
@@ -4128,9 +4143,16 @@ function regroup_thread( )
          run.push( row );
 
       if( row.classList.contains( "chat-message" ) )
+      {
          row.classList.toggle( "is-continued", ( prev !== null ) && prev.classList.contains( "chat-message" )
           && ( prev.dataset.day === row.dataset.day )
           && continues_run( prev.dataset.sender || "", prev.dataset.unique || "", row.dataset.sender || "", row.dataset.unique || "" ) );
+
+         // NOTE: A run's private messages to the same people say who they are to once, on the first (2026-12-01).
+         row.classList.toggle( "is-private-continued", row.classList.contains( "is-continued" ) && row.classList.contains( "is-private" )
+          && prev.classList.contains( "is-private" ) && ( prev.querySelector( ".chat-private-label" ).textContent
+          === row.querySelector( ".chat-private-label" ).textContent ) );
+      }
 
       prev = row;
    } );
@@ -4140,6 +4162,36 @@ function regroup_thread( )
    fold_poll_notices( list );
 
    band_notices( list );
+
+   hide_empty_days( list );
+}
+
+// NOTE: A day whose messages were all deleted has nothing left to show - its divider goes with them (2026-12-01).
+function hide_empty_days( list )
+{
+   var divider = null;
+   var shown = false;
+
+   var close_day = function( )
+   {
+      if( divider !== null )
+         divider.hidden = !shown;
+   };
+
+   Array.prototype.slice.call( list.children ).forEach( function( row )
+   {
+      if( row.classList.contains( "chat-day" ) )
+      {
+         close_day( );
+
+         divider = row;
+         shown = false;
+      }
+      else if( !row.classList.contains( "is-deleted" ) && !row.classList.contains( "chat-seen" ) )
+         shown = true;
+   } );
+
+   close_day( );
 }
 
 // NOTE: A poll started - the room's close, then reactions only, one after the other from its owner (the server's order, "do_start_poll( )")
@@ -4303,6 +4355,38 @@ function already_rendered( list, unique )
    return ( list.querySelector( "[data-unique=\"" + unique + "\"]" ) !== null );
 }
 
+// NOTE: A row shown no longer - a copy of it folded to nothing where it was, then taken away (2026-12-01: a deleted message). The
+// copy has no unique, so nothing finds it as the message; with reduced motion it simply goes.
+function fold_away( row )
+{
+   if( window.matchMedia && window.matchMedia( "(prefers-reduced-motion: reduce)" ).matches )
+      return;
+
+   var copy = row.cloneNode( true );
+
+   [ "unique", "sender", "day", "state" ].forEach( function( key ) { delete copy.dataset[ key ]; } );
+
+   copy.classList.remove( "is-deleted" );
+   copy.classList.add( "is-folding-away" );
+   copy.setAttribute( "aria-hidden", "true" );
+   copy.style.height = row.offsetHeight + "px";
+
+   row.parentNode.insertBefore( copy, row );
+
+   // NOTE: Its height set first, then nothing - drawn between the two, so it moves.
+   copy.getBoundingClientRect( );
+
+   copy.style.height = "0px";
+   copy.style.paddingTop = "0px";
+   copy.style.paddingBottom = "0px";
+   copy.style.opacity = "0";
+
+   var done = function( ) { copy.remove( ); };
+
+   copy.addEventListener( "transitionend", done, { once: true } );
+   window.setTimeout( done, 600 );
+}
+
 function append_messages( messages )
 {
    var list = document.getElementById( "message_list" );
@@ -4331,6 +4415,10 @@ function append_messages( messages )
 
             again.dataset.day = drawn.dataset.day || "";
             again.dataset.unique = entry.unique;
+
+            // NOTE: Deleted while shown - folded away in its place, not taken at once (2026-12-01).
+            if( entry.deleted && !drawn.classList.contains( "is-deleted" ) )
+               fold_away( drawn );
 
             drawn.replaceWith( again );
 
@@ -4979,6 +5067,10 @@ function do_delete_message( button )
    var unique = button.dataset.unique;
    var is_private = ( button.dataset.private === "1" );
 
+   // NOTE: Its words as the node keeps them - for Undo, which puts them back.
+   var row = button.closest( ".chat-message" );
+   var text = ( row !== null ) ? ( row.querySelector( ".chat-message-body" ).dataset.text || "" ) : "";
+
    // NOTE: Deleting the message being edited ends the edit - Send would otherwise write it back.
    if( unique === g_edit_unique )
       do_abandon_edit( );
@@ -5001,6 +5093,76 @@ function do_delete_message( button )
 
          // NOTE: An edit rewrites the line in place, so the room is read whole again - as after an edit.
          if( room === g_room )
+         {
+            offer_undo_delete( room, unique, is_private, text );
+
+            load_messages( "from=0", true );
+         }
+      } );
+   } );
+}
+
+// NOTE: Your own message deleted - "Message deleted" and Undo for a few seconds (2026-12-01). Deleting is an edit to spaces, so Undo
+// is an edit back to its words as the node kept them: sealed ones as they were, others escaped as when typed. The node then has it
+// as it was, not marked edited.
+const c_undo_delete_ms = 8000;
+
+var g_undo_delete = null;
+
+function offer_undo_delete( room, unique, is_private, text )
+{
+   hide_undo_delete( );
+
+   if( text.trim( ) === "" )
+      return;
+
+   g_undo_delete = { room: room, unique: unique, is_private: is_private, text: text,
+    timer: window.setTimeout( hide_undo_delete, c_undo_delete_ms ) };
+
+   document.getElementById( "undo_delete_button" ).disabled = false;
+   document.getElementById( "undo_delete" ).hidden = false;
+}
+
+function hide_undo_delete( )
+{
+   if( g_undo_delete !== null )
+      window.clearTimeout( g_undo_delete.timer );
+
+   g_undo_delete = null;
+
+   document.getElementById( "undo_delete" ).hidden = true;
+}
+
+function do_undo_delete( )
+{
+   var undo = g_undo_delete;
+
+   if( ( undo === null ) || ( undo.room !== g_room ) )
+   {
+      hide_undo_delete( );
+
+      return;
+   }
+
+   document.getElementById( "undo_delete_button" ).disabled = true;
+
+   var words = ( message_prefix( undo.text ) === "X" ) ? undo.text : escape_message_text( undo.text );
+
+   serialised( function( )
+   {
+      return ciyam.create_message( undo.room, "for=" + edit_for_value( undo.unique, undo.is_private ) + ";text=" + words, function( response )
+      {
+         hide_undo_delete( );
+
+         if( is_error_response( response ) )
+         {
+            if( !is_timeout_response( response ) )
+               show_alert( error_text( response ), "is-error", true );
+
+            return;
+         }
+
+         if( undo.room === g_room )
             load_messages( "from=0", true );
       } );
    } );
@@ -5014,7 +5176,8 @@ function do_delete_message( button )
 // the conversation and each pin button follow it.
 function apply_pinned( list )
 {
-   g_pinned = list || [ ];
+   // NOTE: Not a deleted one (2026-12-01) - there is nothing left of it to show.
+   g_pinned = ( list || [ ] ).filter( function( message ) { return !message.deleted; } );
 
    var signature = pinned_signature( g_pinned );
 
