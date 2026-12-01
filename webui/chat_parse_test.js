@@ -2348,6 +2348,10 @@ check( "a group call's lines in the room, and who is in it", [ cp.group_call_lin
  cp.group_call_line_text( null, "tom" ), cp.group_call_count_text( 1 ), cp.group_call_count_text( 3 ), cp.group_call_key_info( "0000004" ) ],
  [ "maya started a call", "You started a call", "The call ended", "", "Just you so far", "3 in the call", "ciyam call 0000004" ] );
 
+check( "a call's tiles sized to fill (2026-12-01) - one alone, two side by side, 2 by 2, 3 by 3, then 4 across", [ 1, 2, 3, 4, 5, 6, 7, 9, 10,
+ 13, 0, "x" ].map( function( n ) { var g = cp.call_grid( n ); return g.cols + "x" + g.rows; } ),
+ [ "1x1", "2x1", "2x2", "2x2", "3x2", "3x2", "3x3", "3x3", "4x3", "4x4", "1x1", "1x1" ] );
+
 check( "the node's call answer - LiveKit's address, a token and its room's name", cp.parse_call_token(
  "wss://node.example:7443\naaa.bbb_-.ccc\n0123456789abcdef0123456789abcdef\n" ),
  { url: "wss://node.example:7443", token: "aaa.bbb_-.ccc", room: "0123456789abcdef0123456789abcdef" } );

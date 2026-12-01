@@ -67,6 +67,12 @@
    --color-chat-scrim-drawer: rgba(15, 18, 26, 0.35);
    --shadow-chat-overlay: 0 12px 40px rgba(14, 15, 17, 0.22);
 
+   /* NOTE: A call's pictures (2026-12-01) - dark in both themes, as video is, so not remapped (as the console's surface): the room
+      round a picture, a tile with none, and a name over one. */
+   --color-chat-call-stage: #12131a;
+   --color-chat-call-text: #eef0f5;
+   --color-chat-call-label: rgba(10, 11, 15, 0.6);
+
    --color-chat-rule: var(--color-cool-250);
    --color-chat-border: var(--color-cool-300);
    --color-chat-border-strong: var(--color-cool-400);

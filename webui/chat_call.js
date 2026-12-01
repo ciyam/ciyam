@@ -1192,6 +1192,67 @@ async function call_wake( on )
    }
 }
 
+// ---- Full screen (2026-12-01) - the call over everything: the browser's own full screen for the call's panel where it has one, else
+// the panel expanded over the page (an iPhone gives full screen to a single video alone, not to a part of a page). Esc leaves either;
+// the call ending leaves it too. One button for each kind of call, saying which it is in.
+
+const c_call_panels = [ "call_panel", "group_call_panel" ];
+
+function call_is_full( panel )
+{
+   return ( document.fullscreenElement === panel ) || panel.classList.contains( "is-expanded" );
+}
+
+function do_full_screen_call( id )
+{
+   var panel = document.getElementById( id );
+
+   if( call_is_full( panel ) )
+   {
+      call_leave_full_screen( );
+
+      return;
+   }
+
+   var expand = function( ) { panel.classList.add( "is-expanded" ); call_full_screen_buttons( ); };
+
+   if( document.fullscreenEnabled && panel.requestFullscreen )
+      panel.requestFullscreen( ).then( call_full_screen_buttons, expand );
+   else
+      expand( );
+}
+
+function call_leave_full_screen( )
+{
+   if( document.fullscreenElement && document.exitFullscreen && ( c_call_panels.indexOf( document.fullscreenElement.id ) >= 0 ) )
+      document.exitFullscreen( ).catch( function( ) { } );
+
+   c_call_panels.forEach( function( id ) { document.getElementById( id ).classList.remove( "is-expanded" ); } );
+
+   call_full_screen_buttons( );
+}
+
+function call_full_screen_buttons( )
+{
+   c_call_panels.forEach( function( id )
+   {
+      var full = call_is_full( document.getElementById( id ) );
+      var button = document.getElementById( ( id === "call_panel" ) ? "call_full" : "group_call_full" );
+
+      button.setAttribute( "aria-pressed", full ? "true" : "false" );
+      button.textContent = full ? "Leave full screen" : "Full screen";
+   } );
+}
+
+document.addEventListener( "fullscreenchange", call_full_screen_buttons );
+
+// NOTE: Esc leaves the expanded call as it does the browser's own full screen.
+document.addEventListener( "keydown", function( event )
+{
+   if( ( event.key === "Escape" ) && c_call_panels.some( function( id ) { return document.getElementById( id ).classList.contains( "is-expanded" ); } ) )
+      call_leave_full_screen( );
+} );
+
 document.addEventListener( "visibilitychange", function( )
 {
    if( ( document.visibilityState === "visible" ) && ( g_call !== null ) && ( g_call.state === "in-call" ) && ( g_call_wake === null ) )
@@ -1298,6 +1359,10 @@ function call_end_local( said )
    } );
 
    document.getElementById( "call_audio" ).replaceChildren( );
+
+   // NOTE: Out of full screen as it ends - not left over a page with no call.
+   if( call_is_full( document.getElementById( "call_panel" ) ) )
+      call_leave_full_screen( );
    document.getElementById( "call_panel" ).hidden = true;
 
    // NOTE: The next call starts with its microphone and camera on - so do the buttons (found by review: a caller's stayed "Unmute").
@@ -1729,6 +1794,7 @@ function call_show( status )
    document.getElementById( "call_decline" ).hidden = ( state !== "ringing" );
    document.getElementById( "call_hang_up" ).hidden = ( state === "ringing" );
    document.getElementById( "call_mute" ).hidden = ( state === "ringing" ) || ( state === "starting" );
+   document.getElementById( "call_full" ).hidden = ( state !== "in-call" ) && ( state !== "connecting" );
 
    if( state !== "in-call" )
       document.getElementById( "call_time" ).textContent = "";

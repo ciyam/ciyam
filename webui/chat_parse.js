@@ -5517,6 +5517,16 @@ function group_call_count_text( count )
    return ( count <= 1 ) ? "Just you so far" : count + " in the call";
 }
 
+// NOTE: How a call's tiles are laid out for "count" people (2026-12-01: sized to fill) - one alone, two side by side, then 2 by 2,
+// 3 by 3 and 4 across; as few rows as fit them.
+function call_grid( count )
+{
+   var people = Math.max( 1, Math.floor( Number( count ) || 1 ) );
+   var cols = ( people === 1 ) ? 1 : ( people <= 4 ) ? 2 : ( people <= 9 ) ? 3 : 4;
+
+   return { cols: cols, rows: Math.ceil( people / cols ) };
+}
+
 // NOTE: What the call's media key is made from the room key with (HKDF-SHA256's "info") - a key for this room's calls alone.
 function group_call_key_info( room )
 {
@@ -5633,6 +5643,7 @@ if( typeof module !== "undefined" )
       may_start_group_call: may_start_group_call,
       group_call_line_text: group_call_line_text,
       group_call_count_text: group_call_count_text,
+      call_grid: call_grid,
       group_call_key_info: group_call_key_info,
       parse_call_token: parse_call_token,
       group_calls_set_up: group_calls_set_up,

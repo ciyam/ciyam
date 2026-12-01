@@ -5273,7 +5273,50 @@ button.chat-reaction:hover
    width: 100%;
    max-height: 50vh;
    border-radius: var(--radius-sm);
-   background: var(--color-chat-text-strong);
+   background: var(--color-chat-call-stage);
+}
+
+/* NOTE: Full screen (2026-12-01, "do_full_screen_call( )") - the browser's own, or the panel expanded over the page where it has none
+   for a part of one. The pictures take all the room the bar leaves, shown whole. */
+.chat-call:fullscreen,
+.chat-call.is-expanded
+{
+   position: fixed;
+   inset: 0;
+   z-index: 65;
+   margin: 0;
+   padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
+   border: 0;
+   border-radius: 0;
+   background: var(--color-chat-bg-canvas);
+}
+
+.chat-call:fullscreen .chat-call-videos,
+.chat-call.is-expanded .chat-call-videos
+{
+   flex: 1;
+   min-height: 0;
+}
+
+.chat-call:fullscreen .chat-call-remote,
+.chat-call.is-expanded .chat-call-remote
+{
+   height: 100%;
+   max-height: none;
+   object-fit: contain;
+}
+
+.chat-call:fullscreen .chat-call-local,
+.chat-call.is-expanded .chat-call-local
+{
+   max-width: 240px;
+}
+
+.chat-call:fullscreen .chat-call-bar,
+.chat-call.is-expanded .chat-call-bar
+{
+   flex: none;
 }
 
 .chat-call-local
@@ -5283,9 +5326,9 @@ button.chat-reaction:hover
    bottom: 8px;
    width: 25%;
    max-width: 160px;
-   border: 1px solid var(--color-chat-border);
+   border: 1px solid var(--color-chat-call-label);
    border-radius: var(--radius-sm);
-   background: var(--color-chat-text);
+   background: var(--color-chat-call-stage);
 }
 
 .chat-call-bar
@@ -5412,21 +5455,53 @@ button.chat-reaction:hover
    display: none;
 }
 
+/* NOTE: The tiles sized to fill (2026-12-01, "call_grid( )") - its columns and rows set for how many there are, each tile 16:9, the
+   grid as wide as fits its rows in the room it has: under half the window in its place, the whole stage in full screen. */
+.chat-group-call-stage
+{
+   display: flex;
+   justify-content: center;
+}
+
 .chat-group-call-tiles
 {
-   display: grid;
-   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: center;
    gap: 6px;
+   width: min(100%, calc(45vh * 16 * var(--call-cols, 2) / (9 * var(--call-rows, 1))));
+}
+
+/* NOTE: Rows of "--call-cols" - a short last row centred. */
+.chat-group-call-tiles > .chat-group-call-tile
+{
+   flex: 0 0 calc((100% - 6px * (var(--call-cols, 2) - 1)) / var(--call-cols, 2));
+}
+
+.chat-call:fullscreen .chat-group-call-stage,
+.chat-call.is-expanded .chat-group-call-stage
+{
+   flex: 1;
+   min-height: 0;
+   align-items: center;
+   container-type: size;
+}
+
+.chat-call:fullscreen .chat-group-call-tiles,
+.chat-call.is-expanded .chat-group-call-tiles
+{
+   width: min(100cqw, calc(100cqh * 16 * var(--call-cols, 2) / (9 * var(--call-rows, 1))));
 }
 
 .chat-group-call-tile
 {
    position: relative;
-   aspect-ratio: 4 / 3;
+   aspect-ratio: 16 / 9;
    overflow: hidden;
    border: 2px solid transparent;
    border-radius: var(--radius-sm);
-   background: var(--color-chat-text-strong);
+   background: var(--color-chat-call-stage);
+   background-clip: padding-box;
 }
 
 .chat-group-call-tile.is-speaking
@@ -5447,29 +5522,37 @@ button.chat-reaction:hover
    display: block;
 }
 
-/* NOTE: The name at the foot of a tile with video, in the middle of one without. */
+/* NOTE: The name at the foot of a tile with video, on a label of its own so any picture leaves it readable (2026-12-01); in the
+   middle of one without. */
 .chat-group-call-who
 {
    position: absolute;
-   right: 6px;
    bottom: 6px;
    left: 6px;
+   max-width: calc(100% - 12px);
    display: flex;
    flex-wrap: wrap;
    align-items: baseline;
    gap: 6px;
-   color: var(--color-chat-bg);
+   padding: 2px 8px;
+   border-radius: var(--radius-pill);
+   background: var(--color-chat-call-label);
+   color: var(--color-chat-call-text);
    font-size: var(--font-size-chat-meta);
-   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 .chat-group-call-tile:not(.has-video) .chat-group-call-who
 {
    top: 0;
+   right: 0;
    bottom: 0;
+   left: 0;
+   max-width: none;
    flex-direction: column;
    align-items: center;
    justify-content: center;
+   border-radius: 0;
+   background: none;
 }
 
 .chat-group-call-name

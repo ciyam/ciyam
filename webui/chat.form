@@ -212,6 +212,9 @@ http://www.opensource.org/licenses/mit-license.php.
                   <button type="button" class="chat-call-btn is-end" id="call_decline" onclick="do_decline_call( )">Decline</button>
                   <button type="button" class="chat-call-btn" id="call_mute" aria-pressed="false" onclick="do_mute_call( )">Mute</button>
                   <button type="button" class="chat-call-btn" id="call_camera" aria-pressed="false" onclick="do_camera_call( )" hidden>Camera off</button>
+                  <!-- NOTE: The call over everything (2026-12-01, "do_full_screen_call( )"). -->
+                  <button type="button" class="chat-call-btn" id="call_full" aria-pressed="false" onclick="do_full_screen_call( 'call_panel' )"
+                   hidden>Full screen</button>
                   <button type="button" class="chat-call-btn is-end" id="call_hang_up" onclick="do_hang_up_call( )">Hang up</button>
                </span>
             </div>
@@ -220,7 +223,10 @@ http://www.opensource.org/licenses/mit-license.php.
          <!-- NOTE: A group call (2026-11-30; "chat_call_group.js") - a tile for each person, and the bar. Stays while other rooms are
               opened. -->
          <section class="chat-call chat-group-call" id="group_call_panel" aria-label="Group call" aria-live="polite" hidden>
-            <div class="chat-group-call-tiles" id="group_call_tiles"></div>
+            <!-- NOTE: The tiles on a stage that fills the panel in full screen - the grid sized within it ("call_grid( )"). -->
+            <div class="chat-group-call-stage">
+               <div class="chat-group-call-tiles" id="group_call_tiles"></div>
+            </div>
             <div id="group_call_audio" hidden></div>
             <div class="chat-call-bar">
                <span class="chat-call-status" id="group_call_status"></span>
@@ -230,6 +236,8 @@ http://www.opensource.org/licenses/mit-license.php.
                   <button type="button" class="chat-call-btn" id="group_call_mute" aria-pressed="false" onclick="do_mute_group_call( )" hidden>Mute</button>
                   <button type="button" class="chat-call-btn" id="group_call_camera" aria-pressed="false" onclick="do_camera_group_call( )"
                    hidden>Camera off</button>
+                  <button type="button" class="chat-call-btn" id="group_call_full" aria-pressed="false"
+                   onclick="do_full_screen_call( 'group_call_panel' )" hidden>Full screen</button>
                   <button type="button" class="chat-call-btn is-end" id="group_call_leave" onclick="do_leave_group_call( )">Leave</button>
                </span>
             </div>

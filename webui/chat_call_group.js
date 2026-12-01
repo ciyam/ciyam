@@ -613,6 +613,10 @@ function group_call_end_local( said )
 
    document.getElementById( "group_call_tiles" ).replaceChildren( );
    document.getElementById( "group_call_audio" ).replaceChildren( );
+
+   // NOTE: Out of full screen as it ends - what went wrong said in the panel, back in its place.
+   if( call_is_full( document.getElementById( "group_call_panel" ) ) )
+      call_leave_full_screen( );
    document.getElementById( "group_call_time" ).textContent = "";
 
    // NOTE: What went wrong said in the panel, under the button that asked for the call, until closed (2026-11-30: in the bar at the
@@ -705,7 +709,7 @@ function group_call_controls( )
    var muted = ( local !== null ) && !local.isMicrophoneEnabled;
    var dark = ( local !== null ) && !local.isCameraEnabled;
 
-   mute.hidden = camera.hidden = ( local === null );
+   mute.hidden = camera.hidden = document.getElementById( "group_call_full" ).hidden = ( local === null );
 
    mute.setAttribute( "aria-pressed", muted ? "true" : "false" );
    mute.textContent = muted ? "Unmute" : "Mute";
@@ -763,6 +767,12 @@ function group_call_draw( )
 
    // NOTE: Kept for a lost connection, when LiveKit may have let its list go ("group_call_listen( )").
    call.others = people.length - 1;
+
+   // NOTE: The grid for how many there are, sized to fill ("call_grid( )", "chat.css").
+   var grid = call_grid( people.length );
+
+   tiles.style.setProperty( "--call-cols", String( grid.cols ) );
+   tiles.style.setProperty( "--call-rows", String( grid.rows ) );
 
    document.getElementById( "group_call_status" ).textContent = group_call_count_text( people.length );
 
