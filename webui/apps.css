@@ -397,3 +397,20 @@
       font-size: 15px;
    }
 }
+
+/* ====================================================================
+   Your picture in place of your initial (2026-12-01, "own_picture_show( )" in "apps.js") - over each page's own drawing of the
+   initial, which is left as it is.
+   ==================================================================== */
+
+.has-own-picture #user_avatar,
+.has-own-picture #user_menu_initial,
+.has-own-picture #rail_avatar,
+.has-own-picture #account_avatar,
+.has-own-picture #apps_avatar
+{
+   background-image: var(--own-picture) !important;
+   background-position: center !important;
+   background-size: cover !important;
+   color: transparent !important;
+}

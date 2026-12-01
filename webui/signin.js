@@ -1274,6 +1274,10 @@ function signin_forget_session( )
 {
    g_signin_resumed = null;
 
+   // NOTE: Your picture too (2026-12-01, "apps.js").
+   if( typeof own_picture_forget === "function" )
+      own_picture_forget( );
+
    try
    {
       sessionStorage.removeItem( c_tab_session_key );

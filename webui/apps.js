@@ -395,6 +395,9 @@ function apps_refresh( )
 
    document.getElementById( "apps_name" ).textContent = name;
 
+   // NOTE: Your picture in place of your initial, wherever it is shown (2026-12-01).
+   own_picture_load( );
+
    // NOTE: Signed in - this page says it is open, and asks which others are, once for each session.
    if( ( g_apps_session_channel !== null ) && ( ciyam.sessid !== "" ) && ( g_apps_announced !== ciyam.sessid ) )
    {
@@ -680,3 +683,129 @@ function apps_keep_files( )
 }
 
 apps_keep_files( );
+
+// ====================================================================
+// Your picture in every app (2026-12-01) - in place of your initial wherever it is shown: the chat's corner and its menu, the menu's
+// foot on Home and My account, Home's card, the apps' panel. Drawn by the stylesheet ("apps.css": ".has-own-picture"), so each
+// page's own drawing of the initial is left as it is. Read once a tab and kept for it ("cws.picture" - the picture itself, small:
+// 256 by 256 at most), and kept again by My account as it is changed ("own_picture_keep_blob( )"). Fetched with the session - never
+// the node's address in the page - with "fetch" itself, so no request of the page's is in the way of its answer (ISS-005).
+// ====================================================================
+
+const c_own_picture_key = "cws.picture";
+
+var g_own_picture_asked = "";
+
+function own_picture_show( data )
+{
+   var root = document.documentElement;
+
+   if( data )
+   {
+      root.style.setProperty( "--own-picture", "url(\"" + data + "\")" );
+      root.classList.add( "has-own-picture" );
+   }
+   else
+   {
+      root.style.removeProperty( "--own-picture" );
+      root.classList.remove( "has-own-picture" );
+   }
+}
+
+// NOTE: Kept for the tab, and shown - "data" the picture as a "data:" address, "" for none.
+function own_picture_keep( data )
+{
+   try
+   {
+      sessionStorage.setItem( c_own_picture_key, JSON.stringify( { user: ciyam.username || "", data: data || "" } ) );
+   }
+   catch( e )
+   {
+   }
+
+   own_picture_show( data );
+}
+
+// NOTE: "blob" the picture as read, or null for none.
+function own_picture_keep_blob( blob )
+{
+   if( blob === null )
+   {
+      own_picture_keep( "" );
+
+      return;
+   }
+
+   var reader = new FileReader( );
+
+   reader.onload = function( ) { own_picture_keep( String( reader.result || "" ) ); };
+   reader.readAsDataURL( blob );
+}
+
+// NOTE: Signing out ("signin_forget_session( )") - nothing of it left for whoever signs in next.
+function own_picture_forget( )
+{
+   g_own_picture_asked = "";
+
+   try
+   {
+      sessionStorage.removeItem( c_own_picture_key );
+   }
+   catch( e )
+   {
+   }
+
+   own_picture_show( "" );
+}
+
+async function own_picture_load( )
+{
+   if( ( ciyam.sessid === "" ) || ( g_own_picture_asked === ciyam.sessid ) )
+      return;
+
+   g_own_picture_asked = ciyam.sessid;
+
+   var user = ciyam.username || "";
+
+   try
+   {
+      var kept = JSON.parse( sessionStorage.getItem( c_own_picture_key ) || "null" );
+
+      if( kept && ( kept.user === user ) )
+      {
+         own_picture_show( kept.data );
+
+         return;
+      }
+   }
+   catch( e )
+   {
+   }
+
+   // NOTE: My account reads it itself, and keeps it ("load_picture( )").
+   if( g_apps_options.current === "account" )
+      return;
+
+   var query = "access=" + ciyam.access + "&device=" + ciyam.device + "&session=" + ciyam.sessid;
+   var asked = ciyam.sessid;
+
+   try
+   {
+      var listing = await ( await fetch( ciyam.get_cws_url( ) + "/user-files?" + query + "&format=text" ) ).text( );
+      var name = picture_found( listing );
+      var blob = null;
+
+      if( name !== "" )
+      {
+         var response = await fetch( ciyam.host_info + "/(0)/" + encodeURIComponent( user || "admin" ) + "/" + name + "?" + query );
+
+         blob = response.ok ? new Blob( [ await response.blob( ) ], { type: ( name === c_picture_names[ 0 ] ) ? "image/webp" : "image/jpeg" } ) : null;
+      }
+
+      if( ciyam.sessid === asked )
+         own_picture_keep_blob( blob );
+   }
+   catch( e )
+   {
+   }
+}

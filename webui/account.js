@@ -979,6 +979,10 @@ async function load_picture( )
    {
       show_picture( "" );
 
+      // NOTE: Not if the listing wasn't read - an error says nothing of whether there is one.
+      if( !is_error_response( listing ) )
+         own_picture_keep_blob( null );
+
       return;
    }
 
@@ -992,11 +996,13 @@ async function load_picture( )
       if( ciyam.access !== asked_for )
          return;
 
+      var typed = ( blob === null ) ? null : new Blob( [ blob ], { type: ( g_picture_name === c_picture_names[ 0 ] ) ? "image/webp" : "image/jpeg" } );
+
       // NOTE: Listed but not read - the initial, as with none (found by review).
-      if( blob === null )
-         show_picture( "" );
-      else
-         show_picture( URL.createObjectURL( new Blob( [ blob ], { type: ( g_picture_name === c_picture_names[ 0 ] ) ? "image/webp" : "image/jpeg" } ) ) );
+      show_picture( ( typed === null ) ? "" : URL.createObjectURL( typed ) );
+
+      // NOTE: And in every app's place for your initial (2026-12-01, "apps.js").
+      own_picture_keep_blob( typed );
    }
    catch( e )
    {
