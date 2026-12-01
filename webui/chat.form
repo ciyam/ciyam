@@ -201,6 +201,8 @@ http://www.opensource.org/licenses/mit-license.php.
                <video class="chat-call-remote" id="call_remote" autoplay playsinline></video>
                <video class="chat-call-local" id="call_local" autoplay playsinline muted></video>
             </div>
+            <!-- NOTE: The other's sound in a call through LiveKit (2026-12-01, "call_livekit_listen( )"). -->
+            <div id="call_audio" hidden></div>
             <div class="chat-call-bar">
                <span class="chat-call-status" id="call_status"></span>
                <span class="chat-call-time" id="call_time"></span>

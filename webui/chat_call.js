@@ -12,6 +12,13 @@
 // credentials it hands out before each call ("relay") - STUN and TURN on its own host ("call_relay_servers( )"). A node without one,
 // and a call connects only on the same machine or network. The camera and the microphone need a secure page: "localhost", or the node
 // over HTTPS.
+//
+// NOTE: Through the node's LiveKit where it has one (2026-12-01: "one-to-one through LiveKit", agreed 2026-11-25) - neither of the two
+// learns the other's address then, only the node does. Rung and answered as before; what carries the call changes. Encrypted end to
+// end with a key of the call's own, made by the caller and sealed in its offer ("call_livekit_offer( )"), as a group call is with its
+// room key. The caller joins the LiveKit room before anyone is rung - what goes wrong is said first, and its picture shows while it
+// rings (nothing is sent while nobody is there to see it, "dynacast") - and the one called joins on Accept. A node without LiveKit,
+// and the call is peer to peer, as described above.
 
 // NOTE: How often the call's conversation is read while it is being set up - the poll's four seconds would be slow to ring and answer.
 const c_call_watch_ms = 1000;
@@ -26,6 +33,9 @@ const c_call_gather_ms = 5000;
 
 // NOTE: What is said when it gathered none - the browser's own settings stop it (2026-12-01: a Firefox's did).
 const c_call_no_candidates = "Check this browser's WebRTC settings - it found no way to connect the call.";
+
+// NOTE: How long the two have to meet in the call's LiveKit room once it is answered - else it couldn't connect.
+const c_call_meet_ms = 20000;
 
 // NOTE: A call that loses its connection (a phone moving from WiFi to 4G, say) is given this long to get it back before it ends
 // (2026-11-17) - the caller renewing it with a new description ("call_renew( )") once it has been lost for "c_call_drop_ms",
@@ -620,7 +630,8 @@ async function do_start_call( )
    }
 
    var call = g_call = { id: call_new_id( ), room: room, other: other, role: "caller", state: "starting", offer: "", pc: null, local: null,
-    started: 0, answered: false, at: call_now( ), offered: false, renew_taken: 0, renewed_taken: 0, lost: null };
+    started: 0, answered: false, at: call_now( ), offered: false, renew_taken: 0, renewed_taken: 0, lost: null, lk: null, worker: null, key: "",
+    url: "", connecting: false, meet: null, encrypted: { }, peer: "" };
 
    g_call_handled[ call.id ] = true;
 
@@ -628,37 +639,10 @@ async function do_start_call( )
 
    try
    {
-      var relay = call_relay( );
-      var media = await call_media( );
-      var servers = await relay;
+      var data = await call_offer_data( call );
 
-      if( g_call !== call )
-      {
-         media.getTracks( ).forEach( function( track ) { track.stop( ); } );
-
+      if( data === "" )
          return;
-      }
-
-      call.relayed = servers.length > 0;
-      call.pc = call_connection( servers );
-
-      call_add_local( call, media );
-
-      await call.pc.setLocalDescription( await call.pc.createOffer( ) );
-      await call_gathered( call.pc );
-
-      if( g_call !== call )
-         return;
-
-      // NOTE: No way to reach this device - not offered at all, as it could never connect ("call_has_candidates( )").
-      if( !call_has_candidates( call.pc.localDescription.sdp ) )
-      {
-         call_end_local( c_call_no_candidates );
-
-         return;
-      }
-
-      var data = await call_pack( call.pc.localDescription.sdp );
 
       call.offered = true;
 
@@ -703,8 +687,75 @@ async function do_start_call( )
    catch( e )
    {
       if( g_call === call )
-         call_end_local( "The call couldn't be started: " + ( e && e.message ? e.message : "the camera or microphone was refused" ) + "." );
+         call_end_local( call_failed_text( call, e, "The call couldn't be started" ) );
+      else
+         call_livekit_leave( call );
    }
+}
+
+// NOTE: What the caller's offer carries - through the node's LiveKit where it has one, the call's own media key, its room joined
+// first ("call_livekit_join( )"); else, peer to peer, its description. "" if the call was given up meanwhile, or couldn't be made (said).
+async function call_offer_data( call )
+{
+   var token = await group_call_token( call.room );
+
+   if( g_call !== call )
+      return "";
+
+   if( token === null )
+      throw group_call_problem( "The node didn't let you start the call - try again." );
+
+   if( token !== "none" )
+   {
+      call.key = call_new_media_key( );
+
+      return await call_livekit_join( call, token ) ? call_livekit_offer( call.key ) : "";
+   }
+
+   var relay = call_relay( );
+   var media = await call_media( );
+   var servers = await relay;
+
+   if( g_call !== call )
+   {
+      media.getTracks( ).forEach( function( track ) { track.stop( ); } );
+
+      return "";
+   }
+
+   call.relayed = servers.length > 0;
+   call.pc = call_connection( servers );
+
+   call_add_local( call, media );
+
+   await call.pc.setLocalDescription( await call.pc.createOffer( ) );
+   await call_gathered( call.pc );
+
+   if( g_call !== call )
+      return "";
+
+   // NOTE: No way to reach this device - not offered at all, as it could never connect ("call_has_candidates( )").
+   if( !call_has_candidates( call.pc.localDescription.sdp ) )
+   {
+      call_end_local( c_call_no_candidates );
+
+      return "";
+   }
+
+   return await call_pack( call.pc.localDescription.sdp );
+}
+
+// NOTE: Why a call couldn't be started or answered - LiveKit's failure to connect said with its server and whether it was reached
+// ("group_call_failed_text( )"), what was said as it is ("group_call_problem( )"), else what the browser said.
+function call_failed_text( call, e, couldnt )
+{
+   if( e && e.said )
+      return e.message;
+
+   if( call.connecting )
+      return group_call_failed_text( call.url || "", group_call_failure_kind( e && e.message ) );
+
+   return couldnt + ": " + ( e && e.message ? e.message : "the camera or microphone was refused" ) + ".";
 }
 
 // NOTE: The other person's phone rung by the node (its "ring" - 2026-11-17: a call reached no one with the chat closed), on
@@ -767,7 +818,8 @@ function call_ring_left( call, ring_ms )
 function call_as_callee( room, other, call )
 {
    return { id: call.id, room: room, other: other, role: "callee", state: "ringing", offer: call.offer, pc: null, local: null, started: 0,
-    answered: false, at: call.at, offered: true, renew_taken: 0, renewed_taken: 0, lost: null };
+    answered: false, at: call.at, offered: true, renew_taken: 0, renewed_taken: 0, lost: null, lk: null, worker: null, key: "", url: "",
+    connecting: false, meet: null, encrypted: { }, peer: "" };
 }
 
 // NOTE: Whether a call from "other" in "room" crosses this one's own to them, not yet answered - the two calling each other at once.
@@ -822,7 +874,7 @@ function call_lost( )
 
    // NOTE: The caller alone renews it, so the two never cross; a browser often gets a connection back by itself, so not at once. Kept,
    // so a loss got back from within the wait sends nothing, and a second loss only one renewal (found by review, 2026-11-17).
-   if( call.role === "caller" )
+   if( ( call.role === "caller" ) && ( call.lk === null ) )
       call.renew_timer = window.setTimeout( function( ) { call.renew_timer = null; call_renew( call ); }, c_call_drop_ms );
 }
 
@@ -949,41 +1001,15 @@ async function do_accept_call( )
 
    try
    {
-      var relay = call_relay( );
-      var media = await call_media( );
-      var servers = await relay;
+      var answer = await call_answer_data( call );
 
-      if( g_call !== call )
-      {
-         media.getTracks( ).forEach( function( track ) { track.stop( ); } );
-
-         return;
-      }
-
-      call.relayed = servers.length > 0;
-      call.pc = call_connection( servers );
-
-      call_add_local( call, media );
-
-      await call.pc.setRemoteDescription( { type: "offer", sdp: await call_unpack( call.offer ) } );
-      await call.pc.setLocalDescription( await call.pc.createAnswer( ) );
-      await call_gathered( call.pc );
-
-      if( g_call !== call )
+      if( answer === "" )
          return;
 
-      // NOTE: As for the caller - the caller told it couldn't connect.
-      if( !call_has_candidates( call.pc.localDescription.sdp ) )
-      {
-         call_send_quietly( "end", true );
-
-         call_end_local( c_call_no_candidates );
-
-         return;
-      }
-
-      if( !await call_send( call.room, call.other, call.id, "answer", await call_pack( call.pc.localDescription.sdp ) ) )
+      if( !await call_send( call.room, call.other, call.id, "answer", answer ) )
          call_end_local( "The call couldn't be answered - the node didn't take it." );
+      else if( ( g_call === call ) && ( call.lk !== null ) )
+         call_livekit_meet( call );
    }
    catch( e )
    {
@@ -991,9 +1017,69 @@ async function do_accept_call( )
       {
          call_send_quietly( "end", true );
 
-         call_end_local( "The call couldn't be answered: " + ( e && e.message ? e.message : "the camera or microphone was refused" ) + "." );
+         call_end_local( call_failed_text( call, e, "The call couldn't be answered" ) );
       }
+      else
+         call_livekit_leave( call );
    }
+}
+
+// NOTE: What the answer carries - for a call through LiveKit (its offer the call's media key) "=", the room joined first; for one
+// peer to peer, the answering description. "" if the call was given up meanwhile, or couldn't be answered (said).
+async function call_answer_data( call )
+{
+   if( is_livekit_call_offer( call.offer ) )
+   {
+      call.key = call_livekit_key( call.offer );
+
+      if( call.key === "" )
+         throw group_call_problem( "The call couldn't be answered - its offer couldn't be read." );
+
+      var token = await group_call_token( call.room );
+
+      if( g_call !== call )
+         return "";
+
+      if( ( token === null ) || ( token === "none" ) )
+         throw group_call_problem( "The node didn't let you into the call - try again." );
+
+      return await call_livekit_join( call, token ) ? c_call_livekit_mark : "";
+   }
+
+   var relay = call_relay( );
+   var media = await call_media( );
+   var servers = await relay;
+
+   if( g_call !== call )
+   {
+      media.getTracks( ).forEach( function( track ) { track.stop( ); } );
+
+      return "";
+   }
+
+   call.relayed = servers.length > 0;
+   call.pc = call_connection( servers );
+
+   call_add_local( call, media );
+
+   await call.pc.setRemoteDescription( { type: "offer", sdp: await call_unpack( call.offer ) } );
+   await call.pc.setLocalDescription( await call.pc.createAnswer( ) );
+   await call_gathered( call.pc );
+
+   if( g_call !== call )
+      return "";
+
+   // NOTE: As for the caller - the caller told it couldn't connect.
+   if( !call_has_candidates( call.pc.localDescription.sdp ) )
+   {
+      call_send_quietly( "end", true );
+
+      call_end_local( c_call_no_candidates );
+
+      return "";
+   }
+
+   return await call_pack( call.pc.localDescription.sdp );
 }
 
 async function call_take_answer( answer )
@@ -1004,6 +1090,13 @@ async function call_take_answer( answer )
    call.state = "connecting";
 
    call_show( "Connecting to " + call.other + "…" );
+
+   if( call.lk !== null )
+   {
+      call_livekit_meet( call );
+
+      return;
+   }
 
    try
    {
@@ -1035,6 +1128,13 @@ function call_connected( )
 
    g_call.state = "in-call";
    g_call.started = Date.now( );
+
+   if( g_call.meet )
+   {
+      window.clearTimeout( g_call.meet );
+
+      g_call.meet = null;
+   }
 
    call_watch_fast( false );
 
@@ -1177,15 +1277,27 @@ function call_end_local( said )
 
       call_renew_stop( call );
 
+      if( call.meet )
+         window.clearTimeout( call.meet );
+
       if( call.pc !== null )
          call.pc.close( );
 
       if( call.local !== null )
          call.local.getTracks( ).forEach( function( track ) { track.stop( ); } );
+
+      call_livekit_leave( call );
    }
 
-   document.getElementById( "call_remote" ).srcObject = null;
-   document.getElementById( "call_local" ).srcObject = null;
+   [ "call_remote", "call_local" ].forEach( function( id )
+   {
+      var video = document.getElementById( id );
+
+      video.srcObject = null;
+      video.dataset.track = "";
+   } );
+
+   document.getElementById( "call_audio" ).replaceChildren( );
    document.getElementById( "call_panel" ).hidden = true;
 
    // NOTE: The next call starts with its microphone and camera on - so do the buttons (found by review: a caller's stayed "Unmute").
@@ -1261,13 +1373,19 @@ function call_ring_sound( on )
 
 function do_mute_call( )
 {
-   if( ( g_call === null ) || ( g_call.local === null ) )
+   if( ( g_call === null ) || ( ( g_call.local === null ) && ( g_call.lk === null ) ) )
       return;
 
    var button = document.getElementById( "call_mute" );
    var muted = button.getAttribute( "aria-pressed" ) !== "true";
 
-   g_call.local.getAudioTracks( ).forEach( function( track ) { track.enabled = !muted; } );
+   if( g_call.lk !== null )
+      g_call.lk.localParticipant.setMicrophoneEnabled( !muted ).catch( function( )
+      {
+         show_alert( "The microphone couldn't be changed - the browser may not allow it.", "is-info" );
+      } );
+   else
+      g_call.local.getAudioTracks( ).forEach( function( track ) { track.enabled = !muted; } );
 
    button.setAttribute( "aria-pressed", muted ? "true" : "false" );
    button.textContent = muted ? "Unmute" : "Mute";
@@ -1275,16 +1393,323 @@ function do_mute_call( )
 
 function do_camera_call( )
 {
-   if( ( g_call === null ) || ( g_call.local === null ) )
+   if( ( g_call === null ) || ( ( g_call.local === null ) && ( g_call.lk === null ) ) )
       return;
 
    var button = document.getElementById( "call_camera" );
    var off = button.getAttribute( "aria-pressed" ) !== "true";
 
-   g_call.local.getVideoTracks( ).forEach( function( track ) { track.enabled = !off; } );
+   if( g_call.lk !== null )
+      g_call.lk.localParticipant.setCameraEnabled( !off ).catch( function( )
+      {
+         show_alert( "The camera couldn't be changed - the browser may not allow it.", "is-info" );
+      } );
+   else
+      g_call.local.getVideoTracks( ).forEach( function( track ) { track.enabled = !off; } );
 
    button.setAttribute( "aria-pressed", off ? "true" : "false" );
    button.textContent = off ? "Camera on" : "Camera off";
+}
+
+// ---- Through the node's LiveKit (2026-12-01)
+
+// NOTE: A new media key for one call - 32 random bytes in base64, sealed in its offer, so the two alone have it.
+function call_new_media_key( )
+{
+   var bytes = new Uint8Array( 32 );
+
+   crypto.getRandomValues( bytes );
+
+   return btoa( String.fromCharCode.apply( null, bytes ) );
+}
+
+function call_media_key_bytes( key )
+{
+   var binary = atob( key );
+   var bytes = new Uint8Array( binary.length );
+
+   for( var i = 0; i < binary.length; i++ )
+      bytes[ i ] = binary.charCodeAt( i );
+
+   return bytes.buffer;
+}
+
+// NOTE: Into the call's LiveKit room - the node's token for the direct message (only its two members get one), the call's own key, and
+// the camera and microphone (the microphone alone, or neither, said so, if the browser won't). False if the call was given up meanwhile.
+// As a group call: never joined unencrypted.
+async function call_livekit_join( call, token )
+{
+   await group_call_load( );
+
+   if( g_call !== call )
+      return false;
+
+   var lk_client = LivekitClient;
+
+   if( !lk_client.isE2EESupported( ) )
+      throw group_call_problem( "This browser can't encrypt a call - try another one." );
+
+   var provider = new lk_client.ExternalE2EEKeyProvider( );
+
+   call.url = token.url;
+   call.encrypted = { };
+   call.worker = new Worker( c_group_call_worker );
+
+   // NOTE: Two people, so a sharper picture than a group call's (720p) - each still sent only what the other shows.
+   call.lk = new lk_client.Room( { adaptiveStream: true, dynacast: true, videoCaptureDefaults: { resolution: lk_client.VideoPresets.h720.resolution },
+    publishDefaults: { simulcast: true }, encryption: { keyProvider: provider, worker: call.worker } } );
+
+   call_livekit_listen( call );
+
+   await provider.setKey( call_media_key_bytes( call.key ) );
+   await call.lk.setE2EEEnabled( true );
+
+   call.connecting = true;
+
+   await call.lk.connect( token.url, token.token );
+
+   call.connecting = false;
+
+   if( g_call !== call )
+   {
+      call_livekit_leave( call );
+
+      return false;
+   }
+
+   try
+   {
+      await call.lk.localParticipant.enableCameraAndMicrophone( );
+   }
+   catch( e )
+   {
+      try
+      {
+         await call.lk.localParticipant.setMicrophoneEnabled( true );
+
+         show_alert( "In the call without your camera - the browser didn't allow it.", "is-info" );
+      }
+      catch( e2 )
+      {
+         show_alert( "In the call without your camera and microphone - the browser didn't allow them.", "is-info" );
+      }
+   }
+
+   if( g_call !== call )
+   {
+      call_livekit_leave( call );
+
+      return false;
+   }
+
+   call_livekit_draw( call );
+
+   return true;
+}
+
+function call_livekit_leave( call )
+{
+   if( ( call === null ) || !call.lk )
+      return;
+
+   var lk = call.lk;
+
+   call.lk = null;
+
+   lk.disconnect( );
+
+   if( call.worker )
+      call.worker.terminate( );
+
+   call.worker = null;
+}
+
+// NOTE: The other of the two in the LiveKit room, or null - by the name the node gave them, never anyone else who got in; once met, that
+// one alone (their device - another of theirs calling meanwhile joins the same room before it is told they're busy).
+function call_livekit_other( call )
+{
+   if( !call.lk )
+      return null;
+
+   return Array.from( call.lk.remoteParticipants.values( ) ).filter( function( participant )
+   {
+      return ( call.peer !== "" ) ? ( participant.identity === call.peer ) : call_participant_is( participant.identity, participant.name, call.other );
+   } )[ 0 ] || null;
+}
+
+// NOTE: Met - the one found held to from now on ("call_livekit_other( )"), and the call going.
+function call_livekit_met( call, participant )
+{
+   if( call.peer === "" )
+      call.peer = participant.identity;
+
+   call_connected( );
+}
+
+// NOTE: Whether "participant" is the one whose sound is played - the one met, or, before then, one by the other's name.
+function call_livekit_hears( call, participant )
+{
+   return ( call.peer !== "" ) ? ( participant.identity === call.peer ) : call_participant_is( participant.identity, participant.name, call.other );
+}
+
+// NOTE: Answered - the call going once the two are both in its room, or not connected after "c_call_meet_ms".
+function call_livekit_meet( call )
+{
+   var other = call_livekit_other( call );
+
+   if( other !== null )
+   {
+      call_livekit_met( call, other );
+
+      return;
+   }
+
+   if( !call.meet )
+      call.meet = window.setTimeout( function( )
+      {
+         call.meet = null;
+
+         if( ( g_call === call ) && ( call.started === 0 ) )
+         {
+            call_send_quietly( "end", true );
+
+            call_end_local( "The call couldn't connect - try again." );
+         }
+      }, c_call_meet_ms );
+}
+
+function call_livekit_listen( call )
+{
+   var events = LivekitClient.RoomEvent;
+   var redraw = function( ) { if( g_call === call ) call_livekit_draw( call ); };
+
+   call.lk.on( events.ParticipantEncryptionStatusChanged, function( enabled, participant )
+   {
+      call.encrypted[ participant ? participant.identity : call.lk.localParticipant.identity ] = enabled;
+
+      redraw( );
+   } );
+
+   // NOTE: Only the other's sound is played - anyone else who got in is not heard ("call_livekit_draw( )" takes any that isn't).
+   call.lk.on( events.TrackSubscribed, function( track, publication, participant )
+   {
+      if( ( g_call === call ) && ( track.kind === "audio" ) && call_livekit_hears( call, participant ) )
+      {
+         var sound = track.attach( );
+
+         sound.dataset.identity = participant.identity;
+
+         document.getElementById( "call_audio" ).appendChild( sound );
+      }
+
+      redraw( );
+   } );
+
+   call.lk.on( events.TrackUnsubscribed, function( track )
+   {
+      if( track.kind === "audio" )
+         track.detach( ).forEach( function( element ) { element.remove( ); } );
+
+      redraw( );
+   } );
+
+   [ events.TrackMuted, events.TrackUnmuted, events.LocalTrackPublished, events.LocalTrackUnpublished ].forEach( function( event )
+   {
+      call.lk.on( event, redraw );
+   } );
+
+   // NOTE: The other here - the call going if it was answered, or back if they were lost.
+   call.lk.on( events.ParticipantConnected, function( participant )
+   {
+      if( ( g_call !== call ) || !call_participant_is( participant.identity, participant.name, call.other ) )
+         return;
+
+      if( ( call.peer !== "" ) && ( participant.identity !== call.peer ) )
+         return;
+
+      if( call.lost !== null )
+         call_recovered( );
+      else if( ( call.state === "connecting" ) && call.answered )
+         call_livekit_met( call, participant );
+
+      redraw( );
+   } );
+
+   // NOTE: The other gone without an end - their connection lost (or the page closed): back within "c_call_renew_ms", or the call ends.
+   call.lk.on( events.ParticipantDisconnected, function( participant )
+   {
+      if( ( g_call === call ) && ( call.started !== 0 ) && call_livekit_hears( call, participant )
+       && ( call_livekit_other( call ) === null ) )
+         call_lost( );
+
+      redraw( );
+   } );
+
+   // NOTE: This one's own connection - LiveKit gets it back itself through a change of network; once it gives up, the call is lost.
+   call.lk.on( events.Reconnecting, function( )
+   {
+      if( ( g_call === call ) && ( call.started !== 0 ) )
+         call_show( "Reconnecting to " + call.other + "…" );
+   } );
+
+   call.lk.on( events.Reconnected, function( )
+   {
+      if( ( g_call === call ) && ( call.started !== 0 ) && ( call.lost === null ) )
+         call_show( "In a call with " + call.other );
+   } );
+
+   call.lk.on( events.Disconnected, function( )
+   {
+      if( ( g_call === call ) && ( call.lk !== null ) )
+      {
+         call_send_quietly( "end", call.started === 0 );
+
+         call_end_local( ( call.started !== 0 ) ? "The call was lost." : "The call couldn't connect - try again." );
+      }
+   } );
+}
+
+// NOTE: Each picture where it goes - this one's own small, the other's large - and Camera off only with a camera to turn off. Said as
+// not encrypted, should the other's come unencrypted (LiveKit says so of each).
+function call_livekit_draw( call )
+{
+   if( ( g_call !== call ) || !call.lk )
+      return;
+
+   var camera = LivekitClient.Track.Source.Camera;
+   var mine = call.lk.localParticipant.getTrackPublication( camera );
+   var other = call_livekit_other( call );
+
+   call_livekit_show( document.getElementById( "call_local" ), mine );
+   call_livekit_show( document.getElementById( "call_remote" ), ( other !== null ) ? other.getTrackPublication( camera ) : null );
+
+   document.getElementById( "call_camera" ).hidden = !mine;
+
+   if( call.peer !== "" )
+      Array.from( document.getElementById( "call_audio" ).children ).forEach( function( sound )
+      {
+         if( sound.dataset.identity !== call.peer )
+            sound.remove( );
+      } );
+
+   if( ( call.state === "in-call" ) && ( call.lost === null ) && ( other !== null ) )
+      call_show( "In a call with " + call.other + ( ( call.encrypted[ other.identity ] === false ) ? " - not encrypted" : "" ) );
+}
+
+function call_livekit_show( video, publication )
+{
+   var track = ( publication && publication.track && !publication.isMuted ) ? publication.track : null;
+   var sid = ( track !== null ) ? String( track.sid || "" ) : "";
+
+   if( video.dataset.track === sid )
+      return;
+
+   video.dataset.track = sid;
+
+   if( track !== null )
+      track.attach( video );
+   else
+      video.srcObject = null;
 }
 
 // ---- The panel

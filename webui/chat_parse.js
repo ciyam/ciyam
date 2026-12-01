@@ -5281,6 +5281,41 @@ function call_states( opened, me, other, now, keep )
    return calls;
 }
 
+// NOTE: A call through the node's LiveKit (2026-12-01: every call where the node has it, agreed 2026-11-25) - its offer carries the
+// call's own media key in place of a description: "=" and the key, 32 bytes in base64 (a description, compressed in base64, never
+// starts with "="). Its answer is "=" alone - there is nothing to describe; the two meet in the LiveKit room the node names for their
+// direct message.
+const c_call_livekit_mark = "=";
+
+function call_livekit_offer( key )
+{
+   return c_call_livekit_mark + key;
+}
+
+// NOTE: The media key in a LiveKit call's offer - "" for a description (a call peer to peer), or anything else.
+function call_livekit_key( offer )
+{
+   var data = String( offer || "" );
+
+   if( data.charAt( 0 ) !== c_call_livekit_mark )
+      return "";
+
+   var key = data.substring( 1 );
+
+   return /^[A-Za-z0-9+\/]{43}=$/.test( key ) ? key : "";
+}
+
+function is_livekit_call_offer( offer )
+{
+   return String( offer || "" ).charAt( 0 ) === c_call_livekit_mark;
+}
+
+// NOTE: Whether one in the call's LiveKit room is "who" - by the name the node gave it, or its identity ("<name>#<device>").
+function call_participant_is( identity, name, who )
+{
+   return ( who !== "" ) && ( ( String( name || "" ) === who ) || ( String( identity || "" ).split( "#" )[ 0 ] === who ) );
+}
+
 // NOTE: A call's message as a line in the conversation - its offer's first part as the call, a decline, being busy, and its end with
 // how long it lasted; "" for the rest, which are not shown. "call" as "parse_call_message( )" gives it.
 function call_line_text( call )
@@ -5581,6 +5616,11 @@ if( typeof module !== "undefined" )
       c_call_end_crossed: c_call_end_crossed,
       call_message_seconds: call_message_seconds,
       call_messages: call_messages,
+      call_livekit_key: call_livekit_key,
+      c_call_livekit_mark: c_call_livekit_mark,
+      call_livekit_offer: call_livekit_offer,
+      call_participant_is: call_participant_is,
+      is_livekit_call_offer: is_livekit_call_offer,
       parse_call_message: parse_call_message,
       is_call_message: is_call_message,
       call_states: call_states,

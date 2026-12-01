@@ -2241,6 +2241,20 @@ check( "- a call given up for the other's, the two calling at once, has no line 
  "☎call 0a1b2c3d 1794000000 maya end 1/1 crossed" ) ), "" );
 check( "- renewals not shown", [ "☎call 0a1b2c3d 1794000000 maya renew 1/1 AAAA", "☎call 0a1b2c3d 1794000000 admin renewed 1/1 BBBB" ].map(
  function( text ) { return cp.call_line_text( cp.parse_call_message( text ) ); } ), [ "", "" ] );
+var lk_key = "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=";
+check( "a call through LiveKit (2026-12-01) - its offer the call's media key after \"=\", its answer \"=\" alone", [ cp.call_livekit_offer( lk_key ),
+ cp.call_livekit_key( cp.call_livekit_offer( lk_key ) ), cp.is_livekit_call_offer( "=" + lk_key ), cp.c_call_livekit_mark ],
+ [ "=" + lk_key, lk_key, true, "=" ] );
+check( "- a description (peer to peer) has no key, nor does a key of the wrong length or kind", [ cp.call_livekit_key( "eJzLSM3JyQcABiwCFQ==" ),
+ cp.is_livekit_call_offer( "eJzLSM3JyQcABiwCFQ==" ), cp.call_livekit_key( "=" + lk_key.substring( 1 ) ), cp.call_livekit_key( "=" + lk_key + "A" ),
+ cp.call_livekit_key( "=" + lk_key.replace( "q", "-" ) ), cp.call_livekit_key( "=" ), cp.call_livekit_key( null ) ],
+ [ "", false, "", "", "", "", "" ] );
+check( "- the offer and answer as call messages, read back whole", [ cp.parse_call_message( call_msg( 1794000000, "maya", "offer",
+ cp.call_livekit_offer( lk_key ) )[ 0 ] ).data, cp.parse_call_message( call_msg( 1794000000, "admin", "answer", "=" )[ 0 ] ).data ],
+ [ "=" + lk_key, "=" ] );
+check( "- the other in the LiveKit room, by name or identity", [ cp.call_participant_is( "maya#0a1b2c3d", "maya", "maya" ),
+ cp.call_participant_is( "maya#0a1b2c3d", "", "maya" ), cp.call_participant_is( "mayan#0a1b2c3d", "mayan", "maya" ),
+ cp.call_participant_is( "admin#11223344", "admin", "maya" ), cp.call_participant_is( "", "", "" ) ], [ true, true, false, false, false ] );
 check( "a call's length", [ cp.call_elapsed_text( 0 ), cp.call_elapsed_text( 65 ), cp.call_elapsed_text( 3725 ), cp.call_elapsed_text( -4 ) ],
  [ "0:00", "1:05", "1:02:05", "0:00" ] );
 check( "a call's lines in the conversation - the call, a decline, busy, its end with how long; the rest not shown", [ call_offer[ 0 ],

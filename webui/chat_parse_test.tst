@@ -1000,6 +1000,10 @@ ok   - a message sealed long before the node posted it not taken - an old offer 
 ok   - a renewal from the caller, its answer from the one called - the latest of each; not the other way round
 ok   - a call given up for the other's, the two calling at once, has no line of its own
 ok   - renewals not shown
+ok   a call through LiveKit (2026-12-01) - its offer the call's media key after "=", its answer "=" alone
+ok   - a description (peer to peer) has no key, nor does a key of the wrong length or kind
+ok   - the offer and answer as call messages, read back whole
+ok   - the other in the LiveKit room, by name or identity
 ok   a call's length
 ok   a call's lines in the conversation - the call, a decline, busy, its end with how long; the rest not shown
 ok   the node's call relay - STUN and TURN on its own host, with its credentials
