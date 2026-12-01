@@ -236,6 +236,8 @@ http://www.opensource.org/licenses/mit-license.php.
                   <button type="button" class="chat-call-btn" id="group_call_mute" aria-pressed="false" onclick="do_mute_group_call( )" hidden>Mute</button>
                   <button type="button" class="chat-call-btn" id="group_call_camera" aria-pressed="false" onclick="do_camera_group_call( )"
                    hidden>Camera off</button>
+                  <!-- NOTE: Grid or speaker view (2026-12-01, "do_group_call_layout( )") - once there are two others or more. -->
+                  <button type="button" class="chat-call-btn" id="group_call_layout" onclick="do_group_call_layout( )" hidden>Speaker view</button>
                   <button type="button" class="chat-call-btn" id="group_call_full" aria-pressed="false"
                    onclick="do_full_screen_call( 'group_call_panel' )" hidden>Full screen</button>
                   <button type="button" class="chat-call-btn is-end" id="group_call_leave" onclick="do_leave_group_call( )">Leave</button>

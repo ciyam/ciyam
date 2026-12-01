@@ -5527,6 +5527,25 @@ function call_grid( count )
    return { cols: cols, rows: Math.ceil( people / cols ) };
 }
 
+// NOTE: Who a group call shows large in speaker view (2026-12-01) - the one pinned, else the one speaking, else the one shown before,
+// else the first; "" with nobody else. Each by identity, "others" everyone but this one.
+function call_focus( others, pinned, speaking, current )
+{
+   var list = others || [ ];
+
+   var found = [ pinned, speaking, current ].filter( function( who ) { return !!who && ( list.indexOf( who ) >= 0 ); } );
+
+   return ( found.length > 0 ) ? found[ 0 ] : ( list.length > 0 ? list[ 0 ] : "" );
+}
+
+// NOTE: The rows the rest take under the one large in speaker view - six to a row.
+const c_call_strip_most = 6;
+
+function call_strip_rows( count )
+{
+   return Math.ceil( Math.max( 0, Number( count ) || 0 ) / c_call_strip_most );
+}
+
 // NOTE: What the call's media key is made from the room key with (HKDF-SHA256's "info") - a key for this room's calls alone.
 function group_call_key_info( room )
 {
@@ -5644,6 +5663,8 @@ if( typeof module !== "undefined" )
       group_call_line_text: group_call_line_text,
       group_call_count_text: group_call_count_text,
       call_grid: call_grid,
+      call_focus: call_focus,
+      call_strip_rows: call_strip_rows,
       group_call_key_info: group_call_key_info,
       parse_call_token: parse_call_token,
       group_calls_set_up: group_calls_set_up,

@@ -1026,6 +1026,8 @@ ok   - four hours to the second still going
 ok   who may begin a call - anyone where anyone may post; the owner or admin where only the owner may; nobody where none may
 ok   a group call's lines in the room, and who is in it
 ok   a call's tiles sized to fill (2026-12-01) - one alone, two side by side, 2 by 2, 3 by 3, then 4 across
+ok   who is large in speaker view - pinned, else speaking, else as before, else the first; none alone
+ok   - the rest under it, six to a row
 ok   the node's call answer - LiveKit's address, a token and its room's name
 ok   - an https address too, as the node's setting allows
 ok   - none on a node without LiveKit; refused, an error or anything else null

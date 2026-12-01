@@ -25,6 +25,12 @@ const c_group_call_unknown_seconds = 30;
 // NOTE: The call joined here, or null - { room, id, lk (LiveKit's room), connected, started (ms), timer, encrypted: { <identity>: bool } }.
 var g_group_call = null;
 
+// NOTE: Grid or speaker view (2026-12-01) - kept for the device ("cws.call_layout").
+const c_group_call_layout_key = "cws.call_layout";
+
+// NOTE: How long the one speaking stays large before another takes their place - so a cough doesn't move them.
+const c_group_call_speaker_hold_ms = 2000;
+
 // NOTE: The calls going in each room, as last read - { <room>: { id, from, at } } ("group_call_going( )").
 var g_group_calls = { };
 
@@ -398,7 +404,7 @@ async function do_group_call( )
       return;
 
    var call = { room: room, id: ( going !== null ) ? going.id : call_new_id( ), lk: null, worker: null, connected: false, started: 0, timer: null,
-    others: 0, url: "", connecting: false, encrypted: { } };
+    others: 0, url: "", connecting: false, encrypted: { }, pinned: "", speaking: "", speaking_at: 0, speaking_timer: null, focus: "" };
 
    g_group_call = call;
 
@@ -543,7 +549,9 @@ function group_call_listen( call )
    } );
 
    [ events.ParticipantConnected, events.ParticipantDisconnected, events.TrackMuted, events.TrackUnmuted, events.LocalTrackPublished,
-    events.LocalTrackUnpublished, events.ActiveSpeakersChanged ].forEach( function( event ) { call.lk.on( event, redraw ); } );
+    events.LocalTrackUnpublished ].forEach( function( event ) { call.lk.on( event, redraw ); } );
+
+   call.lk.on( events.ActiveSpeakersChanged, function( ) { group_call_speaking( call ); } );
 
    // NOTE: LiveKit keeps a call through a change of network itself - this is once it has given up. Its end said if nobody else was
    // left (the node may still be reached when LiveKit is not).
@@ -603,6 +611,9 @@ function group_call_end_local( said )
    {
       if( call.timer !== null )
          window.clearInterval( call.timer );
+
+      if( call.speaking_timer !== null )
+         window.clearTimeout( call.speaking_timer );
 
       if( call.lk !== null )
          call.lk.disconnect( );
@@ -711,14 +722,98 @@ function group_call_controls( )
 
    mute.hidden = camera.hidden = document.getElementById( "group_call_full" ).hidden = ( local === null );
 
+   if( local === null )
+      document.getElementById( "group_call_layout" ).hidden = true;
+
    mute.setAttribute( "aria-pressed", muted ? "true" : "false" );
    mute.textContent = muted ? "Unmute" : "Mute";
    camera.setAttribute( "aria-pressed", dark ? "true" : "false" );
    camera.textContent = dark ? "Camera on" : "Camera off";
 }
 
+// NOTE: Grid or speaker view - kept for the device; back to the grid unpins whoever was pinned.
+function group_call_layout( )
+{
+   try
+   {
+      return ( localStorage.getItem( c_group_call_layout_key ) === "speaker" ) ? "speaker" : "grid";
+   }
+   catch( e )
+   {
+      return "grid";
+   }
+}
+
+function do_group_call_layout( )
+{
+   var speaker = ( document.getElementById( "group_call_tiles" ).dataset.layout !== "speaker" );
+
+   try
+   {
+      if( speaker )
+         localStorage.setItem( c_group_call_layout_key, "speaker" );
+      else
+         localStorage.removeItem( c_group_call_layout_key );
+   }
+   catch( e )
+   {
+   }
+
+   if( !speaker && ( g_group_call !== null ) )
+      g_group_call.pinned = "";
+
+   group_call_draw( );
+}
+
+// NOTE: A tile clicked pins that person large (speaker view, whoever is talking); clicked again, unpinned. Not your own.
+function group_call_pin( identity )
+{
+   var call = g_group_call;
+
+   if( ( call === null ) || !call.connected || ( identity === call.lk.localParticipant.identity ) )
+      return;
+
+   call.pinned = ( call.pinned === identity ) ? "" : identity;
+
+   group_call_draw( );
+}
+
+// NOTE: The one speaking - the first of the others LiveKit says is - taken as the one large in speaker view, but not within
+// "c_group_call_speaker_hold_ms" of the last change; looked at again then, in case they still are.
+function group_call_speaking( call )
+{
+   if( ( g_group_call !== call ) || !call.connected )
+      return;
+
+   var me = call.lk.localParticipant.identity;
+   var first = ( call.lk.activeSpeakers || [ ] ).filter( function( participant ) { return participant.identity !== me; } )[ 0 ];
+   var speaking = first ? first.identity : "";
+
+   if( ( speaking !== "" ) && ( speaking !== call.speaking ) )
+   {
+      var wait = c_group_call_speaker_hold_ms - ( Date.now( ) - call.speaking_at );
+
+      if( wait > 0 )
+      {
+         if( call.speaking_timer === null )
+            call.speaking_timer = window.setTimeout( function( ) { call.speaking_timer = null; group_call_speaking( call ); }, wait );
+      }
+      else
+      {
+         call.speaking = speaking;
+         call.speaking_at = Date.now( );
+      }
+   }
+
+   group_call_draw( );
+}
+
 // NOTE: A tile for each person in the call - their video, or their name alone with none - with whether what comes from them is
 // encrypted (LiveKit says so of each; one it adds itself, or one with the wrong key, is not). The speaker outlined.
+//
+// NOTE: Laid out (2026-12-01) as a grid sized to fill ("call_grid( )"), or in speaker view the one pinned or speaking large and the
+// rest in rows under them ("call_focus( )") - your own among them there, and in the grid's corner once anyone else is there. Placed by
+// "order", never by moving a tile, as a video taken out of the page stops.
 function group_call_draw( )
 {
    var call = g_group_call;
@@ -768,11 +863,53 @@ function group_call_draw( )
    // NOTE: Kept for a lost connection, when LiveKit may have let its list go ("group_call_listen( )").
    call.others = people.length - 1;
 
-   // NOTE: The grid for how many there are, sized to fill ("call_grid( )", "chat.css").
-   var grid = call_grid( people.length );
+   var others = people.slice( 1 ).map( function( participant ) { return participant.identity; } );
 
+   if( others.indexOf( call.pinned ) < 0 )
+      call.pinned = "";
+
+   var layout = ( call.pinned !== "" ) ? "speaker" : ( others.length >= 2 ) ? group_call_layout( ) : "grid";
+   var focus = ( layout === "speaker" ) ? call_focus( others, call.pinned, call.speaking, call.focus ) : "";
+   var grid = call_grid( Math.max( 1, others.length ) );
+
+   call.focus = focus;
+
+   tiles.dataset.layout = layout;
    tiles.style.setProperty( "--call-cols", String( grid.cols ) );
    tiles.style.setProperty( "--call-rows", String( grid.rows ) );
+   tiles.style.setProperty( "--strip-rows", String( call_strip_rows( others.length ) ) );
+
+   people.forEach( function( participant, n )
+   {
+      var tile = group_call_tile( tiles, participant.identity );
+      var mine = ( participant === me );
+      var name = participant.name || participant.identity;
+
+      tile.classList.toggle( "is-corner", mine && ( others.length > 0 ) && ( layout === "grid" ) );
+      tile.classList.toggle( "is-focus", participant.identity === focus );
+      tile.classList.toggle( "is-pinned", participant.identity === call.pinned );
+      tile.style.order = ( participant.identity === focus ) ? "-1" : mine ? String( people.length ) : String( n );
+
+      if( mine )
+      {
+         tile.removeAttribute( "role" );
+         tile.removeAttribute( "tabindex" );
+         tile.removeAttribute( "aria-pressed" );
+         tile.removeAttribute( "title" );
+      }
+      else
+      {
+         tile.setAttribute( "role", "button" );
+         tile.setAttribute( "tabindex", "0" );
+         tile.setAttribute( "aria-pressed", ( participant.identity === call.pinned ) ? "true" : "false" );
+         tile.title = ( participant.identity === call.pinned ) ? "Unpin " + name : "Pin " + name + " - shown large";
+      }
+   } );
+
+   var switcher = document.getElementById( "group_call_layout" );
+
+   switcher.hidden = ( others.length < 2 ) && ( call.pinned === "" );
+   switcher.textContent = ( layout === "speaker" ) ? "Grid view" : "Speaker view";
 
    document.getElementById( "group_call_status" ).textContent = group_call_count_text( people.length );
 
@@ -790,6 +927,17 @@ function group_call_tile( tiles, identity )
    var tile = document.getElementById( "tpl_group_call_tile" ).content.firstElementChild.cloneNode( true );
 
    tile.dataset.identity = identity;
+
+   tile.addEventListener( "click", function( ) { group_call_pin( identity ); } );
+   tile.addEventListener( "keydown", function( event )
+   {
+      if( ( event.key === "Enter" ) || ( event.key === " " ) )
+      {
+         event.preventDefault( );
+
+         group_call_pin( identity );
+      }
+   } );
 
    tiles.appendChild( tile );
 

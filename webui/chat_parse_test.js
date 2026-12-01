@@ -2352,6 +2352,12 @@ check( "a call's tiles sized to fill (2026-12-01) - one alone, two side by side,
  13, 0, "x" ].map( function( n ) { var g = cp.call_grid( n ); return g.cols + "x" + g.rows; } ),
  [ "1x1", "2x1", "2x2", "2x2", "3x2", "3x2", "3x3", "3x3", "4x3", "4x4", "1x1", "1x1" ] );
 
+check( "who is large in speaker view - pinned, else speaking, else as before, else the first; none alone", [
+ cp.call_focus( [ "a", "b", "c" ], "c", "b", "a" ), cp.call_focus( [ "a", "b", "c" ], "", "b", "a" ), cp.call_focus( [ "a", "b", "c" ], "", "", "c" ),
+ cp.call_focus( [ "a", "b" ], "gone", "left", "" ), cp.call_focus( [ ], "a", "a", "a" ), cp.call_focus( null, "", "", "" ) ],
+ [ "c", "b", "c", "a", "", "" ] );
+check( "- the rest under it, six to a row", [ 0, 1, 6, 7, 12, -2 ].map( cp.call_strip_rows ), [ 0, 1, 1, 2, 2, 0 ] );
+
 check( "the node's call answer - LiveKit's address, a token and its room's name", cp.parse_call_token(
  "wss://node.example:7443\naaa.bbb_-.ccc\n0123456789abcdef0123456789abcdef\n" ),
  { url: "wss://node.example:7443", token: "aaa.bbb_-.ccc", room: "0123456789abcdef0123456789abcdef" } );

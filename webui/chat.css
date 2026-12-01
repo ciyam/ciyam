@@ -5459,12 +5459,14 @@ button.chat-reaction:hover
    grid as wide as fits its rows in the room it has: under half the window in its place, the whole stage in full screen. */
 .chat-group-call-stage
 {
+   position: relative;
    display: flex;
    justify-content: center;
 }
 
 .chat-group-call-tiles
 {
+   position: relative;
    display: flex;
    flex-wrap: wrap;
    justify-content: center;
@@ -5491,6 +5493,102 @@ button.chat-reaction:hover
 .chat-call.is-expanded .chat-group-call-tiles
 {
    width: min(100cqw, calc(100cqh * 16 * var(--call-cols, 2) / (9 * var(--call-rows, 1))));
+}
+
+/* NOTE: Speaker view (2026-12-01, "group_call_draw( )") - the one pinned or speaking across the width, the rest six to a row under
+   them; as wide as fits the large one and its rows in the room there is. */
+.chat-group-call-tiles[data-layout="speaker"]
+{
+   width: min(100%, calc(45vh * 16 / 9 / (1 + var(--strip-rows, 0) / 6)));
+}
+
+.chat-call:fullscreen .chat-group-call-tiles[data-layout="speaker"],
+.chat-call.is-expanded .chat-group-call-tiles[data-layout="speaker"]
+{
+   width: min(100cqw, calc(100cqh * 16 / 9 / (1 + var(--strip-rows, 0) / 6)));
+}
+
+.chat-group-call-tiles[data-layout="speaker"] > .chat-group-call-tile
+{
+   flex: 0 0 calc((100% - 6px * 5) / 6);
+}
+
+.chat-group-call-tiles[data-layout="speaker"] > .chat-group-call-tile.is-focus
+{
+   flex-basis: 100%;
+}
+
+/* NOTE: Three to a row on a phone - six were too small to tell apart. */
+@media ( max-width: 600px )
+{
+   .chat-group-call-tiles[data-layout="speaker"] > .chat-group-call-tile:not(.is-focus)
+   {
+      flex-basis: calc((100% - 6px * 2) / 3);
+   }
+}
+
+/* NOTE: Your own picture small in the grid's corner once anyone else is there - over the tiles, out of their rows. */
+.chat-group-call-tiles > .chat-group-call-tile.is-corner
+{
+   position: absolute;
+   right: 8px;
+   bottom: 8px;
+   z-index: 2;
+   flex: none;
+   width: clamp(96px, 18%, 220px);
+   box-shadow: var(--shadow-chat-overlay);
+}
+
+/* NOTE: A small tile - the rows under the one large, and your own in the corner - names its person alone, smaller; "Not encrypted"
+   still said. */
+.chat-group-call-tiles[data-layout="speaker"] > .chat-group-call-tile:not(.is-focus) .chat-group-call-who,
+.chat-group-call-tile.is-corner .chat-group-call-who
+{
+   bottom: 4px;
+   left: 4px;
+   max-width: calc(100% - 8px);
+   padding: 1px 6px;
+   font-size: var(--font-size-chat-tiny);
+}
+
+.chat-group-call-tiles[data-layout="speaker"] > .chat-group-call-tile:not(.is-focus) .chat-group-call-state:not(.is-open),
+.chat-group-call-tile.is-corner .chat-group-call-state:not(.is-open)
+{
+   display: none;
+}
+
+.chat-group-call-tiles[data-layout="speaker"] > .chat-group-call-tile:not(.is-focus) .chat-group-call-name,
+.chat-group-call-tile.is-corner .chat-group-call-name
+{
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+/* NOTE: Another's tile pins them large - a button, and "Pinned" on the one that is. */
+.chat-group-call-tile[role="button"]
+{
+   cursor: pointer;
+}
+
+.chat-group-call-tile[role="button"]:focus-visible
+{
+   outline: 2px solid var(--color-focus-ring);
+   outline-offset: 2px;
+}
+
+.chat-group-call-tile.is-pinned::after
+{
+   content: "Pinned";
+   position: absolute;
+   top: 6px;
+   right: 6px;
+   padding: 2px 8px;
+   border-radius: var(--radius-pill);
+   background: var(--color-chat-call-label);
+   color: var(--color-chat-call-text);
+   font-size: var(--font-size-chat-tiny);
+   font-weight: 600;
 }
 
 .chat-group-call-tile
