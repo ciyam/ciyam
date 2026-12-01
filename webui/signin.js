@@ -1110,6 +1110,21 @@ function signin_show_progress( stage, value )
 }
 
 // NOTE: "on_progress" shows what it is doing somewhere else - the console's own sign in, from its prompt - the card by default.
+// NOTE: Whether the node answers at all ("/system" needs no session, and is never kept by the apps' service worker).
+async function signin_node_answers( )
+{
+   try
+   {
+      await fetch( "/system", { cache: "no-store" } );
+
+      return true;
+   }
+   catch( e )
+   {
+      return false;
+   }
+}
+
 async function signin_connect( pin, hashed, password, on_progress )
 {
    ciyam.error = "";
@@ -1203,9 +1218,11 @@ async function signin_submit( event )
       return;
    }
 
+   // NOTE: No refusal and no session - the request may never have reached the node, which is then said (2026-12-01).
    if( ciyam.sessid === "" )
    {
-      signin_set_text( "signin_error", "No session was established." );
+      signin_set_text( "signin_error", ( await signin_node_answers( ) ) ? "No session was established."
+       : "Couldn't reach the node - check your connection and try again." );
 
       return;
    }
