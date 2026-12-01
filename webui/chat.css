@@ -367,6 +367,7 @@ button.chat-avatar:hover
 }
 
 /* NOTE: Below the dialogs (z-index 40), so a dialog opened from the menu sits on top. */
+/* NOTE: A popup - this menu and every other (2026-12-01) - on the raised surface dialogs have, lighter in dark, with a faint edge. */
 .chat-user-menu
 {
    position: absolute;
@@ -375,8 +376,8 @@ button.chat-avatar:hover
    z-index: 35;
    width: 240px;
    padding: 6px;
-   background: var(--color-chat-bg);
-   border: 1px solid var(--color-chat-border);
+   background: var(--color-chat-bg-overlay);
+   border: 1px solid var(--color-chat-border-overlay);
    border-radius: var(--radius-md);
    box-shadow: var(--shadow-lg);
 }
@@ -398,8 +399,8 @@ button.chat-avatar:hover
    flex-direction: column;
    min-width: 140px;
    padding: 4px;
-   background: var(--color-chat-bg);
-   border: 1px solid var(--color-chat-border);
+   background: var(--color-chat-bg-overlay);
+   border: 1px solid var(--color-chat-border-overlay);
    border-radius: var(--radius-md);
    box-shadow: var(--shadow-lg);
 }
@@ -1350,9 +1351,9 @@ button.chat-avatar:hover
 {
    margin-top: 6px;
    padding: 10px;
-   border: 1px solid var(--color-chat-border-strong);
+   border: 1px solid var(--color-chat-border-overlay);
    border-radius: var(--radius-md);
-   background: var(--color-chat-bg);
+   background: var(--color-chat-bg-overlay);
    box-shadow: var(--shadow-lg);
 }
 
@@ -3268,8 +3269,8 @@ button.chat-reaction:hover
    display: flex;
    gap: 2px;
    padding: 4px;
-   background: var(--color-chat-bg);
-   border: 1px solid var(--color-chat-border);
+   background: var(--color-chat-bg-overlay);
+   border: 1px solid var(--color-chat-border-overlay);
    border-radius: var(--radius-sm);
    box-shadow: var(--shadow-lg);
 }
@@ -3573,8 +3574,8 @@ button.chat-reaction:hover
    margin: 0;
    padding: 4px;
    list-style: none;
-   background: var(--color-chat-bg);
-   border: 1px solid var(--color-chat-border);
+   background: var(--color-chat-bg-overlay);
+   border: 1px solid var(--color-chat-border-overlay);
    border-radius: var(--radius-md);
    box-shadow: var(--shadow-lg);
 }
@@ -3637,8 +3638,8 @@ button.chat-reaction:hover
    flex-direction: column;
    width: min(372px, calc(100% - 40px));
    height: min(380px, 60vh);
-   background: var(--color-chat-bg);
-   border: 1px solid var(--color-chat-border);
+   background: var(--color-chat-bg-overlay);
+   border: 1px solid var(--color-chat-border-overlay);
    border-radius: var(--radius-md);
    box-shadow: var(--shadow-lg);
    overflow: hidden;
@@ -4276,9 +4277,9 @@ button.chat-reaction:hover
    z-index: 5;
    display: flex;
    flex-direction: column;
-   border: 1px solid var(--color-chat-border-strong);
+   border: 1px solid var(--color-chat-border-overlay);
    border-radius: var(--radius-md);
-   background: var(--color-chat-bg);
+   background: var(--color-chat-bg-overlay);
    box-shadow: var(--shadow-lg);
 }
 

@@ -150,8 +150,8 @@
    margin: 0;
    padding: 4px;
    list-style: none;
-   background: var(--color-chat-bg);
-   border: 1px solid var(--color-chat-border);
+   background: var(--color-chat-bg-overlay);
+   border: 1px solid var(--color-chat-border-overlay);
    border-radius: var(--radius-md);
    box-shadow: var(--shadow-lg);
 }
