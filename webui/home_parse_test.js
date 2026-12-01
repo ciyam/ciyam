@@ -277,8 +277,8 @@ check( "admin asking for the logs", hp.home_section( true, "#logs" ), "logs" );
 check( "admin asking for something not theirs", hp.home_section( true, "#settings" ), "overview" );
 check( "a member opens on Home", hp.home_section( false, "" ), "home" );
 check( "a member asking for an admin section", hp.home_section( false, "#keys" ), "home" );
-check( "everyone's own sections - their files (2026-11-28)", keys( hp.home_own_sections( ) ), [ "files" ] );
-check( "- asked for: a member's and admin's", [ hp.home_section( false, "#files" ), hp.home_section( true, "#files" ) ], [ "files", "files" ] );
+check( "a person's files on My account since 2026-12-01 - not Home's", [ hp.home_section( false, "#files" ), hp.home_section( true, "#files" ) ],
+ [ "home", "overview" ] );
 
 check( "the roles", [ hp.role_text( true ), hp.role_text( false ) ], [ "Administrator", "Member" ] );
 

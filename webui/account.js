@@ -88,6 +88,10 @@ function account_main( )
    // NOTE: The eye in each new password's field, to see it - one suggested above all (2026-10-25).
    attach_reveals( document );
 
+   // NOTE: Your files' upload, search, sorting and pages ("account_files.js", 2026-12-01).
+   if( typeof install_files === "function" )
+      install_files( );
+
    // NOTE: The accounts page's tab, which the chat reuses rather than opening another.
    window.name = c_tab_accounts;
 
@@ -519,7 +523,7 @@ function route( )
       return;
    }
 
-   show_section( account_section( window.location.hash ) );
+   show_section( account_section( window.location.hash, ciyam.is_admin ) );
 }
 
 function show_view( id )
@@ -553,7 +557,8 @@ function show_section( name )
 
    var title = "";
 
-   account_sections( ).forEach( function( section )
+   // NOTE: Every section hidden but the one shown - Your files too for admin, who has none (2026-12-01).
+   account_sections( false ).forEach( function( section )
    {
       document.getElementById( "section_" + section.key ).hidden = ( section.key !== name );
 
@@ -579,6 +584,11 @@ function show_section( name )
 
    if( typeof keys_leave_section === "function" )
       keys_leave_section( name );
+
+   // NOTE: Your files read each time they are shown ("account_files.js", 2026-12-01).
+   if( ( name === "files" ) && ( typeof load_files === "function" ) )
+      load_files( );
+
    shell_close_rail( );
 
    if( window.location.hash !== "#" + name )
@@ -607,7 +617,7 @@ function build_shell( )
       return function( event )
       {
          if( app.current )
-            show_section( account_sections( )[ 0 ].key );
+            show_section( account_sections( ciyam.is_admin )[ 0 ].key );
          else
             apps_go( app.key, "", event );
       };
@@ -633,7 +643,7 @@ function build_shell( )
       bottom.appendChild( item );
    } );
 
-   account_sections( ).forEach( function( section )
+   account_sections( ciyam.is_admin ).forEach( function( section )
    {
       var go = function( ) { show_section( section.key ); };
 
@@ -824,8 +834,11 @@ function clear_session( )
    g_device_armed = "";
    g_shown_for = "";
 
-   // NOTE: Nor this one's picture (found by review).
+   // NOTE: Nor this one's picture (found by review), nor their files.
    forget_picture( );
+
+   if( typeof forget_files === "function" )
+      forget_files( );
 
    document.getElementById( "mine_devices_list" ).replaceChildren( );
 

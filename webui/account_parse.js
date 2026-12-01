@@ -507,24 +507,28 @@ function short_public_key( key )
 const c_account_sections = [
    { key: "profile", title: "Profile" },
    { key: "keys", title: "Your keys" },
+   { key: "files", title: "Your files" },
    { key: "contacts", title: "Contacts" },
    { key: "devices", title: "Devices" },
    { key: "notify", title: "Notifications" },
    { key: "password", title: "Password" }
 ];
 
-function account_sections( )
+// NOTE: Your files for everyone but admin (2026-12-01: admin is for setting up other accounts, not much more).
+function account_sections( is_admin )
 {
-   return c_account_sections.map( function( section ) { return { key: section.key, title: section.title }; } );
+   return c_account_sections.filter( function( section ) { return !is_admin || ( section.key !== "files" ); } )
+    .map( function( section ) { return { key: section.key, title: section.title }; } );
 }
 
 // NOTE: The section an address asks for - "#mine", as the chat and Home have opened the page since before the sections, or
 // anything else, is the first.
-function account_section( hash )
+function account_section( hash, is_admin )
 {
    var wanted = String( hash || "" ).replace( /^#/, "" );
+   var sections = account_sections( is_admin );
 
-   return c_account_sections.some( function( section ) { return section.key === wanted; } ) ? wanted : c_account_sections[ 0 ].key;
+   return sections.some( function( section ) { return section.key === wanted; } ) ? wanted : sections[ 0 ].key;
 }
 
 // NOTE: The room keys kept with the keys ("rooms", by room number) - said under the list of them ("room_key_rows( )"); each is

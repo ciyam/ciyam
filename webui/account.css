@@ -827,7 +827,7 @@ button.account-back,
 
 .account-more-menu .account-remove,
 .account-more-menu .account-disable,
-.account-more-menu .home-file-delete
+.account-more-menu .account-file-delete
 {
    color: var(--color-chat-critical-text);
 }
@@ -1825,4 +1825,313 @@ button.account-back,
 #move_view .account-note
 {
    margin-bottom: 8px;
+}
+
+/* ====================================================================
+   A list's search, pages and sorting headers (2026-10-28) - People's on Home, and Your files here (2026-12-01); still named
+   "home-" from People, where they began
+   ==================================================================== */
+
+.home-people-tools
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 10px 16px;
+}
+
+.home-people-tools[hidden],
+.home-pager[hidden]
+{
+   display: none;
+}
+
+.home-people-search
+{
+   flex: 0 1 360px;
+   height: 40px;
+}
+
+.home-people-count
+{
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+}
+
+.home-people-inactive
+{
+   margin-left: auto;
+   font-size: var(--font-size-chat-meta);
+}
+
+.home-people-inactive[hidden],
+.home-people-search[hidden]
+{
+   display: none;
+}
+
+.home-pager
+{
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+   padding: 10px 20px;
+   border-top: 1px solid var(--color-chat-rule);
+}
+
+.home-pager-at
+{
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+}
+
+/* NOTE: A list's headers that sort it (2026-11-29: Files and People) - each looks as a header does, with an arrow for the way the
+   list is sorted ("aria-sort"). */
+.home-sort
+{
+   display: inline-flex;
+   align-items: center;
+   gap: 4px;
+   padding: 0;
+   border: 0;
+   background: none;
+   font: inherit;
+   letter-spacing: inherit;
+   text-transform: inherit;
+   color: inherit;
+   cursor: pointer;
+}
+
+.home-sort:hover,
+th[aria-sort='ascending'] .home-sort,
+th[aria-sort='descending'] .home-sort
+{
+   color: var(--color-chat-text);
+}
+
+.home-sort:focus-visible
+{
+   outline: 2px solid var(--color-chat-accent);
+   outline-offset: 2px;
+   border-radius: 2px;
+}
+
+th[aria-sort='ascending'] .home-sort::after
+{
+   content: "\25B2";
+   font-size: 0.8em;
+}
+
+th[aria-sort='descending'] .home-sort::after
+{
+   content: "\25BC";
+   font-size: 0.8em;
+}
+
+/* NOTE: On a phone the rows are cards and the header goes (account.css) - a list that sorts keeps its headers as a row of them. */
+@media ( max-width: 640px )
+{
+   .account-table:has( .home-sort ) thead
+   {
+      display: block;
+   }
+
+   .account-table:has( .home-sort ) thead tr
+   {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      padding: 10px 14px;
+      border-top: 0;
+      background: var(--color-chat-bg-raised);
+   }
+
+   .account-table:has( .home-sort ) thead th
+   {
+      padding: 0;
+   }
+
+   .account-table:has( .home-sort ) thead th:not( [data-sort] )
+   {
+      display: none;
+   }
+}
+
+/* NOTE: Your files (2026-11-28, on Home until 2026-12-01) - each person's own files, laid out as People: a row each, its kind (or the picture itself), name, when,
+   Download and Delete. */
+.account-upload
+{
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   margin: 0 0 12px;
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+}
+
+.account-upload[hidden]
+{
+   display: none;
+}
+
+.account-upload-name
+{
+   flex: 0 1 auto;
+   min-width: 0;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+.account-upload progress
+{
+   flex: 1 1 120px;
+   margin: 0;
+}
+
+.account-file-mark
+{
+   display: inline-flex;
+   flex: none;
+   align-items: center;
+   justify-content: center;
+   width: 40px;
+   height: 40px;
+   overflow: hidden;
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-selected);
+   color: var(--color-chat-text-secondary);
+   font-family: var(--font-family-chat-mono);
+   font-size: 10px;
+   font-weight: 700;
+   letter-spacing: 0.04em;
+}
+
+.account-file-mark.has-picture
+{
+   background: var(--color-chat-bg-raised);
+}
+
+.account-file-picture
+{
+   width: 100%;
+   height: 100%;
+   object-fit: cover;
+}
+
+/* NOTE: Private (2026-11-29) - uploads kept where only their owner can open them, and marked so in the list. */
+.account-files-actions
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 10px 16px;
+}
+
+.account-files-private
+{
+   font-size: var(--font-size-chat-meta);
+}
+
+.account-file-private[hidden]
+{
+   display: none;
+}
+
+.account-file-size
+{
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+   white-space: nowrap;
+}
+
+/* NOTE: What the person uses (2026-11-29) - the bar and the limit wait on quotas being decided. */
+.account-files-quota
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 6px 12px;
+   font-size: var(--font-size-chat-meta);
+}
+
+.account-files-used
+{
+   font-weight: 600;
+   color: var(--color-chat-text);
+}
+
+.account-files-quota .account-note
+{
+   margin: 0;
+}
+
+.account-files-quota-bar
+{
+   flex: 1 1 160px;
+   max-width: 320px;
+   height: 6px;
+   overflow: hidden;
+   border-radius: var(--radius-pill);
+   background: var(--color-chat-bg-selected);
+}
+
+.account-files-quota-bar > span
+{
+   display: block;
+   width: 0;
+   height: 100%;
+   background: var(--color-chat-accent);
+}
+
+.account-files-which
+{
+   width: auto;
+   height: 40px;
+}
+
+.account-files-which[hidden]
+{
+   display: none;
+}
+
+.account-file-name
+{
+   min-width: 0;
+   overflow-wrap: anywhere;
+}
+
+.account-file-when
+{
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+   white-space: nowrap;
+}
+
+.account-row-actions .account-file-download
+{
+   margin-right: 6px;
+}
+
+/* NOTE: No room kept for a problem with an upload until there is one. */
+#files_error:empty
+{
+   display: none;
+}
+
+/* NOTE: Files being dragged over the list - dropped, they are uploaded. */
+#files_drop.is-dropping
+{
+   outline: 2px dashed var(--color-chat-accent);
+   outline-offset: -2px;
+}
+
+@media ( min-width: 641px )
+{
+   #section_files .account-table td
+   {
+      padding-top: 8px;
+      padding-bottom: 8px;
+   }
 }

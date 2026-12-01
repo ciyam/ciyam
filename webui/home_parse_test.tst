@@ -141,8 +141,7 @@ ok   admin asking for the logs
 ok   admin asking for something not theirs
 ok   a member opens on Home
 ok   a member asking for an admin section
-ok   everyone's own sections - their files (2026-11-28)
-ok   - asked for: a member's and admin's
+ok   a person's files on My account since 2026-12-01 - not Home's
 ok   the roles
 
 == a member's Home =============================================

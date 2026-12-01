@@ -533,20 +533,14 @@ function home_sections( is_admin )
    return is_admin ? c_home_admin_sections.slice( ) : [ ];
 }
 
-// NOTE: Everyone's own sections, under "Yours" in the menu - their files (2026-11-28).
-function home_own_sections( )
-{
-   return [ { key: "files", title: "Files" } ];
-}
-
 // NOTE: Where Home opens - admin on the node's Overview, which carries what needs them too ("admin is a
 // member too", the design); a member on their Home. "asked" is the address's "#...", kept when it is one of
-// the person's own sections.
+// the person's own sections. (A person's files were Home's own section until 2026-12-01 - now Your files on My account.)
 function home_section( is_admin, asked )
 {
    var wanted = String( asked || "" ).replace( /^#/, "" );
 
-   var own = home_sections( is_admin ).concat( home_own_sections( ) ).map( function( section ) { return section.key; } );
+   var own = home_sections( is_admin ).map( function( section ) { return section.key; } );
 
    if( own.indexOf( wanted ) >= 0 )
       return wanted;
@@ -1608,7 +1602,6 @@ if( typeof module !== "undefined" )
       upload_problem: upload_problem,
       user_file_url: user_file_url,
       c_files_page_size: c_files_page_size,
-      home_own_sections: home_own_sections,
       batch_part: batch_part,
       batch_owner: batch_owner,
       parse_batch: parse_batch,

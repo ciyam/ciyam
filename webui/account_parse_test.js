@@ -282,10 +282,14 @@ check( "the keys kept, by name, shortened", ap.contact_rows( { "verify-b": own_k
  { name: "verify-a", key: verify_a_key, short: "0028b35f…789493e0" }, { name: "verify-b", key: own_key, short: "bd03d5c9…ea1b6bc9" } ] );
 
 // NOTE: My account's sections (2026-10-26) - "#mine", as the chat and Home have opened it, is the first.
-check( "My account's sections, in order", ap.account_sections( ).map( function( s ) { return s.key; } ),
+check( "My account's sections, in order", ap.account_sections( false ).map( function( s ) { return s.key; } ),
+ [ "profile", "keys", "files", "contacts", "devices", "notify", "password" ] );
+check( "- Your files for everyone but admin (2026-12-01)", ap.account_sections( true ).map( function( s ) { return s.key; } ),
  [ "profile", "keys", "contacts", "devices", "notify", "password" ] );
 check( "- the one an address asks for, else the first", [ ap.account_section( "#devices" ), ap.account_section( "keys" ),
  ap.account_section( "#mine" ), ap.account_section( "" ), ap.account_section( "#keys=00ff" ) ], [ "devices", "keys", "profile", "profile", "profile" ] );
+check( "- Your files asked for: a member's, not admin's", [ ap.account_section( "#files", false ), ap.account_section( "#files", true ) ],
+ [ "files", "profile" ] );
 check( "the room keys kept - said under them, or none yet", [ ap.room_keys_text( { } ), ap.room_keys_text( { "0000069": "ab" } ) ], [
  "None yet. A room gets one in the chat as it is made, and its owner sends it to each member.",
  "Made, shared and removed in the chat, with Room key in Room Details." ] );

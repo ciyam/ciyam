@@ -14,9 +14,9 @@
 //
 // What the card needs is read in the first time it is shown - "bip39.min.js" only when words are made or typed
 // ("recover_load_bip39( )" in "signin.js"), being large.
+// NOTE: Not "home_parse.js" since 2026-12-01 - the page loads it at once, for Your files.
 const c_keys_scripts = [ "ed25519.min.js", "ciyam_harden.js", "ciyam_chacha20.js", "ciyam_ed25519.js", "ciyam_secure_message.js",
- "ciyam_user_keys.js", "home_parse.js", "bubbles.js", "qrcode.min.js",
- "qr_scan.js" ];
+ "ciyam_user_keys.js", "bubbles.js", "qrcode.min.js", "qr_scan.js" ];
 
 const c_keys_parts = [ "keys_loading", "keys_none", "keys_random", "keys_words", "keys_check", "keys_enter", "keys_ask", "keys_here" ];
 
