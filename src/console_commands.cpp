@@ -5017,10 +5017,12 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                      {
                         bool okay = false;
 
+                        string last_token;
+
                         if( !last_command.empty( )
                          && ( last_command[ 0 ] == c_envcond_command_prefix ) )
                         {
-                           string last_token( last_command.substr( 1 ) );
+                           last_token = last_command.substr( 1 );
 
                            string::size_type pos = last_token.find( ' ' );
 
@@ -5040,7 +5042,11 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                         if( !has_block.empty( ) )
                         {
                            if( has_block.back( ) )
-                              okay = false;
+                           {
+                              if( ( last_token != c_envcond_command_elif )
+                               && ( last_token != c_envcond_command_else ) )
+                                 okay = false;
+                           }
                            else
                               has_block.back( ) = true;
                         }
