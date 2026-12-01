@@ -1192,6 +1192,63 @@ async function call_wake( on )
    }
 }
 
+// ---- Sharing a screen (2026-12-01) - through LiveKit, encrypted with the call's key as the camera is; from a computer's browser only
+// (no phone's can share - they watch). The browser's own picker: a screen, a window or a tab (with its sound where Chrome and Edge can).
+// Text kept sharp ("detail"), at a lower frame rate if need be. One person's screen at a time.
+
+function call_can_share( )
+{
+   return !!( navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia );
+}
+
+const c_call_share_options = { audio: true, contentHint: "detail", selfBrowserSurface: "exclude", surfaceSwitching: "include" };
+
+// NOTE: Sharing turned on or off - "said" if it couldn't be; nothing said if the picker was closed without choosing.
+async function call_share( local, on )
+{
+   try
+   {
+      await local.setScreenShareEnabled( on, c_call_share_options );
+   }
+   catch( e )
+   {
+      if( !e || ( e.name !== "NotAllowedError" ) )
+         show_alert( "Your screen couldn't be shared - the browser may not allow it.", "is-info" );
+   }
+}
+
+// NOTE: The one sharing their screen in a LiveKit room, of "participants" - or null.
+function call_screen_of( participants )
+{
+   return participants.filter( function( participant )
+   {
+      var shared = participant.getTrackPublication( LivekitClient.Track.Source.ScreenShare );
+
+      return !!shared && !!shared.track && !shared.isMuted;
+   } )[ 0 ] || null;
+}
+
+async function do_share_call( )
+{
+   var call = g_call;
+
+   if( ( call === null ) || !call.lk || ( call.state !== "in-call" ) )
+      return;
+
+   var local = call.lk.localParticipant;
+
+   if( !local.isScreenShareEnabled && ( call_screen_of( Array.from( call.lk.remoteParticipants.values( ) ) ) !== null ) )
+   {
+      show_alert( call.other + " is sharing their screen - one at a time.", "is-info" );
+
+      return;
+   }
+
+   await call_share( local, !local.isScreenShareEnabled );
+
+   call_livekit_draw( call );
+}
+
 // ---- Full screen (2026-12-01) - the call over everything: the browser's own full screen for the call's panel where it has one, else
 // the panel expanded over the page (an iPhone gives full screen to a single video alone, not to a part of a page). Esc leaves either;
 // the call ending leaves it too. One button for each kind of call, saying which it is in.
@@ -1678,7 +1735,8 @@ function call_livekit_listen( call )
       redraw( );
    } );
 
-   [ events.TrackMuted, events.TrackUnmuted, events.LocalTrackPublished, events.LocalTrackUnpublished ].forEach( function( event )
+   [ events.TrackMuted, events.TrackUnmuted, events.LocalTrackPublished, events.LocalTrackUnpublished, events.TrackPublished,
+    events.TrackUnpublished ].forEach( function( event )
    {
       call.lk.on( event, redraw );
    } );
@@ -1745,10 +1803,23 @@ function call_livekit_draw( call )
    var mine = call.lk.localParticipant.getTrackPublication( camera );
    var other = call_livekit_other( call );
 
+   // NOTE: Their screen, while they share it, in place of their camera - shown whole.
+   var screen = ( ( other !== null ) && ( call_screen_of( [ other ] ) !== null ) ) ? other.getTrackPublication( LivekitClient.Track.Source.ScreenShare ) : null;
+   var remote = document.getElementById( "call_remote" );
+
    call_livekit_show( document.getElementById( "call_local" ), mine );
-   call_livekit_show( document.getElementById( "call_remote" ), ( other !== null ) ? other.getTrackPublication( camera ) : null );
+   call_livekit_show( remote, ( screen !== null ) ? screen : ( ( other !== null ) ? other.getTrackPublication( camera ) : null ) );
+
+   remote.classList.toggle( "is-screen", screen !== null );
 
    document.getElementById( "call_camera" ).hidden = !mine;
+
+   var share = document.getElementById( "call_share" );
+   var sharing = call.lk.localParticipant.isScreenShareEnabled;
+
+   share.hidden = ( call.state !== "in-call" ) || !call_can_share( );
+   share.setAttribute( "aria-pressed", sharing ? "true" : "false" );
+   share.textContent = sharing ? "Stop sharing" : "Share screen";
 
    if( call.peer !== "" )
       Array.from( document.getElementById( "call_audio" ).children ).forEach( function( sound )
@@ -1758,7 +1829,8 @@ function call_livekit_draw( call )
       } );
 
    if( ( call.state === "in-call" ) && ( call.lost === null ) && ( other !== null ) )
-      call_show( "In a call with " + call.other + ( ( call.encrypted[ other.identity ] === false ) ? " - not encrypted" : "" ) );
+      call_show( "In a call with " + call.other + ( ( call.encrypted[ other.identity ] === false ) ? " - not encrypted" : "" )
+       + ( sharing ? " - you're sharing your screen" : "" ) );
 }
 
 function call_livekit_show( video, publication )
@@ -1795,6 +1867,9 @@ function call_show( status )
    document.getElementById( "call_hang_up" ).hidden = ( state === "ringing" );
    document.getElementById( "call_mute" ).hidden = ( state === "ringing" ) || ( state === "starting" );
    document.getElementById( "call_full" ).hidden = ( state !== "in-call" ) && ( state !== "connecting" );
+
+   if( ( state !== "in-call" ) || ( g_call === null ) || !g_call.lk )
+      document.getElementById( "call_share" ).hidden = true;
 
    if( state !== "in-call" )
       document.getElementById( "call_time" ).textContent = "";

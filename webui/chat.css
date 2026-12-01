@@ -5620,6 +5620,13 @@ button.chat-reaction:hover
    display: block;
 }
 
+/* NOTE: A shared screen shown whole - its text matters more than filling the tile (2026-12-01). */
+.chat-group-call-tile.is-screen video,
+.chat-call-remote.is-screen
+{
+   object-fit: contain;
+}
+
 /* NOTE: The name at the foot of a tile with video, on a label of its own so any picture leaves it readable (2026-12-01); in the
    middle of one without. */
 .chat-group-call-who

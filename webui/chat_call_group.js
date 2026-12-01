@@ -549,7 +549,7 @@ function group_call_listen( call )
    } );
 
    [ events.ParticipantConnected, events.ParticipantDisconnected, events.TrackMuted, events.TrackUnmuted, events.LocalTrackPublished,
-    events.LocalTrackUnpublished ].forEach( function( event ) { call.lk.on( event, redraw ); } );
+    events.LocalTrackUnpublished, events.TrackPublished, events.TrackUnpublished ].forEach( function( event ) { call.lk.on( event, redraw ); } );
 
    call.lk.on( events.ActiveSpeakersChanged, function( ) { group_call_speaking( call ); } );
 
@@ -679,6 +679,29 @@ async function do_mute_group_call( )
    group_call_draw( );
 }
 
+// NOTE: Your screen shared, or no longer - not while someone else's is ("call_share( )").
+async function do_share_group_call( )
+{
+   var call = g_group_call;
+
+   if( ( call === null ) || !call.connected )
+      return;
+
+   var local = call.lk.localParticipant;
+   var other = call_screen_of( Array.from( call.lk.remoteParticipants.values( ) ) );
+
+   if( !local.isScreenShareEnabled && ( other !== null ) )
+   {
+      show_alert( ( other.name || other.identity ) + " is sharing their screen - one at a time.", "is-info" );
+
+      return;
+   }
+
+   await call_share( local, !local.isScreenShareEnabled );
+
+   group_call_draw( );
+}
+
 async function do_camera_group_call( )
 {
    var call = g_group_call;
@@ -721,6 +744,13 @@ function group_call_controls( )
    var dark = ( local !== null ) && !local.isCameraEnabled;
 
    mute.hidden = camera.hidden = document.getElementById( "group_call_full" ).hidden = ( local === null );
+
+   var share = document.getElementById( "group_call_share" );
+   var sharing = ( local !== null ) && local.isScreenShareEnabled;
+
+   share.hidden = ( local === null ) || !call_can_share( );
+   share.setAttribute( "aria-pressed", sharing ? "true" : "false" );
+   share.textContent = sharing ? "Stop sharing" : "Share screen";
 
    if( local === null )
       document.getElementById( "group_call_layout" ).hidden = true;
@@ -854,6 +884,36 @@ function group_call_draw( )
       tile.classList.toggle( "is-speaking", !!participant.isSpeaking );
    } );
 
+   // NOTE: A screen shared (2026-12-01) - a tile of its own, "<name>'s screen", shown whole; large unless someone is pinned. Your own
+   // isn't shown you - you're told you're sharing it.
+   var screen = call_screen_of( Array.from( call.lk.remoteParticipants.values( ) ) );
+   var screen_key = ( screen !== null ) ? screen.identity + "#screen" : "";
+
+   if( screen !== null )
+   {
+      kept[ screen_key ] = true;
+
+      var shown = group_call_tile( tiles, screen_key );
+      var shared = screen.getTrackPublication( lk_client.Track.Source.ScreenShare ).track;
+      var shown_video = shown.querySelector( "video" );
+      var shown_state = shown.querySelector( ".chat-group-call-state" );
+      var shown_encrypted = ( call.encrypted[ screen.identity ] === true );
+
+      shown.classList.add( "is-screen", "has-video" );
+
+      set_text( shown.querySelector( ".chat-group-call-name" ), ( screen.name || screen.identity ) + "'s screen" );
+      set_text( shown_state, shown_encrypted ? "Encrypted" : "Not encrypted" );
+
+      shown_state.classList.toggle( "is-open", !shown_encrypted );
+
+      if( shown_video.dataset.track !== String( shared.sid || "" ) )
+      {
+         shared.attach( shown_video );
+
+         shown_video.dataset.track = String( shared.sid || "" );
+      }
+   }
+
    Array.from( tiles.children ).forEach( function( tile )
    {
       if( !kept[ tile.dataset.identity ] )
@@ -863,13 +923,13 @@ function group_call_draw( )
    // NOTE: Kept for a lost connection, when LiveKit may have let its list go ("group_call_listen( )").
    call.others = people.length - 1;
 
-   var others = people.slice( 1 ).map( function( participant ) { return participant.identity; } );
+   var others = ( ( screen !== null ) ? [ screen_key ] : [ ] ).concat( people.slice( 1 ).map( function( participant ) { return participant.identity; } ) );
 
    if( others.indexOf( call.pinned ) < 0 )
       call.pinned = "";
 
-   var layout = ( call.pinned !== "" ) ? "speaker" : ( others.length >= 2 ) ? group_call_layout( ) : "grid";
-   var focus = ( layout === "speaker" ) ? call_focus( others, call.pinned, call.speaking, call.focus ) : "";
+   var layout = ( ( call.pinned !== "" ) || ( screen !== null ) ) ? "speaker" : ( others.length >= 2 ) ? group_call_layout( ) : "grid";
+   var focus = ( layout === "speaker" ) ? call_focus( others, call.pinned, ( screen !== null ) ? screen_key : call.speaking, call.focus ) : "";
    var grid = call_grid( Math.max( 1, others.length ) );
 
    call.focus = focus;
@@ -879,16 +939,21 @@ function group_call_draw( )
    tiles.style.setProperty( "--call-rows", String( grid.rows ) );
    tiles.style.setProperty( "--strip-rows", String( call_strip_rows( others.length ) ) );
 
-   people.forEach( function( participant, n )
+   var placed = people.map( function( participant ) { return { key: participant.identity, participant: participant, name: participant.name || participant.identity }; } );
+
+   if( screen !== null )
+      placed.push( { key: screen_key, participant: screen, name: ( screen.name || screen.identity ) + "'s screen" } );
+
+   placed.forEach( function( entry, n )
    {
-      var tile = group_call_tile( tiles, participant.identity );
-      var mine = ( participant === me );
-      var name = participant.name || participant.identity;
+      var tile = group_call_tile( tiles, entry.key );
+      var mine = ( entry.key === me.identity );
+      var name = entry.name;
 
       tile.classList.toggle( "is-corner", mine && ( others.length > 0 ) && ( layout === "grid" ) );
-      tile.classList.toggle( "is-focus", participant.identity === focus );
-      tile.classList.toggle( "is-pinned", participant.identity === call.pinned );
-      tile.style.order = ( participant.identity === focus ) ? "-1" : mine ? String( people.length ) : String( n );
+      tile.classList.toggle( "is-focus", entry.key === focus );
+      tile.classList.toggle( "is-pinned", entry.key === call.pinned );
+      tile.style.order = ( entry.key === focus ) ? "-1" : mine ? String( placed.length ) : String( n );
 
       if( mine )
       {
@@ -901,17 +966,19 @@ function group_call_draw( )
       {
          tile.setAttribute( "role", "button" );
          tile.setAttribute( "tabindex", "0" );
-         tile.setAttribute( "aria-pressed", ( participant.identity === call.pinned ) ? "true" : "false" );
-         tile.title = ( participant.identity === call.pinned ) ? "Unpin " + name : "Pin " + name + " - shown large";
+         tile.setAttribute( "aria-pressed", ( entry.key === call.pinned ) ? "true" : "false" );
+         tile.title = ( entry.key === call.pinned ) ? "Unpin " + name : "Pin " + name + " - shown large";
       }
    } );
 
    var switcher = document.getElementById( "group_call_layout" );
 
-   switcher.hidden = ( others.length < 2 ) && ( call.pinned === "" );
+   // NOTE: Not while a screen is shared - it is shown large.
+   switcher.hidden = ( screen !== null ) || ( ( others.length < 2 ) && ( call.pinned === "" ) );
    switcher.textContent = ( layout === "speaker" ) ? "Grid view" : "Speaker view";
 
-   document.getElementById( "group_call_status" ).textContent = group_call_count_text( people.length );
+   document.getElementById( "group_call_status" ).textContent = me.isScreenShareEnabled ? "You're sharing your screen"
+    : group_call_count_text( people.length );
 
    group_call_controls( );
 }

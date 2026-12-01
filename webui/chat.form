@@ -212,6 +212,8 @@ http://www.opensource.org/licenses/mit-license.php.
                   <button type="button" class="chat-call-btn is-end" id="call_decline" onclick="do_decline_call( )">Decline</button>
                   <button type="button" class="chat-call-btn" id="call_mute" aria-pressed="false" onclick="do_mute_call( )">Mute</button>
                   <button type="button" class="chat-call-btn" id="call_camera" aria-pressed="false" onclick="do_camera_call( )" hidden>Camera off</button>
+                  <!-- NOTE: Your screen in the call (2026-12-01, "do_share_call( )") - through LiveKit, where the browser can share. -->
+                  <button type="button" class="chat-call-btn" id="call_share" aria-pressed="false" onclick="do_share_call( )" hidden>Share screen</button>
                   <!-- NOTE: The call over everything (2026-12-01, "do_full_screen_call( )"). -->
                   <button type="button" class="chat-call-btn" id="call_full" aria-pressed="false" onclick="do_full_screen_call( 'call_panel' )"
                    hidden>Full screen</button>
@@ -236,6 +238,8 @@ http://www.opensource.org/licenses/mit-license.php.
                   <button type="button" class="chat-call-btn" id="group_call_mute" aria-pressed="false" onclick="do_mute_group_call( )" hidden>Mute</button>
                   <button type="button" class="chat-call-btn" id="group_call_camera" aria-pressed="false" onclick="do_camera_group_call( )"
                    hidden>Camera off</button>
+                  <button type="button" class="chat-call-btn" id="group_call_share" aria-pressed="false" onclick="do_share_group_call( )"
+                   hidden>Share screen</button>
                   <!-- NOTE: Grid or speaker view (2026-12-01, "do_group_call_layout( )") - once there are two others or more. -->
                   <button type="button" class="chat-call-btn" id="group_call_layout" onclick="do_group_call_layout( )" hidden>Speaker view</button>
                   <button type="button" class="chat-call-btn" id="group_call_full" aria-pressed="false"
