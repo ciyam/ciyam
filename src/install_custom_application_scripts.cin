@@ -18,7 +18,7 @@
    @{
       SCRIPT_NAME=create_ciyam_blockchain_application
 
-      VERSION=@file:~grep "CIYAM_VER=" $SCRIPT_NAME.cin 2> /dev/null
+      VERSION=@file:~grep "CIYAM_VER=" $SCRIPT_NAME.cin | sed 's/^[[:blank:]]*//' 2> /dev/null
 
       @ifdef $VERSION
       @{

@@ -41,7 +41,8 @@ NUM_ARGS=0
    NUM_HELPERS=$7
    SHARED_SECRET=$8
 
-   .system_peerchain_update -num=$NUM_HELPERS -auto=$AUTO_START -type=$PEER_TYPE -secret=$SHARED_SECRET -host_info=$HOST_NAME-$HOST_PORT $IDENTITY "$DESCRIPTION"
+   .system_peerchain_update -num=$NUM_HELPERS -auto=$AUTO_START \
+    -type=$PEER_TYPE -secret=$SHARED_SECRET -host_info=$HOST_NAME-$HOST_PORT $IDENTITY "$DESCRIPTION"
 
    @ifndef $ERROR
       #Updated global peerchain entry for identity '$IDENTITY'.
