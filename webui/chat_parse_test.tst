@@ -1009,6 +1009,7 @@ ok   - on the relay's own port when the node gives one - after its address, or a
 ok   - "3478:5349" (the turn_port setting) - TLS on the second, at the page's host by name only; a bad one, no relay
 ok   - spaces at a line's ends read anyway (a pasted answer had them, 2026-11-21)
 ok   - none when the node has no relay, or answers otherwise, or the host is odd
+ok   a call's description with ways to reach this device, or none gathered (2026-12-01)
 
 group calls
 ok   a group call's messages - made and read back

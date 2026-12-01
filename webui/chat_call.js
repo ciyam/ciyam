@@ -24,6 +24,9 @@ const c_call_ring_alerted_ms = 85000;
 // NOTE: How long the set-up waits for the browser to gather its ways to be reached - all are sent at once, in the offer or answer.
 const c_call_gather_ms = 5000;
 
+// NOTE: What is said when it gathered none - the browser's own settings stop it (2026-12-01: a Firefox's did).
+const c_call_no_candidates = "Check this browser's WebRTC settings - it found no way to connect the call.";
+
 // NOTE: A call that loses its connection (a phone moving from WiFi to 4G, say) is given this long to get it back before it ends
 // (2026-11-17) - the caller renewing it with a new description ("call_renew( )") once it has been lost for "c_call_drop_ms",
 // which a browser often gets back from by itself.
@@ -647,6 +650,14 @@ async function do_start_call( )
       if( g_call !== call )
          return;
 
+      // NOTE: No way to reach this device - not offered at all, as it could never connect ("call_has_candidates( )").
+      if( !call_has_candidates( call.pc.localDescription.sdp ) )
+      {
+         call_end_local( c_call_no_candidates );
+
+         return;
+      }
+
       var data = await call_pack( call.pc.localDescription.sdp );
 
       call.offered = true;
@@ -960,6 +971,16 @@ async function do_accept_call( )
 
       if( g_call !== call )
          return;
+
+      // NOTE: As for the caller - the caller told it couldn't connect.
+      if( !call_has_candidates( call.pc.localDescription.sdp ) )
+      {
+         call_send_quietly( "end", true );
+
+         call_end_local( c_call_no_candidates );
+
+         return;
+      }
 
       if( !await call_send( call.room, call.other, call.id, "answer", await call_pack( call.pc.localDescription.sdp ) ) )
          call_end_local( "The call couldn't be answered - the node didn't take it." );

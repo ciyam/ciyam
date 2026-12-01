@@ -2286,6 +2286,12 @@ check( "- none when the node has no relay, or answers otherwise, or the host is 
 } ).concat( [ cp.call_relay_servers( "1794043200:maya\nAbCdEfGhIjKlMnOpQrStUvWx+/0=", "a b" ).length,
  cp.call_relay_servers( "1794043200:maya\nAbCdEfGhIjKlMnOpQrStUvWx+/0=", "" ).length ] ), [ 0, 0, 0, 0, 0, 0, 0, 0 ] );
 
+check( "a call's description with ways to reach this device, or none gathered (2026-12-01)", [
+ "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=candidate:1 1 udp 2122260223 192.168.1.20 50000 typ host\r\n",
+ "v=0\na=candidate:2 1 udp 1686052607 203.0.113.7 50001 typ srflx raddr 0.0.0.0 rport 0\n",
+ "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:abcd\r\n", "v=0\r\ns=a=candidate:1\r\n", "", null ].map( cp.call_has_candidates ),
+ [ true, true, false, false, false, false ] );
+
 console.log( "" );
 console.log( "group calls" );
 

@@ -5393,6 +5393,13 @@ function call_relay_servers( text, host )
    return servers;
 }
 
+// NOTE: Whether a call's description offers any way to reach this device - none when the browser gathered no candidates (2026-12-01:
+// one whose WebRTC settings allow none, as a Firefox's did), so the call can't connect from either side.
+function call_has_candidates( sdp )
+{
+   return /^a=candidate:/m.test( String( sdp || "" ) );
+}
+
 // ---- Group calls (2026-11-30: through the node's LiveKit, in an encrypted room - "chat_call_group.js"). A call is said in the room
 // with messages sealed with its room key: "<marker>group <id> <at> <from> start" as one is begun, and "end" from the last to leave -
 // "id" eight hex digits, "at" the Unix seconds it was sealed, "from" who sealed it. Nobody is rung (2026-11-30: ringing everyone in a
@@ -5568,6 +5575,7 @@ if( typeof module !== "undefined" )
    module.exports = {
       c_call_chunk_chars: c_call_chunk_chars,
       call_relay_servers: call_relay_servers,
+      call_has_candidates: call_has_candidates,
       c_call_fresh_seconds: c_call_fresh_seconds,
       c_call_end_failed: c_call_end_failed,
       c_call_end_crossed: c_call_end_crossed,
