@@ -5342,7 +5342,8 @@ function call_relay_port( text )
 
 function call_relay_servers( text, host )
 {
-   var lines = String( text || "" ).replace( /^\s+|[\r\n]+$/g, "" ).split( /\r?\n/ );
+   // NOTE: Spaces at a line's ends are read past (2026-12-01: a pasted answer had them).
+   var lines = String( text || "" ).replace( /^\s+|\s+$/g, "" ).split( /\r?\n/ ).map( function( line ) { return line.trim( ); } );
    var port = c_call_relay_port;
    var tls_port = 0;
    var page_host = String( host || "" );

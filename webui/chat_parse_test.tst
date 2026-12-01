@@ -1007,6 +1007,7 @@ ok   - an address as the page has it, IPv6 in its brackets
 ok   - at the relay's own address when the node gives one - not the page's host
 ok   - on the relay's own port when the node gives one - after its address, or after an empty line
 ok   - "3478:5349" (the turn_port setting) - TLS on the second, at the page's host by name only; a bad one, no relay
+ok   - spaces at a line's ends read anyway (a pasted answer had them, 2026-11-21)
 ok   - none when the node has no relay, or answers otherwise, or the host is odd
 
 group calls
