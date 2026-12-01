@@ -355,7 +355,7 @@
       position: fixed;
       inset: 0;
       z-index: 59;
-      background: rgba( 15, 18, 26, 0.35 );
+      background: var(--color-chat-scrim-drawer);
    }
 
    .apps-panel

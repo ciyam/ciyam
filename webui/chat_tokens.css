@@ -56,6 +56,17 @@
    --color-chat-bg-band: var(--color-cool-200);
    --color-chat-text-band: #5f6879;
 
+   /* NOTE: What sits over the page (2026-12-01) - a dialog, the sign in's card, the invitation's - on a raised surface with a
+      faint edge, over a dimmed page ("--color-chat-scrim"); a phone's drawer dims it less. In dark a surface looks raised by
+      being lighter, not by its shadow, so the dark values lift it and dim harder. The canvas is the page a shade deeper, where
+      there is nothing behind to dim (the sign in, a room not yet joined). */
+   --color-chat-bg-overlay: var(--color-cool-100);
+   --color-chat-bg-canvas: var(--color-cool-250);
+   --color-chat-border-overlay: rgba(14, 15, 17, 0.06);
+   --color-chat-scrim: rgba(14, 15, 17, 0.45);
+   --color-chat-scrim-drawer: rgba(15, 18, 26, 0.35);
+   --shadow-chat-overlay: 0 12px 40px rgba(14, 15, 17, 0.22);
+
    --color-chat-rule: var(--color-cool-250);
    --color-chat-border: var(--color-cool-300);
    --color-chat-border-strong: var(--color-cool-400);
@@ -216,6 +227,13 @@
       --color-chat-bg-band: #1c1e28;
       --color-chat-text-band: var(--color-cool-550);
 
+      --color-chat-bg-overlay: #21232e;
+      --color-chat-bg-canvas: #0d0e13;
+      --color-chat-border-overlay: rgba(255, 255, 255, 0.09);
+      --color-chat-scrim: rgba(4, 5, 8, 0.66);
+      --color-chat-scrim-drawer: rgba(4, 5, 8, 0.5);
+      --shadow-chat-overlay: 0 16px 48px rgba(0, 0, 0, 0.7);
+
       --color-chat-rule: #24262f;
       --color-chat-border: #2c2e39;
       --color-chat-border-strong: #3a3d4a;
@@ -266,6 +284,13 @@
    --color-chat-bg-band: #1c1e28;
    --color-chat-text-band: var(--color-cool-550);
 
+   --color-chat-bg-overlay: #21232e;
+   --color-chat-bg-canvas: #0d0e13;
+   --color-chat-border-overlay: rgba(255, 255, 255, 0.09);
+   --color-chat-scrim: rgba(4, 5, 8, 0.66);
+   --color-chat-scrim-drawer: rgba(4, 5, 8, 0.5);
+   --shadow-chat-overlay: 0 16px 48px rgba(0, 0, 0, 0.7);
+
    --color-chat-rule: #24262f;
    --color-chat-border: #2c2e39;
    --color-chat-border-strong: #3a3d4a;
@@ -314,6 +339,13 @@
    --color-chat-bg-selected: #eceefe;
    --color-chat-bg-band: var(--color-cool-200);
    --color-chat-text-band: #5f6879;
+
+   --color-chat-bg-overlay: var(--color-cool-100);
+   --color-chat-bg-canvas: var(--color-cool-250);
+   --color-chat-border-overlay: rgba(14, 15, 17, 0.06);
+   --color-chat-scrim: rgba(14, 15, 17, 0.45);
+   --color-chat-scrim-drawer: rgba(15, 18, 26, 0.35);
+   --shadow-chat-overlay: 0 12px 40px rgba(14, 15, 17, 0.22);
 
    --color-chat-rule: var(--color-cool-250);
    --color-chat-border: var(--color-cool-300);
