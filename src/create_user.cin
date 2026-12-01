@@ -61,10 +61,12 @@ NUM_ARGS=0
             @endif
 
             .crypto_hash -x=! $SERVER_ID$PASSWORD$USER_LOGIN -u=$SERVER_ID$PASSWORD$USER_LOGIN
+
             .encrypt $OUTPUT
             PASSWORD=$OUTPUT
 
-            .pc admin @now $STORAGE $CLASS_NAME " $USER_TEMPLATE" "$FLD_NAME=$USER_NAME,$FLD_HANDLE=$USER_HANDLE,$FLD_USERNAME=$USER_LOGIN,$FLD_PASSWORD=$PASSWORD"
+            .pc admin @now $STORAGE $CLASS_NAME " $USER_TEMPLATE" \
+             "$FLD_NAME=$USER_NAME,$FLD_HANDLE=$USER_HANDLE,$FLD_USERNAME=$USER_LOGIN,$FLD_PASSWORD=$PASSWORD"
 
             .storage_term
          @}
