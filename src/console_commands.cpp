@@ -3351,6 +3351,7 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
 
                   int64_t val = 0;
                   int64_t rval = 0;
+                  int64_t sval = 0;
 
                   string lhs;
 
@@ -3370,8 +3371,10 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                      char op = str[ pos ];
 
                      bool or_equal = false;
+                     bool is_second = false;
                      bool is_negative = false;
                      bool was_transform = false;
+                     bool second_negative = false;
 
                      for( size_t i = pos + 1; i < str.length( ); i++ )
                      {
@@ -3379,7 +3382,9 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
 
                         if( i == pos + 1 )
                         {
-                           if( ch == '=' )
+                           if( ch == '+' )
+                              continue;
+                           else if( ch == '=' )
                            {
                               or_equal = true;
 
@@ -3393,11 +3398,29 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                            }
                         }
 
-                        if( ch >= '0' && ch <= '9' )
+                        // NOTE: Determines a numeric value
+                        // which can also be in the form of
+                        // a pair of numbers separated with
+                        // a '+' or '-'.
+                        if( ( ch >= '0' ) && ( ch <= '9' ) )
                         {
-                           rval *= 10;
+                           if( !is_second )
+                           {
+                              rval *= 10;
+                              rval += ( ch - '0' );
+                           }
+                           else
+                           {
+                              sval *= 10;
+                              sval += ( ch - '0' );
+                           }
+                        }
+                        else if( !is_second && ( ( ch == '+' ) || ( ch == '-' ) ) )
+                        {
+                           is_second = true;
 
-                           rval += ( ch - '0' );
+                           if( ch == '-' )
+                              second_negative = true;
                         }
                         else
                            break;
@@ -3405,6 +3428,11 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
 
                      if( is_negative )
                         rval *= -1;
+
+                     if( second_negative )
+                        sval *= -1;
+
+                     rval += sval;
 
                      if( !val )
                      {
