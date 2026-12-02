@@ -1420,6 +1420,7 @@ function call_end_local( said )
    // NOTE: Out of full screen as it ends - not left over a page with no call.
    if( call_is_full( document.getElementById( "call_panel" ) ) )
       call_leave_full_screen( );
+
    document.getElementById( "call_panel" ).hidden = true;
 
    // NOTE: The next call starts with its microphone and camera on - so do the buttons (found by review: a caller's stayed "Unmute").
@@ -1659,13 +1660,15 @@ function call_livekit_other( call )
    } )[ 0 ] || null;
 }
 
-// NOTE: Met - the one found held to from now on ("call_livekit_other( )"), and the call going.
+// NOTE: Met - the one found held to from now on ("call_livekit_other( )"), and the call going. Drawn again at once, as their tracks
+// came before the call was going (found by review, 2026-12-02: "Share screen" stayed hidden until LiveKit next said something).
 function call_livekit_met( call, participant )
 {
    if( call.peer === "" )
       call.peer = participant.identity;
 
    call_connected( );
+   call_livekit_draw( call );
 }
 
 // NOTE: Whether "participant" is the one whose sound is played - the one met, or, before then, one by the other's name.
