@@ -1965,8 +1965,8 @@ th[aria-sort='descending'] .home-sort::after
    }
 }
 
-/* NOTE: Your files (2026-11-28, on Home until 2026-12-01) - each person's own files, laid out as People: a row each, its kind (or the picture itself), name, when,
-   Download and Delete. */
+/* NOTE: Your files (2026-11-28, on Home until 2026-12-01) - each person's own files, laid out as People: a row each, its kind (or the
+   picture itself), name, when, Download and Delete. */
 .account-upload
 {
    display: flex;

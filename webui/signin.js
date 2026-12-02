@@ -1109,7 +1109,6 @@ function signin_show_progress( stage, value )
    }
 }
 
-// NOTE: "on_progress" shows what it is doing somewhere else - the console's own sign in, from its prompt - the card by default.
 // NOTE: Whether the node answers at all ("/system" needs no session, and is never kept by the apps' service worker).
 async function signin_node_answers( )
 {
@@ -1125,6 +1124,7 @@ async function signin_node_answers( )
    }
 }
 
+// NOTE: "on_progress" shows what it is doing somewhere else - the console's own sign in, from its prompt - the card by default.
 async function signin_connect( pin, hashed, password, on_progress )
 {
    ciyam.error = "";

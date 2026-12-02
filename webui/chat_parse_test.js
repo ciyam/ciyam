@@ -2290,7 +2290,7 @@ check( "- \"3478:5349\" (the turn_port setting) - TLS on the second, at the page
  + p, "api.ciyam.org" ).length ) ],
  [ [ "stun:203.0.113.7:3478", "turn:203.0.113.7:3478?transport=udp", "turn:203.0.113.7:3478?transport=tcp",
  "turns:api.ciyam.org:5349?transport=tcp" ], 3, 3, [ 0, 0, 0, 0, 0 ] ] );
-check( "- spaces at a line's ends read anyway (a pasted answer had them, 2026-11-21)", [ cp.call_relay_servers(
+check( "- spaces at a line's ends read anyway (2026-12-01: a pasted answer had them)", [ cp.call_relay_servers(
  "1794043200:maya  \r\nAbCdEfGhIjKlMnOpQrStUvWx+/0= \r\n 203.0.113.7\t\r\n3477 \r\n", "api.ciyam.org" ).map( s => s.urls ),
  cp.call_relay_servers( " 1794043200:maya \n AbCdEfGhIjKlMnOpQrStUvWx+/0=\n  \n3478:5349 ", "api.ciyam.org" ).length ],
  [ [ "stun:203.0.113.7:3477", "turn:203.0.113.7:3477?transport=udp", "turn:203.0.113.7:3477?transport=tcp" ], 4 ] );

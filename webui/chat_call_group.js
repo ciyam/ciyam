@@ -939,7 +939,10 @@ function group_call_draw( )
    tiles.style.setProperty( "--call-rows", String( grid.rows ) );
    tiles.style.setProperty( "--strip-rows", String( call_strip_rows( others.length ) ) );
 
-   var placed = people.map( function( participant ) { return { key: participant.identity, participant: participant, name: participant.name || participant.identity }; } );
+   var placed = people.map( function( participant )
+   {
+      return { key: participant.identity, participant: participant, name: participant.name || participant.identity };
+   } );
 
    if( screen !== null )
       placed.push( { key: screen_key, participant: screen, name: ( screen.name || screen.identity ) + "'s screen" } );
