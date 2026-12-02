@@ -5152,7 +5152,9 @@ function do_undo_delete( )
    {
       return ciyam.create_message( undo.room, "for=" + edit_for_value( undo.unique, undo.is_private ) + ";text=" + words, function( response )
       {
-         hide_undo_delete( );
+         // NOTE: Not another message's Undo, offered as this one was sent (found by review, 2026-12-02).
+         if( g_undo_delete === undo )
+            hide_undo_delete( );
 
          if( is_error_response( response ) )
          {
