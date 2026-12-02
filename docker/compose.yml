@@ -24,4 +24,7 @@ services:
     # environment:
     #   CIYAM_TURN_SECRET: "<a long random secret>"
     #   CIYAM_TURN_IP_ADDR: "<this node's public address>"
+    # NOTE: The server is otherwise the container's first process, and reaps none of the scripts left to it - a small init does,
+    # as a real install's does.
+    init: true
     stop_grace_period: 20s
