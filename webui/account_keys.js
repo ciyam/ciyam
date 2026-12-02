@@ -345,6 +345,19 @@ function keys_contacts_shown_in( )
     : { busy: "contacts_busy", error: "keys_add_error" };
 }
 
+// NOTE: A refusal said where it is seen once the answer comes - in the card, or on the page should the card have been closed while
+// the change was saved (found by review, 2026-12-03: it was said in the hidden card, and cleared as it next opened).
+function keys_contacts_said( said_in )
+{
+   var now = keys_contacts_shown_in( ).error;
+
+   if( now === said_in )
+      return;
+
+   set_error( now, document.getElementById( said_in ).textContent );
+   set_error( said_in, "" );
+}
+
 function keys_contacts_busy( text )
 {
    [ "contacts_busy", "contacts_page_busy" ].forEach( function( id )
@@ -2062,6 +2075,8 @@ function keys_show_public( )
 
 function keys_hide_public( )
 {
+   var was_open = !document.getElementById( "keys_public_part" ).hidden;
+
    keys_scan_stop( );
 
    document.getElementById( "keys_qr" ).replaceChildren( );
@@ -2077,7 +2092,8 @@ function keys_hide_public( )
    keys_scan_status( "" );
    set_error( "keys_add_error", "" );
 
-   if( g_keys )
+   // NOTE: Back to Add a new contact only from the card - not as the keys are opened or let go (found by review, 2026-12-03).
+   if( was_open && g_keys )
       document.getElementById( "keys_public_show" ).focus( );
 }
 
@@ -2482,7 +2498,7 @@ async function keys_store_contacts( change, busy_text )
    if( latest === null )
    {
       keys_contacts_busy( "" );
-      set_error( error, "Your keys could not be read again from the node - reload the page to try again." );
+      set_error( keys_contacts_shown_in( ).error, "Your keys could not be read again from the node - reload the page to try again." );
 
       return false;
    }
@@ -2497,7 +2513,7 @@ async function keys_store_contacts( change, busy_text )
       g_keys.contacts = latest.contacts;
 
       keys_draw_contacts( );
-      set_error( error, problem );
+      set_error( keys_contacts_shown_in( ).error, problem );
 
       return false;
    }
@@ -2508,7 +2524,11 @@ async function keys_store_contacts( change, busy_text )
    keys_contacts_busy( "" );
 
    if( !saved )
+   {
+      keys_contacts_said( error );
+
       return false;
+   }
 
    g_keys.contacts = contacts;
 
