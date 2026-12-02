@@ -737,8 +737,15 @@ function own_picture_keep_blob( blob )
    }
 
    var reader = new FileReader( );
+   var asked = ciyam.sessid;
 
-   reader.onload = function( ) { own_picture_keep( String( reader.result || "" ) ); };
+   // NOTE: Not after signing out meanwhile - the picture would be shown again (found by review, 2026-12-02).
+   reader.onload = function( )
+   {
+      if( ciyam.sessid === asked )
+         own_picture_keep( String( reader.result || "" ) );
+   };
+
    reader.readAsDataURL( blob );
 }
 
@@ -791,15 +798,24 @@ async function own_picture_load( )
 
    try
    {
-      var listing = await ( await fetch( ciyam.get_cws_url( ) + "/user-files?" + query + "&format=text" ) ).text( );
+      var answer = await fetch( ciyam.get_cws_url( ) + "/user-files?" + query + "&format=text" );
+      var listing = answer.ok ? await answer.text( ) : "";
       var name = picture_found( listing );
       var blob = null;
+
+      // NOTE: Only what was read is kept for the tab - a listing or picture that couldn't be read says nothing of whether there is one,
+      // so it is asked again as the page is next refreshed (found by review, 2026-12-02).
+      if( !answer.ok || is_error_response( listing ) )
+         throw new Error( "not read" );
 
       if( name !== "" )
       {
          var response = await fetch( ciyam.host_info + "/(0)/" + encodeURIComponent( user || "admin" ) + "/" + name + "?" + query );
 
-         blob = response.ok ? new Blob( [ await response.blob( ) ], { type: ( name === c_picture_names[ 0 ] ) ? "image/webp" : "image/jpeg" } ) : null;
+         if( !response.ok )
+            throw new Error( "not read" );
+
+         blob = new Blob( [ await response.blob( ) ], { type: ( name === c_picture_names[ 0 ] ) ? "image/webp" : "image/jpeg" } );
       }
 
       if( ciyam.sessid === asked )
@@ -807,5 +823,7 @@ async function own_picture_load( )
    }
    catch( e )
    {
+      if( g_own_picture_asked === asked )
+         g_own_picture_asked = "";
    }
 }
