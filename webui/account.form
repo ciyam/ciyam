@@ -697,43 +697,76 @@ http://www.opensource.org/licenses/mit-license.php.
                      <div class="account-actions-row" id="contacts_start_row">
                         <button type="button" class="chat-btn chat-btn--primary" id="keys_public_show">Add a new contact</button>
                      </div>
-                     <div class="account-contact-add" id="keys_public_part" hidden>
-                        <!-- NOTE: Your code to scan, and theirs scanned - added once read, so no steps (2026-11-20). The codes
-                             as text, and a picture of theirs, only for when a camera can't be used - opened by itself then, as the
-                             keys' exchanges ("keys_manual_open( )"). -->
-                        <div class="account-contact-own">
-                           <div class="chat-label">Your contact code</div>
-                           <div class="account-keys-qr" id="keys_qr" aria-hidden="true"></div>
-                        </div>
-                        <div class="chat-scan-reader" id="contacts_scan_reader"></div>
-                        <p class="account-lede" id="contacts_scan_status" role="status" aria-live="polite"></p>
-                        <input type="file" id="contacts_scan_file" accept="image/*" hidden>
-                        <details class="account-keys-manual" id="contacts_manual">
-                           <summary>Can't use the camera?</summary>
-                           <div class="account-keys-manual-fields">
-                              <div class="account-contact-own">
-                                 <div class="chat-label">Your contact code as text</div>
-                                 <code class="account-keys-key" id="keys_public"></code>
+                     <!-- NOTE: Removing a contact said here - adding one says so in its card ("keys_contacts_shown_in( )"). -->
+                     <div class="chat-error-text" id="contacts_error" role="alert"></div>
+                     <div class="chat-signin-busy" id="contacts_page_busy" hidden>
+                        <span class="chat-logo chat-logo--busy"></span><span id="contacts_page_busy_text" role="status"></span>
+                     </div>
+                     <!-- NOTE: A card that turns over (2026-12-02) - your code on its front, theirs scanned on its back, either of
+                          you turning it by who scans first; turned back by itself once you have theirs. The codes as text, and a
+                          picture of theirs, only for when a camera can't be used - on the back, opened by itself then
+                          ("keys_manual_open( )"). Closed with Done, the cross or Escape ("keys_hide_public( )"). -->
+                     <div class="chat-scrim account-contact-scrim" id="keys_public_part" hidden>
+                        <div class="account-contact-card" id="contact_card" role="dialog" aria-modal="true"
+                         aria-labelledby="contact_card_title">
+                           <div class="account-contact-face is-front" id="contact_card_front">
+                              <div class="account-contact-head">
+                                 <h2 id="contact_card_title">Your contact code</h2>
+                                 <button type="button" class="account-contact-close" aria-label="Close"
+                                  data-contact-close>&times;</button>
                               </div>
-                              <div>
-                                 <label class="chat-label" for="keys_add_key">Their contact code</label>
-                                 <textarea class="chat-field account-keys-words" id="keys_add_key" rows="3" autocomplete="off"
-                                  autocapitalize="off" spellcheck="false"></textarea>
+                              <p class="account-contact-with" id="contact_card_with_front"></p>
+                              <div class="account-contact-qr">
+                                 <div class="account-keys-qr" id="keys_qr" aria-hidden="true"></div>
                               </div>
-                              <div class="account-actions-row">
-                                 <button type="button" class="chat-btn" id="contacts_picture">Choose a picture&hellip;</button>
-                                 <button type="button" class="chat-btn chat-btn--primary" id="keys_add">Add them</button>
+                              <p class="account-contact-hint" id="contact_card_hint">Let them scan this - best together, where no
+                               one else can see the screen.</p>
+                              <div class="account-contact-foot">
+                                 <button type="button" class="account-contact-link" id="contact_card_manual">Can't use the camera?</button>
+                                 <span class="account-contact-buttons">
+                                    <button type="button" class="chat-btn" id="keys_public_hide">Done</button>
+                                    <button type="button" class="chat-btn chat-btn--primary" id="contact_card_to_scan">Scan theirs</button>
+                                 </span>
                               </div>
                            </div>
-                        </details>
-                        <div class="account-actions-row">
-                           <button type="button" class="chat-btn" id="keys_public_hide">Done</button>
-                           <button type="button" class="chat-btn chat-btn--primary" id="contacts_scan">Scan their code</button>
+                           <div class="account-contact-face is-back" id="contact_card_back">
+                              <div class="account-contact-head">
+                                 <h2>Scan their code</h2>
+                                 <button type="button" class="account-contact-close" aria-label="Close"
+                                  data-contact-close>&times;</button>
+                              </div>
+                              <p class="account-contact-with" id="contact_card_with_back"></p>
+                              <div class="chat-scan-reader" id="contacts_scan_reader"></div>
+                              <p class="account-lede" id="contacts_scan_status" role="status" aria-live="polite"></p>
+                              <input type="file" id="contacts_scan_file" accept="image/*" hidden>
+                              <details class="account-keys-manual" id="contacts_manual">
+                                 <summary>Can't use the camera?</summary>
+                                 <div class="account-keys-manual-fields">
+                                    <div class="account-contact-own">
+                                       <div class="chat-label">Your contact code as text</div>
+                                       <code class="account-keys-key" id="keys_public"></code>
+                                    </div>
+                                    <div>
+                                       <label class="chat-label" for="keys_add_key">Their contact code</label>
+                                       <textarea class="chat-field account-keys-words" id="keys_add_key" rows="3" autocomplete="off"
+                                        autocapitalize="off" spellcheck="false"></textarea>
+                                    </div>
+                                    <div class="account-actions-row">
+                                       <button type="button" class="chat-btn" id="contacts_picture">Choose a picture&hellip;</button>
+                                       <button type="button" class="chat-btn chat-btn--primary" id="keys_add">Add them</button>
+                                    </div>
+                                 </div>
+                              </details>
+                              <div class="chat-error-text" id="keys_add_error" role="alert"></div>
+                              <div class="chat-signin-busy" id="contacts_busy" hidden>
+                                 <span class="chat-logo chat-logo--busy"></span><span id="contacts_busy_text" role="status"></span>
+                              </div>
+                              <div class="account-contact-foot">
+                                 <button type="button" class="chat-btn" id="contact_card_to_show">Show my code</button>
+                                 <button type="button" class="chat-btn" id="contacts_scan">Start the camera</button>
+                              </div>
+                           </div>
                         </div>
-                     </div>
-                     <div class="chat-error-text" id="keys_add_error" role="alert"></div>
-                     <div class="chat-signin-busy" id="contacts_busy" hidden>
-                        <span class="chat-logo chat-logo--busy"></span><span id="contacts_busy_text" role="status"></span>
                      </div>
                   </div>
                </div>

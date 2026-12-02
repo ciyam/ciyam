@@ -337,11 +337,23 @@ function keys_drawn( )
    } );
 }
 
-// NOTE: A change to Contacts, said under it - its section's own (2026-10-26).
+// NOTE: A change to Contacts, said under it - its section's own (2026-10-26); in the card while adding one (2026-12-02), on the page
+// otherwise (removing one).
+function keys_contacts_shown_in( )
+{
+   return document.getElementById( "keys_public_part" ).hidden ? { busy: "contacts_page_busy", error: "contacts_error" }
+    : { busy: "contacts_busy", error: "keys_add_error" };
+}
+
 function keys_contacts_busy( text )
 {
-   document.getElementById( "contacts_busy" ).hidden = !text;
-   document.getElementById( "contacts_busy_text" ).textContent = text || "";
+   [ "contacts_busy", "contacts_page_busy" ].forEach( function( id )
+   {
+      var shown = ( id === keys_contacts_shown_in( ).busy ) && !!text;
+
+      document.getElementById( id ).hidden = !shown;
+      document.getElementById( id + "_text" ).textContent = shown ? text : "";
+   } );
 }
 
 // NOTE: Words and keys gone from the page - after saving, cancelling or signing out.
@@ -385,6 +397,7 @@ function keys_clear( )
    keys_contacts_busy( "" );
    set_error( "keys_error", "" );
    set_error( "keys_add_error", "" );
+   set_error( "contacts_error", "" );
 }
 
 // NOTE: From My account - which part, from this browser and the node ("keys_state( )" in "account_parse.js").
@@ -2036,12 +2049,15 @@ function keys_show_public( )
    box.querySelectorAll( "[title]" ).forEach( function( node ) { node.removeAttribute( "title" ); } );
 
    set_error( "keys_add_error", "" );
+   set_error( "contacts_error", "" );
    keys_scan_status( "" );
 
    document.getElementById( "contacts_manual" ).open = false;
    document.getElementById( "keys_public_part" ).hidden = false;
    document.getElementById( "contacts_start_row" ).hidden = true;
-   document.getElementById( "contacts_scan" ).focus( );
+
+   keys_contact_card_added( "" );
+   keys_contact_turn( false, false );
 }
 
 function keys_hide_public( )
@@ -2055,8 +2071,75 @@ function keys_hide_public( )
    document.getElementById( "keys_public_part" ).hidden = true;
    document.getElementById( "contacts_start_row" ).hidden = false;
 
+   keys_contact_card_added( "" );
+   keys_contact_turn( false, false );
+
    keys_scan_status( "" );
    set_error( "keys_add_error", "" );
+
+   if( g_keys )
+      document.getElementById( "keys_public_show" ).focus( );
+}
+
+// NOTE: The card turned over (2026-12-02: as either of you scans first) - to its back, the camera started there unless "manual" (Can't
+// use the camera?, the codes as text opened instead); to its front, the camera let go. The face away kept out of reach.
+function keys_contact_turn( to_back, manual )
+{
+   var card = document.getElementById( "contact_card" );
+   var front = document.getElementById( "contact_card_front" );
+   var back = document.getElementById( "contact_card_back" );
+
+   card.classList.toggle( "is-turned", to_back );
+
+   front.inert = to_back;
+   back.inert = !to_back;
+
+   front.setAttribute( "aria-hidden", to_back ? "true" : "false" );
+   back.setAttribute( "aria-hidden", to_back ? "false" : "true" );
+
+   if( document.getElementById( "keys_public_part" ).hidden )
+      return;
+
+   if( !to_back )
+   {
+      keys_scan_stop( );
+
+      document.getElementById( card.classList.contains( "is-added" ) ? "keys_public_hide" : "contact_card_to_scan" ).focus( );
+
+      return;
+   }
+
+   if( manual )
+   {
+      keys_manual_open( "contacts" );
+
+      document.getElementById( "keys_add_key" ).focus( );
+   }
+   else
+   {
+      document.getElementById( "contact_card_to_show" ).focus( );
+
+      keys_scan_start( "contacts" );
+   }
+}
+
+// NOTE: "name" now has been added from the card ("" for no one yet) - said on both faces, and Done made the way on.
+function keys_contact_card_added( name )
+{
+   var card = document.getElementById( "contact_card" );
+   var said = ( name !== "" ) ? "You have " + name + "'s code." : "";
+
+   card.classList.toggle( "is-added", name !== "" );
+
+   document.getElementById( "contact_card_with_front" ).textContent = said;
+   document.getElementById( "contact_card_with_back" ).textContent = said;
+   document.getElementById( "contact_card_hint" ).textContent = ( name !== "" )
+    ? "Now let " + name + " scan yours, if they haven't yet. Once they've added you too, your direct messages are encrypted."
+    : "Let them scan this - best together, where no one else can see the screen.";
+
+   document.getElementById( "keys_public_hide" ).classList.toggle( "chat-btn--primary", name !== "" );
+   document.getElementById( "contact_card_to_scan" ).classList.toggle( "chat-btn--primary", name === "" );
+   document.getElementById( "contact_card_to_scan" ).textContent = ( name !== "" ) ? "Scan another" : "Scan theirs";
 }
 
 // NOTE: Their contact code read by the camera, or from a picture of it where there is no camera or no https ("qr_scan.js") -
@@ -2389,7 +2472,9 @@ async function keys_latest( )
 // once the node has them.
 async function keys_store_contacts( change, busy_text )
 {
-   set_error( "keys_add_error", "" );
+   var error = keys_contacts_shown_in( ).error;
+
+   set_error( error, "" );
    keys_contacts_busy( busy_text );
 
    var latest = await keys_latest( );
@@ -2397,7 +2482,7 @@ async function keys_store_contacts( change, busy_text )
    if( latest === null )
    {
       keys_contacts_busy( "" );
-      set_error( "keys_add_error", "Your keys could not be read again from the node - reload the page to try again." );
+      set_error( error, "Your keys could not be read again from the node - reload the page to try again." );
 
       return false;
    }
@@ -2412,13 +2497,13 @@ async function keys_store_contacts( change, busy_text )
       g_keys.contacts = latest.contacts;
 
       keys_draw_contacts( );
-      set_error( "keys_add_error", problem );
+      set_error( error, problem );
 
       return false;
    }
 
    var saved = await keys_send( g_keys.access, g_keys.rounds, { primary: g_keys.primary, secondary: g_keys.secondary, contacts: contacts,
-    rooms: latest.rooms, people: latest.people }, "keys_add_error", "That", latest.guard );
+    rooms: latest.rooms, people: latest.people }, error, "That", latest.guard );
 
    keys_contacts_busy( "" );
 
@@ -2463,6 +2548,13 @@ async function keys_add_contact( )
       document.getElementById( "keys_add_key" ).value = "";
 
       keys_scan_status( contact.name + " added - once they have added you too, your direct messages are encrypted." );
+
+      // NOTE: The card turned back to your code by itself (2026-12-02) - they may still need it.
+      if( !document.getElementById( "keys_public_part" ).hidden )
+      {
+         keys_contact_card_added( contact.name );
+         keys_contact_turn( false, false );
+      }
    }
 }
 
@@ -2921,6 +3013,22 @@ function install_keys( )
    document.getElementById( "keys_forget" ).addEventListener( "click", keys_forget );
    document.getElementById( "keys_public_show" ).addEventListener( "click", keys_show_public );
    document.getElementById( "keys_public_hide" ).addEventListener( "click", keys_hide_public );
+   document.getElementById( "contact_card_to_scan" ).addEventListener( "click", function( ) { keys_contact_turn( true, false ); } );
+   document.getElementById( "contact_card_to_show" ).addEventListener( "click", function( ) { keys_contact_turn( false, false ); } );
+   document.getElementById( "contact_card_manual" ).addEventListener( "click", function( ) { keys_contact_turn( true, true ); } );
+   document.querySelectorAll( "[data-contact-close]" ).forEach( function( button ) { button.addEventListener( "click", keys_hide_public ); } );
+
+   // NOTE: The card closed by a press beside it, or Escape - as the other dialogs.
+   document.getElementById( "keys_public_part" ).addEventListener( "click", function( event )
+   {
+      if( event.target === this )
+         keys_hide_public( );
+   } );
+   document.getElementById( "keys_public_part" ).addEventListener( "keydown", function( event )
+   {
+      if( event.key === "Escape" )
+         keys_hide_public( );
+   } );
    document.getElementById( "keys_device" ).addEventListener( "click", keys_show_device );
    document.getElementById( "keys_device_hide" ).addEventListener( "click", keys_hide_device );
    document.getElementById( "keys_device_done" ).addEventListener( "click", keys_hide_device );

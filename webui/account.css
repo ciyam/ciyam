@@ -1164,6 +1164,202 @@ button.account-back,
    display: none;
 }
 
+/* NOTE: Adding a contact as a card that turns over (2026-12-02) - your code on its front, the camera on its back, both faces in one
+   grid cell so the card keeps the taller one's height; the face away is out of reach ("inert"). Without motion, a fade. */
+.account-contact-scrim[hidden]
+{
+   display: none;
+}
+
+.account-contact-scrim
+{
+   perspective: 1400px;
+}
+
+.account-contact-card
+{
+   display: grid;
+   width: 100%;
+   max-width: 400px;
+   max-height: 100%;
+   transform-style: preserve-3d;
+   transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.account-contact-card.is-turned
+{
+   transform: rotateY(180deg);
+}
+
+.account-contact-face
+{
+   grid-area: 1 / 1;
+   display: flex;
+   flex-direction: column;
+   gap: 14px;
+   min-width: 0;
+   padding: 22px 22px 18px;
+   overflow-y: auto;
+   border: 1px solid var(--color-chat-border-overlay);
+   border-radius: var(--radius-lg);
+   background: var(--color-chat-bg-overlay);
+   box-shadow: var(--shadow-chat-overlay);
+   backface-visibility: hidden;
+   -webkit-backface-visibility: hidden;
+}
+
+.account-contact-face.is-back
+{
+   transform: rotateY(180deg);
+}
+
+.account-contact-head
+{
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 10px;
+}
+
+.account-contact-head h2
+{
+   margin: 0;
+   font-size: var(--font-size-chat-title);
+   font-weight: 600;
+}
+
+.account-contact-close
+{
+   flex: none;
+   width: 32px;
+   height: 32px;
+   border: 0;
+   border-radius: var(--radius-sm);
+   background: none;
+   color: var(--color-chat-text-secondary);
+   font-size: 22px;
+   line-height: 1;
+   cursor: pointer;
+}
+
+.account-contact-close:hover
+{
+   background: var(--color-chat-border);
+   color: var(--color-chat-text);
+}
+
+.account-contact-with
+{
+   margin: 0;
+   color: var(--color-chat-text-secondary);
+   font-size: var(--font-size-chat-meta);
+}
+
+.account-contact-with:empty
+{
+   display: none;
+}
+
+.account-contact-qr
+{
+   display: flex;
+   justify-content: center;
+}
+
+.account-contact-qr .account-keys-qr
+{
+   padding: 10px;
+}
+
+.account-contact-hint
+{
+   margin: 0;
+   text-align: center;
+   color: var(--color-chat-text-secondary);
+   font-size: var(--font-size-chat-meta);
+}
+
+.account-contact-foot
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   justify-content: space-between;
+   gap: 8px;
+}
+
+.account-contact-buttons
+{
+   display: flex;
+   gap: 8px;
+   margin-left: auto;
+}
+
+/* NOTE: The buttons the same size, as an actions row's; once you have theirs, Done the main one, on the right. */
+.account-contact-foot .chat-btn
+{
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   height: 40px;
+   padding: 0 16px;
+   font-size: var(--font-size-chat-body);
+}
+
+.account-contact-card.is-added #keys_public_hide
+{
+   order: 2;
+}
+
+.account-contact-link
+{
+   padding: 0;
+   border: 0;
+   background: none;
+   color: var(--color-chat-text-secondary);
+   font: inherit;
+   font-size: var(--font-size-chat-meta);
+   text-decoration: underline;
+   cursor: pointer;
+}
+
+.account-contact-face .account-lede:empty,
+.account-contact-face .chat-error-text:empty
+{
+   display: none;
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+   .account-contact-card,
+   .account-contact-card.is-turned,
+   .account-contact-face.is-back
+   {
+      transform: none;
+      transition: none;
+   }
+
+   .account-contact-face
+   {
+      transition: opacity 0.2s;
+   }
+
+   .account-contact-card.is-turned .account-contact-face.is-front,
+   .account-contact-card:not(.is-turned) .account-contact-face.is-back
+   {
+      opacity: 0;
+      pointer-events: none;
+   }
+}
+
+@media (max-width: 600px)
+{
+   .account-contact-scrim
+   {
+      padding: 16px;
+   }
+}
+
 .account-keys-qr
 {
    flex: none;
