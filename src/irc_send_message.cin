@@ -447,8 +447,33 @@ RETURN=
 
          @ifdef $NOT_FOUND
          @{
+            BAD_REACTION=
+
+            @ifdef $IS_REACTION
+               .system_variable @irc_prior_$ROOM
+               CHECK_PRIOR=$OUTPUT
+
+               @ifdef $CHECK_PRIOR
+                  NAMES_LEN=@strlen:$NAMES
+                  CHECK_PRIOR_LEN=@strlen:$CHECK_PRIOR
+
+                  @if $CHECK_PRIOR_LEN #< $NAMES_LEN
+                     CHECK_PRIOR=@padlen:-$NAMES_LEN,0:$CHECK_PRIOR
+                  @endif
+
+                  @if $NAMES #<= $CHECK_PRIOR
+                     IS_REACTION=
+                     BAD_REACTION=1
+                  @endif
+               @endif
+            @endif
+
             @ifndef $IS_REACTION
-               ERROR=Source message for edit was not found (or is not own).
+               @ifdef $BAD_REACTION
+                  ERROR=Reactions must be to messages after prior close time.
+               @else
+                  ERROR=Source message for edit was not found (or is not own).
+               @endif
             @else
             @{
                DECODED=@base64:$MESSAGE

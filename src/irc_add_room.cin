@@ -187,6 +187,8 @@ RETURN=
             ERROR=Unable to obtain the system IRC lock (try again later).
          @else
          @{
+            WHEN_CLOSED=
+
             @ifdef $EXISTING
             @{
                .system_variable @irc_close_$EXISTING
@@ -194,6 +196,7 @@ RETURN=
                @{
                   NOW=@unix:
                   @if $NOW #> $OUTPUT
+                     WHEN_CLOSED=$OUTPUT
                      ERROR=This room has been closed.
                   @endif
                @}
@@ -208,6 +211,17 @@ RETURN=
                @{
                   CLOSE=1
                   WHEN=@substr:1,10:$NAME
+
+                  ; NOTE: If the WHEN for a CLOSE
+                  ; equals WHEN_CLOSED will clear
+                  ; the "closed" error as it will
+                  ; instead be re-opened.
+                  @ifdef $WHEN_CLOSED
+                     @ifeq "$WHEN" "$WHEN_CLOSED"
+                        ERROR=
+                     @endif
+                  @endif
+
                   DISALLOWED=
                   @ifeq "$EXISTING" "$ENTRANCE_ROOM"
                      DISALLOWED=1
@@ -216,6 +230,7 @@ RETURN=
                   @elif "$EXISTING" = "$STARTING_ROOM"
                      DISALLOWED=1
                   @endif
+
                   @ifdef $DISALLOWED
                      ERROR=This room may not be closed.
                   @endif
@@ -337,6 +352,9 @@ RETURN=
                         @{
                            @if $WHEN #> $OUTPUT
                               ERROR=Room opening may not be extended.
+                           @elif $WHEN = $OUTPUT
+                              .system_variable @irc_close_$EXISTING ""
+                              .system_variable @irc_prior_$EXISTING "$WHEN"
                            @endif
                         @}
                         @else
