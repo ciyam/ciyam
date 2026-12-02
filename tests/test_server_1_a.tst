@@ -272,6 +272,11 @@ ghi
 i
 abcdefgh
 abcdefg
+fghi
+efghi
+defghi
+cdefghi
+bcdefghi
 defghi
 abcdef
 def
