@@ -1415,6 +1415,8 @@ function call_end_local( said )
       video.dataset.track = "";
    } );
 
+   call_sharing_draw( "call_sharing", null );
+
    document.getElementById( "call_audio" ).replaceChildren( );
 
    // NOTE: Out of full screen as it ends - not left over a page with no call.
@@ -1824,6 +1826,8 @@ function call_livekit_draw( call )
    share.setAttribute( "aria-pressed", sharing ? "true" : "false" );
    share.textContent = sharing ? "Stop sharing" : "Share screen";
 
+   call_sharing_draw( "call_sharing", call.lk.localParticipant );
+
    if( call.peer !== "" )
       Array.from( document.getElementById( "call_audio" ).children ).forEach( function( sound )
       {
@@ -1850,6 +1854,35 @@ function call_livekit_show( video, publication )
       track.attach( video );
    else
       video.srcObject = null;
+}
+
+// NOTE: Your own screen while you share it (2026-12-03: "the person sharing the screen has no indication as to what they are sharing
+// (easy to forget)") - small, in the corner away from your camera, saying what was picked, with Stop sharing on it. Gone when it stops,
+// from the browser's own bar too (LiveKit's "LocalTrackUnpublished" redraws). "local" null takes it away.
+function call_sharing_draw( box_id, local )
+{
+   var box = document.getElementById( box_id );
+   var shared = ( ( local !== null ) && local.isScreenShareEnabled ) ? local.getTrackPublication( LivekitClient.Track.Source.ScreenShare ) : null;
+   var showing = !!shared && !!shared.track;
+
+   call_livekit_show( box.querySelector( "video" ), showing ? shared : null );
+
+   box.hidden = !showing;
+
+   if( !showing )
+      return;
+
+   var surface = "";
+
+   try
+   {
+      surface = shared.track.mediaStreamTrack.getSettings( ).displaySurface || "";
+   }
+   catch( e )
+   {
+   }
+
+   box.querySelector( ".chat-call-sharing-what" ).textContent = call_sharing_text( surface );
 }
 
 // ---- The panel

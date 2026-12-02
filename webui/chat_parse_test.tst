@@ -1036,6 +1036,7 @@ ok   - an address from the node's config file, not checked as a setting is - ws 
 ok   the call server as host and port - its own, or its scheme's; nothing for an address not understood
 ok   - a join that failed, its media, its token refused, or a call lost, each naming it; one in the browser naming none
 ok   - which, from what LiveKit threw - ICE a word, not in "device" or "service"
+ok   your screen shared, said on your small picture of it (2026-12-03) - what the browser says was picked, else your screen
 
 the theme
 ok   light, dark or as the device is set (2026-12-01) - anything else kept is the device's

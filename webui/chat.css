@@ -5332,6 +5332,61 @@ button.chat-reaction:hover
    background: var(--color-chat-call-stage);
 }
 
+/* NOTE: Your own screen while you share it (2026-12-03, "call_sharing_draw( )") - small, top left, away from your camera bottom right;
+   what was picked and Stop sharing under it, on the call's dark stage in both themes. Over the pictures, in full screen too. */
+.chat-call-sharing
+{
+   position: absolute;
+   top: 8px;
+   left: 8px;
+   z-index: 3;
+   display: flex;
+   flex-direction: column;
+   width: clamp(140px, 22%, 260px);
+   overflow: hidden;
+   border: 1px solid var(--color-chat-call-label);
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-call-stage);
+   box-shadow: var(--shadow-chat-overlay);
+}
+
+.chat-call-sharing[hidden]
+{
+   display: none;
+}
+
+.chat-call-sharing video
+{
+   display: block;
+   width: 100%;
+   aspect-ratio: 16 / 9;
+   object-fit: contain;
+   background: var(--color-chat-call-stage);
+}
+
+.chat-call-sharing-bar
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   justify-content: space-between;
+   gap: 4px 8px;
+   padding: 4px 8px;
+   color: var(--color-chat-call-text);
+   font-size: var(--font-size-chat-tiny);
+}
+
+.chat-call-sharing-stop
+{
+   padding: 2px 8px;
+   border: 1px solid var(--color-chat-critical-border);
+   border-radius: var(--radius-pill);
+   background: var(--color-chat-critical-bg);
+   color: var(--color-chat-critical-text);
+   font-size: var(--font-size-chat-tiny);
+   cursor: pointer;
+}
+
 .chat-call-bar
 {
    display: flex;

@@ -200,6 +200,14 @@ http://www.opensource.org/licenses/mit-license.php.
             <div class="chat-call-videos">
                <video class="chat-call-remote" id="call_remote" autoplay playsinline></video>
                <video class="chat-call-local" id="call_local" autoplay playsinline muted></video>
+               <!-- NOTE: Your own screen while you share it (2026-12-03, "call_sharing_draw( )"). -->
+               <div class="chat-call-sharing" id="call_sharing" role="group" aria-label="Your shared screen" hidden>
+                  <video autoplay playsinline muted></video>
+                  <span class="chat-call-sharing-bar">
+                     <span class="chat-call-sharing-what"></span>
+                     <button type="button" class="chat-call-sharing-stop" onclick="do_share_call( )">Stop sharing</button>
+                  </span>
+               </div>
             </div>
             <!-- NOTE: The other's sound in a call through LiveKit (2026-12-01, "call_livekit_listen( )"). -->
             <div id="call_audio" hidden></div>
@@ -228,6 +236,14 @@ http://www.opensource.org/licenses/mit-license.php.
             <!-- NOTE: The tiles on a stage that fills the panel in full screen - the grid sized within it ("call_grid( )"). -->
             <div class="chat-group-call-stage">
                <div class="chat-group-call-tiles" id="group_call_tiles"></div>
+               <!-- NOTE: Your own screen while you share it (2026-12-03, "call_sharing_draw( )"). -->
+               <div class="chat-call-sharing" id="group_call_sharing" role="group" aria-label="Your shared screen" hidden>
+                  <video autoplay playsinline muted></video>
+                  <span class="chat-call-sharing-bar">
+                     <span class="chat-call-sharing-what"></span>
+                     <button type="button" class="chat-call-sharing-stop" onclick="do_share_group_call( )">Stop sharing</button>
+                  </span>
+               </div>
             </div>
             <div id="group_call_audio" hidden></div>
             <div class="chat-call-bar">

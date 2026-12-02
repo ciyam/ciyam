@@ -5613,6 +5613,19 @@ function group_call_failure_kind( message )
    return /unauthori[sz]ed|invalid (authorization|token)|\b401\b/i.test( said ) ? "refused" : "join";
 }
 
+// NOTE: What you're sharing, on the small picture of it you're shown (2026-12-03: "the person sharing the screen has no indication as to
+// what they are sharing") - from the browser's "displaySurface" for what was picked; one that doesn't say, your screen.
+function call_sharing_text( surface )
+{
+   if( surface === "monitor" )
+      return "Sharing your whole screen";
+
+   if( surface === "window" )
+      return "Sharing a window";
+
+   return ( surface === "browser" ) ? "Sharing a tab" : "Sharing your screen";
+}
+
 // NOTE: The node's "call" answer in text - LiveKit's address, a token and the LiveKit room's name, a line each - as { url, token,
 // room }; "none" for a node with no LiveKit ("[none]"); null for anything else (refused, an error). The address "wss://" or "https://"
 // as the node's setting allows ("is_livekit_url" in "ciyam_web_session.cpp"), or "ws://" or "http://" from its config file - LiveKit
@@ -5669,6 +5682,7 @@ if( typeof module !== "undefined" )
       parse_call_token: parse_call_token,
       group_calls_set_up: group_calls_set_up,
       call_server_text: call_server_text,
+      call_sharing_text: call_sharing_text,
       group_call_failed_text: group_call_failed_text,
       group_call_failure_kind: group_call_failure_kind,
       c_group_call_stale_seconds: c_group_call_stale_seconds,

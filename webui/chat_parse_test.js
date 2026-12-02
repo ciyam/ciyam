@@ -2394,6 +2394,9 @@ check( "- which, from what LiveKit threw - ICE a word, not in \"device\" or \"se
  cp.group_call_failure_kind( "503 Service Unavailable" ), cp.group_call_failure_kind( "could not establish signal connection: invalid authorization token" ),
  cp.group_call_failure_kind( "unauthorized" ), cp.group_call_failure_kind( null ) ],
  [ "media", "media", "join", "join", "join", "refused", "refused", "join" ] );
+check( "your screen shared, said on your small picture of it (2026-12-03) - what the browser says was picked, else your screen", [ "monitor",
+ "window", "browser", "", undefined ].map( cp.call_sharing_text ), [ "Sharing your whole screen", "Sharing a window", "Sharing a tab",
+ "Sharing your screen", "Sharing your screen" ] );
 
 console.log( "" );
 console.log( "the theme" );

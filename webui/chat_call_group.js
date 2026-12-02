@@ -625,6 +625,8 @@ function group_call_end_local( said )
    document.getElementById( "group_call_tiles" ).replaceChildren( );
    document.getElementById( "group_call_audio" ).replaceChildren( );
 
+   call_sharing_draw( "group_call_sharing", null );
+
    // NOTE: Out of full screen as it ends - what went wrong said in the panel, back in its place.
    if( call_is_full( document.getElementById( "group_call_panel" ) ) )
       call_leave_full_screen( );
@@ -885,7 +887,7 @@ function group_call_draw( )
    } );
 
    // NOTE: A screen shared (2026-12-01) - a tile of its own, "<name>'s screen", shown whole; large unless someone is pinned. Your own
-   // isn't shown you - you're told you're sharing it.
+   // isn't a tile - it's shown you small, in the stage's corner ("call_sharing_draw( )", 2026-12-03).
    var screen = call_screen_of( Array.from( call.lk.remoteParticipants.values( ) ) );
    var screen_key = ( screen !== null ) ? screen.identity + "#screen" : "";
 
@@ -982,6 +984,8 @@ function group_call_draw( )
 
    document.getElementById( "group_call_status" ).textContent = me.isScreenShareEnabled ? "You're sharing your screen"
     : group_call_count_text( people.length );
+
+   call_sharing_draw( "group_call_sharing", me );
 
    group_call_controls( );
 }
