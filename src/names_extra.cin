@@ -35,9 +35,8 @@ NUM_ARGS=0
 
    @:NEXT
    POS=@strpos:+:$NEXT
-   NPOS=@$POS+1
 
-   NUM=@substr:$NPOS:$NEXT
+   NUM=@substr:$POS+1:$NEXT
    NAME=@substr:0,$POS:$NEXT
 
    @ifeq "$NAME" "$USER"

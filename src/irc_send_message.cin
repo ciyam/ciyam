@@ -48,8 +48,7 @@ RETURN=
    @ifdef $POS
    @{
       TARGET_ROOM=@substr:0,$POS:$ROOM
-      POS=@$POS+1
-      ROOM=@substr:$POS:$ROOM
+      ROOM=@substr:$POS+1:$ROOM
    @}
    @endif
 
@@ -263,8 +262,7 @@ RETURN=
    @ifdef $POS
    @{
       IS_SPECIAL=1
-      POS=@$POS+1
-      NAMES=@substr:$POS:$NAMES
+      NAMES=@substr:$POS+1:$NAMES
    @}
    @endif
 
@@ -274,8 +272,7 @@ RETURN=
    @ifdef $POS
    @{
       ISSUED_PREFIX=@substr:0,$POS:$NAMES
-      POS=@$POS+1
-      NAMES=@substr:$POS:$NAMES
+      NAMES=@substr:$POS+1:$NAMES
    @}
    @endif
 

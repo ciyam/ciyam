@@ -68,8 +68,7 @@ NUM_ARGS=0
             POS=@strpos:-:$NEW_ROOM
             @ifdef $POS
             @{
-               JPOS=@$POS+1
-               JOIN_TOKEN=@substr:$JPOS:$NEW_ROOM
+               JOIN_TOKEN=@substr:$POS+1:$NEW_ROOM
                NEW_ROOM=@substr:0,$POS:$NEW_ROOM
             @}
             @endif

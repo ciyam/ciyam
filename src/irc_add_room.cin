@@ -49,8 +49,7 @@ RETURN=
    @ifdef $POS
    @{
       EXISTING=@substr:0,$POS:$NAME
-      POS=@$POS+1
-      NAME=@substr:$POS:$NAME
+      NAME=@substr:$POS+1:$NAME
       ASSIGN=1
       ASSIGN_OR_PRIVATE=1
    @}

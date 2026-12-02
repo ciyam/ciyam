@@ -80,8 +80,7 @@ RETURN=
    POS=@strpos:@:$ROOM
    @ifdef $POS
    @{
-      SPOS=@$POS+1
-      START_POINT=@substr:$SPOS:$ROOM
+      START_POINT=@substr:$POS+1:$ROOM
       ROOM=@substr:0,$POS:$ROOM
    @}
    @endif
@@ -231,9 +230,8 @@ RETURN=
                ROOM_AND_START=@substr:$RPOS,22:$START_POINTS
 
                SPOS=@strpos:=:$ROOM_AND_START
-               SPOS=@$SPOS+1
 
-               START_POINT=@substr:$SPOS:$ROOM_AND_START
+               START_POINT=@substr:$SPOS+1:$ROOM_AND_START
                .session_variable -id=$SESSION @gteq_session_queue $START_POINT
             @}
             @endif
