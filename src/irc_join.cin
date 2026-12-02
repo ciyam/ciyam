@@ -60,8 +60,7 @@ RETURN=
    POS=@strpos:#:$ROOM_NO
    @ifdef $POS
    @{
-      KPOS=@$POS+1
-      KEY_ID=@substr:$KPOS:$ROOM_NO
+      KEY_ID=@substr:$POS+1:$ROOM_NO
       ROOM_NO=@substr:0,$POS:$ROOM_NO
 
       .system_variable @irc_keyid_%ROOM_NO%_$USER
@@ -80,8 +79,7 @@ RETURN=
 
    @ifdef $POS
    @{
-      JPOS=@$POS+1
-      JOIN_TOKEN=@substr:$JPOS:$ROOM_NO
+      JOIN_TOKEN=@substr:$POS+1:$ROOM_NO
       ROOM_NO=@substr:0,$POS:$ROOM_NO
       .system_variable @irc_close_$ROOM_NO
       @ifdef $OUTPUT

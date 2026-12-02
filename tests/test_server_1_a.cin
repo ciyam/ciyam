@@ -140,6 +140,17 @@ X=@substr:0,-1:$TEST
 #$X
 X=@substr:0,-2:$TEST
 #$X
+POS=@strpos:def:$TEST
+X=@substr:$POS+2:$TEST
+#$X
+X=@substr:$POS+1:$TEST
+#$X
+X=@substr:$POS:$TEST
+#$X
+X=@substr:$POS-1:$TEST
+#$X
+X=@substr:$POS-2:$TEST
+#$X
 X=%TEST:0>abc%
 #$X
 Y=%TEST:0<ghi%

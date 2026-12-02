@@ -570,7 +570,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                @else
                @{
                   ENTROPY=@entropy:32:hex_digits
-                  #(enter 'r' then copy and paste the following to add a key for room $ROOM)
+                  #(type 'r' then copy and paste the following to add a key for room $ROOM)
                   #$ROOM#$ENTROPY
                @}
                @endif
@@ -603,8 +603,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                @ifdef $POS
                @{
                   USER_FOR_PUB=@substr:0,$POS:$QR_CODE
-                  POS=@$POS+1
-                  QR_CODE=@substr:$POS:$QR_CODE
+                  QR_CODE=@substr:$POS+1:$QR_CODE
                   POS=@strpos:I:$USER_FOR_PUB
                   @ifndef $POS
                      USER_FOR_PUB=
@@ -685,8 +684,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                NEW_ROOM_NAME=$NAME
                @ifdef $POS
                @{
-                  JPOS=@$POS+1
-                  JOIN_TOKEN=@substr:$JPOS:$ROOM
+                  JOIN_TOKEN=@substr:$POS+1:$ROOM
                   ROOM=@substr:0,$POS:$ROOM
 
                   FIRST=@substr:0,1:$NEW_ROOM_NAME
@@ -806,8 +804,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 
             @ifdef $POS
             @{
-               KPOS=@$POS+1
-               ROOM_KEY=@substr:$KPOS:$ROOM
+               ROOM_KEY=@substr:$POS+1:$ROOM
                ROOM=@substr:0,$POS:$ROOM
 
                FILE_NAME=.irc_$USER.secret.$ROOM
@@ -1054,8 +1051,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                IS_DIRECT=1
             @endif
 
-            POS=@$POS+1
-            ALL_USERS=@substr:$POS:$ALL_USERS
+            ALL_USERS=@substr:$POS+1:$ALL_USERS
             OTHER_USER=$ALL_USERS@
             OTHER_USER=@repstr:@$USER@/:$OTHER_USER
             OTHER_USER=@repstr:@/:$OTHER_USER
@@ -1276,10 +1272,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
          CHECK_USER_NAME=@substr:0,$POS:$USER_NAME
          POS=@strpos:@:$USER_NAME
          @ifdef $POS
-         @{
-            POS=@$POS+1
-            USER_NAME=@substr:$POS:$USER_NAME
-         @}
+            USER_NAME=@substr:$POS+1:$USER_NAME
          @endif
       @}
       @endif

@@ -288,8 +288,7 @@
             @{
                LAST_LINE=%OUTPUT:25%
                POS=@strpos:\::$LAST_LINE
-               POS=@$POS+1
-               LAST_LINE=@substr:$POS:$LAST_LINE
+               LAST_LINE=@substr:$POS+1:$LAST_LINE
                POS=@strpos: :$LAST_LINE
                ITEM_AFTER=@substr:0,$POS:$LAST_LINE
             @}
