@@ -1908,7 +1908,11 @@ async function ciyam_sha256_hex( text )
 // "module_speed_probe.js"; in Chrome on localhost the library is the faster).
 var ciyam_sha256_choice = null;
 
-// NOTE: How many times slower the library must be, warming up, to be passed over without timing it further.
+// NOTE: How many rounds of each are warmed up, timed a lot at a time - and how many times slower the library must be, in a lot
+// after the first, or over the whole warm up, to be passed over without timing it further.
+const c_sha256_lot = 50;
+const c_sha256_warm_up = 1000;
+const c_sha256_lot_far_slower = 8;
 const c_sha256_library_far_slower = 5;
 
 // NOTE: Whether the library was the choice - timed again if it has gone since (the module tests take it away once a password's
@@ -1947,18 +1951,31 @@ async function ciyam_sha256_time( )
    var library_warm = 0;
    var native_warm = 0;
 
-   for( var w = 0; w < 1000; w++ )
+   // NOTE: Warmed up in lots, each timed whole - "performance.now( )" is rounded to 0.1 ms without cross-origin isolation, about
+   // a round's length. Without a JIT the library is far slower in every lot (at least 9 times, and 12 after the first), with one
+   // at most 5 times in its first lot and 4 after it (2026-12-03, "hash_window_probe.js") - so the lot after the first decides
+   // it, where the whole warm up took 9.7 s on a slowed page (a typed sign in 43 s on a slow phone).
+   for( var lot = 0; lot < ( c_sha256_warm_up / c_sha256_lot ); lot++ )
    {
       var at = now( );
 
-      s = in_step( s + "test" );
+      for( var l = 0; l < c_sha256_lot; l++ )
+         s = in_step( s + "test" );
 
-      library_warm += now( ) - at;
+      var library_lot = now( ) - at;
+
       at = now( );
 
-      s = await ciyam_sha256_hex( s + "test" );
+      for( var n = 0; n < c_sha256_lot; n++ )
+         s = await ciyam_sha256_hex( s + "test" );
 
-      native_warm += now( ) - at;
+      var native_lot = now( ) - at;
+
+      if( ( lot > 0 ) && ( library_lot > ( native_lot * c_sha256_lot_far_slower ) ) )
+         return { native: true, hash: ciyam_sha256_hex };
+
+      library_warm += library_lot;
+      native_warm += native_lot;
    }
 
    // NOTE: The library many times slower even cold - a browser running scripts without a JIT, as Vanadium on GrapheneOS does
