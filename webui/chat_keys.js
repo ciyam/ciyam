@@ -1806,9 +1806,16 @@ async function do_add_contact_code( )
 }
 
 // NOTE: "person"'s code here now - the room keys looked at again for them at once, not at the next change: the owner's rooms passing
-// theirs to them, and the open room's taken from its owner.
+// theirs to them, and the open room's taken from its owner. And the node told (2026-12-03), so their contact card on My account, if
+// open, closes once they have yours too - nothing said if it can't be (an older node).
 function chat_contact_added( person )
 {
+   serialised( function( )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/added?options=" + encodeURIComponent( "name=" + person ) + "&access=" + ciyam.access
+       + "&device=" + ciyam.device + "&format=text&session=" + ciyam.sessid, "POST", function( ) { } );
+   } );
+
    Object.keys( g_owner_keys_checked ).forEach( function( checked )
    {
       if( checked.slice( -( person.length + 1 ) ) === "|" + person )
