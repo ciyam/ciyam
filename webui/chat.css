@@ -3177,6 +3177,17 @@ button.chat-poll-option:hover
    color: var(--color-chat-accent);
 }
 
+/* NOTE: Its line taking the room, New poll at the end (2026-12-03). */
+#composer_poll_text
+{
+   flex: 1 1 auto;
+}
+
+#composer_poll_again
+{
+   flex: none;
+}
+
 /* NOTE: A closed poll - the option with the most votes ticked, and said under them. */
 .chat-poll-option.is-winner .chat-poll-choice::after
 {

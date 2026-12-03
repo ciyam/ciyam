@@ -339,6 +339,9 @@ http://www.opensource.org/licenses/mit-license.php.
                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                <span id="composer_poll_text"></span>
+               <!-- NOTE: Another poll, once one's voting has closed (2026-12-03) - for its owner. -->
+               <button type="button" class="chat-btn chat-btn--small chat-btn--primary" id="composer_poll_again"
+                onclick="do_open_poll_dialog( )" hidden>New poll</button>
             </div>
             <!-- NOTE: The emoji panel - the device's own emoji font, from the curated list in
                  "chat_emoji.js". Opens above the message box; an emoji goes in at the cursor

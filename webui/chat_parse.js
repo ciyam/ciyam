@@ -1964,6 +1964,45 @@ function can_close_room( room, entry, username, is_admin, is_dm, p_now )
    return room_close_state( entry.closes, p_now ) !== c_room_closed;
 }
 
+// NOTE: Whether this user may start another poll in a poll's room once its voting has closed (2026-12-03) - the node opens a closed
+// room again when its close is set again to the time it closed ("@irc_prior_<room>"). Its owner or admin, in a room that took
+// reactions only (a poll's) and has closed.
+function can_poll_again( room, entry, username, is_admin, is_dm, p_now )
+{
+   if( is_dm || ( room === c_starting_room ) || !can_change_posting( room, entry, username, is_admin ) )
+      return false;
+
+   return ( entry.posts === c_posts_react ) && ( room_close_state( entry.closes, p_now ) === c_room_closed );
+}
+
+// NOTE: The notice of a room opened again - its close ("_:closes set to <unix>") set to a time no later than the notice itself,
+// which the node allows only for that (a close is otherwise in the future). "unique" the notice's own.
+function is_reopen_notice( detail, unique )
+{
+   var set = String( detail || "" ).match( /^set to ([0-9]+)$/ );
+
+   return !!set && ( ( Number( set[ 1 ] ) * 1000 ) <= Number( unique || 0 ) );
+}
+
+// NOTE: Which of a room's polls is open to votes - the newest (2026-12-03: one poll after another in a room, the node refusing votes
+// on any before it opened again) - by their uniques; "" if none.
+function live_poll( uniques )
+{
+   return ( uniques || [ ] ).reduce( function( newest, unique )
+   {
+      return ( Number( unique ) > Number( newest || 0 ) ) ? String( unique ) : newest;
+   }, "" );
+}
+
+// NOTE: A vote refused - said plainly for one on a poll that has closed (the node's "Reactions must be to messages after prior
+// close time."), else as the node said it.
+function reaction_refused_text( response )
+{
+   var said = error_text( response );
+
+   return /^Reactions must be to messages after prior close time/.test( said ) ? "Voting on that poll has closed." : said;
+}
+
 // NOTE: Whether this user may leave a room (2026-10-12: "I can't seem to find any UI to leave a room"). Not the
 // entrance, nor the Admin room - it carries every invitation - nor a room they own: leaving your own room is
 // probably wrong, and it would be left with nobody to look after it. General can be left since the server's change of 2026-10-12.
@@ -5740,6 +5779,10 @@ if( typeof module !== "undefined" )
       day_label: day_label,
       room_close_state: room_close_state,
       can_close_room: can_close_room,
+      can_poll_again: can_poll_again,
+      is_reopen_notice: is_reopen_notice,
+      live_poll: live_poll,
+      reaction_refused_text: reaction_refused_text,
       room_close_label: room_close_label,
       close_time_from_input: close_time_from_input,
       c_when_weekdays: c_when_weekdays,

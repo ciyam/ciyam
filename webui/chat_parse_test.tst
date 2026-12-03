@@ -99,6 +99,10 @@ ok   not the Admin room
 ok   not a direct message
 ok   not once closed
 ok   with no close time yet
+ok   another poll - by the owner or admin, once a poll's room has closed
+ok   - the notice of it opened again: its close set to a time already passed, not one to come
+ok   - the newest of a room's polls takes votes; none without one
+ok   - a vote on one before it said plainly; any other refusal as the node said it
 
 == choosing a day and time =====================================
 ok   a value from its parts

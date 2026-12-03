@@ -220,6 +220,23 @@ check( "not a direct message", cp.can_close_room( "0000005", close_entry, "alice
 check( "not once closed", cp.can_close_room( "0000005", close_entry, "alice", false, false, after_close ), false );
 check( "with no close time yet", cp.can_close_room( "0000005", { owner: "alice" }, "alice", false, false, before_close ), true );
 
+// NOTE: A poll's room opened again for another (2026-12-03, "@irc_prior_<room>").
+var poll_entry = { owner: "alice", posts: "react", closes: close_at };
+
+check( "another poll - by the owner or admin, once a poll's room has closed", [
+ cp.can_poll_again( "0000005", poll_entry, "alice", false, false, after_close ), cp.can_poll_again( "0000005", poll_entry, "admin", true, false, after_close ),
+ cp.can_poll_again( "0000005", poll_entry, "bob", false, false, after_close ), cp.can_poll_again( "0000005", poll_entry, "alice", false, false, before_close ),
+ cp.can_poll_again( "0000005", close_entry, "alice", false, false, after_close ), cp.can_poll_again( "0000005", poll_entry, "alice", false, true, after_close ) ],
+ [ true, true, false, false, false, false ] );
+check( "- the notice of it opened again: its close set to a time already passed, not one to come", [
+ cp.is_reopen_notice( "set to " + close_at, String( close_at + 40 ) + "000" ), cp.is_reopen_notice( "set to " + close_at, String( close_at - 600 ) + "001" ),
+ cp.is_reopen_notice( "set to REACT", String( close_at + 40 ) + "000" ) ], [ true, false, false ] );
+check( "- the newest of a room's polls takes votes; none without one", [ cp.live_poll( [ "1796275897000", "1796275952000", "1796275901002" ] ),
+ cp.live_poll( [ ] ) ], [ "1796275952000", "" ] );
+check( "- a vote on one before it said plainly; any other refusal as the node said it", [
+ cp.reaction_refused_text( "Error: Reactions must be to messages after prior close time." ),
+ cp.reaction_refused_text( "Error: This room has been closed." ) ], [ "Voting on that poll has closed.", "This room has been closed." ] );
+
 heading( "choosing a day and time" );
 
 check( "a value from its parts", cp.when_value( 2026, 11, 6, 17, 5 ), "2026-11-06T17:05" );

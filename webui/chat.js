@@ -4161,6 +4161,10 @@ function regroup_thread( )
 
    fold_poll_notices( list );
 
+   // NOTE: More than one poll (2026-12-03: one after another in a room) - each drawn again once all are, so only the newest takes votes.
+   if( list.querySelectorAll( ":scope > .chat-message.is-poll" ).length > 1 )
+      redraw_polls( );
+
    band_notices( list );
 
    hide_empty_days( list );
@@ -4203,6 +4207,16 @@ function fold_poll_notices( list )
    rows.forEach( function( row, n )
    {
       var before = ( n > 0 ) ? rows[ n - 1 ] : null;
+
+      // NOTE: A poll's room opened again for another (2026-12-03) - then set to take posts, for the poll - said as one.
+      if( ( row.dataset.verb === "allows" ) && /^set to ANY/i.test( row.dataset.detail || "" ) && ( before !== null )
+       && ( before.dataset.reopen === "1" ) && ( before.dataset.sender === row.dataset.sender ) )
+      {
+         row.classList.add( "is-folded" );
+         before.querySelector( ".chat-notice-verb" ).textContent = "opened the room again for a new poll";
+
+         return;
+      }
 
       if( ( row.dataset.verb !== "allows" ) || !/^set to REACT/i.test( row.dataset.detail || "" ) || ( before === null )
        || ( before.dataset.verb !== "closes" ) || ( before.dataset.sender !== row.dataset.sender ) )
@@ -4703,9 +4717,20 @@ function mark_poll( element, text )
    else
       row.dataset.poll = JSON.stringify( poll );
 
-   // NOTE: Opened after the row was drawn (an encrypted one) - its reactions drawn again, as the poll they are now.
+   // NOTE: Opened after the row was drawn (an encrypted one) - its reactions drawn again, as the poll they are now; and the room's
+   // others too once it is one, as only the newest takes votes.
    if( ( ( poll !== null ) || was ) && ( row.dataset.reactions !== undefined ) )
       draw_reactions( row, JSON.parse( row.dataset.reactions ), row.dataset.mayReact === "1" );
+
+   if( ( poll !== null ) && !was && row.isConnected && ( document.querySelectorAll( "#message_list > .chat-message.is-poll" ).length > 1 ) )
+      redraw_polls( );
+}
+
+// NOTE: The open room's poll taking votes - the newest of those drawn, in the conversation or pinned ("live_poll( )"); "" if none.
+function room_live_poll( )
+{
+   return live_poll( Array.prototype.map.call( document.querySelectorAll( "#message_list > .chat-message.is-poll, #pinned .chat-pinned.is-poll" ),
+    function( row ) { return row.dataset.unique || ""; } ) );
 }
 
 // NOTE: A pinned message's reactions - the chips saying who, or for a poll its options and votes in their own place, voted on
@@ -4737,8 +4762,17 @@ function fill_poll( holder, poll, reactions, give )
 {
    holder.textContent = "";
 
+   // NOTE: A poll before the newest in its room (2026-12-03) - its voting closed as the room opened again for the next; shown as a
+   // closed one, nothing to vote with.
+   var row = holder.closest( ".chat-message, .chat-pinned" );
+   var unique = row ? ( row.dataset.unique || "" ) : "";
+   var past = ( unique !== "" ) && ( unique !== room_live_poll( ) );
+
+   if( past )
+      give = null;
+
    var results = poll_results( poll, reactions, reaction_short( ciyam.username ) );
-   var closed = room_has_closed( );
+   var closed = room_has_closed( ) || past;
 
    // NOTE: The counts shown once you have voted - or where you cannot (its owner), or once voting has closed - so the first votes do
    // not sway the rest (the poll review, 2026-11-03: "0 · 0%" on every option before anyone had).
@@ -4804,7 +4838,9 @@ function fill_poll( holder, poll, reactions, give )
 
    total.className = "chat-poll-total";
    total.dataset.votes = String( results.total );
-   total.textContent = poll_status_text( results.total, poll_voters( ), entry ? Number( entry.closes || 0 ) : 0, new Date( ) );
+   total.dataset.past = past ? "1" : "";
+   total.textContent = past ? poll_status_text( results.total, 0, 1, new Date( ) )
+    : poll_status_text( results.total, poll_voters( ), entry ? Number( entry.closes || 0 ) : 0, new Date( ) );
 
    list.appendChild( total );
 
@@ -5022,7 +5058,7 @@ function do_react( unique, code )
                if( row.isConnected )
                   draw_reactions( row, before, true );
 
-               show_alert( "The reaction was not sent - " + error_text( response ), "is-error", true );
+               show_alert( "The reaction was not sent - " + reaction_refused_text( response ), "is-error", true );
             }
 
             return;
@@ -5448,7 +5484,13 @@ function build_notice( entry )
    // from "describe_event( )" in "chat_parse.js", where every verb's wording is tested.
    // Rooms are named as this user knows them.
    node.querySelector( ".chat-notice-who" ).textContent = entry.sender + " ";
-   node.querySelector( ".chat-notice-verb" ).textContent = describe_event( event, room_label );
+
+   // NOTE: Its close set again to when it closed - the room opened again (2026-12-03), for another poll ("fold_poll_notices( )").
+   var reopened = ( event.verb === "closes" ) && is_reopen_notice( event.detail, entry.unique );
+
+   row.dataset.reopen = reopened ? "1" : "";
+
+   node.querySelector( ".chat-notice-verb" ).textContent = reopened ? "opened the room again" : describe_event( event, room_label );
    node.querySelector( ".chat-notice-detail" ).textContent = "";
 
    // NOTE: An invitation carries a join token, so it can be acted on directly.
@@ -5645,6 +5687,9 @@ function refresh_poll_totals( entry )
 
    document.querySelectorAll( "#message_list .chat-poll-total, #pinned .chat-poll-total" ).forEach( function( total )
    {
+      if( total.dataset.past === "1" )
+         return;
+
       var said = poll_status_text( Number( total.dataset.votes || 0 ), voters, closes, now );
 
       if( total.textContent !== said )
@@ -5737,15 +5782,30 @@ function update_poll_bar( status )
 {
    var entry = find_room( g_room );
    var now = status || posting_status( g_room, entry, ciyam.username, ciyam.is_admin );
-   var on = !!now.react_only && !now.closed;
+   var ended = !!now.closed && !!entry && ( entry.posts === "react" );
+   var on = ( !!now.react_only && !now.closed ) || ended;
+   var again = ended && can_poll_again( g_room, entry, ciyam.username, ciyam.is_admin, room_is_dm( ) );
 
    document.getElementById( "composer" ).classList.toggle( "is-poll", on );
    document.getElementById( "composer_poll" ).hidden = !on;
+   document.getElementById( "composer_poll_again" ).hidden = !again;
 
    if( !on )
       return;
 
-   var mine = document.querySelector( "#message_list .chat-poll-option.is-mine .chat-poll-choice, #pinned .chat-poll-option.is-mine .chat-poll-choice" );
+   // NOTE: A poll's room once voting has closed (2026-12-03) - said so, and its owner offered another.
+   if( ended )
+   {
+      document.getElementById( "composer_poll_text" ).textContent = again ? "Voting has closed - start another poll here if you like."
+       : "Voting has closed.";
+
+      return;
+   }
+
+   // NOTE: The vote in the poll taking votes - not one in a poll before it (2026-12-03).
+   var live = room_live_poll( );
+   var mine = ( live === "" ) ? null : document.querySelector( "#message_list > .chat-message[data-unique=\"" + live + "\"] .chat-poll-option.is-mine .chat-poll-choice, "
+    + "#pinned .chat-pinned[data-unique=\"" + live + "\"] .chat-poll-option.is-mine .chat-poll-choice" );
    var until = room_close_label( entry ? entry.closes : 0 ).replace( /^Closes /, "" );
 
    document.getElementById( "composer_poll_text" ).textContent = poll_bar_text( until, mine ? mine.textContent : "", !!now.no_react );
@@ -5824,8 +5884,13 @@ function update_thread_meta( )
    if( closable )
       prepare_close_input( entry );
 
-   // NOTE: A poll (2026-10-31) - from a room that can close, has no close time yet, and still takes posts.
-   document.getElementById( "owner_poll" ).hidden = !closable || ( typeof entry.closes === "number" ) || ( entry.posts === "react" );
+   // NOTE: A poll (2026-10-31) - from a room that can close, has no close time yet, and still takes posts; or another once a poll's
+   // room has closed (2026-12-03, "can_poll_again( )").
+   var poll_again = !invite && can_poll_again( g_room, entry, ciyam.username, ciyam.is_admin, is_dm );
+
+   document.getElementById( "owner_poll" ).hidden = !poll_again
+    && ( !closable || ( typeof entry.closes === "number" ) || ( entry.posts === "react" ) );
+   document.getElementById( "owner_poll" ).textContent = poll_again ? "New poll" : "Start a poll";
 
    document.getElementById( "room_fact_inviter_row" ).hidden = !invite;
 
@@ -6614,6 +6679,44 @@ async function do_start_poll( )
    }
 
    var sent = poll_sent( sealing.sealed ? sealing.text : escape_message_text( text ) );
+
+   // NOTE: Another poll in a poll's room once voting has closed (2026-12-03) - the room opened again by setting its close to the time
+   // it closed ("@irc_prior_<room>": votes on anything before then refused), set to take posts for the poll, and the last poll
+   // unpinned so the new one is the room's. Then on as for the first.
+   if( !g_poll_new && can_poll_again( room, entry, ciyam.username, ciyam.is_admin, room_is_dm( ) ) )
+   {
+      var reopen = [
+         { what: "opened again", request: function( done ) { return ciyam.update_message_room( room, "closes=" + entry.closes, done ); } },
+         { what: "set to take the poll", request: function( done ) { return ciyam.update_message_room( room, "posts=ANY", done ); } } ];
+
+      document.querySelectorAll( "#pinned .chat-pinned.is-poll" ).forEach( function( node )
+      {
+         var old = node.dataset.unique || "";
+
+         if( ( room === g_room ) && ( old !== "" ) )
+            reopen.push( { what: "cleared of its last poll's pin", request: function( done ) { return ciyam.create_message( room, pin_options( old ), done ); } } );
+      } );
+
+      for( var r = 0; r < reopen.length; r++ )
+      {
+         var reopened = await poll_step( reopen[ r ].request );
+
+         if( is_error_response( reopened ) )
+         {
+            document.getElementById( "poll_dialog_submit" ).disabled = false;
+            error.textContent = "The room could not be " + reopen[ r ].what + ": " + error_text( reopened );
+
+            load_rooms( );
+
+            return;
+         }
+
+         if( r === 0 )
+            entry.closes = null;
+         else if( r === 1 )
+            entry.posts = "any";
+      }
+   }
 
    var posted = await poll_step( function( done ) { return ciyam.create_message( room, "text=" + sent, done ); } );
 
