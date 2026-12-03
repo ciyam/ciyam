@@ -120,6 +120,17 @@ constexpr const char* c_cws_request_handover_options_id = "id";
 constexpr const char* c_cws_request_handover_options_for = "for";
 constexpr const char* c_cws_request_handover_options_answer = "answer";
 
+// NOTE: Who has just added whom as a contact (2026-12-03: the contact card) - told by the one adding, asked by the other's open
+// card so it can close once each has the other's. Kept in memory only, for five minutes, and only told to the one added; no more
+// than five hundred at once, and twenty from anyone.
+const int64_t c_cws_added_seconds = 300;
+
+const size_t c_cws_added_most = 500;
+const size_t c_cws_added_most_each = 20;
+
+constexpr const char* c_cws_request_added_options_name = "name";
+constexpr const char* c_cws_request_added_options_within = "within";
+
 // NOTE: Several reads asked in one request ("batch", 2026-11-25) - for a page on a slow phone connection, where each request is a
 // round trip (Home's opening asked nine, one after another: 5.5 s over slow 4G). Each part is a line of "payload" - its resource,
 // options and request, separated by tabs - and is answered as it would have been alone, in order, the answers separated by a line
@@ -224,6 +235,7 @@ constexpr const char* c_cws_uri_suffix_help = "help";
 constexpr const char* c_cws_uri_suffix_logs = "logs";
 constexpr const char* c_cws_uri_suffix_move = "move";
 constexpr const char* c_cws_uri_suffix_ring = "ring";
+constexpr const char* c_cws_uri_suffix_added = "added";
 constexpr const char* c_cws_uri_suffix_batch = "batch";
 constexpr const char* c_cws_uri_suffix_relay = "relay";
 constexpr const char* c_cws_uri_suffix_users = "users";
@@ -1393,6 +1405,78 @@ string take_handover( const string& id, const string& username, int64_t now )
    }
 
    return answer;
+}
+
+// NOTE: When each was added - by the one added and then the one adding, so all who added one person are together.
+map< pair< string, string >, int64_t > g_cws_added;
+
+// NOTE: Those lapsed let go - with "g_mutex" held.
+void prune_added( int64_t now )
+{
+   for( auto i = g_cws_added.begin( ); i != g_cws_added.end( ); )
+   {
+      if( now >= ( i->second + c_cws_added_seconds ) )
+         i = g_cws_added.erase( i );
+      else
+         ++i;
+   }
+}
+
+// NOTE: "by" has added "name" now (again, only its time renewed) - false if too many are kept already.
+bool note_added( const string& by, const string& name, int64_t now )
+{
+   guard g( g_mutex );
+
+   prune_added( now );
+
+   pair< string, string > key( name, by );
+
+   if( !g_cws_added.count( key ) )
+   {
+      if( g_cws_added.size( ) >= c_cws_added_most )
+         return false;
+
+      size_t num_by = 0;
+
+      for( auto i = g_cws_added.begin( ); i != g_cws_added.end( ); ++i )
+      {
+         if( i->first.second == by )
+            ++num_by;
+      }
+
+      if( num_by >= c_cws_added_most_each )
+         return false;
+   }
+
+   g_cws_added[ key ] = now;
+
+   return true;
+}
+
+// NOTE: Who has added "name" in the last "within" seconds, in order of name.
+vector< string > added_within( const string& name, int64_t within, int64_t now )
+{
+   guard g( g_mutex );
+
+   prune_added( now );
+
+   vector< string > names;
+
+   for( auto i = g_cws_added.lower_bound( make_pair( name, string( ) ) ); i != g_cws_added.end( ) && ( i->first.first == name ); ++i )
+   {
+      if( i->second >= ( now - within ) )
+         names.push_back( i->first.second );
+   }
+
+   return names;
+}
+
+// NOTE: The shape "irc_join" gives a username - three to twelve of "a-z", "0-9" and "-", starting with a letter and not ending with
+// a hyphen.
+inline bool is_contact_name( const string& s )
+{
+   return ( s.length( ) >= 3 ) && ( s.length( ) <= 12 ) && ( s[ 0 ] >= 'a' ) && ( s[ 0 ] <= 'z' ) && ( s[ s.length( ) - 1 ] != '-' )
+    && ( s.find_first_not_of( "abcdefghijklmnopqrstuvwxyz0123456789-" ) == string::npos );
 }
 
 // NOTE: Where an old phone and a new one meet ("c_cws_move_open_seconds") - by the id made from the old phone's code. "owner" and
@@ -4423,6 +4507,60 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         response = answer;
                      else
                         response = "{\"answer\":\"" + answer + "\"}";
+                  }
+               }
+               // NOTE: This person has just added "name" as a contact (2026-12-03: the contact card) - for "name"'s open card to
+               // ask about. Only ever told to the one added, so it says nothing to anyone else, and a claim not true closes no card:
+               // a card closes only for the one whose code it has read.
+               else if( is_post_request && ( uri_suffix == c_cws_uri_suffix_added ) )
+               {
+                  bool has_options = ( option_parameters.size( ) == 1 ) && option_parameters.count( c_cws_request_added_options_name );
+
+                  string name( option_parameters[ c_cws_request_added_options_name ] );
+
+                  if( !has_options || !is_contact_name( name ) || ( name == username ) )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "Invalid options '" + options + "' for added.";
+                  else if( !note_added( username, name, now ) )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "Too many contacts added just now - try again in a few minutes.";
+                  else
+                     found = true;
+               }
+               // NOTE: Who has added this person in the last "within" seconds (at most "c_cws_added_seconds") - one name a line,
+               // or "[none]".
+               else if( is_get_request && ( uri_suffix == c_cws_uri_suffix_added ) )
+               {
+                  bool has_options = ( option_parameters.size( ) == 1 ) && option_parameters.count( c_cws_request_added_options_within );
+
+                  string within( option_parameters[ c_cws_request_added_options_within ] );
+
+                  if( !has_options || within.empty( ) || ( within.length( ) > 6 ) || ( within.find_first_not_of( "0123456789" ) != string::npos ) )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "Invalid options '" + options + "' for added.";
+                  else
+                  {
+                     found = true;
+
+                     vector< string > names( added_within( username,
+                      min( from_string< int64_t >( within ), c_cws_added_seconds ), now ) );
+
+                     if( names.empty( ) )
+                        use_none_response = true;
+                     else if( !is_json_output )
+                     {
+                        for( size_t i = 0; i < names.size( ); i++ )
+                           response += ( i ? "\n" : "" ) + names[ i ];
+                     }
+                     else
+                     {
+                        response = "{\"added\":[";
+
+                        for( size_t i = 0; i < names.size( ); i++ )
+                           response += ( i ? ",\"" : "\"" ) + names[ i ] + "\"";
+
+                        response += "]}";
+                     }
                   }
                }
                // NOTE: A user's own keys (encrypted before they get here) which are only
