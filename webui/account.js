@@ -704,9 +704,11 @@ function show_alert( text, is_error )
 // NOTE: The strength bar under a new password - "join" or "mine".
 function update_strength( prefix )
 {
-   // NOTE: Rated by guesses once "zxcvbn.min.js" is in - read in now, and rated again then; the PIN and username count for
-   // little in it.
-   load_strength_rules( function( ) { update_strength( prefix ); } );
+   // NOTE: Rated by guesses once "zxcvbn.min.js" is in - read in once something is typed, and rated again then; the PIN and
+   // username count for little in it. Not for the empty field the page clears as it opens (the UI review, 2026-12-03: 804 KB, near
+   // half of My account's script, read in by every opening).
+   if( document.getElementById( prefix + "_password" ).value !== "" )
+      load_strength_rules( function( ) { update_strength( prefix ); } );
 
    var inputs = ( prefix === "join" ) ? [ g_join_pin, document.getElementById( "join_username" ).value ] : [ ciyam.access, ciyam.username ];
 
