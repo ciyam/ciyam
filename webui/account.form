@@ -582,11 +582,10 @@ http://www.opensource.org/licenses/mit-license.php.
             </div>
             <div class="chat-error-text" id="files_error" role="alert"></div>
 
-            <!-- NOTE: What they use of the node (2026-11-29) - the limit and its bar wait on quotas being decided. -->
+            <!-- NOTE: What they use of the node (2026-11-29) - a limit and its bar once quotas are decided, not said until then
+                 (the UI review, 2026-12-03: "No limit set yet" and an empty bar were placeholders). -->
             <div class="account-files-quota" id="files_quota">
                <span class="account-files-used" id="files_used">&hellip;</span>
-               <span class="account-files-quota-bar" aria-hidden="true"><span></span></span>
-               <span class="account-note" id="files_limit">No limit set yet</span>
             </div>
 
             <!-- NOTE: Search and pages offered once there is more than a page, as People's ("render_files( )"); the choice of

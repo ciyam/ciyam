@@ -148,6 +148,9 @@ function render_files( )
    files_text( "files_empty", ( g_files === null ) ? "Loading..." : ( ( all.length === 0 ) ? "No files yet - upload one to keep it on your node."
     : ( ( matched.length === 0 ) ? "No file matches that search." : "" ) ) );
 
+   // NOTE: The table's heads only over rows (the UI review, 2026-12-03: drawn over nothing, under "No files yet").
+   document.getElementById( "files_table" ).hidden = ( matched.length === 0 );
+
    matched.slice( shown.from, shown.to ).forEach( function( file ) { body.appendChild( file_row( file ) ); } );
 }
 

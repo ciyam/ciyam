@@ -2227,7 +2227,7 @@ th[aria-sort='descending'] .home-sort::after
    white-space: nowrap;
 }
 
-/* NOTE: What the person uses (2026-11-29) - the bar and the limit wait on quotas being decided. */
+/* NOTE: What the person uses (2026-11-29) - a bar and the limit to come with quotas. */
 .account-files-quota
 {
    display: flex;
@@ -2241,29 +2241,6 @@ th[aria-sort='descending'] .home-sort::after
 {
    font-weight: 600;
    color: var(--color-chat-text);
-}
-
-.account-files-quota .account-note
-{
-   margin: 0;
-}
-
-.account-files-quota-bar
-{
-   flex: 1 1 160px;
-   max-width: 320px;
-   height: 6px;
-   overflow: hidden;
-   border-radius: var(--radius-pill);
-   background: var(--color-chat-bg-selected);
-}
-
-.account-files-quota-bar > span
-{
-   display: block;
-   width: 0;
-   height: 100%;
-   background: var(--color-chat-accent);
 }
 
 .account-files-which
