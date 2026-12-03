@@ -846,55 +846,9 @@
    font-variant-numeric: tabular-nums;
 }
 
-/* NOTE: What Health cannot say yet - greyed, kept in sight as the gap the R2 figures would fill. */
-.home-health-gap
-{
-   box-sizing: border-box;
-   display: flex;
-   flex-direction: column;
-   gap: 12px;
-   padding: 20px 22px;
-   border: 1px dashed var(--color-chat-border-strong);
-   border-radius: var(--radius-lg);
-   background: var(--color-chat-bg-rail);
-   color: var(--color-chat-text-secondary);
-}
-
-.home-health-gap h2
-{
-   margin: 0;
-   font-size: 16px;
-   font-weight: 600;
-}
-
-.home-health-gap-grid
-{
-   display: grid;
-   grid-template-columns: repeat( auto-fill, minmax( 180px, 1fr ) );
-   gap: 12px;
-}
-
-.home-health-gap-grid > span
-{
-   display: flex;
-   flex-direction: column;
-   gap: 2px;
-   font-size: 13px;
-}
-
-.home-health-gap-grid b
-{
-   font-weight: 600;
-   color: var(--color-chat-text-faint);
-}
-
 /* ---- Alerts (2026-10-12) ---- */
 
 #section_alerts > .home-card,
-#section_alerts > .home-health-gap
-{
-   margin-top: 16px;
-}
 
 .home-alerts-server
 {
@@ -941,12 +895,6 @@
    background: var(--color-chat-bg-selected);
    color: var(--color-chat-accent-deep);
    font-weight: 600;
-}
-
-.home-alerts-gap-text
-{
-   margin: 0;
-   font-size: 14px;
 }
 
 .home-visually-hidden
@@ -1188,8 +1136,7 @@
       gap: 10px;
    }
 
-   .home-health-grid,
-   .home-health-gap-grid
+   .home-health-grid
    {
       grid-template-columns: minmax( 0, 1fr );
       gap: 12px;

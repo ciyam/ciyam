@@ -404,13 +404,13 @@ http://www.opensource.org/licenses/mit-license.php.
             </div>
 
             <div class="home-column-main">
-               <section class="home-card" aria-labelledby="needs_heading">
+               <!-- NOTE: Only when something needs you (2026-12-03, the UI review) - nothing shown otherwise. -->
+               <section class="home-card" id="needs_card" aria-labelledby="needs_heading" hidden>
                   <div class="home-card-head">
                      <h2 id="needs_heading">Needs you</h2>
-                     <span class="home-count" id="needs_count" hidden></span>
+                     <span class="home-count" id="needs_count"></span>
                   </div>
                   <ul class="home-needs" id="needs_list"></ul>
-                  <p class="home-note home-empty" id="needs_empty">Nothing is waiting for you.</p>
                </section>
 
                <div id="announce_list"></div>
@@ -623,19 +623,6 @@ http://www.opensource.org/licenses/mit-license.php.
                   </div>
                   <ul class="home-schedule" id="schedule_list"></ul>
                   <p class="home-note home-empty" id="schedule_note">What the node runs by itself, and when each runs next.</p>
-               </section>
-
-               <section class="home-health-wide home-health-gap" aria-labelledby="health_gap_heading">
-                  <div class="home-health-head">
-                     <h2 id="health_gap_heading">Not reported yet</h2>
-                     <span class="home-note">Waiting on the node</span>
-                  </div>
-                  <div class="home-health-gap-grid">
-                     <span><b>Chat memory</b>Store used, of its limit</span>
-                     <span><b>Sessions</b>The most allowed, and ending one</span>
-                     <span><b>Devices</b>Signed in, everyone's</span>
-                     <span><b>Updates</b>New version, and installing it</span>
-                  </div>
                </section>
             </div>
          </section>
@@ -943,21 +930,6 @@ http://www.opensource.org/licenses/mit-license.php.
                      <span class="home-note" id="alerts_test_status" role="status"></span>
                   </span>
                </div>
-               <p class="home-note home-empty" id="alerts_admin_today" hidden>Today the node sends here only what it is asked to,
-                like the test. Its own alerts - restarted, waiting to be unlocked, an error, a room filling - are still to
-                come from the node.</p>
-            </section>
-
-            <section class="home-health-gap" aria-labelledby="alerts_mine_heading">
-               <div class="home-health-head">
-                  <h2 id="alerts_mine_heading">My notifications</h2>
-                  <span class="home-note">Calls now</span>
-               </div>
-               <!-- NOTE: Each person's own topic is the node's "alerts" (2026-11-17), set up on My account, Notifications - calls ring
-                    it now; the node's notices for everyone, direct messages and invitations are still to come. -->
-               <p class="home-alerts-gap-text">Each person's own topic - set up on My account, under Notifications. Calls ring it
-                now, so a phone rings with the chat closed; the node's notices for everyone, and direct messages and invitations
-                (never their words), are still to come.</p>
             </section>
          </section>
 

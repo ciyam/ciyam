@@ -296,17 +296,6 @@ http://www.opensource.org/licenses/mit-license.php.
                      </div>
                   </div>
                </div>
-
-               <div class="account-column-side">
-                  <!-- NOTE: Room for what is to come (2026-10-26) - where it is kept on the node is still to be decided. -->
-                  <div class="account-card account-form account-later">
-                     <div>
-                        <h2>About you <span class="account-later-badge">Later</span></h2>
-                        <p class="account-lede">A name to show in the chat in place of your username, and a line about you -
-                         kept on the node, so they're the same on every device. Your username stays the same for signing in.</p>
-                     </div>
-                  </div>
-               </div>
             </div>
          </section>
 

@@ -1970,8 +1970,7 @@ function render_member_home( )
       list.appendChild( row );
    } );
 
-   document.getElementById( "needs_empty" ).hidden = ( items.length > 0 );
-   document.getElementById( "needs_count" ).hidden = ( items.length === 0 );
+   document.getElementById( "needs_card" ).hidden = ( items.length === 0 );
 
    set_text( "needs_count", String( items.length ) );
 
@@ -3036,8 +3035,6 @@ function draw_alerts( )
    var qr = document.getElementById( "alerts_qr" );
 
    qr.replaceChildren( );
-
-   document.getElementById( "alerts_admin_today" ).hidden = ( g_alerts_topic === "" );
 
    if( g_alerts_topic === "" )
    {

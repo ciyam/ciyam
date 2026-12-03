@@ -1517,28 +1517,6 @@ button.account-back,
    display: none;
 }
 
-/* NOTE: What is to come on Profile (2026-10-26) - dashed, as not yet a part to use. */
-.account-later
-{
-   border-style: dashed;
-   border-color: var(--color-chat-border-strong);
-   background: var(--color-chat-bg-raised);
-   box-shadow: none;
-}
-
-.account-later-badge
-{
-   display: inline-block;
-   margin-left: 8px;
-   padding: 1px 8px;
-   border-radius: 999px;
-   background: var(--color-chat-bg-rail);
-   color: var(--color-chat-text-secondary);
-   font-size: 11px;
-   font-weight: 600;
-   vertical-align: middle;
-}
-
 .account-keys-device[hidden]
 {
    display: none;
