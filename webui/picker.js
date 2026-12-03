@@ -138,6 +138,9 @@ function people_picker( host, options )
 
       picker.hint.textContent = picker.single ? c_picker_single_hint : c_picker_hint;
 
+      // NOTE: Drawn as names to tap rather than boxes to tick (the UI review, 2026-12-03: a checkbox each for a choice of one).
+      picker.popup.classList.toggle( "is-single", picker.single );
+
       picker.refresh( );
    };
 

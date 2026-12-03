@@ -757,6 +757,26 @@ button.chat-avatar:hover
    font-weight: 600;
 }
 
+/* NOTE: A dialog's main action, solid (the UI review, 2026-12-03: the pale accent read as disabled). */
+.chat-btn--solid
+{
+   border-color: var(--color-chat-accent);
+   background: var(--color-chat-accent);
+   color: #ffffff;
+   font-weight: 600;
+}
+
+.chat-btn--solid:hover:not( :disabled )
+{
+   border-color: var(--color-accent-600);
+   background: var(--color-accent-600);
+}
+
+.chat-btn--solid:disabled
+{
+   opacity: 0.5;
+}
+
 .chat-btn--primary
 {
    height: 44px;
@@ -4430,6 +4450,27 @@ button.chat-reaction:hover
    accent-color: var(--color-chat-accent);
 }
 
+/* NOTE: A choice of one (2026-12-03) - names to tap, the box kept for the keyboard but not drawn; its row ringed when focused. */
+.chat-picker-popup.is-single .chat-picker-row
+{
+   position: relative;
+}
+
+.chat-picker-popup.is-single .chat-picker-row input
+{
+   position: absolute;
+   width: 1px;
+   height: 1px;
+   opacity: 0;
+   pointer-events: none;
+}
+
+.chat-picker-popup.is-single .chat-picker-row:has( input:focus-visible )
+{
+   outline: 2px solid var(--color-chat-accent);
+   outline-offset: -2px;
+}
+
 .chat-picker-row .chat-invitee-name
 {
    flex: 1 1 auto;
@@ -5798,4 +5839,28 @@ button.chat-reaction:hover
 {
    color: var(--color-chat-warning);
    font-weight: 600;
+}
+
+/* NOTE: A room's name rules said only once a name breaks them (the UI review, 2026-12-03) - its problem is said under it then. */
+#room_dialog_name_row:not( :has( #room_dialog_name_error:not( :empty ) ) ) #room_dialog_note
+{
+   display: none;
+}
+
+/* NOTE: A new poll's room as a line, with Change (2026-12-03). */
+.chat-poll-room-said
+{
+   margin: 0;
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+}
+
+.chat-poll-room-said b
+{
+   color: var(--color-chat-text-strong);
+}
+
+.chat-poll-room-said[hidden]
+{
+   display: none;
 }

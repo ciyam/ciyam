@@ -639,7 +639,7 @@ http://www.opensource.org/licenses/mit-license.php.
       <div class="chat-error-text" id="room_dialog_error" role="alert"></div>
       <div class="chat-dialog-actions">
          <button type="button" class="chat-btn" onclick="do_close_room_dialog( )">Cancel</button>
-         <button type="submit" class="chat-btn chat-btn--accent" id="room_dialog_submit">Create</button>
+         <button type="submit" class="chat-btn chat-btn--solid" id="room_dialog_submit">Create</button>
       </div>
    </form>
 </div>
@@ -680,11 +680,16 @@ http://www.opensource.org/licenses/mit-license.php.
          <div id="poll_picker"></div>
          <div class="chat-field-error" id="poll_voters_error"></div>
       </div>
+      <!-- NOTE: The room it fills in from the question said as a line, its field only on Change or a problem with the name (the UI
+           review, 2026-12-03: it asked for a room it had already named) - "show_poll_room( )". -->
       <div class="chat-form-field" id="poll_new_part" hidden>
-         <label class="chat-label" for="poll_room_name">Its room <span class="chat-needed" aria-hidden="true">*</span>
-          <span class="chat-label-aside" id="poll_room_note">named from the question - change it if you like</span></label>
-         <input type="text" id="poll_room_name" class="chat-field" maxlength="50" autocomplete="off" aria-required="true"
-          aria-describedby="poll_name_error">
+         <p class="chat-poll-room-said" id="poll_room_said">Room: <b id="poll_room_said_name"></b> &middot;
+          <button type="button" class="chat-btn--link" id="poll_room_change" onclick="do_change_poll_room( )">Change</button></p>
+         <div id="poll_room_edit" hidden>
+            <label class="chat-label" for="poll_room_name">Room name <span class="chat-needed" aria-hidden="true">*</span></label>
+            <input type="text" id="poll_room_name" class="chat-field" maxlength="50" autocomplete="off" aria-required="true"
+             aria-describedby="poll_name_error">
+         </div>
          <div class="chat-field-error" id="poll_name_error"></div>
       </div>
       <div class="chat-form-field">
@@ -701,7 +706,7 @@ http://www.opensource.org/licenses/mit-license.php.
       <div class="chat-error-text" id="poll_dialog_error" role="alert"></div>
       <div class="chat-dialog-actions">
          <button type="button" class="chat-btn" onclick="do_close_poll_dialog( )">Cancel</button>
-         <button type="submit" class="chat-btn chat-btn--accent" id="poll_dialog_submit">Start the poll</button>
+         <button type="submit" class="chat-btn chat-btn--solid" id="poll_dialog_submit">Start the poll</button>
       </div>
    </form>
 </div>
@@ -737,7 +742,7 @@ http://www.opensource.org/licenses/mit-license.php.
          <button type="button" class="chat-btn chat-scan-picture" id="scan_dialog_picture"
           onclick="document.getElementById( 'scan_dialog_file' ).click( )">Choose a picture&hellip;</button>
          <button type="button" class="chat-btn" onclick="do_close_scan_dialog( )">Cancel</button>
-         <button type="button" class="chat-btn chat-btn--accent" id="scan_dialog_post" onclick="do_post_scanned( )" disabled>Post</button>
+         <button type="button" class="chat-btn chat-btn--solid" id="scan_dialog_post" onclick="do_post_scanned( )" disabled>Post</button>
       </div>
    </div>
 </div>
@@ -760,7 +765,7 @@ http://www.opensource.org/licenses/mit-license.php.
           autocapitalize="off" spellcheck="false"
           onkeydown="if( ( event.key === 'Enter' ) &amp;&amp; !event.shiftKey ) { event.preventDefault( ); do_add_room_key( ); }"></textarea>
          <div class="chat-room-key-actions">
-            <button type="button" class="chat-btn chat-btn--accent" id="room_key_add_go" onclick="do_add_room_key( )">Add</button>
+            <button type="button" class="chat-btn chat-btn--solid" id="room_key_add_go" onclick="do_add_room_key( )">Add</button>
             <button type="button" class="chat-btn" onclick="do_cancel_add_room_key( )">Cancel</button>
          </div>
       </div>
@@ -812,7 +817,7 @@ http://www.opensource.org/licenses/mit-license.php.
       <div class="chat-error-text" id="contact_dialog_error" role="alert"></div>
       <div class="chat-dialog-actions">
          <button type="button" class="chat-btn" id="contact_dialog_close" onclick="do_close_contact_dialog( )">Not now</button>
-         <button type="button" class="chat-btn chat-btn--accent" id="contact_dialog_add" onclick="do_add_contact_code( )">Add them</button>
+         <button type="button" class="chat-btn chat-btn--solid" id="contact_dialog_add" onclick="do_add_contact_code( )">Add them</button>
       </div>
    </div>
 </div>

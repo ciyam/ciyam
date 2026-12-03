@@ -2709,8 +2709,10 @@ function do_open_new_message( )
 
    refresh_known_users( );
 
-   // NOTE: Choosing who is all there is to it, so the list is open at once, its search ready.
-   invite_picker( ).open( );
+   // NOTE: Choosing who is all there is to it, so the list is open at once, its search ready - but not on a phone, where it
+   // covers the dialog, its title and Cancel (the UI review, 2026-12-03); there "Choose a person" opens it.
+   if( !apps_is_phone( ) )
+      invite_picker( ).open( );
 }
 
 // NOTE: Beside each person, what already exists between you - nobody is hidden, since the same
@@ -6287,6 +6289,8 @@ function do_open_new_poll( )
    document.getElementById( "poll_room_name" ).value = "";
    document.getElementById( "poll_room_name" ).dataset.typed = "";
 
+   show_poll_room( false );
+
    poll_picker( ).reset( );
    poll_picker( ).set_everyone( true );
    poll_picker( ).set_people( ( ( g_known_users.length > 0 ) ? g_known_users : [ ] ).filter( function( person )
@@ -6315,7 +6319,11 @@ function do_open_poll_dialog( )
          var field = document.getElementById( "poll_room_name" );
 
          if( g_poll_new && ( field.dataset.typed !== "1" ) )
+         {
             field.value = poll_room_name( this.value );
+
+            show_poll_room( !document.getElementById( "poll_room_edit" ).hidden );
+         }
       } );
 
       document.getElementById( "poll_room_name" ).addEventListener( "input", function( ) { this.dataset.typed = "1"; clear_poll_problem( "name" ); } );
@@ -6537,9 +6545,31 @@ const c_poll_parts = [
    { key: "closes", error: "poll_closes_error", unmarked: true,
      field: function( ) { return document.querySelector( "#poll_close_choices .chat-poll-close-choice" ); } } ];
 
+// NOTE: A new poll's room - said as a line, "Room: Lunch on Friday · Change", or its field to change it ("editing").
+function show_poll_room( editing )
+{
+   var name = document.getElementById( "poll_room_name" ).value.trim( );
+
+   set_text( document.getElementById( "poll_room_said_name" ), name || "named from the question" );
+
+   document.getElementById( "poll_room_said" ).hidden = !!editing;
+   document.getElementById( "poll_room_edit" ).hidden = !editing;
+}
+
+function do_change_poll_room( )
+{
+   show_poll_room( true );
+
+   document.getElementById( "poll_room_name" ).focus( );
+}
+
 // NOTE: Each part's problem said under it, all at once, and the first focused - true when there are none.
 function show_poll_problems( problems )
 {
+   // NOTE: A problem with the room's name shows its field, to put it right.
+   if( problems && problems.name )
+      show_poll_room( true );
+
    var first = null;
 
    c_poll_parts.forEach( function( part )
