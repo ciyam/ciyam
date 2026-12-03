@@ -4018,12 +4018,27 @@ button.chat-reaction:hover
    margin-top: 10px;
 }
 
+/* NOTE: At most two fifths of the panel, scrolling - open in a large room it squeezed the members to nothing. */
 .chat-room-tech
 {
    flex: none;
+   max-height: 40%;
+   overflow-y: auto;
    margin-top: auto;
    padding: 12px 16px;
    border-top: 1px solid var(--color-chat-border);
+}
+
+/* NOTE: Each member's sessions as one line under its label, wrapping - not a column down the right. */
+.chat-room-tech .chat-room-fact:has( #room_tech_sessions )
+{
+   display: block;
+}
+
+.chat-room-tech #room_tech_sessions
+{
+   margin-top: 2px;
+   text-align: left;
 }
 
 .chat-room-tech .chat-room-facts
