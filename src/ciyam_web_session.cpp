@@ -1046,6 +1046,95 @@ void remove_session_for_device_if_present( const string& access_token, const str
       remove_session_info( session );
 }
 
+// NOTE: A person's "@web.<username>.<device>.*" variables let go for all but their "c_cws_max_devices" devices used most recently
+// (2026-12-03) - each device keeps its place in every room it has read, and with each browser ever used they mounted up (thousands
+// on a busy node, past what a listing of them can return). A device in a session now is always kept - and one let go that comes
+// back just reads its rooms from the start again.
+void prune_web_variables( const string& var_prefix, const string& username, const string& device )
+{
+   set< string > kept;
+
+   kept.insert( device );
+
+   // NOTE: Empty code block for scope purposes.
+   {
+      guard g( g_mutex );
+
+      for( auto i = g_session_info.begin( ); i != g_session_info.end( ); ++i )
+      {
+         if( i->second->username == username )
+            kept.insert( i->second->device );
+      }
+   }
+
+   string prefix( var_prefix + username + '.' );
+
+   vector< string > lines;
+
+   split( get_system_variable( prefix + "*" ), lines, '\n' );
+
+   map< string, int64_t > last_used;
+
+   for( size_t i = 0; i < lines.size( ); i++ )
+   {
+      string::size_type space = lines[ i ].find( ' ' );
+
+      if( ( lines[ i ].find( prefix ) != 0 ) || ( space == string::npos ) )
+         continue;
+
+      string name( lines[ i ].substr( prefix.length( ), space - prefix.length( ) ) );
+      string value( lines[ i ].substr( space + 1 ) );
+
+      string::size_type dot = name.find( '.' );
+
+      if( dot != c_cws_device_length )
+         continue;
+
+      string var_device( name.substr( 0, dot ) );
+      string var_suffix( name.substr( dot ) );
+
+      int64_t when = 0;
+
+      if( !value.empty( ) && ( value.find_first_not_of( "0123456789" ) == string::npos ) )
+      {
+         // NOTE: A room's place is the unique of the message last read (Unix time and three more digits).
+         if( ( var_suffix.length( ) == 8 ) && ( var_suffix[ 1 ] == '0' )
+          && ( var_suffix.find_first_not_of( "0123456789", 1 ) == string::npos ) && ( value.length( ) > 3 ) )
+            when = from_string< int64_t >( value.substr( 0, value.length( ) - 3 ) );
+         else if( var_suffix == c_web_started_suffix )
+            when = from_string< int64_t >( value );
+      }
+
+      if( !last_used.count( var_device ) || ( when > last_used[ var_device ] ) )
+         last_used[ var_device ] = when;
+   }
+
+   vector< pair< int64_t, string > > others;
+
+   for( auto i = last_used.begin( ); i != last_used.end( ); ++i )
+   {
+      if( !kept.count( i->first ) )
+         others.push_back( make_pair( i->second, i->first ) );
+   }
+
+   if( kept.size( ) + others.size( ) <= c_cws_max_devices )
+      return;
+
+   sort( others.rbegin( ), others.rend( ) );
+
+   for( size_t i = 0; i < others.size( ); i++ )
+   {
+      if( kept.size( ) < c_cws_max_devices )
+         kept.insert( others[ i ].second );
+      else
+      {
+         set_system_variable( prefix + others[ i ].second + ".*", "" );
+
+         TRACE_LOG( TRACE_VERBOSE | TRACE_SESSION, "(web_session) pruned device " + others[ i ].second + " for username " + username );
+      }
+   }
+}
+
 void remove_all_sessions_for_access( const string& access_token )
 {
    vector< string > sessions;
@@ -3447,6 +3536,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   set_system_variable( web_message_var_name, "" );
 
                   set_system_variable( web_started_var_name, when_locked );
+
+                  prune_web_variables( var_prefix, username, device );
                }
 
                if( uri_suffix == c_cws_uri_suffix_help )
