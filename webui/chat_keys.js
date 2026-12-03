@@ -1179,8 +1179,9 @@ function chat_render_room_key( )
       state = "";
    else if( g_chat_keys_unread )
       state = "Your keys could not be read just now - reload the page to use a room key.";
+   // NOTE: Without keys here, nothing - the row above it says so, with the way to set them up (the UI review, 2026-12-03: said twice).
    else if( !g_chat_keys )
-      state = "Not encrypted. To use a room key, set up your keys on My account.";
+      state = "";
    else if( key !== "" )
       state = "Encrypted with the room key - members without it see your messages as unreadable.";
    else if( owner )

@@ -2411,11 +2411,6 @@ button.chat-avatar:hover
    box-shadow: inset 0 -2px 0 var(--color-chat-online);
 }
 
-.chat-thread-head.is-unencrypted
-{
-   box-shadow: inset 0 -2px 0 var(--color-chat-warning);
-}
-
 .chat-encryption-row
 {
    display: flex;

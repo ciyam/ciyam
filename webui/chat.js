@@ -1994,8 +1994,9 @@ function update_rail_item( node, item )
 
    // NOTE: The warning for a conversation this browser can't encrypt - without a shared secret with the other person, or the room key
    // (2026-11-29: a mark on those that aren't, not on those that are). None while the keys aren't read, so none shows only to go;
-   // and none on Administration, which is never encrypted - a warning that can't be acted on is noise.
-   node.querySelector( ".chat-room-unencrypted" ).hidden = ( g_chat_keys === null ) || g_chat_keys_unread
+   // and none on Administration, which is never encrypted - a warning that can't be acted on is noise. None either without keys
+   // here ("false") - then no room can be, so it is said once, in the room's badge and Room Details (the UI review, 2026-12-03).
+   node.querySelector( ".chat-room-unencrypted" ).hidden = !g_chat_keys || g_chat_keys_unread
     || ( entry.room === c_reserved_room_no ) || chat_room_encrypted( entry.room, entry );
 
    // NOTE: A group call going there, as last found ("chat_call_group.js").
@@ -2011,9 +2012,10 @@ function update_rail_item( node, item )
    {
       mark.hidden = false;
 
-      set_text( mark, ( entry.posts === "none" ) ? "\u26D4" : "\uD83D\uDCE3" );
+      // NOTE: A poll's room (reactions only) as a chart - it was the owner's megaphone, and said so (the UI review, 2026-12-03).
+      set_text( mark, ( entry.posts === "none" ) ? "\u26D4" : ( entry.posts === "react" ) ? c_poll_marker : "\uD83D\uDCE3" );
 
-      mark.title = ( entry.posts === "none" ) ? "Locked - nobody can post"
+      mark.title = ( entry.posts === "none" ) ? "Locked - nobody can post" : ( entry.posts === "react" ) ? "A poll - votes only"
        : "Only the room owner can post";
    }
 
