@@ -1975,11 +1975,15 @@ function update_rail_item( node, item )
 
    set_text( node.querySelector( ".chat-room-name" ), dm_trusted( entry.name, entry.owner ) ? dm_title( entry.name, ciyam.username ) : entry.name );
 
+   // NOTE: What is new, as a badge, and nothing at none (the UI review, 2026-12-03: "24/24" and "0/24", new of all, read as noise).
    var count = node.querySelector( ".chat-room-count" );
+   var unread = badge_text( entry.unread );
 
-   set_text( count, entry.unread + "/" + entry.total );
+   set_text( count, unread );
 
-   count.classList.toggle( "has-unread", ( entry.unread > 0 ) );
+   count.hidden = ( unread === "" );
+   count.title = ( entry.unread === 1 ) ? "1 new message" : ( entry.unread + " new messages" );
+   count.classList.toggle( "has-unread", ( unread !== "" ) );
 
    // NOTE: A new conversation waiting for the others to accept says so.
    // NOTE: One restored after a reload says so only once its member line has confirmed it - and one

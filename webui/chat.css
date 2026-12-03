@@ -1654,11 +1654,18 @@ button.chat-avatar:hover
 .chat-room-count
 {
    margin-left: auto;
+   min-width: 20px;
    font-family: var(--font-family-chat-mono);
    font-size: var(--font-size-chat-micro);
+   text-align: center;
    color: var(--color-chat-text-faint);
    padding: 2px 6px;
-   border-radius: var(--radius-xs);
+   border-radius: var(--radius-pill);
+}
+
+.chat-room-count[hidden]
+{
+   display: none;
 }
 
 .chat-room-count.has-unread
