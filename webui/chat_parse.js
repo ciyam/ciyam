@@ -3211,15 +3211,30 @@ function page_title( title, count )
    return ( waiting !== "" ) ? "(" + waiting + ") " + title : title;
 }
 
+// NOTE: What a sign in's Remember choice means for securing the password - nothing said where there is no choice.
+function sign_in_retain_said( retain )
+{
+   if( retain === "full" )
+      return " - only this once on this device";
+
+   if( ( retain === "none" ) || ( retain === "access" ) )
+      return " - remembering the password skips this next time";
+
+   return "";
+}
+
 // NOTE: What signing in is doing, as "ciyam.js"'s "report_progress( )" says it (2026-10-25: a progress whilst it is
-// hashing, or waiting) - the words, and how far along it is (0 to 1) when that is known, for a bar; null for none.
-function sign_in_progress( stage, value )
+// hashing, or waiting) - the words, and how far along it is (0 to 1) when that is known, for a bar; null for none. "retain" -
+// the sign in's Remember choice, where it has one: "full" keeps the hash, so it is said that this is once on this device, and
+// otherwise that remembering the password would skip it (2026-12-03: a typed password took 33 s on a slow phone).
+function sign_in_progress( stage, value, retain )
 {
    if( stage === "securing" )
    {
       var fraction = Math.max( 0, Math.min( 1, Number( value ) || 0 ) );
 
-      return { text: "Securing your password… " + Math.round( fraction * 100 ) + "%", fraction: fraction };
+      return { text: "Securing your password… " + Math.round( fraction * 100 ) + "%" + sign_in_retain_said( retain ),
+       fraction: fraction };
    }
 
    if( stage === "waiting" )

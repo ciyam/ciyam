@@ -1095,7 +1095,8 @@ async function signin_forget_kept_files( )
 // NOTE: What the sign in is doing, under the spinner ("sign_in_progress( )" in "chat_parse.js").
 function signin_show_progress( stage, value )
 {
-   var shown = sign_in_progress( stage, value );
+   var retain = document.getElementById( "signin_retain" );
+   var shown = sign_in_progress( stage, value, retain ? retain.value : "" );
    var bar = document.getElementById( "signin_busy_bar" );
 
    signin_set_text( "signin_busy_text", shown.text );

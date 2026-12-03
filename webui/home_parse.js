@@ -106,7 +106,7 @@ function parse_system( text )
 function security_text( security )
 {
    if( security === c_home_security_none )
-      return { pill: "Not encrypted", heading: "Connection: not encrypted" };
+      return { pill: "Unencrypted connection", heading: "Connection: not encrypted" };
 
    if( security === c_home_security_encrypted )
       return { pill: "Encrypted connection", heading: "Connection: encrypted" };

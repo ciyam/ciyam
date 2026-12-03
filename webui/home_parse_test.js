@@ -71,7 +71,7 @@ check( "ML-KEM alone, any case", hp.parse_system( "CIYAM 0.0.0 TLS_AES_256_GCM_S
 check( "a cipher with no group", hp.parse_system( "CIYAM 0.0.0 TLS_AES_256_GCM_SHA384" ).security, "encrypted" );
 check( "locked, over HTTPS", hp.parse_system( ":CIYAM: 0.0.0 TLS_AES_128_GCM_SHA256 (X25519MLKEM768)" ).security, "quantum" );
 
-check( "the pill - none", hp.security_text( "none" ), { pill: "Not encrypted", heading: "Connection: not encrypted" } );
+check( "the pill - none", hp.security_text( "none" ), { pill: "Unencrypted connection", heading: "Connection: not encrypted" } );
 check( "the pill - encrypted", hp.security_text( "encrypted" ), { pill: "Encrypted connection", heading: "Connection: encrypted" } );
 check( "the pill - quantum", hp.security_text( "quantum" ),
  { pill: "Quantum-resistant connection", heading: "Connection: encrypted, quantum-resistant" } );

@@ -979,6 +979,10 @@ heading( "signing in - what it is doing" );
 check( "securing the password - how far, for the bar", [ cp.sign_in_progress( "securing", 0 ), cp.sign_in_progress( "securing", 0.456 ),
  cp.sign_in_progress( "securing", 2 ) ], [ { text: "Securing your password… 0%", fraction: 0 }, { text: "Securing your password… 46%", fraction: 0.456 },
  { text: "Securing your password… 100%", fraction: 1 } ] );
+check( "- with the sign in's Remember choice: the password kept, the PIN only, nothing", [ cp.sign_in_progress( "securing", 0.5, "full" ).text,
+ cp.sign_in_progress( "securing", 0.5, "access" ).text, cp.sign_in_progress( "securing", 0.5, "none" ).text ], [
+ "Securing your password… 50% - only this once on this device", "Securing your password… 50% - remembering the password skips this next time",
+ "Securing your password… 50% - remembering the password skips this next time" ] );
 check( "- waiting to try the other way, counted down; updating; and otherwise contacting", [ cp.sign_in_progress( "waiting", 3 ).text,
  cp.sign_in_progress( "waiting", 1 ).text, cp.sign_in_progress( "updating" ).text, cp.sign_in_progress( null ).text,
  cp.sign_in_progress( "waiting", 3 ).fraction ], [ "Checking it another way in 3 seconds…", "Checking it another way in 1 second…",

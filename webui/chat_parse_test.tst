@@ -485,6 +485,7 @@ ok   a page's title - capped as the badge is
 
 == signing in - what it is doing ===============================
 ok   securing the password - how far, for the bar
+ok   - with the sign in's Remember choice: the password kept, the PIN only, nothing
 ok   - waiting to try the other way, counted down; updating; and otherwise contacting
 
 == password strength ===========================================
