@@ -3834,6 +3834,100 @@ button.chat-reaction:hover
    color: var(--color-chat-text-faint);
 }
 
+/* NOTE: Under the box only what needs saying now (the UI review, 2026-12-03) - Cancel edit, a reason it can't be posted to, how long a
+   message is; the rest is behind the "+" ("chat-composer-menu"), and the strip itself gone when there is nothing. */
+.chat-composer-foot #composer_scope,
+.chat-composer-foot #composer_scan,
+.chat-composer-foot .chat-format-hint,
+.chat-composer-foot .chat-format-codes,
+.chat-composer-note:not(.is-reason)
+{
+   display: none;
+}
+
+.chat-composer-foot:not(:has(#composer_cancel_edit:not([hidden]), .chat-composer-note.is-reason, #composer_count:not([hidden])))
+{
+   display: none;
+}
+
+.chat-composer-more
+{
+   flex: none;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: 44px;
+   height: 44px;
+   padding: 0;
+   color: var(--color-chat-text-secondary);
+}
+
+.chat-composer-more[aria-expanded="true"]
+{
+   color: var(--color-chat-accent);
+   border-color: var(--color-chat-accent);
+}
+
+/* NOTE: Above the box at its left, over the conversation - as the emoji panel opens at its right. */
+.chat-composer-menu
+{
+   position: absolute;
+   left: 12px;
+   bottom: 100%;
+   z-index: 6;
+   display: flex;
+   flex-direction: column;
+   min-width: 230px;
+   margin-bottom: 6px;
+   padding: 6px;
+   border: 1px solid var(--color-chat-border);
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-raised);
+   box-shadow: var(--shadow-chat-overlay);
+}
+
+.chat-composer-menu[hidden]
+{
+   display: none;
+}
+
+.chat-composer-menu > button
+{
+   padding: 10px 12px;
+   border: 0;
+   border-radius: var(--radius-sm);
+   background: none;
+   color: var(--color-chat-text);
+   font: inherit;
+   font-size: var(--font-size-chat-body);
+   text-align: left;
+   cursor: pointer;
+}
+
+.chat-composer-menu > button[hidden]
+{
+   display: none;
+}
+
+.chat-composer-menu > button:hover,
+.chat-composer-menu > button:focus-visible
+{
+   background: var(--color-chat-bg-rail);
+   outline: none;
+}
+
+.chat-composer-menu > button[aria-checked="true"]::after
+{
+   content: " \2713";
+   color: var(--color-chat-accent);
+   font-weight: 700;
+}
+
+.chat-composer-private-cancel
+{
+   margin-left: auto;
+}
+
 .chat-recipients
 {
    display: flex;

@@ -240,6 +240,14 @@ function chat( )
 
          event.preventDefault( );
       }
+      else if( !document.getElementById( "composer_more_menu" ).hidden )
+      {
+         do_toggle_composer_more( false );
+
+         document.getElementById( "composer_more" ).focus( );
+
+         event.preventDefault( );
+      }
       else if( !document.getElementById( "room_new_menu" ).hidden )
       {
          do_toggle_new_menu( false );
@@ -303,6 +311,11 @@ function chat( )
       // NOTE: And the rooms' + New menu - its button toggles it instead.
       if( !document.getElementById( "room_new_menu" ).hidden && !event.target.closest( ".chat-new-wrap" ) )
          do_toggle_new_menu( false );
+
+      // NOTE: And the message box's "+" menu - its button toggles it instead.
+      if( !document.getElementById( "composer_more_menu" ).hidden && !event.target.closest( "#composer_more_menu" )
+       && !event.target.closest( "#composer_more" ) )
+         do_toggle_composer_more( false );
    } );
 
    // NOTE: Back to the tab, the room read whole at the next poll - what changed while away is shown ("poll( )"). The keys read
@@ -5739,6 +5752,10 @@ function apply_posting_rules( )
       close_react_menu( );
 
    document.getElementById( "emoji_toggle" ).disabled = !status.can_post;
+   document.getElementById( "composer_more" ).disabled = !status.can_post;
+
+   if( !status.can_post )
+      do_toggle_composer_more( false );
 
    if( !status.can_post )
    {
@@ -8028,6 +8045,65 @@ function remove_recipient( name )
 
    // NOTE: The name's remove button has just gone with the redraw - the focus would be lost.
    document.getElementById( "composer_input" ).focus( );
+}
+
+// NOTE: The "+" by the message box (the UI review, 2026-12-03) - what was under the box, each shown as its own button would have
+// been ("render_composer( )" keeps those, out of sight, as the record of what can be done here).
+function do_toggle_composer_more( force )
+{
+   var menu = document.getElementById( "composer_more_menu" );
+   var button = document.getElementById( "composer_more" );
+   var open = ( typeof force === "boolean" ) ? force : menu.hidden;
+
+   if( open && button.disabled )
+      open = false;
+
+   if( open )
+   {
+      var scope = document.getElementById( "composer_scope" );
+      var item = document.getElementById( "more_private" );
+
+      item.hidden = scope.hidden;
+      item.textContent = ( g_recipients.length > 0 ) ? "Send to everyone" : "Private message…";
+
+      document.getElementById( "more_scan" ).hidden = document.getElementById( "composer_scan" ).hidden;
+      document.getElementById( "more_codes" ).setAttribute( "aria-checked", document.getElementById( "composer_codes" ).checked ? "true" : "false" );
+   }
+
+   menu.hidden = !open;
+   button.setAttribute( "aria-expanded", open ? "true" : "false" );
+
+   if( open )
+   {
+      var first = menu.querySelector( "button:not([hidden])" );
+
+      if( first !== null )
+         first.focus( );
+   }
+}
+
+function do_composer_more( choice )
+{
+   do_toggle_composer_more( false );
+
+   if( choice === "private" )
+      do_toggle_scope( );
+   else if( choice === "scan" )
+      do_open_scan_dialog( );
+   else if( choice === "format" )
+   {
+      show_alert( "Select words in your message, and the format bar appears - bold, italics, colours and more.", "is-info" );
+
+      document.getElementById( "composer_input" ).focus( );
+   }
+   else if( choice === "codes" )
+   {
+      var codes = document.getElementById( "composer_codes" );
+
+      codes.checked = !codes.checked;
+
+      do_toggle_codes( codes.checked );
+   }
 }
 
 function do_toggle_scope( )

@@ -387,8 +387,26 @@ http://www.opensource.org/licenses/mit-license.php.
                </svg>
                <span class="chat-composer-private-label" id="composer_private_label">Private to</span>
                <div class="chat-recipients" id="recipient_row"></div>
+               <!-- NOTE: A way back plain to see (2026-12-03: a private message easily started by accident, from a name). -->
+               <button type="button" class="chat-btn chat-btn--small chat-composer-private-cancel" id="composer_private_cancel"
+                onclick="do_toggle_scope( )">Cancel</button>
+            </div>
+            <!-- NOTE: The message box's extras behind a "+" (the UI review, 2026-12-03: four controls and two lines of hints under every
+                 box) - drawn as it opens from what each would be ("do_toggle_composer_more( )"). -->
+            <div class="chat-composer-menu" id="composer_more_menu" role="menu" aria-label="More" hidden>
+               <button type="button" role="menuitem" id="more_private" onclick="do_composer_more( 'private' )"></button>
+               <button type="button" role="menuitem" id="more_scan" onclick="do_composer_more( 'scan' )">Scan an encrypted message&hellip;</button>
+               <button type="button" role="menuitem" id="more_format" onclick="do_composer_more( 'format' )">Formatting&hellip;</button>
+               <button type="button" role="menuitemcheckbox" id="more_codes" aria-checked="false"
+                onclick="do_composer_more( 'codes' )">Show format codes</button>
             </div>
             <div class="chat-composer-row">
+               <button type="button" class="chat-btn chat-composer-more" id="composer_more" onclick="do_toggle_composer_more( )"
+                aria-label="More - private message, scan, formatting" aria-haspopup="menu" aria-expanded="false" aria-controls="composer_more_menu">
+                  <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+                     <path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  </svg>
+               </button>
                <!-- NOTE: The styled box (2026-10-18) - with Codes off the box shows the formatting itself: the text box
                     holds the words, drawn clear over a copy behind it that has their colour and style ("render_composer_mirror( )").
                     Still a real text box, so a phone's keyboard, its menu and pasting work as they always have. -->
