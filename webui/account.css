@@ -61,7 +61,6 @@
 }
 
 #welcome_view .chat-field + .chat-label,
-#welcome_view .chat-reveal-wrap + .chat-label,
 #welcome_view .chat-field + .chat-label-row,
 #welcome_view .account-hint + .chat-label,
 #welcome_view .account-hint + .chat-label-row,

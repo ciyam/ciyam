@@ -1752,9 +1752,10 @@ function load_strength_rules( then )
    return g_strength_rules;
 }
 
-// NOTE: A reveal button in a new password's field - the eye - showing the password as typed, or hiding it again
-// (2026-10-25: "if we get a suggested password, we have no way of seeing what was suggested"). Each field once; the field is
-// wrapped so the button sits inside it. "attach_reveals( )" finds them all - "autocomplete" of "new-password".
+// NOTE: A new password's field marked as one to show or hide (2026-10-25: "if we get a suggested password, we have no way of seeing
+// what was suggested") - with "Show the passwords" after the last of a pair ("reveal_check( )"). Each field once. The eye that
+// sat in each field as well went (the UI review, 2026-12-03: two ways to do one thing), the checkbox kept - it shows both and is
+// a tab stop, where the eyes were not. "attach_reveals( )" finds them all - "autocomplete" of "new-password".
 function attach_reveal( input )
 {
    if( !input || ( input.dataset.reveal === "1" ) )
@@ -1762,59 +1763,12 @@ function attach_reveal( input )
 
    input.dataset.reveal = "1";
 
-   var wrap = signin_element( "span", { class: "chat-reveal-wrap" } );
-
-   input.parentNode.insertBefore( wrap, input );
-   wrap.appendChild( input );
-
-   // NOTE: Not a tab stop (2026-10-27) - Password to its "type it again" is one tab; from the keys, the checkbox after both
-   // shows them ("reveal_check( )").
-   var button = signin_element( "button", { type: "button", class: "chat-reveal", id: input.id + "_reveal", tabindex: "-1" } );
-   var ns = "http://www.w3.org/2000/svg";
-   var icon = document.createElementNS( ns, "svg" );
-
-   icon.setAttribute( "viewBox", "0 0 24 24" );
-   icon.setAttribute( "aria-hidden", "true" );
-   icon.setAttribute( "focusable", "false" );
-
-   [ [ "path", { d: "M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" } ], [ "circle", { cx: "12", cy: "12", r: "3" } ],
-    [ "line", { x1: "3", y1: "21", x2: "21", y2: "3", class: "chat-reveal-slash" } ] ].forEach( function( part )
-   {
-      var shape = document.createElementNS( ns, part[ 0 ] );
-
-      Object.keys( part[ 1 ] ).forEach( function( name ) { shape.setAttribute( name, part[ 1 ][ name ] ); } );
-
-      icon.appendChild( shape );
-   } );
-
-   button.appendChild( icon );
-   button.addEventListener( "click", function( )
-   {
-      var shown = ( input.type === "password" );
-
-      reveal_partners( input ).forEach( function( field ) { set_revealed( field, shown ); } );
-   } );
-
-   wrap.appendChild( button );
-
    set_revealed( input, false );
 }
 
 function set_revealed( input, shown )
 {
-   var button = document.getElementById( input.id + "_reveal" );
-
    input.type = shown ? "text" : "password";
-
-   if( button )
-   {
-      var words = shown ? "Hide password" : "Show password";
-
-      button.setAttribute( "aria-label", words );
-      button.setAttribute( "aria-pressed", shown ? "true" : "false" );
-      button.title = words;
-      button.classList.toggle( "is-shown", !!shown );
-   }
 
    var partners = reveal_partners( input );
    var check = ( partners.length > 0 ) ? document.getElementById( partners[ partners.length - 1 ].id + "_show" ) : null;
@@ -1845,7 +1799,7 @@ function attach_reveals( root )
    fields.forEach( attach_reveal );
 
    // NOTE: Each new password and its "type it again" one tab apart (2026-10-27, as the legacy page): "Suggest one" on the
-   // first's label row - a back-tab from it - and a checkbox after the last to show them both, the eyes being no tab stops.
+   // first's label row - a back-tab from it - and a checkbox after the last to show them both.
    fields.forEach( function( field )
    {
       var partners = reveal_partners( field );
@@ -1880,7 +1834,7 @@ function reveal_check( field )
       return;
 
    var partners = reveal_partners( field );
-   var after = field.closest( ".chat-reveal-wrap" ) || field;
+   var after = field;
    var label = signin_element( "label", { class: "chat-reveal-check" } );
    var check = signin_element( "input", { type: "checkbox", id: field.id + "_show" } );
 
