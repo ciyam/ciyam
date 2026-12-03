@@ -68,6 +68,11 @@ If you had selected "Allow Login Without Password" to later prevent that:
 sudo vi /etc/sddm.conf
 (comment out the AutoLogin lines)
 
+(to prevent mouse usage in vim)
+sudo vi /usr/share/vim/vim91/defaults.vim
+(append the following line)
+set mouse=
+
 (to disable "smart indenting" in vim)
 sudo mv /usr/share/vim/vim91/indent.vim /usr/share/vim/vim91/indent.vim.sav
 
@@ -890,6 +895,9 @@ Account creation with tokens for Matrix-Synapse using Matrix Registration Bot
 
 sudo apt install pipx -y
 
+pipx install testmatrix
+(useful utility for testing)
+
 mkdir matrix-registration
 
 (if not worried about verifying the "bot user" then skip)
@@ -1142,8 +1150,6 @@ rtc:
 # NOTE: If livekit-sfu has issues with the external IP address can use this instead:
 #  use_external_ip: false
 #  node_ip: ***external_ip_address***
-logging:
-  level: info
 turn:
   enabled: true
   udp_port: 3478
@@ -1154,7 +1160,16 @@ turn:
   key_file: /etc/letsencrypt/live/***domain_name***/privkey.pem
   cert_file: /etc/letsencrypt/live/***domain_name***/fullchain.pem
 keys:
-  devkey: "***livekit_secret***"
+  matrixrtc: "***livekit_secret***"
+room:
+  auto_create: false
+logging:
+  level: info
+webhook:
+  api_key: matrixrtc
+  urls:
+    - https://***domain_name***/livekit/jwt/sfu_webhook
+
 '''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
 
 (to verify if the configuration is valid)
@@ -1191,17 +1206,14 @@ https://github.com/element-hq/lk-jwt-service
 
 sudo apt install golang-go
 
-wget https://github.com/element-hq/lk-jwt-service/archive/refs/tags/v0.2.3.tar.gz
-tar -xvf v0.2.3.tar.gz
-mv lk-jwt-service-0.2.3 lk-jwt-service
-
-cd lk-jwt-service
-go build -o lk-jwt-service .
+wget https://github.com/element-hq/lk-jwt-service/releases/latest/download/lk-jwt-service_linux_amd64
+mv lk-jwt-service_linux_amd64 lk-jwt-service
+chmod a+x lk-jwt-service
 
 (to verify the application is okay)
-LIVEKIT_URL="https://=***domain_name***/livekit/sfu" LIVEKIT_JWT_PORT=8070 LIVEKIT_KEY=devkey LIVEKIT_SECRET=***livekit_secret*** ./lk-jwt-service
+LIVEKIT_URL="https://=***domain_name***/livekit/sfu" LIVEKIT_JWT_BIND=:8070 LIVEKIT_KEY=matrixrtc LIVEKIT_SECRET=***livekit_secret*** ./lk-jwt-service
 
-cp lk-jwt-service /usr/local/bin
+mv lk-jwt-service /usr/local/bin
 
 cd ..
 
@@ -1215,9 +1227,10 @@ After=network.target
 Restart=always
 ExecStart=/usr/local/bin/lk-jwt-service
 Environment="LIVEKIT_URL=wss://=***domain_name***/livekit/sfu"
-Environment="LIVEKIT_KEY=devkey"
+Environment="LIVEKIT_KEY=matrixrtc"
 Environment="LIVEKIT_SECRET=***livekit_secret***"
-Environment="LIVEKIT_JWT_PORT=8070"
+Environment="LIVEKIT_JWT_BIND=:8070"
+Environment="LIVEKIT_FULL_ACCESS_HOMESERVERS=***domain_name***"
 
 [Install]
 WantedBy=multi-user.target
@@ -1255,17 +1268,6 @@ sudo vi /etc/apache2/sites-available/000-default-le-ssl.conf
         ProxyPassReverse "http://localhost:8070/"
     </Location>
 
-    <Location "/sfu/get">
-        Header set Access-Control-Allow-Origin "*"
-        Header set Access-Control-Allow-Methods "POST"
-        Header set Access-Control-Allow-Headers "Accept, Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token"
-
-        ProxyPreserveHost on
-        ProxyAddHeaders on
-        ProxyPass "http://localhost:8070/sfu/get"
-        ProxyPassReverse "http://localhost:8070/sfu/get"
-    </Location>
-
     <Location "/livekit/sfu">
         ProxyPreserveHost on
         ProxyAddHeaders on
@@ -1274,10 +1276,32 @@ sudo vi /etc/apache2/sites-available/000-default-le-ssl.conf
         ProxyPass ws://localhost:7880 upgrade=websocket flushpackets=on
         ProxyPassReverse ws://localhost:7880
     </Location>
+
+    <Location "/livekit/jwt/sfu/get">
+        Header set Access-Control-Allow-Origin "*"
+        Header set Access-Control-Allow-Methods "POST"
+        Header set Access-Control-Allow-Headers "Accept, Content-Type, Content-Length, Accept-Encoding, Authorization, X-CSRF-Token, X-Matrix-User-Id"
+
+        ProxyPreserveHost on
+        ProxyAddHeaders on
+        ProxyPass "http://localhost:8070/sfu/get"
+        ProxyPassReverse "http://localhost:8070/sfu/get"
+    </Location>
+
+    <Location "/livekit/jwt/get_token">
+        Header set Access-Control-Allow-Origin "*"
+        Header set Access-Control-Allow-Methods "POST"
+        Header set Access-Control-Allow-Headers "Accept, Content-Type, Content-Length, Accept-Encoding, Authorization, X-CSRF-Token, X-Matrix-User-Id"
+
+        ProxyPreserveHost on
+        ProxyAddHeaders on
+        ProxyPass "http://localhost:8070/sfu/get"
+        ProxyPassReverse "http://localhost:8070/sfu/get"
+    </Location>
 ...
 '''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
 
-lk token create --api-key devkey --api-secret ***livekit-secret*** --join --room test_room --identity test_user --valid-for 24h
+lk token create --api-key matrixrtc --api-secret ***livekit-secret*** --join --room test_room --identity test_user --valid-for 24h
 ***access_token***
 
 https://livekit.io/connection-test
