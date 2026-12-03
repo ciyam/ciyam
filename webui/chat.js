@@ -5637,15 +5637,6 @@ function render_members( force )
        // message - it would open this one.
        row.querySelector( ".chat-member-dm" ).hidden = !dm_allowed( dm_me( ), member.name ) || room_is_dm( );
 
-       var count = node.querySelector( ".chat-member-count" );
-
-       var text = "+" + member.sessions;
-
-       // NOTE: Only touch the DOM when the value actually differs - assigning the same
-       // text still counts as a mutation for the browser.
-       if( count.textContent !== text )
-          count.textContent = text;
-
        node.classList.toggle( "is-offline", !member.online );
        node.classList.toggle( "is-self", ( member.name === ciyam.username ) );
 
@@ -5658,6 +5649,12 @@ function render_members( force )
 
    if( head.textContent !== heading )
       head.textContent = heading;
+
+   // NOTE: Each member's open sessions, in Technical details ("+0" not connected) - the list shows only whether they are online.
+   set_text( document.getElementById( "room_tech_sessions" ), g_members.map( function( member )
+   {
+      return member.name + " +" + member.sessions;
+   } ).join( ", " ) || "-" );
 }
 
 // NOTE: What was last applied to the message box, so a listing that changes nothing about
@@ -5954,9 +5951,7 @@ function update_thread_meta( )
       chat_render_room_key( );
 
    document.getElementById( "presence_foot" ).textContent =
-    "poll every " + ( c_poll_interval / 1000 ) + "s"
-    + ( g_start_point ? ( "\nfrom=" + g_start_point ) : "" )
-    + "\nno push · no typing state";
+    "every " + ( c_poll_interval / 1000 ) + "s" + ( g_start_point ? ( " from=" + g_start_point ) : "" );
 }
 
 // NOTE: Leaving the open room - asked again in place, as removing a person is. Gone from the rail at once; the server's
@@ -8425,7 +8420,8 @@ function update_poll_label( )
 
    var seconds = Math.round( ( Date.now( ) - g_last_poll ) / 1000 );
 
-   label.textContent = "polled " + seconds + "s ago";
+   // NOTE: After "Checked:" in Technical details (2026-12-03).
+   label.textContent = seconds + "s ago";
 }
 
 // ====================================================================

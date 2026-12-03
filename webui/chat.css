@@ -590,11 +590,9 @@ button.chat-avatar:hover
    overflow-wrap: anywhere;
 }
 
-/* NOTE: A small link under the facts rather than a full menu item - it is there for testing. */
+/* NOTE: A small link beside Copy and Refresh rather than a full menu item - it is there for testing. */
 .chat-user-menu-link
 {
-   align-self: flex-start;
-   margin-top: 4px;
    padding: 0;
    border: 0;
    background: none;
@@ -722,13 +720,6 @@ button.chat-avatar:hover
    {
       transition: none;
    }
-}
-
-.chat-poll-label
-{
-   font-family: var(--font-family-chat-mono);
-   font-size: var(--font-size-chat-micro);
-   color: var(--color-chat-text-faint);
 }
 
 /* ====================================================================
@@ -1739,12 +1730,16 @@ button.chat-avatar:hover
 {
    flex: none;
    margin-top: auto;
-   padding: 12px 16px;
+   padding: 8px 16px;
    border-top: 1px solid var(--color-chat-border);
 }
 
-/* NOTE: When the rooms were last polled, with the busy spinner beside it while a request is
-   taking a while - both about the same thing, so they sit together. */
+/* NOTE: Only while a request is taking a while (2026-12-03) - when the rooms were last checked is in Technical details. */
+.chat-rail-foot:has( #chat_busy[hidden] )
+{
+   display: none;
+}
+
 .chat-rail-status
 {
    display: flex;
@@ -1752,7 +1747,6 @@ button.chat-avatar:hover
    justify-content: center;
    gap: 6px;
    min-height: 1.4em;
-   margin-bottom: 8px;
 }
 
 .chat-rail-status .chat-logo
@@ -1760,15 +1754,13 @@ button.chat-avatar:hover
    --logo-size: 16px;
 }
 
-/* NOTE: The width of the rail, with its icon. */
+/* NOTE: With its icon, in the account menu's Technical details. */
 .chat-refresh
 {
-   width: 100%;
-   height: 34px;
-   display: flex;
+   display: inline-flex;
    align-items: center;
    justify-content: center;
-   gap: 8px;
+   gap: 6px;
 }
 
 .chat-refresh-icon
@@ -3997,46 +3989,57 @@ button.chat-reaction:hover
    color: var(--color-chat-text-meta);
 }
 
-.chat-member-count
+/* NOTE: Technical details (2026-12-03, "apps_tech_install( )") - a quiet fold, its summary small and faint, its facts as Room
+   Details' and Copy under them. At the foot of the members, and in the account menu. */
+.chat-tech > summary
 {
-   margin-left: auto;
-   font-family: var(--font-family-chat-mono);
+   cursor: pointer;
    font-size: var(--font-size-chat-micro);
-   color: var(--color-chat-text-secondary);
-}
-
-.chat-member.is-offline .chat-member-count
-{
-   color: var(--color-chat-text-ghost);
-}
-
-.chat-presence-note
-{
-   flex: none;
-   margin: 14px 16px 0;
-   padding-top: 12px;
-   border-top: 1px solid var(--color-chat-border);
-   font-size: var(--font-size-chat-micro);
-   line-height: 1.55;
    color: var(--color-chat-text-faint);
 }
 
-.chat-presence-note code
+.chat-tech > summary:hover,
+.chat-tech > summary:focus-visible
 {
-   font-family: var(--font-family-chat-mono);
    color: var(--color-chat-text-secondary);
 }
 
-.chat-presence-foot
+.chat-tech[open] > summary
+{
+   margin-bottom: 8px;
+}
+
+.chat-tech-actions
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 8px;
+   margin-top: 10px;
+}
+
+.chat-room-tech
 {
    flex: none;
    margin-top: auto;
-   padding: 14px 16px;
+   padding: 12px 16px;
    border-top: 1px solid var(--color-chat-border);
-   font-family: var(--font-family-chat-mono);
-   font-size: var(--font-size-chat-nano);
-   line-height: 1.7;
-   color: var(--color-chat-text-faint);
+}
+
+.chat-room-tech .chat-room-facts
+{
+   padding: 0;
+}
+
+.chat-room-tech .chat-tech-actions
+{
+   margin-top: 8px;
+}
+
+.chat-user-menu-tech
+{
+   padding: 8px 16px 10px;
+   border-bottom: 1px solid var(--color-chat-border);
 }
 
 /* ---- empty state ---- */

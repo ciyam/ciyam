@@ -398,6 +398,9 @@ function apps_refresh( )
    // NOTE: Your picture in place of your initial, wherever it is shown (2026-12-01).
    own_picture_load( );
 
+   // NOTE: Technical details open or closed as kept - admin's open at first.
+   apps_tech_install( document );
+
    // NOTE: Signed in - this page says it is open, and asks which others are, once for each session.
    if( ( g_apps_session_channel !== null ) && ( ciyam.sessid !== "" ) && ( g_apps_announced !== ciyam.sessid ) )
    {
@@ -826,4 +829,133 @@ async function own_picture_load( )
       if( g_own_picture_asked === asked )
          g_own_picture_asked = "";
    }
+}
+
+// NOTE: Technical details (the UI review, 2026-12-03) - room numbers, sessions, device ids and polling were in the everyday screens;
+// Damon: "room IDs should be discoverable ... that will leave diagnostic information available". Each is a "<details
+// class="chat-tech">", closed at first but for admin, then open or closed as last left in any app on this browser, with a Copy
+// (".chat-tech-copy") putting its lines on the clipboard to paste into a message - each "<dt>" and "<dd>" pair in its "<dl>", or
+// a "[data-tech-line]".
+const c_apps_storage_tech_open = "cws.tech_open";
+
+function apps_tech_open_kept( )
+{
+   try
+   {
+      var kept = localStorage.getItem( c_apps_storage_tech_open );
+
+      if( kept !== null )
+         return ( kept === "1" );
+   }
+   catch( e )
+   {
+   }
+
+   return ( typeof ciyam !== "undefined" ) && !!ciyam.is_admin;
+}
+
+function apps_tech_install( root )
+{
+   var open = apps_tech_open_kept( );
+
+   ( root || document ).querySelectorAll( "details.chat-tech" ).forEach( function( fold )
+   {
+      if( fold.dataset.tech !== "1" )
+      {
+         fold.dataset.tech = "1";
+
+         fold.addEventListener( "toggle", function( )
+         {
+            try
+            {
+               localStorage.setItem( c_apps_storage_tech_open, fold.open ? "1" : "0" );
+            }
+            catch( e )
+            {
+            }
+         } );
+
+         var copy = fold.querySelector( ".chat-tech-copy" );
+
+         if( copy )
+            copy.addEventListener( "click", function( ) { apps_tech_copy( fold, copy ); } );
+      }
+
+      if( fold.open !== open )
+         fold.open = open;
+   } );
+}
+
+// NOTE: A fold's lines as text - "Number: #0000004", one a line, those hidden left out.
+function apps_tech_text( fold )
+{
+   var lines = [ ];
+
+   fold.querySelectorAll( "dl > div, [data-tech-line]" ).forEach( function( row )
+   {
+      if( row.hidden )
+         return;
+
+      var term = row.querySelector( "dt" );
+      var value = row.querySelector( "dd" );
+
+      if( term && value )
+         lines.push( term.textContent.trim( ).replace( /:$/, "" ) + ": " + value.textContent.trim( ) );
+      else
+         lines.push( row.textContent.trim( ) );
+   } );
+
+   return lines.join( "\n" );
+}
+
+async function apps_tech_copy( fold, button )
+{
+   var copied = await apps_copy_text( apps_tech_text( fold ) );
+
+   button.textContent = copied ? "Copied" : "Couldn't copy";
+
+   window.setTimeout( function( ) { button.textContent = "Copy"; }, 2000 );
+}
+
+// NOTE: The clipboard API needs a secure page - "localhost" is one, a plain "http://" node is not - so a hidden text area and
+// "copy" stand in for it there (as the console's "copy_text( )").
+async function apps_copy_text( text )
+{
+   try
+   {
+      if( navigator.clipboard && window.isSecureContext )
+      {
+         await navigator.clipboard.writeText( text );
+
+         return true;
+      }
+   }
+   catch( e )
+   {
+   }
+
+   var area = document.createElement( "textarea" );
+
+   area.value = text;
+   area.setAttribute( "readonly", "" );
+   area.style.position = "fixed";
+   area.style.opacity = "0";
+
+   document.body.appendChild( area );
+
+   area.select( );
+
+   var copied = false;
+
+   try
+   {
+      copied = document.execCommand( "copy" );
+   }
+   catch( e )
+   {
+   }
+
+   area.remove( );
+
+   return copied;
 }

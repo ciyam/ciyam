@@ -1321,11 +1321,25 @@ function render_devices( )
 
       label.className = "account-device-label";
 
-      var token = document.createElement( "span" );
+      // NOTE: Shortened, its whole token on tapping it, to read or copy (the UI review, 2026-12-03: kept for diagnosing).
+      var token = document.createElement( "button" );
 
-      token.className = "chat-mono";
+      token.type = "button";
+      token.className = "chat-mono account-device-token";
       token.textContent = short_device( entry.device );
-      token.title = entry.device;
+      token.title = "Show the whole device id";
+      token.setAttribute( "aria-expanded", "false" );
+      token.dataset.device = entry.device;
+
+      token.addEventListener( "click", function( event )
+      {
+         var button = event.currentTarget;
+         var whole = ( button.getAttribute( "aria-expanded" ) !== "true" );
+
+         button.textContent = whole ? button.dataset.device : short_device( button.dataset.device );
+         button.setAttribute( "aria-expanded", whole ? "true" : "false" );
+         button.title = whole ? "Shorten the device id" : "Show the whole device id";
+      } );
 
       label.appendChild( token );
 

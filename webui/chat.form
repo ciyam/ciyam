@@ -36,20 +36,35 @@ http://www.opensource.org/licenses/mit-license.php.
                <div class="chat-user-menu-head">
                   <span class="chat-avatar chat-avatar--large" id="user_menu_initial" aria-hidden="true"></span>
                   <b class="chat-user-menu-name" id="user_menu_name"></b>
-                  <!-- NOTE: "Session type" is the server's term - "c_session_type_admin" and
-                       "c_session_type_standard" in "ciyam.js". It belongs to the session: one
-                       opened with the admin PIN is "[adm]", any other "[std]". -->
+               </div>
+               <!-- NOTE: The session's details, when it was last checked, Refresh and a linked tab - a fold, closed at first but for
+                    admin, with Copy (the UI review, 2026-12-03: technical detail out of the everyday screens, kept for diagnosing -
+                    "apps_tech_install( )"). "Session type" is the server's term - "c_session_type_admin" and
+                    "c_session_type_standard" in "ciyam.js": one opened with the admin PIN is "[adm]", any other "[std]". -->
+               <details class="chat-tech chat-user-menu-tech" id="menu_tech">
+                  <summary>Technical details</summary>
                   <dl class="chat-user-menu-facts">
                      <div><dt>Device:</dt> <dd class="chat-mono" id="user_menu_device"></dd></div>
                      <div><dt>Session type:</dt> <dd id="user_menu_type"></dd></div>
                      <div><dt>Session:</dt> <dd class="chat-mono" id="user_menu_session"></dd></div>
+                     <div><dt>Checked:</dt> <dd class="chat-mono" id="rail_poll"></dd></div>
                   </dl>
-                  <!-- NOTE: A linked tab takes over this session and polls on it too, which is
-                       what ISS-020 is about - two senders on one session get each other's
-                       responses. It is here for testing that, not for everyday use. -->
-                  <button type="button" class="chat-user-menu-link" role="menuitem" onclick="do_menu_linked_tab( )"
-                   title="Opens the chat in a new tab sharing this session - no second sign in">Open a linked tab &rarr;</button>
-               </div>
+                  <div class="chat-tech-actions">
+                     <button type="button" class="chat-btn chat-btn--small chat-tech-copy">Copy</button>
+                     <button type="button" class="chat-btn chat-btn--small chat-refresh" id="rail_refresh" onclick="do_refresh( )"
+                      title="Check for new rooms and messages now">
+                        <svg class="chat-refresh-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                           <path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                           <path d="M13.6 1.9v3.6H10z" fill="currentColor"/>
+                        </svg>
+                        Refresh
+                     </button>
+                     <!-- NOTE: A linked tab takes over this session and polls on it too, which is what ISS-020 is about - two senders
+                          on one session get each other's responses. It is here for testing that, not for everyday use. -->
+                     <button type="button" class="chat-user-menu-link" onclick="do_menu_linked_tab( )"
+                      title="Opens the chat in a new tab sharing this session - no second sign in">Open a linked tab &rarr;</button>
+                  </div>
+               </details>
                <button type="button" class="chat-user-menu-item" role="menuitem" onclick="do_menu_account_settings( event )"
                 title="Opens your account here - ctrl or cmd and click for a new tab">Account settings&hellip;</button>
                <!-- NOTE: Desktop notifications, on or off - here and on My account (2026-10-20); "notify.js". After Account
@@ -121,23 +136,14 @@ http://www.opensource.org/licenses/mit-license.php.
             </div>
             <div class="chat-room-list" id="dm_list"></div>
          </div>
-         <!-- NOTE: When the rooms were last checked, and a way to check now. The icon is inline so
-              the page still makes no outside request. -->
+         <!-- NOTE: The busy mark while a request is taking a while - the foot shown only then. When the rooms were last checked,
+              and Refresh, are in the account menu's Technical details (2026-12-03). -->
          <div class="chat-rail-foot">
             <div class="chat-rail-status">
                <span class="chat-busy" id="chat_busy" hidden title="Waiting for the server">
                   <span class="chat-logo chat-logo--busy"></span>
                </span>
-               <span class="chat-poll-label" id="rail_poll"></span>
             </div>
-            <button type="button" class="chat-btn chat-refresh" id="rail_refresh" onclick="do_refresh( )"
-             title="Check for new rooms and messages now">
-               <svg class="chat-refresh-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-                  <path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                  <path d="M13.6 1.9v3.6H10z" fill="currentColor"/>
-               </svg>
-               Refresh
-            </button>
          </div>
       </nav>
 
@@ -510,7 +516,6 @@ http://www.opensource.org/licenses/mit-license.php.
                </div>
             </div>
             <dl class="chat-room-facts">
-               <div class="chat-room-fact"><dt>Number</dt><dd class="chat-mono" id="room_fact_number"></dd></div>
                <div class="chat-room-fact" id="room_fact_owner_row"><dt>Owner</dt><dd id="room_fact_owner"></dd></div>
                <!-- NOTE: The owner, or admin, can change who may post; everyone else sees it. -->
                <div class="chat-room-fact" id="room_fact_posts_row"><dt><label for="room_posts_select">Posting</label></dt><dd>
@@ -525,7 +530,6 @@ http://www.opensource.org/licenses/mit-license.php.
                </dd></div>
                <!-- NOTE: A room's close time (2026-10-30) - once set, for everyone to see. -->
                <div class="chat-room-fact" id="room_fact_closes_row" hidden><dt>Closes</dt><dd id="room_fact_closes"></dd></div>
-               <div class="chat-room-fact" id="room_fact_messages_row"><dt>Messages</dt><dd id="room_fact_messages"></dd></div>
                <div class="chat-room-fact" id="room_fact_inviter_row" hidden><dt>Invited by</dt><dd id="room_fact_inviter"></dd></div>
             </dl>
             <div class="chat-owner-actions" id="owner_actions" hidden>
@@ -568,10 +572,21 @@ http://www.opensource.org/licenses/mit-license.php.
 
          <div class="chat-presence-head" id="presence_head">Members</div>
          <div class="chat-member-list" id="member_list"></div>
-         <div class="chat-presence-note">
-            <code>+2</code> means two open sessions. <code>+0</code> is a member who is not connected.
-         </div>
-         <div class="chat-presence-foot" id="presence_foot">no push &middot; no typing state</div>
+         <!-- NOTE: The room's number, how many messages, each member's open sessions and how it is read - for diagnosing, out of
+              the everyday view (the UI review, 2026-12-03; Damon: "room IDs should be discoverable ... that will leave diagnostic
+              information available"). A member is otherwise shown online or not. -->
+         <details class="chat-tech chat-room-tech" id="room_tech">
+            <summary>Technical details</summary>
+            <dl class="chat-room-facts">
+               <div class="chat-room-fact"><dt>Number</dt><dd class="chat-mono" id="room_fact_number"></dd></div>
+               <div class="chat-room-fact" id="room_fact_messages_row"><dt>Messages</dt><dd id="room_fact_messages"></dd></div>
+               <div class="chat-room-fact"><dt>Sessions</dt><dd class="chat-mono" id="room_tech_sessions"></dd></div>
+               <div class="chat-room-fact"><dt>Read</dt><dd class="chat-mono" id="presence_foot"></dd></div>
+            </dl>
+            <div class="chat-tech-actions">
+               <button type="button" class="chat-btn chat-btn--small chat-tech-copy">Copy</button>
+            </div>
+         </details>
       </aside>
    </div>
 </div>
@@ -975,7 +990,6 @@ http://www.opensource.org/licenses/mit-license.php.
       <button type="button" class="chat-member">
          <span class="chat-dot"></span>
          <span class="chat-member-name"></span>
-         <span class="chat-member-count"></span>
       </button>
       <button type="button" class="chat-member-dm" title="Direct message">
          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">

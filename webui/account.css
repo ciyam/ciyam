@@ -2293,3 +2293,21 @@ th[aria-sort='descending'] .home-sort::after
       padding-bottom: 8px;
    }
 }
+
+/* NOTE: A device's id, shortened - tapped for the whole of it (2026-12-03). */
+.account-device-token
+{
+   padding: 0;
+   border: 0;
+   background: none;
+   color: inherit;
+   font: inherit;
+   text-align: left;
+   overflow-wrap: anywhere;
+   cursor: pointer;
+}
+
+.account-device-token:hover
+{
+   text-decoration: underline;
+}
