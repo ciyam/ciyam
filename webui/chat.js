@@ -8148,6 +8148,9 @@ function render_composer( )
    document.getElementById( "composer" ).classList.toggle( "is-private", mode.is_private );
    document.getElementById( "composer_private" ).hidden = !mode.is_private;
    document.getElementById( "composer_private_label" ).textContent = mode.label;
+
+   // NOTE: Not while a private message is edited - who it is for can't change then, and Cancel edit is the way out.
+   document.getElementById( "composer_private_cancel" ).hidden = ( g_edit_unique !== "" );
    // NOTE: Both labels, the screen width choosing - "Send privately" would squeeze the box on a
    // phone, so there it is "Send". The accessible name is always the full one.
    var send = document.getElementById( "composer_send" );

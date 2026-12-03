@@ -4838,6 +4838,17 @@ button.chat-reaction:hover
       display: inline;
    }
 
+   /* NOTE: Closer together on a phone, so the box keeps its width beside the "+" (2026-12-03). */
+   .chat-composer
+   {
+      padding: 10px 12px 12px;
+   }
+
+   .chat-composer-row
+   {
+      gap: 6px;
+   }
+
    /* NOTE: The standard "ordinary chat only" note is dropped on a phone for the room it
       takes; a reason the user cannot post stays. */
    .chat-composer-note:not(.is-reason)
