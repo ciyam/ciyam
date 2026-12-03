@@ -98,6 +98,7 @@ ok   adding someone - fine
 ok   - not a code, your own key or name, one already kept, or theirs under another name
 ok   in the chat's exchange with someone - theirs fine; another's, or not one, said
 ok   the keys kept, by name, shortened
+ok   who has just added you - a name a line; no one; an older node's error names no one
 ok   My account's sections, in order
 ok   - Your files for everyone but admin (2026-12-01)
 ok   - the one an address asks for, else the first

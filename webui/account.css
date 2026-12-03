@@ -1323,6 +1323,7 @@ button.account-back,
    cursor: pointer;
 }
 
+#contacts_said:empty,
 .account-contact-face .account-lede:empty,
 .account-contact-face .chat-error-text:empty
 {

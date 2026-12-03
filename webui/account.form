@@ -697,6 +697,8 @@ http://www.opensource.org/licenses/mit-license.php.
                      <div class="account-actions-row" id="contacts_start_row">
                         <button type="button" class="chat-btn chat-btn--primary" id="keys_public_show">Add a new contact</button>
                      </div>
+                     <!-- NOTE: Said here once the card has closed by itself, each of you having the other's (2026-12-03). -->
+                     <p class="account-lede" id="contacts_said" role="status" aria-live="polite"></p>
                      <!-- NOTE: Removing a contact said here - adding one says so in its card ("keys_contacts_shown_in( )"). -->
                      <div class="chat-error-text" id="contacts_error" role="alert"></div>
                      <div class="chat-signin-busy" id="contacts_page_busy" hidden>

@@ -411,6 +411,8 @@ function keys_clear( )
    set_error( "keys_error", "" );
    set_error( "keys_add_error", "" );
    set_error( "contacts_error", "" );
+
+   document.getElementById( "contacts_said" ).textContent = "";
 }
 
 // NOTE: From My account - which part, from this browser and the node ("keys_state( )" in "account_parse.js").
@@ -2065,18 +2067,22 @@ function keys_show_public( )
    set_error( "contacts_error", "" );
    keys_scan_status( "" );
 
+   document.getElementById( "contacts_said" ).textContent = "";
    document.getElementById( "contacts_manual" ).open = false;
    document.getElementById( "keys_public_part" ).hidden = false;
    document.getElementById( "contacts_start_row" ).hidden = true;
 
    keys_contact_card_added( "" );
    keys_contact_turn( false, false );
+
+   keys_added_watch( );
 }
 
 function keys_hide_public( )
 {
    var was_open = !document.getElementById( "keys_public_part" ).hidden;
 
+   keys_added_unwatch( );
    keys_scan_stop( );
 
    document.getElementById( "keys_qr" ).replaceChildren( );
@@ -2139,11 +2145,94 @@ function keys_contact_turn( to_back, manual )
    }
 }
 
+// NOTE: The open card asks the node who has just added you (2026-12-03), so it can close by itself once you and they each have the
+// other's - only for the person whose code it has read ("g_keys_card_with"), so no one else's word closes it. Asked as often as a
+// device waiting for its answer, and kept out of the request log as that is. A node without it refuses, and the asking ends there:
+// Done stays the way on.
+const c_keys_added_watch_ms = 2500;
+const c_keys_added_within = 300;
+
+var g_keys_added_watch = 0;
+var g_keys_card_with = "";
+
+function keys_added_unwatch( )
+{
+   ++g_keys_added_watch;
+}
+
+function keys_added_watch( )
+{
+   var watch = ++g_keys_added_watch;
+   var asked_for = ciyam.access;
+
+   var asking = function( )
+   {
+      return ( watch === g_keys_added_watch ) && ( ciyam.access === asked_for ) && ( ciyam.sessid !== "" ) && ( g_keys !== null )
+       && !document.getElementById( "keys_public_part" ).hidden;
+   };
+
+   async function look( )
+   {
+      if( !asking( ) )
+         return;
+
+      var response = await request( function( done )
+      {
+         g_request_quiet = true;
+
+         var pending = ciyam.fetch( ciyam.get_cws_url( ) + "/added?options=" + encodeURIComponent( "within=" + c_keys_added_within )
+          + "&access=" + ciyam.access + "&device=" + ciyam.device + "&format=text&session=" + ciyam.sessid, "GET", done );
+
+         g_request_quiet = false;
+
+         return pending;
+      } );
+
+      if( !asking( ) || ( is_error_response( response ) && !is_timeout_response( response ) && ( response !== c_no_answer ) ) )
+         return;
+
+      var names = parse_added_names( response );
+      var with_name = g_keys_card_with;
+
+      if( ( with_name !== "" ) && ( names.indexOf( with_name ) >= 0 ) )
+      {
+         keys_hide_public( );
+
+         document.getElementById( "contacts_said" ).textContent = "You and " + with_name
+          + " have each other's codes - your direct messages are encrypted.";
+
+         return;
+      }
+
+      // NOTE: Someone has your code and you haven't theirs yet - said, so it's clear whose to scan.
+      var waiting = names.filter( function( name ) { return !g_keys.contacts[ name ]; } );
+
+      if( ( with_name === "" ) && ( waiting.length > 0 ) )
+         document.getElementById( "contact_card_hint" ).textContent = waiting[ 0 ] + " has your code - now scan theirs.";
+
+      window.setTimeout( look, c_keys_added_watch_ms );
+   }
+
+   window.setTimeout( look, c_keys_added_watch_ms );
+}
+
+// NOTE: The node told "name" has been added (2026-12-03), for their open card - nothing said if it can't be (an older node).
+function keys_tell_added( name )
+{
+   return request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/added?options=" + encodeURIComponent( "name=" + name ) + "&access=" + ciyam.access
+       + "&device=" + ciyam.device + "&format=text&session=" + ciyam.sessid, "POST", done );
+   } );
+}
+
 // NOTE: "name" now has been added from the card ("" for no one yet) - said on both faces, and Done made the way on.
 function keys_contact_card_added( name )
 {
    var card = document.getElementById( "contact_card" );
    var said = ( name !== "" ) ? "You have " + name + "'s code." : "";
+
+   g_keys_card_with = name;
 
    card.classList.toggle( "is-added", name !== "" );
 
@@ -2565,6 +2654,8 @@ async function keys_add_contact( )
 
    if( await keys_store_contacts( add, "Saving " + contact.name + "'s key…" ) )
    {
+      keys_tell_added( contact.name );
+
       document.getElementById( "keys_add_key" ).value = "";
 
       keys_scan_status( contact.name + " added - once they have added you too, your direct messages are encrypted." );

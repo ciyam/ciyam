@@ -280,6 +280,10 @@ check( "in the chat's exchange with someone - theirs fine; another's, or not one
  "That isn't a contact code - copy all of it, or scan it, from Contacts on their My account." ] );
 check( "the keys kept, by name, shortened", ap.contact_rows( { "verify-b": own_key, "verify-a": verify_a_key } ), [
  { name: "verify-a", key: verify_a_key, short: "0028b35f…789493e0" }, { name: "verify-b", key: own_key, short: "bd03d5c9…ea1b6bc9" } ] );
+check( "who has just added you - a name a line; no one; an older node's error names no one", [
+ ap.parse_added_names( "tester-1\nverify-a\n" ), ap.parse_added_names( "[none]" ),
+ ap.parse_added_names( "(error) Invalid CWS endpoint suffix 'added'." ), ap.parse_added_names( null ) ],
+ [ [ "tester-1", "verify-a" ], [ ], [ ], [ ] ] );
 
 // NOTE: My account's sections (2026-10-26) - "#mine", as the chat and Home have opened it, is the first.
 check( "My account's sections, in order", ap.account_sections( false ).map( function( s ) { return s.key; } ),

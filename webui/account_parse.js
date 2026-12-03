@@ -502,6 +502,14 @@ function short_public_key( key )
    return ( text.length > 16 ) ? text.substr( 0, 8 ) + "…" + text.substr( -8 ) : text;
 }
 
+// NOTE: Who the node says has just added you as a contact (2026-12-03: "GET added") - a name a line, or "[none]". Anything not a
+// username left out, so an error (an older node's) names no one.
+function parse_added_names( response )
+{
+   return String( response || "" ).split( "\n" ).map( function( line ) { return line.trim( ); } )
+    .filter( function( name ) { return is_valid_username( name ); } );
+}
+
 // NOTE: My account's sections, in the side menu's order (2026-10-26 - one card each had made the page long, and the
 // profile's fields to come have a place now). Each is "#<key>" in the address.
 const c_account_sections = [
@@ -1226,6 +1234,7 @@ if( typeof module !== "undefined" )
       contact_problem: contact_problem,
       exchange_contact_problem: exchange_contact_problem,
       contact_rows: contact_rows,
-      short_public_key: short_public_key
+      short_public_key: short_public_key,
+      parse_added_names: parse_added_names
    };
 }
