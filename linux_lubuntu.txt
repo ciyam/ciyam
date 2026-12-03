@@ -1395,9 +1395,9 @@ experimental_features:
 #
 # NOTE: Due to an issue with Element-X calls (resulting in calls being
 # terminated after a few seconds or minutes with an "RTCSession Error"
-# message) this option currently needs to be kept commented out (issue
-# raised as https://github.com/element-hq/element-call/issues/3257).
-#max_event_delay_duration: 24h
+# message) this option (for versions prior to 1.61) may be required to
+# be removed (https://github.com/element-hq/element-call/issues/3257).
+max_event_delay_duration: 24h
 
 rc_message:
   # This needs to match at least E2EE key sharing frequency plus a little extra.
