@@ -143,4 +143,8 @@ ok   the middle square, as wide as the shorter side - landscape, portrait, squar
 ok   named for what the browser made - a WebP, else a JPEG
 ok   found among the person's files - the WebP first; none; another file named like it doesn't count
 
+== pictures of people ==========================================
+ok   the node's answer - each person's file and when it changed; none; a line that isn't one left out
+ok   the names asked - each once, only those that can be someone's, in asks of at most so many
+
 All checks passed.

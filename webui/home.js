@@ -3591,6 +3591,8 @@ function render_people( )
 
    set_text( "people_empty", ( listed.length === 0 ) ? "Nobody yet." : ( ( matched.length === 0 ) ? "No one matches that search." : "" ) );
 
+   var named = [ ];
+
    matched.slice( shown.from, shown.to ).forEach( function( person )
    {
       var row = document.getElementById( "tpl_person" ).content.firstElementChild.cloneNode( true );
@@ -3605,6 +3607,11 @@ function render_people( )
       if( person.name !== "" )
       {
          avatar.style.background = "var(--color-sender-" + sender_colour_index( person.name ) + ")";
+
+         // NOTE: Their picture, where they have one (2026-12-04, "apps.js").
+         pictures_paint( avatar, person.name );
+
+         named.push( person.name );
 
          name.textContent = person.name;
 
@@ -3714,6 +3721,8 @@ function render_people( )
 
       body.appendChild( row );
    } );
+
+   pictures_load( named, render_people );
 
    if( g_people_armed !== "" )
    {

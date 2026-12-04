@@ -2007,9 +2007,17 @@ function keys_draw_contacts( )
    rows.forEach( function( row )
    {
       var item = document.createElement( "li" );
+      var avatar = document.createElement( "span" );
       var name = document.createElement( "b" );
       var key = document.createElement( "code" );
       var remove = document.createElement( "button" );
+
+      // NOTE: Their picture where they have one, else their initial on its colour (2026-12-04, "apps.js").
+      avatar.className = "account-avatar";
+      avatar.textContent = user_initial( row.name );
+      avatar.style.background = "var(--color-sender-" + sender_colour_index( row.name ) + ")";
+
+      pictures_paint( avatar, row.name );
 
       name.textContent = row.name;
       key.textContent = row.short;
@@ -2021,11 +2029,14 @@ function keys_draw_contacts( )
       remove.setAttribute( "aria-label", "Remove " + row.name + "'s public key" );
       remove.addEventListener( "click", function( ) { keys_remove_contact( row.name ); } );
 
+      item.appendChild( avatar );
       item.appendChild( name );
       item.appendChild( key );
       item.appendChild( remove );
       list.appendChild( item );
    } );
+
+   pictures_load( rows.map( function( row ) { return row.name; } ), keys_draw_contacts );
 
    document.getElementById( "keys_contacts" ).textContent = ( rows.length === 0 )
     ? "None yet. Add someone's to write to them encrypted - they'll find theirs on their My account." : "";

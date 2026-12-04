@@ -793,6 +793,8 @@ function own_picture_forget( )
    }
 
    own_picture_show( "" );
+
+   pictures_forget( );
 }
 
 async function own_picture_load( )
@@ -856,6 +858,164 @@ async function own_picture_load( )
       if( g_own_picture_asked === asked )
          g_own_picture_asked = "";
    }
+}
+
+// ====================================================================
+// Pictures of people (2026-12-04) - each person's own, in place of their initial where people are listed ("pictures_paint( )").
+// The node says who of them has one and when it last changed ("/pictures", "pictures_parse( )"), so each is read once, and again
+// only once it has changed, and nothing is asked for anyone without one. Kept for the page as an address made from what was read
+// ("blob:"), never the node's own address in the page; let go on signing out.
+// ====================================================================
+
+// NOTE: How long what the node said of someone's picture stands before it is asked again.
+const c_pictures_fresh_ms = 60 * 1000;
+
+// NOTE: { <name>: { file, time, url, asked } } - "url" "" for none (yet).
+var g_pictures = { };
+var g_pictures_session = "";
+
+function pictures_forget( )
+{
+   Object.keys( g_pictures ).forEach( function( name )
+   {
+      if( g_pictures[ name ].url !== "" )
+         URL.revokeObjectURL( g_pictures[ name ].url );
+   } );
+
+   g_pictures = { };
+   g_pictures_session = "";
+}
+
+// NOTE: The pictures of "names" read where they are new or have changed - then "redraw( )", if any did.
+async function pictures_load( names, redraw )
+{
+   if( ciyam.sessid === "" )
+      return;
+
+   if( g_pictures_session !== ciyam.sessid )
+   {
+      pictures_forget( );
+
+      g_pictures_session = ciyam.sessid;
+   }
+
+   var session = ciyam.sessid;
+   var now = Date.now( );
+   var query = "access=" + ciyam.access + "&device=" + ciyam.device + "&session=" + ciyam.sessid;
+   var changed = false;
+
+   var asks = pictures_asks( ( names || [ ] ).filter( function( name )
+   {
+      return !g_pictures[ name ] || ( ( now - g_pictures[ name ].asked ) >= c_pictures_fresh_ms );
+   } ), c_pictures_most );
+
+   for( var i = 0; i < asks.length; i++ )
+   {
+      var found = null;
+
+      // NOTE: Taken as asked before the answer, so a list drawn again meanwhile doesn't ask the same.
+      asks[ i ].forEach( function( name )
+      {
+         if( !g_pictures[ name ] )
+            g_pictures[ name ] = { file: "", time: 0, url: "", asked: 0 };
+
+         g_pictures[ name ].asked = now;
+      } );
+
+      try
+      {
+         var answer = await fetch( ciyam.get_cws_url( ) + "/pictures?options=" + encodeURIComponent( "names=" + asks[ i ].join( "," ) ) + "&"
+          + query + "&format=text" );
+         var text = answer.ok ? await answer.text( ) : "";
+
+         if( !answer.ok || is_error_response( text ) )
+            throw new Error( "not read" );
+
+         found = pictures_parse( text );
+      }
+      catch( e )
+      {
+         // NOTE: Not read says nothing of whether they have one - asked again as the list is next drawn.
+         asks[ i ].forEach( function( name ) { g_pictures[ name ].asked = 0; } );
+
+         continue;
+      }
+
+      if( ciyam.sessid !== session )
+         return;
+
+      for( var j = 0; j < asks[ i ].length; j++ )
+      {
+         var known = g_pictures[ asks[ i ][ j ] ];
+         var said = found[ asks[ i ][ j ] ] || null;
+
+         if( said === null )
+         {
+            if( known.url !== "" )
+            {
+               URL.revokeObjectURL( known.url );
+
+               changed = true;
+            }
+
+            known.file = "";
+            known.time = 0;
+            known.url = "";
+
+            continue;
+         }
+
+         if( ( known.url !== "" ) && ( known.file === said.file ) && ( known.time === said.time ) )
+            continue;
+
+         try
+         {
+            var response = await fetch( ciyam.host_info + "/(0)/" + encodeURIComponent( asks[ i ][ j ] ) + "/" + said.file + "?" + query );
+
+            if( !response.ok )
+               throw new Error( "not read" );
+
+            var blob = new Blob( [ await response.blob( ) ], { type: ( said.file === c_picture_names[ 0 ] ) ? "image/webp" : "image/jpeg" } );
+
+            if( ciyam.sessid !== session )
+               return;
+
+            if( known.url !== "" )
+               URL.revokeObjectURL( known.url );
+
+            known.file = said.file;
+            known.time = said.time;
+            known.url = URL.createObjectURL( blob );
+
+            changed = true;
+         }
+         catch( e )
+         {
+            known.asked = 0;
+         }
+      }
+   }
+
+   if( changed && ( typeof redraw === "function" ) )
+      redraw( );
+}
+
+// NOTE: "name"'s picture in "avatar" (their initial drawn there on its colour) where there is one.
+function pictures_paint( avatar, name )
+{
+   var known = g_pictures[ name ];
+
+   if( !known || ( known.url === "" ) )
+      return;
+
+   var image = document.createElement( "img" );
+
+   image.alt = "";
+   image.src = known.url;
+
+   avatar.replaceChildren( image );
+   avatar.style.background = "";
+   avatar.classList.add( "has-picture" );
 }
 
 // NOTE: Technical details (the UI review, 2026-12-03) - room numbers, sessions, device ids and polling were in the everyday screens;

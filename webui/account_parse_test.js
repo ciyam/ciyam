@@ -465,6 +465,17 @@ check( "found among the person's files - the WebP first; none; another file name
  ap.picture_found( "1764300000 report.pdf\nprofile.jpg\nprofile.webp\n" ), ap.picture_found( "profile.jpg" ), ap.picture_found( "[none]" ),
  ap.picture_found( "1764300000 profile.webp" ), ap.picture_found( null ) ], [ "profile.webp", "profile.jpg", "", "", "" ] );
 
+heading( "pictures of people" );
+
+check( "the node's answer - each person's file and when it changed; none; a line that isn't one left out", [
+ ap.pictures_parse( "admin profile.webp 1764900000\nann-b profile.jpg 1764900001\n" ), ap.pictures_parse( "[none]" ),
+ ap.pictures_parse( "Ann profile.webp 1\nbob report.pdf 1\ncy profile.webp\nbob profile.webp 12x\n<b> profile.jpg 1" ),
+ ap.pictures_parse( null ) ], [ { admin: { file: "profile.webp", time: 1764900000 }, "ann-b": { file: "profile.jpg", time: 1764900001 } },
+ { }, { }, { } ] );
+check( "the names asked - each once, only those that can be someone's, in asks of at most so many", [
+ ap.pictures_asks( [ "admin", "ann", "admin", "Bob", "", "x", "cy-", "a,b", "verify-e", null ], 2 ), ap.pictures_asks( [ ] ),
+ ap.pictures_asks( [ "ann", "bob" ] ) ], [ [ [ "admin", "ann" ], [ "verify-e" ] ], [ ], [ [ "ann", "bob" ] ] ] );
+
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );
 

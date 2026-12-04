@@ -1151,6 +1151,53 @@ function picture_name( type )
    return ( type === "image/webp" ) ? c_picture_names[ 0 ] : c_picture_names[ 1 ];
 }
 
+// NOTE: Pictures of people (2026-12-04) - the node's "pictures" answer ("<name> <file> <Unix time>" a line, or "[none]") as
+// { <name>: { file, time } }; a line that isn't one is left out.
+const c_pictures_line = /^([a-z][-a-z0-9]{1,10}[a-z0-9]) (profile\.webp|profile\.jpg) ([0-9]{1,12})$/;
+
+// NOTE: As many names as the node takes in one ask ("c_cws_pictures_most").
+const c_pictures_most = 200;
+
+function pictures_parse( text )
+{
+   var found = { };
+
+   String( text || "" ).split( "\n" ).forEach( function( line )
+   {
+      var match = c_pictures_line.exec( line.trim( ) );
+
+      if( match !== null )
+         found[ match[ 1 ] ] = { file: match[ 2 ], time: parseInt( match[ 3 ], 10 ) };
+   } );
+
+   return found;
+}
+
+// NOTE: The names to ask the node about - each once, only those that can be someone's - in asks of at most "most" ("c_pictures_most").
+function pictures_asks( names, most )
+{
+   var seen = { };
+   var asks = [ ];
+   var size = Math.max( 1, most || c_pictures_most );
+
+   ( names || [ ] ).forEach( function( name )
+   {
+      var text = String( name || "" );
+
+      if( !/^[a-z][-a-z0-9]{1,10}[a-z0-9]$/.test( text ) || seen.hasOwnProperty( text ) )
+         return;
+
+      seen[ text ] = true;
+
+      if( ( asks.length === 0 ) || ( asks[ asks.length - 1 ].length >= size ) )
+         asks.push( [ ] );
+
+      asks[ asks.length - 1 ].push( text );
+   } );
+
+   return asks;
+}
+
 // NOTE: Which of the picture's names is among the person's files ("user-files" in text, a name a line), or "" for none.
 function picture_found( listing )
 {
@@ -1171,6 +1218,8 @@ if( typeof module !== "undefined" )
       picture_crop: picture_crop,
       picture_name: picture_name,
       picture_found: picture_found,
+      pictures_asks: pictures_asks,
+      pictures_parse: pictures_parse,
       c_picture_names: c_picture_names,
       c_picture_size: c_picture_size,
       move_link: move_link,
