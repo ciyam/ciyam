@@ -2216,24 +2216,32 @@ void Meta_Enum::static_get_all_index_pairs( vector< pair< string, string > >& pa
 {
    pairs.push_back( make_pair( "Workgroup,Id", "string,string" ) );
    pairs.push_back( make_pair( "Workgroup,Name", "string,string" ) );
+   pairs.push_back( make_pair( "Workgroup,Primitive,Id", "string,int,string" ) );
+   pairs.push_back( make_pair( "Workgroup,Primitive,Name", "string,int,string" ) );
 }
 
 void Meta_Enum::static_get_all_unique_indexes( vector< string >& unique_indexes )
 {
    unique_indexes.push_back( "Workgroup,Id" );
    unique_indexes.push_back( "Workgroup,Name" );
+   unique_indexes.push_back( "Workgroup,Primitive,Id" );
+   unique_indexes.push_back( "Workgroup,Primitive,Name" );
 }
 
 void Meta_Enum::static_get_sql_indexes( vector< string >& indexes )
 {
    indexes.push_back( "C_Workgroup,C_Id" );
    indexes.push_back( "C_Workgroup,C_Name" );
+   indexes.push_back( "C_Workgroup,C_Primitive,C_Id" );
+   indexes.push_back( "C_Workgroup,C_Primitive,C_Name" );
 }
 
 void Meta_Enum::static_get_sql_unique_indexes( vector< string >& indexes )
 {
    indexes.push_back( "C_Workgroup,C_Id" );
    indexes.push_back( "C_Workgroup,C_Name" );
+   indexes.push_back( "C_Workgroup,C_Primitive,C_Id" );
+   indexes.push_back( "C_Workgroup,C_Primitive,C_Name" );
 }
 
 void Meta_Enum::static_insert_derivation( const string& module_and_class_id )

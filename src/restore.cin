@@ -17,7 +17,17 @@ REBUILD=-rebuild
    REBUILD=-trace=$CIYAM_TRACE_INFO $REBUILD
 @endif
 
-@ifneq "$CIYAM_STORAGE" "Meta"
+ARG_1=$1
+
+@ifndef $CIYAM_STORAGE
+   ARG_1=
+   CIYAM_STORAGE=$1
+@endif
+
+@ifndef $CIYAM_STORAGE
+ERROR=No storage name provided for restore.
+#Error: $ERROR
+@elif "$CIYAM_STORAGE" != "Meta"
 @{
    STORAGE_LOG_FILE=@files::$CIYAM_STORAGE.log
 
@@ -51,7 +61,7 @@ REBUILD=-rebuild
       .system_variable @log_restore 1
    @endif
 
-   @ifndef $1
+   @ifndef $ARG_1
    @{
       @ifdef $CIYAM_OUTPUT_COMMANDS
          #storage_restore $REBUILD $CIYAM_STORAGE
@@ -61,9 +71,9 @@ REBUILD=-rebuild
    @else
    @{
       @ifdef $CIYAM_OUTPUT_COMMANDS
-         #storage_restore $REBUILD $1 $CIYAM_STORAGE
+         #storage_restore $REBUILD $ARG_1 $CIYAM_STORAGE
       @endif
-      .storage_restore $REBUILD $1 $CIYAM_STORAGE
+      .storage_restore $REBUILD $ARG_1 $CIYAM_STORAGE
    @}
    @endif
 

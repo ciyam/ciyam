@@ -4860,7 +4860,7 @@ void log_trace_message( uint32_t flag, const string& message )
       else if( flag & TRACE_VERBOSE )
          prefix = " :::";
 
-      flag &= ~TRACE_COLLAGE;
+      flag &= TRACE_COLLAGE;
    }
 
    date_time now( date_time::local( ) );
@@ -16314,11 +16314,12 @@ void transaction_start( )
    if( !ods::instance( ) )
       throw runtime_error( "no storage is currently linked" );
 
-   if( gtp_session->up_db.get( ) && gtp_session->transactions.empty( ) )
+   if( gtp_session->transactions.empty( ) )
    {
       TRACE_LOG( TRACE_DETAILS | TRACE_QUERIES, "BEGIN" );
 
-      exec_sql( *gtp_session->up_db, "BEGIN" );
+      if( gtp_session->up_db.get( ) )
+         exec_sql( *gtp_session->up_db, "BEGIN" );
    }
 
    gtp_session->transactions.push( new ods::transaction( *ods::instance( ) ) );
@@ -16336,6 +16337,9 @@ void transaction_commit( )
    // NOTE: Scope for guard object.
    {
       guard g( g_mutex, "transaction_commit" );
+
+      if( gtp_session->transactions.size( ) == 1 )
+         TRACE_LOG( TRACE_DETAILS | TRACE_QUERIES, "COMMIT" );
 
       gtp_session->transactions.top( )->commit( );
 
@@ -16368,11 +16372,7 @@ void transaction_commit( )
          set_session_variable( e_special_var_skip_persistence, "" );
 
          if( gtp_session->up_db.get( ) )
-         {
-            TRACE_LOG( TRACE_DETAILS | TRACE_QUERIES, "COMMIT" );
-
             exec_sql( *gtp_session->up_db, "COMMIT" );
-         }
 
          if( gtp_session->p_tx_helper )
          {
@@ -16386,6 +16386,8 @@ void transaction_commit( )
          gtp_session->sql_undo_statements.clear( );
 
          handler.release_locks_for_commit( gtp_session );
+
+         TRACE_LOG( TRACE_VERBOSE | TRACE_QUERIES, "COMMIT (completed)" );
       }
    }
 

@@ -16683,8 +16683,21 @@ void Meta_Specification::static_get_all_index_pairs( vector< pair< string, strin
    pairs.push_back( make_pair( "Model,Parent_Specification,Id", "string,string,string" ) );
    pairs.push_back( make_pair( "Model,Parent_Specification,Name", "string,string,string" ) );
    pairs.push_back( make_pair( "Model,Parent_Specification,Order", "string,string,string" ) );
+   pairs.push_back( make_pair( "Other_Class,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Other_Class_Field,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Other_Field,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Other_Field_2,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Other_Source_Child,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Other_Source_Child_2,@pk", "string,string" ) );
    pairs.push_back( make_pair( "Parent_Specification,@pk", "string,string" ) );
    pairs.push_back( make_pair( "Parent_Specification,Order", "string,string" ) );
+   pairs.push_back( make_pair( "Source_Child,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Source_Field,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Source_Grandchild,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Source_Parent,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Test_Child,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Test_Field,@pk", "string,string" ) );
+   pairs.push_back( make_pair( "Test_Parent,@pk", "string,string" ) );
 }
 
 void Meta_Specification::static_get_all_unique_indexes( vector< string >& unique_indexes )
@@ -16711,8 +16724,21 @@ void Meta_Specification::static_get_sql_indexes( vector< string >& indexes )
    indexes.push_back( "C_Model,C_Parent_Specification,C_Id" );
    indexes.push_back( "C_Model,C_Parent_Specification,C_Name" );
    indexes.push_back( "C_Model,C_Parent_Specification,C_Order" );
+   indexes.push_back( "C_Other_Class,C_Key_" );
+   indexes.push_back( "C_Other_Class_Field,C_Key_" );
+   indexes.push_back( "C_Other_Field,C_Key_" );
+   indexes.push_back( "C_Other_Field_2,C_Key_" );
+   indexes.push_back( "C_Other_Source_Child,C_Key_" );
+   indexes.push_back( "C_Other_Source_Child_2,C_Key_" );
    indexes.push_back( "C_Parent_Specification,C_Key_" );
    indexes.push_back( "C_Parent_Specification,C_Order" );
+   indexes.push_back( "C_Source_Child,C_Key_" );
+   indexes.push_back( "C_Source_Field,C_Key_" );
+   indexes.push_back( "C_Source_Grandchild,C_Key_" );
+   indexes.push_back( "C_Source_Parent,C_Key_" );
+   indexes.push_back( "C_Test_Child,C_Key_" );
+   indexes.push_back( "C_Test_Field,C_Key_" );
+   indexes.push_back( "C_Test_Parent,C_Key_" );
 }
 
 void Meta_Specification::static_get_sql_unique_indexes( vector< string >& indexes )

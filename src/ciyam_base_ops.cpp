@@ -72,7 +72,7 @@ trace_mutex g_mutex;
 
 string instance_op_name( instance_op op )
 {
-   string retval( "unknown op " + to_string( op ) );
+   string retval;
 
    switch( op )
    {
@@ -97,12 +97,15 @@ string instance_op_name( instance_op op )
       break;
    }
 
+   if( retval.empty( ) )
+      retval = "unknown op " + to_string( op );
+
    return retval;
 }
 
 string instance_op_name( class_base::op_type op )
 {
-   string retval( "unknown op " + to_string( op ) );
+   string retval;
 
    switch( op )
    {
@@ -126,6 +129,9 @@ string instance_op_name( class_base::op_type op )
       retval = "destroy";
       break;
    }
+
+   if( retval.empty( ) )
+      retval = "unknown op " + to_string( op );
 
    return retval;
 }
@@ -3018,6 +3024,8 @@ void begin_instance_op( instance_op op, class_base& instance,
    if( op == e_instance_op_none )
       return;
 
+   string op_name( instance_op_name( op ) );
+
    if( is_condemned_session( ) )
    {
       string stop_condemned( get_system_variable( e_special_var_stop_condemned ) );
@@ -3028,7 +3036,7 @@ void begin_instance_op( instance_op op, class_base& instance,
    }
 
    TRACE_LOG( TRACE_INITIAL | TRACE_OBJECTS, "begin (enter) op = "
-    + instance_op_name( op ) + ", class = " + instance.get_class_name( )
+    + op_name + ", class = " + instance.get_class_name( )
     + ", internal = " + to_string( internal_modification ) + ", key = " + key );
 
    string sql;
@@ -3448,7 +3456,7 @@ void begin_instance_op( instance_op op, class_base& instance,
       instance_accessor.set_xlock_handle( xlock_handle );
 
    TRACE_LOG( TRACE_INITIAL | TRACE_OBJECTS, "begin (leave) op = "
-    + instance_op_name( op ) + ", class = " + instance.get_class_name( )
+    + op_name + ", class = " + instance.get_class_name( )
     + ", internal = " + to_string( internal_modification ) + ", key = " + key );
 }
 
@@ -3465,8 +3473,10 @@ void finish_instance_op( class_base& instance, bool apply_changes,
    if( op == class_base::e_op_type_none )
       return;
 
+   string op_name( instance_op_name( op ) );
+
    TRACE_LOG( TRACE_INITIAL | TRACE_OBJECTS, "finish (enter) op = "
-    + instance_op_name( op ) + ", class = " + instance.get_class_name( )
+    + op_name + ", class = " + instance.get_class_name( )
     + ", internal = " + to_string( internal_operation )
     + ", apply_changes = " + to_string( apply_changes ) + ", key = " + instance.get_key( ) );
 
@@ -3816,6 +3826,8 @@ void finish_instance_op( class_base& instance, bool apply_changes,
                   instance_file_name += '\t' + to_string( version ) + '.' + to_string( revision );
 
                   source_file_name += '/' + instance_file_name;
+
+                  TRACE_LOG( TRACE_DETAILS | TRACE_QUERIES, upper( op_name ) + ' ' + instance_file_name );
 
                   temporary_allow_specials allow_specials( ofs );
 
@@ -4279,7 +4291,7 @@ void finish_instance_op( class_base& instance, bool apply_changes,
    instance_accessor.set_ver_exp( "" );
 
    TRACE_LOG( TRACE_INITIAL | TRACE_OBJECTS, "finish (leave) op = "
-    + instance_op_name( op ) + ", class = " + instance.get_class_name( )
+    + op_name + ", class = " + instance.get_class_name( )
     + ", internal = " + to_string( internal_operation )
     + ", apply_changes = " + to_string( apply_changes ) + ", key = " + instance.get_key( ) );
 }
