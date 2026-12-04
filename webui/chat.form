@@ -16,77 +16,11 @@ http://www.opensource.org/licenses/mit-license.php.
      Chat
      ================================================================ -->
 <div id="chat_view" class="chat-app" hidden>
-   <div class="chat-topbar">
-      <!-- NOTE: The app switcher - the CIYAM mark and "Chat", as at the top of every app ("apps.js", 2026-10-08). -->
-      <div id="apps_host"></div>
-      <span class="chat-divider"></span>
-      <span class="chat-status">
-         <span class="chat-dot"></span>
-         Connected as <b id="topbar_user">&mdash;</b>
-      </span>
-      <div class="chat-topbar-right">
-         <button type="button" class="chat-btn chat-btn--mono" id="console_toggle" onclick="do_toggle_console( )">Console</button>
+   <!-- NOTE: The app rail - the apps, the console for admin and the account menu, the same in every app ("apps_rail_build( )" in
+        "apps.js", 2026-12-04); the chat's top bar went with it. Then the chat itself. -->
+   <nav class="apps-rail" id="apps_rail" aria-label="Apps"></nav>
 
-         <!-- NOTE: The signed in user's initial, in place of an avatar image. It opens the
-              account menu, which is where signing out now lives. -->
-         <div class="chat-user">
-            <button type="button" class="chat-avatar" id="user_avatar" aria-haspopup="menu" aria-expanded="false"
-             aria-controls="user_menu" onclick="do_toggle_user_menu( )"></button>
-            <div class="chat-user-menu" id="user_menu" role="menu" aria-labelledby="user_avatar" hidden>
-               <div class="chat-user-menu-head">
-                  <span class="chat-avatar chat-avatar--large" id="user_menu_initial" aria-hidden="true"></span>
-                  <b class="chat-user-menu-name" id="user_menu_name"></b>
-               </div>
-               <!-- NOTE: The session's details, when it was last checked, Refresh and a linked tab - a fold, closed at first but for
-                    admin, with Copy (the UI review, 2026-12-03: technical detail out of the everyday screens, kept for diagnosing -
-                    "apps_tech_install( )"). "Session type" is the server's term - "c_session_type_admin" and
-                    "c_session_type_standard" in "ciyam.js": one opened with the admin PIN is "[adm]", any other "[std]". -->
-               <details class="chat-tech chat-user-menu-tech" id="menu_tech">
-                  <summary>Technical details</summary>
-                  <dl class="chat-user-menu-facts">
-                     <div><dt>Device:</dt> <dd class="chat-mono" id="user_menu_device"></dd></div>
-                     <div><dt>Session type:</dt> <dd id="user_menu_type"></dd></div>
-                     <div><dt>Session:</dt> <dd class="chat-mono" id="user_menu_session"></dd></div>
-                     <div><dt>Checked:</dt> <dd class="chat-mono" id="rail_poll"></dd></div>
-                  </dl>
-                  <div class="chat-tech-actions">
-                     <button type="button" class="chat-btn chat-btn--small chat-tech-copy">Copy</button>
-                     <button type="button" class="chat-btn chat-btn--small chat-refresh" id="rail_refresh" onclick="do_refresh( )"
-                      title="Check for new rooms and messages now">
-                        <svg class="chat-refresh-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-                           <path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                           <path d="M13.6 1.9v3.6H10z" fill="currentColor"/>
-                        </svg>
-                        Refresh
-                     </button>
-                     <!-- NOTE: A linked tab takes over this session and polls on it too, which is what ISS-020 is about - two senders
-                          on one session get each other's responses. It is here for testing that, not for everyday use. -->
-                     <button type="button" class="chat-user-menu-link" onclick="do_menu_linked_tab( )"
-                      title="Opens the chat in a new tab sharing this session - no second sign in">Open a linked tab &rarr;</button>
-                  </div>
-               </details>
-               <button type="button" class="chat-user-menu-item" role="menuitem" onclick="do_menu_account_settings( event )"
-                title="Opens your account here - ctrl or cmd and click for a new tab">Account settings&hellip;</button>
-               <!-- NOTE: Desktop notifications, on or off - here and on My account (2026-10-20); "notify.js". After Account
-                    settings, which the menu opens on. -->
-               <button type="button" class="chat-user-menu-item chat-notify-item" role="menuitemcheckbox" id="menu_notify"
-                aria-checked="false" onclick="do_menu_notify( )">
-                  <span>Desktop notifications</span>
-                  <span class="chat-notify-item-state" id="menu_notify_state"></span>
-               </button>
-               <!-- NOTE: Light, dark or as the device is set (2026-12-01) - each click the next, kept for the device ("theme.js"); on
-                    My account's Devices too. -->
-               <button type="button" class="chat-user-menu-item chat-notify-item" role="menuitem" id="menu_theme"
-                onclick="do_menu_theme( )">
-                  <span>Theme</span>
-                  <span class="chat-notify-item-state" id="menu_theme_state"></span>
-               </button>
-               <button type="button" class="chat-user-menu-item" role="menuitem" onclick="do_menu_sign_out( )">Sign out</button>
-            </div>
-         </div>
-      </div>
-   </div>
-
+   <div class="chat-column">
    <div id="chat_alert" class="chat-alert" hidden>
       <span class="chat-alert-text" id="chat_alert_text"></span>
       <button type="button" onclick="do_dismiss_alert( )" aria-label="Dismiss">&times;</button>
@@ -573,7 +507,7 @@ http://www.opensource.org/licenses/mit-license.php.
          <div class="chat-presence-head" id="presence_head">Members</div>
          <div class="chat-member-list" id="member_list"></div>
          <!-- NOTE: The room's number, how many messages, each member's open sessions and how it is read - for diagnosing, out of
-              the everyday view (the UI review, 2026-12-03; Damon: "room IDs should be discoverable ... that will leave diagnostic
+              the everyday view (the UI review, 2026-12-03: "room IDs should be discoverable ... that will leave diagnostic
               information available"). A member is otherwise shown online or not. -->
          <details class="chat-tech chat-room-tech" id="room_tech">
             <summary>Technical details</summary>
@@ -588,6 +522,11 @@ http://www.opensource.org/licenses/mit-license.php.
             </div>
          </details>
       </aside>
+   </div>
+
+   <!-- NOTE: On a phone the apps are a bar along the bottom, as in every app - while the rooms are shown, not in a room, where the
+        message box has the screen (2026-12-04). -->
+   <nav class="apps-bottombar" id="apps_bottombar" aria-label="Apps"></nav>
    </div>
 </div>
 

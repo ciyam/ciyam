@@ -167,9 +167,17 @@ function chat( )
    else
       signin_show( );
 
-   // NOTE: The app switcher - the same in every app, its button the CIYAM mark and "Chat" (2026-10-08).
-   apps_build( document.getElementById( "apps_host" ), {
+   // NOTE: The app rail - the same in every app (2026-12-04): the chat's own in its account menu (desktop notifications; when the
+   // rooms were last checked, Refresh and a linked tab in Technical details), the console its drawer, and Chat chosen there on a
+   // phone the rooms again.
+   apps_rail_build( document.getElementById( "apps_rail" ), {
       current: "chat",
+      console: do_toggle_console,
+      on_current: function( ) { if( apps_is_phone( ) ) chat_show_rooms( ); },
+      menu_items: [ { id: "menu_notify", label: "Desktop notifications", state_id: "menu_notify_state", role: "menuitemcheckbox",
+       on_click: do_menu_notify } ],
+      menu_opened: show_notify_switch,
+      menu_tech: chat_menu_tech,
       self: function( ) { return String( g_self ); },
       sign_out: do_disconnect,
       signed_out: async function( )
@@ -194,6 +202,17 @@ function chat( )
    window.addEventListener( "resize", resize_composer );
 
    watch_drawer_widths( );
+
+   // NOTE: Widened past a phone's width on the rooms (2026-12-04) - the page again, a room opened as at a computer's width.
+   window.matchMedia( c_apps_phone_query ).addEventListener( "change", function( event )
+   {
+      if( !event.matches && chat_is_list( ) )
+      {
+         chat_list_mode( false );
+
+         render_rooms( true );
+      }
+   } );
 
    // NOTE: An announcement dismissed in another tab of this browser goes here too.
    window.addEventListener( "storage", function( event )
@@ -276,12 +295,6 @@ function chat( )
 
          event.preventDefault( );
       }
-      else if( !document.getElementById( "user_menu" ).hidden )
-      {
-         close_user_menu( true );
-
-         event.preventDefault( );
-      }
       else if( open_drawer( ) !== "" )
       {
          close_drawers( true );
@@ -290,15 +303,9 @@ function chat( )
       }
    } );
 
-   // NOTE: A click anywhere outside the account menu closes it.
    document.addEventListener( "click", function( event )
    {
-      var menu = document.getElementById( "user_menu" );
-
-      if( !menu.hidden && !event.target.closest( ".chat-user" ) )
-         close_user_menu( false );
-
-      // NOTE: And outside the emoji panel closes that - its own button toggles it instead.
+      // NOTE: A click outside the emoji panel closes it - its own button toggles it instead.
       if( !document.getElementById( "emoji_panel" ).hidden
        && !event.target.closest( "#emoji_panel" ) && !event.target.closest( "#emoji_toggle" ) )
          close_emoji_panel( false );
@@ -353,16 +360,14 @@ function enter_chat( )
    document.getElementById( "signin_view" ).hidden = true;
    document.getElementById( "chat_view" ).hidden = false;
 
-   document.getElementById( "topbar_user" ).textContent = account_display_name( ciyam.username, ciyam.is_admin );
-
    apps_refresh( );
 
    // NOTE: Admin has no conversations of its own to start (2026-10-05).
    document.getElementById( "dm_new" ).hidden = !dm_allowed( dm_me( ) );
-   document.getElementById( "user_menu_session" ).textContent = ciyam.sessid;
    document.getElementById( "console_session" ).textContent = "inherits chat session " + ciyam.sessid;
 
-   render_user_badge( );
+   // NOTE: On a phone the chat opens on its rooms (2026-12-04), as every messaging app does - a room is opened from them.
+   chat_list_mode( apps_is_phone( ) );
 
    begin_first_load( );
 
@@ -375,73 +380,99 @@ function enter_chat( )
 }
 
 // ====================================================================
-// Account menu
+// Account menu - the app rail's ("apps_user_menu( )" in "apps.js", 2026-12-04), with the chat's own in it
 // ====================================================================
 
-// NOTE: The user's initial in their sender colour - the colour their name has in messages -
-// in place of an avatar image, top right and larger in the menu it opens.
-function render_user_badge( )
+// NOTE: When the rooms were last checked, Refresh and a linked tab - in the menu's Technical details. The icon is inline so the
+// page still makes no outside request.
+function chat_menu_tech( facts, actions )
 {
-   var name = account_display_name( ciyam.username, ciyam.is_admin );
+   var row = document.createElement( "div" );
+   var term = document.createElement( "dt" );
+   var value = document.createElement( "dd" );
 
-   var colour = "var(--color-sender-" + sender_colour_index( name ) + ")";
+   term.textContent = "Checked:";
+   value.className = "chat-mono";
+   value.id = "rail_poll";
 
-   [ "user_avatar", "user_menu_initial" ].forEach( function( id )
+   row.appendChild( term );
+   row.appendChild( document.createTextNode( " " ) );
+   row.appendChild( value );
+
+   facts.appendChild( row );
+
+   var refresh = document.createElement( "button" );
+
+   refresh.type = "button";
+   refresh.className = "chat-btn chat-btn--small chat-refresh";
+   refresh.id = "rail_refresh";
+   refresh.title = "Check for new rooms and messages now";
+   refresh.addEventListener( "click", do_refresh );
+
+   var ns = "http://www.w3.org/2000/svg";
+   var icon = document.createElementNS( ns, "svg" );
+
+   icon.setAttribute( "class", "chat-refresh-icon" );
+   icon.setAttribute( "viewBox", "0 0 16 16" );
+   icon.setAttribute( "width", "14" );
+   icon.setAttribute( "height", "14" );
+   icon.setAttribute( "aria-hidden", "true" );
+   icon.setAttribute( "focusable", "false" );
+
+   [ [ "M13.2 8A5.2 5.2 0 1 1 11.6 4.3", "none", "currentColor" ], [ "M13.6 1.9v3.6H10z", "currentColor", "" ] ].forEach( function( part )
    {
-      var node = document.getElementById( id );
+      var path = document.createElementNS( ns, "path" );
 
-      node.textContent = user_initial( name );
-      node.style.background = colour;
+      path.setAttribute( "d", part[ 0 ] );
+      path.setAttribute( "fill", part[ 1 ] );
+
+      if( part[ 2 ] )
+      {
+         path.setAttribute( "stroke", part[ 2 ] );
+         path.setAttribute( "stroke-width", "1.6" );
+         path.setAttribute( "stroke-linecap", "round" );
+      }
+
+      icon.appendChild( path );
    } );
 
-   var avatar = document.getElementById( "user_avatar" );
+   refresh.appendChild( icon );
+   refresh.appendChild( document.createTextNode( "Refresh" ) );
 
-   avatar.title = name + " - account menu";
-   avatar.setAttribute( "aria-label", "Account menu for " + name );
+   // NOTE: A linked tab takes over this session and polls on it too, which is what ISS-020 is about - two senders on one session
+   // get each other's responses. It is here for testing that, not for everyday use.
+   var linked = document.createElement( "button" );
 
-   document.getElementById( "user_menu_name" ).textContent = name;
-   document.getElementById( "user_menu_device" ).textContent = ciyam.device;
-   document.getElementById( "user_menu_type" ).textContent = ciyam.is_admin ? "admin" : "standard";
-}
+   linked.type = "button";
+   linked.className = "chat-user-menu-link";
+   linked.title = "Opens the chat in a new tab sharing this session - no second sign in";
+   linked.textContent = "Open a linked tab →";
+   linked.addEventListener( "click", do_menu_linked_tab );
 
-function do_toggle_user_menu( )
-{
-   var menu = document.getElementById( "user_menu" );
+   // NOTE: The console's drawer for anyone, as the chat's top bar had it - the app rail has it for admin only (2026-12-04), so a
+   // member's is here, with the other things for diagnosing.
+   var console_link = document.createElement( "button" );
 
-   if( !menu.hidden )
+   console_link.type = "button";
+   console_link.className = "chat-user-menu-link";
+   console_link.id = "menu_console";
+   console_link.textContent = "Console";
+   console_link.addEventListener( "click", function( )
    {
-      close_user_menu( false );
+      apps_menu_close( false );
 
-      return;
-   }
+      do_toggle_console( );
+   } );
 
-   show_notify_switch( );
-   show_theme_choice( );
-
-   menu.hidden = false;
-
-   document.getElementById( "user_avatar" ).setAttribute( "aria-expanded", "true" );
-
-   menu.querySelector( ".chat-user-menu-item" ).focus( );
-}
-
-// NOTE: Light, dark or as the device is set (2026-12-01, "theme.js") - the menu stays open, so each step is seen.
-function show_theme_choice( )
-{
-   document.getElementById( "menu_theme_state" ).textContent = theme_label( theme_get( ) );
-}
-
-function do_menu_theme( )
-{
-   theme_set( theme_next( theme_get( ) ) );
-
-   show_theme_choice( );
+   actions.appendChild( refresh );
+   actions.appendChild( linked );
+   actions.appendChild( console_link );
 }
 
 // NOTE: Changed in another tab ("theme.js").
 function on_theme_changed( )
 {
-   show_theme_choice( );
+   apps_menu_theme( );
 }
 
 // ====================================================================
@@ -487,7 +518,7 @@ async function do_menu_notify( )
 
    if( turning_on && ( notify_state( ) !== "ok" ) )
    {
-      close_user_menu( true );
+      apps_menu_close( true );
 
       show_alert( notify_status_text( "off", notify_state( ) ), "is-info" );
 
@@ -578,21 +609,9 @@ function notify_messages( messages )
       send_notification( note );
 }
 
-function close_user_menu( restore_focus )
-{
-   document.getElementById( "user_menu" ).hidden = true;
-
-   var avatar = document.getElementById( "user_avatar" );
-
-   avatar.setAttribute( "aria-expanded", "false" );
-
-   if( restore_focus )
-      avatar.focus( );
-}
-
 function do_menu_linked_tab( )
 {
-   close_user_menu( false );
+   apps_menu_close( false );
 
    do_open_linked_tab( );
 }
@@ -609,14 +628,6 @@ function unsent_work( )
    var held = Object.keys( g_dm_pending ).some( function( room ) { return g_dm_pending[ room ].texts.length > 0; } );
 
    return held ? "A message waiting for them to accept would be lost." : "";
-}
-
-// NOTE: "Sign out" - every tab on the session told, as from the switcher (2026-10-08).
-function do_menu_sign_out( )
-{
-   close_user_menu( false );
-
-   apps_sign_out_everywhere( );
 }
 
 // ====================================================================
@@ -1165,7 +1176,63 @@ function close_drawers( restore_focus )
 
 function do_toggle_rail( )
 {
+   // NOTE: On a phone the rooms are a page of their own (2026-12-04) - "<" goes back to them.
+   if( apps_is_phone( ) )
+   {
+      chat_show_rooms( );
+
+      return;
+   }
+
    set_drawer( ( open_drawer( ) === "rail" ) ? "" : "rail", true );
+}
+
+// NOTE: On a phone (2026-12-04, the one shell): the rooms a page with the apps' bar under it, and a room a page of its own with
+// "<" back - as every messaging app has it. "is-list" while the rooms are shown.
+function chat_is_list( )
+{
+   return document.getElementById( "chat_view" ).classList.contains( "is-list" );
+}
+
+function chat_list_mode( on )
+{
+   document.getElementById( "chat_view" ).classList.toggle( "is-list", !!on );
+}
+
+// NOTE: Back to the rooms - the room is left, not kept open behind them: reading the open room marks it read, so the polls would
+// mark it seen while nobody was looking.
+function chat_show_rooms( )
+{
+   if( chat_is_list( ) )
+      return;
+
+   if( g_edit_unique !== "" )
+      do_abandon_edit( );
+
+   close_react_menu( false );
+   close_emoji_panel( false );
+   close_emoji_suggest( );
+   close_drawers( false );
+
+   g_room = "";
+   g_start_point = "";
+   g_selected_invite = "";
+   g_members = [ ];
+   g_recipients = [ ];
+
+   clear_pinned( );
+   hide_undo_delete( );
+
+   chat_list_mode( true );
+
+   show_thread_view( );
+   render_rooms( true );
+   update_drawer_toggles( );
+
+   var first = document.querySelector( "#room_rail .chat-room" );
+
+   if( first )
+      first.focus( { preventScroll: true } );
 }
 
 function do_toggle_details( )
@@ -1201,6 +1268,13 @@ function update_drawer_toggles( )
 
    document.title = page_title( c_chat_title, count );
 
+   // NOTE: And on the app rail's Chat, and the phone's bar (2026-12-04).
+   document.querySelectorAll( "[data-badge='chat']" ).forEach( function( item )
+   {
+      item.textContent = waiting;
+      item.hidden = ( waiting === "" );
+   } );
+
    var badge = document.getElementById( "rail_badge" );
 
    set_text( badge, waiting );
@@ -1219,25 +1293,6 @@ function update_drawer_toggles( )
    var what = room_is_dm( ) ? "chat details" : "room details";
 
    details.setAttribute( "aria-label", ( ( drawer === "details" ) ? "Hide " : "Show " ) + what );
-}
-
-// ====================================================================
-// Account settings
-// ====================================================================
-
-// NOTE: The account - changing the password, and for admin the people on the node - is on the
-// accounts page, opened as the switcher opens it (2026-10-09): in this tab, on the session kept
-// for it, or with ctrl or cmd and click in its own tab - one already on this session reused, at
-// My account, not reloaded.
-function do_menu_account_settings( event )
-{
-   close_user_menu( false );
-
-   if( switch_wants_new_tab( event ) )
-      open_app_tab( c_tab_accounts, "account.html?source=" + encodeURIComponent( g_self ) + "#mine", ciyam.sessid,
-       function( tab ) { tab.location.hash = "mine"; } );
-   else
-      apps_go( "account", "#mine", event );
 }
 
 // NOTE: Between sign in and the first room's messages the thread showed "No room selected"
@@ -1762,11 +1817,15 @@ function on_rooms_response( response )
 
       // NOTE: Open the room the address asked for, if it is one this user can see; else the first
       // with anything unread, else the first listed - and not over an invitation they are looking at.
+      // NOTE: On a phone's rooms (2026-12-04) only the room the address asked for - none opened by itself behind them.
       if( ( g_room === "" ) && ( g_selected_invite === "" ) && ( shown.length > 0 ) )
       {
          var asked = shown.filter( function( entry ) { return entry.room === g_asked_room; } );
 
-         select_room( ( asked.length > 0 ) ? asked[ 0 ].room : shown[ 0 ].room, "" );
+         if( asked.length > 0 )
+            select_room( asked[ 0 ].room, "" );
+         else if( !chat_is_list( ) )
+            select_room( shown[ 0 ].room, "" );
       }
 
       if( g_asked_room !== "" )
@@ -2049,6 +2108,8 @@ function select_room( room, token )
 {
    if( room === "" )
       return;
+
+   chat_list_mode( false );
 
    // NOTE: An edit open in the last room is given up - its text is that room's (found by review, 2026-10-15).
    if( g_edit_unique !== "" )
@@ -2358,6 +2419,8 @@ function select_invitation( room )
 
    if( invite === null )
       return;
+
+   chat_list_mode( false );
 
    if( g_edit_unique !== "" )
       do_abandon_edit( );

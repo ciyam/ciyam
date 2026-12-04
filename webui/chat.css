@@ -65,15 +65,25 @@ textarea
    Application shell
    ==================================================================== */
 
+/* NOTE: The app rail, then the chat's own column (2026-12-04, "apps.css"). */
 .chat-app
 {
    display: flex;
-   flex-direction: column;
+   flex-direction: row;
    /* NOTE: "dvh" - the height actually left visible, smaller while a phone's address bar shows; "vh" alone is the height
       with the bar hidden, which put the chat's message box below the screen in GrapheneOS's Vanadium (2026-10-07). */
    height: 100vh;
    height: 100dvh;
    background: var(--color-chat-bg);
+}
+
+.chat-column
+{
+   flex: 1;
+   min-width: 0;
+   min-height: 0;
+   display: flex;
+   flex-direction: column;
 }
 
 .chat-topbar
@@ -4898,19 +4908,6 @@ button.chat-reaction:hover
       padding: 8px 16px 10px 10px;
    }
 
-   /* NOTE: The name is in the account menu, and the console is not made for a phone yet. */
-   .chat-status,
-   .chat-topbar .chat-divider,
-   #console_toggle
-   {
-      display: none;
-   }
-
-   .chat-topbar
-   {
-      padding: 0 12px;
-   }
-
    .chat-signin
    {
       padding: 0;
@@ -5863,4 +5860,33 @@ button.chat-reaction:hover
 .chat-poll-room-said[hidden]
 {
    display: none;
+}
+
+/* NOTE: On a phone (2026-12-04, the one shell) the rooms are a page of their own, the apps' bar under them, and a room a page of its
+   own with "<" back to them ("chat_list_mode( )") - not the room with the rooms a drawer over it. */
+@media ( max-width: 760px )
+{
+   .chat-app.is-list .chat-rail
+   {
+      position: static;
+      flex: 1;
+      width: auto;
+      transform: none;
+      visibility: visible;
+      box-shadow: none;
+      transition: none;
+   }
+
+   .chat-app.is-list .chat-thread,
+   .chat-app.is-list .chat-presence,
+   .chat-app.is-list .chat-drawer-scrim,
+   .chat-app.is-list .chat-rail-close
+   {
+      display: none;
+   }
+
+   .chat-app:not( .is-list ) .apps-bottombar
+   {
+      display: none;
+   }
 }
