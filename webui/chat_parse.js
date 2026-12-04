@@ -3841,6 +3841,15 @@ function switcher_apps( is_admin, is_phone, current )
    } );
 }
 
+// NOTE: The node's version for the apps' About (2026-12-04) - the node's "version" answer, as numbers and dots, else "" (an error, an
+// older node without it, or anything else).
+function node_version_text( answer )
+{
+   var text = String( answer || "" ).trim( );
+
+   return /^[0-9]{1,6}(\.[0-9]{1,6}){0,3}$/.test( text ) ? text : "";
+}
+
 // NOTE: "Sign out" from any of them - the session is shared, not owned, so whichever app signs out
 // tells every tab on the same session, on a channel of its own ("ciyam_session"), whoever opened whom. Any
 // other message, or one for another session, is not for this tab.
@@ -5765,6 +5774,7 @@ if( typeof module !== "undefined" )
       format_history_undo: format_history_undo,
       format_history_redo: format_history_redo,
       switcher_apps: switcher_apps,
+      node_version_text: node_version_text,
       switcher_title: switcher_title,
       signed_out_message: signed_out_message,
       is_signed_out_here: is_signed_out_here,

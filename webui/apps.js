@@ -1018,6 +1018,208 @@ function pictures_paint( avatar, name )
    avatar.classList.add( "has-picture" );
 }
 
+// ====================================================================
+// About (2026-12-04) - from the app rail's mark, or My account on a phone: the logo turning as at the sign in, what CIYAM is, this
+// node and its version, the licence - and a faint ">_" opening the console. The console is admin's in the rail; for anyone else it
+// is here, out of the way (Ian, 2026-12-04: "a little dot to click on or the like ... don't confuse normies with it"). The "`" key
+// opens it too, on a computer, while nothing is being typed.
+// ====================================================================
+
+var g_about_focused = null;
+
+function apps_about( )
+{
+   var scrim = document.getElementById( "about_scrim" );
+
+   if( scrim === null )
+      scrim = apps_about_build( );
+
+   g_about_focused = document.activeElement;
+
+   document.getElementById( "about_node" ).textContent = window.location.host;
+
+   scrim.hidden = false;
+
+   document.getElementById( "about_close" ).focus( );
+   document.addEventListener( "keydown", apps_about_keydown, true );
+
+   apps_about_version( );
+}
+
+function apps_about_build( )
+{
+   var scrim = apps_element( "div", "chat-scrim apps-about-scrim" );
+   var box = apps_element( "div", "chat-dialog apps-about" );
+
+   scrim.id = "about_scrim";
+   scrim.hidden = true;
+
+   box.id = "about_box";
+   box.setAttribute( "role", "dialog" );
+   box.setAttribute( "aria-modal", "true" );
+   box.setAttribute( "aria-labelledby", "about_title" );
+
+   var brand = apps_element( "div", "chat-brand apps-about-brand" );
+   var title = apps_element( "h2", "chat-wordmark", "CIYAM" );
+
+   title.id = "about_title";
+
+   brand.appendChild( signin_logo( "turn" ) );
+   brand.appendChild( title );
+
+   var facts = apps_element( "dl", "apps-about-facts" );
+
+   [ [ "This node", "about_node" ], [ "Version", "about_version" ] ].forEach( function( fact )
+   {
+      var row = apps_element( "div" );
+      var value = apps_element( "dd", "chat-mono" );
+
+      value.id = fact[ 1 ];
+
+      row.appendChild( apps_element( "dt", "", fact[ 0 ] ) );
+      row.appendChild( value );
+      facts.appendChild( row );
+   } );
+
+   var site = apps_element( "a", "", "ciyam.org" );
+
+   site.href = "https://ciyam.org";
+   site.target = "_blank";
+   site.rel = "noopener noreferrer";
+
+   var licence = apps_element( "p", "chat-dialog-note apps-about-licence", "Copyright 2012-2026 CIYAM Developers. Open source, under the MIT/X11 licence - " );
+
+   licence.appendChild( site );
+
+   var actions = apps_element( "div", "chat-dialog-actions" );
+   var close = apps_element( "button", "chat-btn", "Close" );
+
+   close.type = "button";
+   close.id = "about_close";
+   close.addEventListener( "click", apps_about_close );
+
+   actions.appendChild( close );
+
+   var console_button = apps_element( "button", "apps-about-console", ">_" );
+
+   console_button.type = "button";
+   console_button.id = "about_console";
+   console_button.title = "Console";
+   console_button.setAttribute( "aria-label", "Console" );
+   console_button.addEventListener( "click", function( ) { apps_about_close( ); apps_open_console( ); } );
+
+   box.appendChild( brand );
+   box.appendChild( apps_element( "p", "apps-about-what", "Software manufacturing" ) );
+   box.appendChild( apps_element( "p", "chat-dialog-note apps-about-lede",
+    "Chat, calls and your account on a node of its owner's own - what you send encrypted on your devices." ) );
+   box.appendChild( facts );
+   box.appendChild( licence );
+   box.appendChild( actions );
+   box.appendChild( console_button );
+
+   scrim.appendChild( box );
+
+   scrim.addEventListener( "click", function( event )
+   {
+      if( event.target === scrim )
+         apps_about_close( );
+   } );
+
+   document.body.appendChild( scrim );
+
+   return scrim;
+}
+
+function apps_about_close( )
+{
+   var scrim = document.getElementById( "about_scrim" );
+
+   if( ( scrim === null ) || scrim.hidden )
+      return;
+
+   scrim.hidden = true;
+
+   document.removeEventListener( "keydown", apps_about_keydown, true );
+
+   if( g_about_focused && g_about_focused.isConnected )
+      g_about_focused.focus( );
+
+   g_about_focused = null;
+}
+
+// NOTE: Escape closes it; Tab stays among its buttons and link.
+function apps_about_keydown( event )
+{
+   if( event.key === "Escape" )
+   {
+      event.preventDefault( );
+      event.stopPropagation( );
+
+      apps_about_close( );
+   }
+   else if( event.key === "Tab" )
+   {
+      var stops = Array.prototype.slice.call( document.querySelectorAll( "#about_box a, #about_box button" ) );
+      var at = stops.indexOf( document.activeElement );
+
+      event.preventDefault( );
+
+      stops[ ( at + ( event.shiftKey ? stops.length - 1 : 1 ) + stops.length ) % stops.length ].focus( );
+   }
+}
+
+// NOTE: Asked each time it opens - "" until known, and left so if it can't be read.
+async function apps_about_version( )
+{
+   var shown = document.getElementById( "about_version" );
+   var asked = ciyam.sessid;
+
+   if( shown.textContent === "" )
+      shown.textContent = "…";
+
+   try
+   {
+      var answer = await fetch( ciyam.get_cws_url( ) + "/version?access=" + ciyam.access + "&device=" + ciyam.device + "&session=" + ciyam.sessid
+       + "&format=text" );
+      var text = answer.ok ? node_version_text( await answer.text( ) ) : "";
+
+      if( ciyam.sessid === asked )
+         shown.textContent = text || "Not known";
+   }
+   catch( e )
+   {
+      shown.textContent = "Not known";
+   }
+}
+
+// NOTE: The page's own console - its drawer where it has one, else a page of its own.
+function apps_open_console( )
+{
+   if( g_apps_options.console )
+      g_apps_options.console( );
+   else
+      window.location.href = "console.html";
+}
+
+// NOTE: "`" opens the console, on a computer, while nothing is being typed - no dialog open, no field, no key held with it.
+function apps_console_key( event )
+{
+   if( ( event.key !== "`" ) || event.ctrlKey || event.altKey || event.metaKey || ( ciyam.sessid === "" ) )
+      return;
+
+   var at = document.activeElement;
+
+   if( at && ( at.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test( at.tagName ) ) )
+      return;
+
+   if( document.querySelector( ".chat-scrim:not([hidden])" ) )
+      return;
+
+   event.preventDefault( );
+
+   apps_open_console( );
+}
+
 // NOTE: Technical details (the UI review, 2026-12-03) - room numbers, sessions, device ids and polling were in the everyday screens;
 // 2026-12-03: "room IDs should be discoverable ... that will leave diagnostic information available". Each is a "<details
 // class="chat-tech">", closed at first but for admin, then open or closed as last left in any app on this browser, with a Copy
@@ -1190,10 +1392,15 @@ function apps_rail_build( rail, options )
 
    rail.replaceChildren( );
 
-   var mark = apps_element( "span", "apps-rail-mark" );
+   // NOTE: The mark opens About (2026-12-04) - the project, this node, and a way into the console for anyone ("apps_about( )").
+   var mark = apps_element( "button", "apps-rail-mark" );
 
-   mark.title = "CIYAM";
+   mark.type = "button";
+   mark.id = "apps_rail_mark";
+   mark.title = "About CIYAM";
+   mark.setAttribute( "aria-label", "About CIYAM" );
    mark.appendChild( signin_logo( "" ) );
+   mark.addEventListener( "click", function( ) { apps_menu_close( false ); apps_about( ); } );
 
    var list = apps_element( "div", "apps-rail-apps" );
 
@@ -1208,6 +1415,9 @@ function apps_rail_build( rail, options )
    rail.appendChild( apps_element( "span", "apps-rail-spacer" ) );
    rail.appendChild( foot );
    rail.appendChild( apps_user_menu( ) );
+
+   document.removeEventListener( "keydown", apps_console_key );
+   document.addEventListener( "keydown", apps_console_key );
 
    apps_listen( );
 

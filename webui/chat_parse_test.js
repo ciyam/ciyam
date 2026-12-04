@@ -2429,6 +2429,12 @@ check( "- stepped through in turn, back to the device's", [ "device", "light", "
 check( "- said", [ "device", "light", "dark" ].map( th.theme_label ), [ "Match this device", "Light", "Dark" ] );
 
 console.log( "" );
+console.log( "About" );
+
+check( "the node's version as it says it - numbers and dots only, else none", [ "0.1.4021", " 1.2 \n", "0.0.0", "Error: no", "1.2.3.4.5",
+ "", null, "1.a" ].map( cp.node_version_text ), [ "0.1.4021", "1.2", "0.0.0", "", "", "", "", "" ] );
+
+console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );
 
 process.exit( failures === 0 ? 0 : 1 );

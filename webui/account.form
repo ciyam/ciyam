@@ -228,6 +228,8 @@ http://www.opensource.org/licenses/mit-license.php.
          </div>
          <!-- NOTE: On a phone the account menu's own (2026-12-04) - the app rail's menu is a desktop's. -->
          <button type="button" class="chat-btn shell-rail-theme" id="rail_theme">Theme: <span id="rail_theme_state"></span></button>
+         <!-- NOTE: About, as the app rail's mark has it on a computer (2026-12-04, "apps_about( )"). -->
+         <button type="button" class="chat-btn shell-rail-theme" id="rail_about">About CIYAM</button>
          <details class="chat-tech" id="rail_tech">
             <summary>Technical details</summary>
             <dl class="chat-user-menu-facts">

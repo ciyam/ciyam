@@ -172,6 +172,8 @@ function account_main( )
       document.getElementById( "rail_theme_state" ).textContent = theme_label( theme_get( ) );
    } );
 
+   document.getElementById( "rail_about" ).addEventListener( "click", apps_about );
+
    document.getElementById( "app_sign_out" ).addEventListener( "click", apps_sign_out_everywhere );
 
    window.addEventListener( "hashchange", function( )

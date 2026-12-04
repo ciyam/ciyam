@@ -440,9 +440,124 @@
    border-right: 1px solid var(--color-chat-border);
 }
 
+/* NOTE: The mark opens About (2026-12-04, "apps_about( )") - a button, plain until pointed at. */
 .apps-rail-mark
 {
    margin-bottom: 12px;
+   padding: 6px;
+   border: 0;
+   border-radius: var(--radius-md);
+   background: none;
+   line-height: 0;
+   cursor: pointer;
+}
+
+.apps-rail-mark:hover
+{
+   background: var(--color-chat-bg-selected);
+}
+
+.apps-rail-mark:focus-visible
+{
+   outline: 2px solid var(--color-chat-accent);
+   outline-offset: 2px;
+}
+
+/* NOTE: About - the logo turning large as at the sign in, the words under it centred; the console a faint ">_" in its corner. */
+.apps-about-scrim
+{
+   z-index: 60;
+}
+
+.apps-about
+{
+   position: relative;
+   max-width: 400px;
+   align-items: center;
+   text-align: center;
+}
+
+.apps-about-brand
+{
+   flex-direction: column;
+   gap: 12px;
+}
+
+.apps-about-brand .chat-logo
+{
+   --logo-size: 72px;
+}
+
+.apps-about-brand .chat-wordmark
+{
+   margin: 0;
+   font-size: 22px;
+   letter-spacing: 0.12em;
+}
+
+.apps-about-what
+{
+   margin: -4px 0 0;
+   color: var(--color-chat-text-secondary);
+   font-size: var(--font-size-chat-meta);
+}
+
+.apps-about-facts
+{
+   display: grid;
+   gap: 4px;
+   margin: 4px 0 0;
+   font-size: var(--font-size-chat-meta);
+}
+
+.apps-about-facts > div
+{
+   display: flex;
+   justify-content: center;
+   gap: 8px;
+}
+
+.apps-about-facts dt
+{
+   color: var(--color-chat-text-secondary);
+}
+
+.apps-about-facts dd
+{
+   margin: 0;
+}
+
+.apps-about-licence a
+{
+   color: var(--color-chat-accent);
+}
+
+.apps-about .chat-dialog-actions
+{
+   align-self: stretch;
+   justify-content: center;
+}
+
+.apps-about-console
+{
+   position: absolute;
+   bottom: 10px;
+   left: 12px;
+   padding: 2px 4px;
+   border: 0;
+   border-radius: var(--radius-sm);
+   background: none;
+   color: var(--color-chat-text-secondary);
+   font-family: var(--font-family-chat-mono);
+   font-size: var(--font-size-chat-tiny);
+   opacity: 0.35;
+   cursor: pointer;
+}
+
+.apps-about-console:hover,
+.apps-about-console:focus-visible
+{
+   opacity: 1;
 }
 
 .apps-rail-apps
