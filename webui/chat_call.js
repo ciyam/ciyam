@@ -533,6 +533,9 @@ function call_connection( servers )
 
       if( event.streams && event.streams[ 0 ] && ( remote.srcObject !== event.streams[ 0 ] ) )
          remote.srcObject = event.streams[ 0 ];
+
+      // NOTE: Their camera, or none - their circle drawn or taken away ("call_faces_draw( )").
+      call_muted_draw( );
    } );
 
    pc.addEventListener( "connectionstatechange", function( )
@@ -599,10 +602,10 @@ function call_add_local( call, media )
    document.getElementById( "call_camera" ).hidden = ( media.getVideoTracks( ).length === 0 );
 }
 
-// NOTE: Peer to peer, the two tell each other whether each is muted (2026-12-04) - LiveKit tells it for a call through it. A channel
-// both make alike ("negotiated", the same id) before the offer or the answer, so neither waits on the other's; it carries "muted" or
-// "unmuted" and nothing else is taken. A device from before it has no end of its own - what is said to it goes unheard, and it
-// says nothing, as before.
+// NOTE: Peer to peer, the two tell each other whether each is muted, and whether each camera is on (2026-12-04) - LiveKit tells it
+// for a call through it. A channel both make alike ("negotiated", the same id) before the offer or the answer, so neither waits on the
+// other's; it carries "muted" or "unmuted", "camera-off" or "camera-on", and nothing else is taken. A device from before it has no end
+// of its own - what is said to it goes unheard, and it says nothing, as before.
 function call_state_channel( call )
 {
    var channel = null;
@@ -622,10 +625,15 @@ function call_state_channel( call )
 
    channel.addEventListener( "message", function( event )
    {
-      if( ( g_call !== call ) || ( ( event.data !== "muted" ) && ( event.data !== "unmuted" ) ) )
+      if( g_call !== call )
          return;
 
-      call.their_muted = ( event.data === "muted" );
+      if( ( event.data === "muted" ) || ( event.data === "unmuted" ) )
+         call.their_muted = ( event.data === "muted" );
+      else if( ( event.data === "camera-off" ) || ( event.data === "camera-on" ) )
+         call.their_camera_off = ( event.data === "camera-off" );
+      else
+         return;
 
       call_muted_draw( );
    } );
@@ -639,6 +647,7 @@ function call_state_say( call )
    try
    {
       call.channel.send( ( document.getElementById( "call_mute" ).getAttribute( "aria-pressed" ) === "true" ) ? "muted" : "unmuted" );
+      call.channel.send( ( document.getElementById( "call_camera" ).getAttribute( "aria-pressed" ) === "true" ) ? "camera-off" : "camera-on" );
    }
    catch( e )
    {
@@ -663,6 +672,97 @@ function call_muted_draw( )
 
    document.getElementById( "call_you_muted" ).hidden = !mine;
    document.getElementById( "call_their_muted" ).hidden = !theirs;
+
+   call_faces_draw( going );
+}
+
+// NOTE: Who someone in the call is - the name the node gave them in LiveKit, else their identity's ("<name>#<device>").
+function call_participant_user( participant )
+{
+   return String( participant.name || String( participant.identity || "" ).split( "#" )[ 0 ] );
+}
+
+// NOTE: Whether "participant" in a LiveKit room has a camera on - one there, not muted, and arrived.
+function call_camera_on( participant )
+{
+   var camera = participant ? participant.getTrackPublication( LivekitClient.Track.Source.Camera ) : null;
+
+   return !!camera && !camera.isMuted && !!camera.track;
+}
+
+// NOTE: "name" in a circle - their picture where they have one ("apps.js"), else their initial on their colour; drawn again only
+// once what it shows has changed.
+function call_avatar_fill( element, name )
+{
+   var known = ( g_pictures[ name ] && g_pictures[ name ].url ) || "";
+   var drawn = name + "|" + known;
+
+   if( element.dataset.drawn === drawn )
+      return;
+
+   element.dataset.drawn = drawn;
+   element.classList.remove( "has-picture" );
+   element.textContent = user_initial( name );
+   element.style.background = "var(--color-sender-" + sender_colour_index( name ) + ")";
+
+   pictures_paint( element, name );
+}
+
+// NOTE: A camera off (2026-12-04) - drawn as the person in place of black: the other over the stage with their name, your own in the
+// corner. Through LiveKit as LiveKit says (and ringed while they speak); peer to peer as the call's channel says, or no camera sent.
+function call_faces_draw( going )
+{
+   var call = g_call;
+   var theirs_off = false;
+   var mine_off = false;
+   var their_speaking = false;
+   var my_speaking = false;
+
+   if( going && ( call.lk !== null ) )
+   {
+      var other = call_livekit_other( call );
+      var me = call.lk.localParticipant;
+
+      // NOTE: Not while they share their screen - it takes the stage.
+      theirs_off = ( other !== null ) && !call_camera_on( other ) && ( call_screen_of( [ other ] ) === null );
+      mine_off = !call_camera_on( me );
+      their_speaking = ( other !== null ) && !!other.isSpeaking;
+      my_speaking = !!me.isSpeaking;
+   }
+   else if( going )
+   {
+      var remote = document.getElementById( "call_remote" ).srcObject;
+
+      theirs_off = call.their_camera_off || ( !!remote && ( remote.getVideoTracks( ).length === 0 ) );
+      mine_off = ( call.local !== null ) && ( ( call.local.getVideoTracks( ).length === 0 )
+       || ( document.getElementById( "call_camera" ).getAttribute( "aria-pressed" ) === "true" ) );
+   }
+
+   var videos = document.querySelector( "#call_panel .chat-call-videos" );
+   var their_face = document.getElementById( "call_their_face" );
+   var my_face = document.getElementById( "call_my_face" );
+
+   videos.classList.toggle( "is-their-off", theirs_off );
+   videos.classList.toggle( "is-mine-off", mine_off );
+
+   their_face.hidden = !theirs_off;
+   my_face.hidden = !mine_off;
+
+   their_face.classList.toggle( "is-speaking", theirs_off && their_speaking );
+   my_face.classList.toggle( "is-speaking", mine_off && my_speaking );
+
+   if( theirs_off )
+   {
+      call_avatar_fill( document.getElementById( "call_their_avatar" ), call.other );
+
+      document.getElementById( "call_their_name" ).textContent = call.other;
+   }
+
+   if( mine_off )
+      call_avatar_fill( document.getElementById( "call_my_avatar" ), ciyam.username );
+
+   if( theirs_off || mine_off )
+      pictures_load( [ call.other, ciyam.username ], call_muted_draw );
 }
 
 // ---- Making, answering and ending
@@ -702,7 +802,7 @@ async function do_start_call( )
 
    var call = g_call = { id: call_new_id( ), room: room, other: other, role: "caller", state: "starting", offer: "", pc: null, local: null,
     started: 0, answered: false, at: call_now( ), offered: false, renew_taken: 0, renewed_taken: 0, lost: null, lk: null, worker: null, key: "",
-    url: "", connecting: false, meet: null, encrypted: { }, peer: "", channel: null, their_muted: false };
+    url: "", connecting: false, meet: null, encrypted: { }, peer: "", channel: null, their_muted: false, their_camera_off: false };
 
    g_call_handled[ call.id ] = true;
 
@@ -890,7 +990,7 @@ function call_as_callee( room, other, call )
 {
    return { id: call.id, room: room, other: other, role: "callee", state: "ringing", offer: call.offer, pc: null, local: null, started: 0,
     answered: false, at: call.at, offered: true, renew_taken: 0, renewed_taken: 0, lost: null, lk: null, worker: null, key: "", url: "",
-    connecting: false, meet: null, encrypted: { }, peer: "", channel: null, their_muted: false };
+    connecting: false, meet: null, encrypted: { }, peer: "", channel: null, their_muted: false, their_camera_off: false };
 }
 
 // NOTE: Whether a call from "other" in "room" crosses this one's own to them, not yet answered - the two calling each other at once.
@@ -1608,6 +1708,9 @@ function do_camera_call( )
 
    button.setAttribute( "aria-pressed", off ? "true" : "false" );
    button.textContent = off ? "Camera on" : "Camera off";
+
+   call_state_say( g_call );
+   call_muted_draw( );
 }
 
 // ---- Through the node's LiveKit (2026-12-01)
@@ -1790,6 +1893,9 @@ function call_livekit_listen( call )
 
       redraw( );
    } );
+
+   // NOTE: Who is speaking - a ring on the circle of one whose camera is off ("call_faces_draw( )").
+   call.lk.on( events.ActiveSpeakersChanged, redraw );
 
    // NOTE: Only the other's sound is played - anyone else who got in is not heard ("call_livekit_draw( )" takes any that isn't).
    call.lk.on( events.TrackSubscribed, function( track, publication, participant )

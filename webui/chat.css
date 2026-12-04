@@ -5517,6 +5517,96 @@ button.chat-reaction:hover
    color: var(--color-chat-warning-text);
 }
 
+/* NOTE: A camera off, in a call (2026-12-04, "call_avatar_fill( )") - the person in a circle: their picture, else their initial on
+   their colour, as everywhere else people are shown; ringed while they speak. */
+.chat-call-avatar
+{
+   box-sizing: border-box;
+   align-items: center;
+   justify-content: center;
+   aspect-ratio: 1;
+   overflow: hidden;
+   border-radius: 50%;
+   color: #ffffff;
+   font-weight: 700;
+   line-height: 1;
+   transition: box-shadow 0.15s;
+}
+
+.chat-call-avatar.has-picture img
+{
+   width: 100%;
+   height: 100%;
+   object-fit: cover;
+}
+
+/* NOTE: One-to-one - the other over the stage (kept 16:9 while there is no picture to size it), your own in the corner in place of your
+   camera's. */
+.chat-call-videos.is-their-off .chat-call-remote
+{
+   aspect-ratio: 16 / 9;
+}
+
+.chat-call-videos.is-mine-off .chat-call-local
+{
+   visibility: hidden;
+}
+
+.chat-call-face
+{
+   position: absolute;
+   inset: 0;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   gap: 10px;
+   container-type: inline-size;
+   pointer-events: none;
+}
+
+.chat-call-face .chat-call-avatar
+{
+   display: flex;
+   width: clamp(64px, 22%, 160px);
+   font-size: clamp(24px, 9cqi, 64px);
+}
+
+.chat-call-face.is-speaking .chat-call-avatar
+{
+   box-shadow: 0 0 0 3px var(--color-chat-online);
+}
+
+.chat-call-face-name
+{
+   color: var(--color-chat-call-text);
+   font-size: var(--font-size-chat-body);
+   font-weight: 600;
+}
+
+.chat-call-face.is-mine
+{
+   inset: auto 8px 8px auto;
+   width: 25%;
+   max-width: 160px;
+   aspect-ratio: 4 / 3;
+   border: 1px solid var(--color-chat-call-label);
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-call-stage);
+}
+
+.chat-call-face.is-mine .chat-call-avatar
+{
+   width: 46%;
+   font-size: 18cqi;
+}
+
+.chat-call:fullscreen .chat-call-face.is-mine,
+.chat-call.is-expanded .chat-call-face.is-mine
+{
+   max-width: 240px;
+}
+
 /* NOTE: Muted, on screen (2026-12-04) - "You're muted" by the status, a warning's colour so it is not missed; "Muted" over the other's
    picture, top left, on the call's label as a tile's name is. */
 .chat-call-you-muted,
@@ -5796,6 +5886,7 @@ button.chat-reaction:hover
 .chat-group-call-tile
 {
    position: relative;
+   container-type: inline-size;
    aspect-ratio: 16 / 9;
    overflow: hidden;
    border: 2px solid transparent;
@@ -5848,18 +5939,28 @@ button.chat-reaction:hover
    font-size: var(--font-size-chat-meta);
 }
 
-.chat-group-call-tile:not(.has-video) .chat-group-call-who
+/* NOTE: A camera off (2026-12-04) - the person in a circle in the middle of their tile, their name at its foot as with video. Sized by
+   the tile ("cqi"), so a small tile's is small; ringed as the tile is while they speak. */
+.chat-group-call-avatar
 {
-   top: 0;
-   right: 0;
-   bottom: 0;
-   left: 0;
-   max-width: none;
-   flex-direction: column;
-   align-items: center;
-   justify-content: center;
-   border-radius: 0;
-   background: none;
+   position: absolute;
+   top: 50%;
+   left: 50%;
+   display: none;
+   width: 32%;
+   max-width: 150px;
+   transform: translate( -50%, -55% );
+   font-size: 13cqi;
+}
+
+.chat-group-call-tile:not(.has-video) .chat-group-call-avatar
+{
+   display: flex;
+}
+
+.chat-group-call-tile.is-speaking .chat-group-call-avatar
+{
+   box-shadow: 0 0 0 3px var(--color-chat-online);
 }
 
 .chat-group-call-name

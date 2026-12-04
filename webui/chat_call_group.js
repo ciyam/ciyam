@@ -861,6 +861,7 @@ function group_call_draw( )
    var people = [ me ].concat( Array.from( call.lk.remoteParticipants.values( ) ) );
    var tiles = document.getElementById( "group_call_tiles" );
    var kept = { };
+   var named = [ ];
 
    people.forEach( function( participant )
    {
@@ -879,6 +880,14 @@ function group_call_draw( )
       state.classList.toggle( "is-open", !encrypted );
 
       tile.querySelector( ".chat-group-call-muted" ).hidden = !call_mic_muted( participant );
+
+      // NOTE: Their camera off - their picture or initial in a circle (2026-12-04).
+      if( track === null )
+      {
+         call_avatar_fill( tile.querySelector( ".chat-group-call-avatar" ), call_participant_user( participant ) );
+
+         named.push( call_participant_user( participant ) );
+      }
 
       if( ( track !== null ) && ( video.dataset.track !== String( track.sid || "" ) ) )
       {
@@ -993,6 +1002,8 @@ function group_call_draw( )
    call_sharing_draw( "group_call_sharing", me );
 
    group_call_controls( );
+
+   pictures_load( named, group_call_draw );
 }
 
 // NOTE: The tile for "identity", made if there is none - found by its data, never by a selector made from a name.

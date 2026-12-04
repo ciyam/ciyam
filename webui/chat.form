@@ -141,6 +141,15 @@ http://www.opensource.org/licenses/mit-license.php.
                <video class="chat-call-remote" id="call_remote" autoplay playsinline></video>
                <video class="chat-call-local" id="call_local" autoplay playsinline muted></video>
                <!-- NOTE: The other muted (2026-12-04) - told by LiveKit, or peer to peer by the call's own channel ("call_state_channel( )"). -->
+               <!-- NOTE: A camera off (2026-12-04, "call_faces_draw( )") - the other over the stage in a circle with their name, your own
+                    in the corner, each their picture or initial. -->
+               <div class="chat-call-face" id="call_their_face" hidden>
+                  <span class="chat-call-avatar" id="call_their_avatar" aria-hidden="true"></span>
+                  <span class="chat-call-face-name" id="call_their_name"></span>
+               </div>
+               <div class="chat-call-face is-mine" id="call_my_face" hidden>
+                  <span class="chat-call-avatar" id="call_my_avatar" aria-hidden="true"></span>
+               </div>
                <span class="chat-call-muted" id="call_their_muted" hidden>
                   <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
                      <path d="M6 3.4A2 2 0 0 1 10 3v4.2M10 9.4A2 2 0 0 1 6 8V6.2M3.5 7.5a4.5 4.5 0 0 0 7.7 3.2M12.5 7.5a4.5 4.5 0 0 1-.3 1.6M8 12v2.5M2 2l12 12"
@@ -794,6 +803,8 @@ http://www.opensource.org/licenses/mit-license.php.
 <template id="tpl_group_call_tile">
    <div class="chat-group-call-tile">
       <video autoplay playsinline muted></video>
+      <!-- NOTE: Their camera off (2026-12-04) - their picture or initial in a circle ("call_avatar_fill( )"). -->
+      <span class="chat-group-call-avatar chat-call-avatar" aria-hidden="true"></span>
       <span class="chat-group-call-who">
          <!-- NOTE: Muted - each told by LiveKit, your own too (2026-12-04). -->
          <span class="chat-group-call-muted" role="img" aria-label="Muted" title="Muted" hidden>
