@@ -46,6 +46,9 @@ const c_call_drop_ms = 3000;
 // NOTE: How often the node's clock is asked again ("call_clock( )").
 const c_call_clock_every_ms = 60 * 60 * 1000;
 
+// NOTE: The channel peer to peer calls say whether each is muted on (2026-12-04, "call_state_channel( )") - made alike by both.
+const c_call_state_channel_id = 0;
+
 // NOTE: The call there is, or null - { id, room, other, role ("caller" or "callee"), state ("starting", "calling", "ringing",
 // "connecting", "in-call"), offer, pc, local, started, answered }.
 var g_call = null;
@@ -590,8 +593,75 @@ function call_add_local( call, media )
 
    media.getTracks( ).forEach( function( track ) { call.pc.addTrack( track, media ); } );
 
+   call_state_channel( call );
+
    document.getElementById( "call_local" ).srcObject = media;
    document.getElementById( "call_camera" ).hidden = ( media.getVideoTracks( ).length === 0 );
+}
+
+// NOTE: Peer to peer, the two tell each other whether each is muted (2026-12-04) - LiveKit tells it for a call through it. A channel
+// both make alike ("negotiated", the same id) before the offer or the answer, so neither waits on the other's; it carries "muted" or
+// "unmuted" and nothing else is taken. With a device from before it, its end never opens - nothing is said, as before.
+function call_state_channel( call )
+{
+   var channel = null;
+
+   try
+   {
+      channel = call.pc.createDataChannel( "state", { negotiated: true, id: c_call_state_channel_id } );
+   }
+   catch( e )
+   {
+      return;
+   }
+
+   call.channel = channel;
+
+   channel.addEventListener( "open", function( ) { call_state_say( call ); } );
+
+   channel.addEventListener( "message", function( event )
+   {
+      if( ( g_call !== call ) || ( ( event.data !== "muted" ) && ( event.data !== "unmuted" ) ) )
+         return;
+
+      call.their_muted = ( event.data === "muted" );
+
+      call_muted_draw( );
+   } );
+}
+
+function call_state_say( call )
+{
+   if( ( call.channel === null ) || ( call.channel.readyState !== "open" ) )
+      return;
+
+   try
+   {
+      call.channel.send( ( document.getElementById( "call_mute" ).getAttribute( "aria-pressed" ) === "true" ) ? "muted" : "unmuted" );
+   }
+   catch( e )
+   {
+   }
+}
+
+// NOTE: Whether "participant" in a LiveKit room has muted - a microphone of theirs there, and muted; none yet (still joining) is not.
+function call_mic_muted( participant )
+{
+   var mic = participant ? participant.getTrackPublication( LivekitClient.Track.Source.Microphone ) : null;
+
+   return !!mic && mic.isMuted;
+}
+
+// NOTE: Who is muted, on screen (2026-12-04) - "You're muted" by the status, and "Muted" over the other's picture.
+function call_muted_draw( )
+{
+   var call = g_call;
+   var going = ( call !== null ) && ( ( call.state === "in-call" ) || ( call.state === "connecting" ) );
+   var mine = going && ( document.getElementById( "call_mute" ).getAttribute( "aria-pressed" ) === "true" );
+   var theirs = going && ( ( call.lk !== null ) ? call_mic_muted( call_livekit_other( call ) ) : call.their_muted );
+
+   document.getElementById( "call_you_muted" ).hidden = !mine;
+   document.getElementById( "call_their_muted" ).hidden = !theirs;
 }
 
 // ---- Making, answering and ending
@@ -631,7 +701,7 @@ async function do_start_call( )
 
    var call = g_call = { id: call_new_id( ), room: room, other: other, role: "caller", state: "starting", offer: "", pc: null, local: null,
     started: 0, answered: false, at: call_now( ), offered: false, renew_taken: 0, renewed_taken: 0, lost: null, lk: null, worker: null, key: "",
-    url: "", connecting: false, meet: null, encrypted: { }, peer: "" };
+    url: "", connecting: false, meet: null, encrypted: { }, peer: "", channel: null, their_muted: false };
 
    g_call_handled[ call.id ] = true;
 
@@ -819,7 +889,7 @@ function call_as_callee( room, other, call )
 {
    return { id: call.id, room: room, other: other, role: "callee", state: "ringing", offer: call.offer, pc: null, local: null, started: 0,
     answered: false, at: call.at, offered: true, renew_taken: 0, renewed_taken: 0, lost: null, lk: null, worker: null, key: "", url: "",
-    connecting: false, meet: null, encrypted: { }, peer: "" };
+    connecting: false, meet: null, encrypted: { }, peer: "", channel: null, their_muted: false };
 }
 
 // NOTE: Whether a call from "other" in "room" crosses this one's own to them, not yet answered - the two calling each other at once.
@@ -1514,6 +1584,9 @@ function do_mute_call( )
 
    button.setAttribute( "aria-pressed", muted ? "true" : "false" );
    button.textContent = muted ? "Unmute" : "Mute";
+
+   call_state_say( g_call );
+   call_muted_draw( );
 }
 
 function do_camera_call( )
@@ -1827,6 +1900,7 @@ function call_livekit_draw( call )
    share.textContent = sharing ? "Stop sharing" : "Share screen";
 
    call_sharing_draw( "call_sharing", call.lk.localParticipant );
+   call_muted_draw( );
 
    if( call.peer !== "" )
       Array.from( document.getElementById( "call_audio" ).children ).forEach( function( sound )
@@ -1912,6 +1986,8 @@ function call_show( status )
 
    if( state === "ringing" )
       call_reset_controls( );
+
+   call_muted_draw( );
 }
 
 function call_reset_controls( )

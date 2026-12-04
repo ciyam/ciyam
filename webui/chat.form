@@ -140,6 +140,14 @@ http://www.opensource.org/licenses/mit-license.php.
             <div class="chat-call-videos">
                <video class="chat-call-remote" id="call_remote" autoplay playsinline></video>
                <video class="chat-call-local" id="call_local" autoplay playsinline muted></video>
+               <!-- NOTE: The other muted (2026-12-04) - told by LiveKit, or peer to peer by the call's own channel ("call_state_channel( )"). -->
+               <span class="chat-call-muted" id="call_their_muted" hidden>
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                     <path d="M6 3.4A2 2 0 0 1 10 3v4.2M10 9.4A2 2 0 0 1 6 8V6.2M3.5 7.5a4.5 4.5 0 0 0 7.7 3.2M12.5 7.5a4.5 4.5 0 0 1-.3 1.6M8 12v2.5M2 2l12 12"
+                      fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  Muted
+               </span>
                <!-- NOTE: Your own screen while you share it (2026-12-03, "call_sharing_draw( )"). -->
                <div class="chat-call-sharing" id="call_sharing" role="group" aria-label="Your shared screen" hidden>
                   <video autoplay playsinline muted></video>
@@ -154,6 +162,13 @@ http://www.opensource.org/licenses/mit-license.php.
             <div class="chat-call-bar">
                <span class="chat-call-status" id="call_status"></span>
                <span class="chat-call-time" id="call_time"></span>
+               <span class="chat-call-you-muted" id="call_you_muted" hidden>
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                     <path d="M6 3.4A2 2 0 0 1 10 3v4.2M10 9.4A2 2 0 0 1 6 8V6.2M3.5 7.5a4.5 4.5 0 0 0 7.7 3.2M12.5 7.5a4.5 4.5 0 0 1-.3 1.6M8 12v2.5M2 2l12 12"
+                      fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  You're muted
+               </span>
                <button type="button" class="chat-call-link" id="call_open" onclick="do_open_call_room( )" hidden>Open the conversation</button>
                <span class="chat-call-actions">
                   <button type="button" class="chat-call-btn is-accept" id="call_accept" onclick="do_accept_call( )">Accept</button>
@@ -189,6 +204,13 @@ http://www.opensource.org/licenses/mit-license.php.
             <div class="chat-call-bar">
                <span class="chat-call-status" id="group_call_status"></span>
                <span class="chat-call-time" id="group_call_time"></span>
+               <span class="chat-call-you-muted" id="group_call_you_muted" hidden>
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                     <path d="M6 3.4A2 2 0 0 1 10 3v4.2M10 9.4A2 2 0 0 1 6 8V6.2M3.5 7.5a4.5 4.5 0 0 0 7.7 3.2M12.5 7.5a4.5 4.5 0 0 1-.3 1.6M8 12v2.5M2 2l12 12"
+                      fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  You're muted
+               </span>
                <button type="button" class="chat-call-link" id="group_call_open" onclick="do_open_group_call_room( )" hidden>Open the room</button>
                <span class="chat-call-actions">
                   <button type="button" class="chat-call-btn" id="group_call_mute" aria-pressed="false" onclick="do_mute_group_call( )" hidden>Mute</button>
@@ -773,6 +795,13 @@ http://www.opensource.org/licenses/mit-license.php.
    <div class="chat-group-call-tile">
       <video autoplay playsinline muted></video>
       <span class="chat-group-call-who">
+         <!-- NOTE: Muted - each told by LiveKit, your own too (2026-12-04). -->
+         <span class="chat-group-call-muted" role="img" aria-label="Muted" title="Muted" hidden>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+               <path d="M6 3.4A2 2 0 0 1 10 3v4.2M10 9.4A2 2 0 0 1 6 8V6.2M3.5 7.5a4.5 4.5 0 0 0 7.7 3.2M12.5 7.5a4.5 4.5 0 0 1-.3 1.6M8 12v2.5M2 2l12 12"
+                fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+         </span>
          <span class="chat-group-call-name"></span>
          <span class="chat-group-call-state"></span>
       </span>

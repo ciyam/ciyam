@@ -5517,6 +5517,41 @@ button.chat-reaction:hover
    color: var(--color-chat-warning-text);
 }
 
+/* NOTE: Muted, on screen (2026-12-04) - "You're muted" by the status, a warning's colour so it is not missed; "Muted" over the other's
+   picture, top left, on the call's label as a tile's name is. */
+.chat-call-you-muted,
+.chat-call-muted
+{
+   display: inline-flex;
+   align-items: center;
+   gap: 4px;
+   font-size: var(--font-size-chat-meta);
+   font-weight: 600;
+}
+
+.chat-call-you-muted
+{
+   color: var(--color-chat-warning-text);
+}
+
+.chat-call-muted
+{
+   position: absolute;
+   top: 8px;
+   left: 8px;
+   z-index: 1;
+   padding: 2px 8px;
+   border-radius: var(--radius-pill);
+   background: var(--color-chat-call-label);
+   color: var(--color-chat-call-text);
+}
+
+.chat-group-call-muted
+{
+   display: inline-flex;
+   align-self: center;
+}
+
 .chat-call-time
 {
    color: var(--color-chat-text-secondary);

@@ -759,6 +759,9 @@ function group_call_controls( )
 
    mute.setAttribute( "aria-pressed", muted ? "true" : "false" );
    mute.textContent = muted ? "Unmute" : "Mute";
+
+   // NOTE: Said once the microphone is there and muted - not while it is still being set up as the call begins.
+   document.getElementById( "group_call_you_muted" ).hidden = !call_mic_muted( local );
    camera.setAttribute( "aria-pressed", dark ? "true" : "false" );
    camera.textContent = dark ? "Camera on" : "Camera off";
 }
@@ -874,6 +877,8 @@ function group_call_draw( )
       set_text( state, encrypted ? "Encrypted" : "Not encrypted" );
 
       state.classList.toggle( "is-open", !encrypted );
+
+      tile.querySelector( ".chat-group-call-muted" ).hidden = !call_mic_muted( participant );
 
       if( ( track !== null ) && ( video.dataset.track !== String( track.sid || "" ) ) )
       {
