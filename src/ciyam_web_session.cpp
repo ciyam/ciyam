@@ -131,6 +131,15 @@ const size_t c_cws_added_most_each = 20;
 constexpr const char* c_cws_request_added_options_name = "name";
 constexpr const char* c_cws_request_added_options_within = "within";
 
+// NOTE: Who of several people has a picture, and when it last changed (2026-12-04: pictures where people are listed) - so a page
+// fetches each once, and again only once it has changed, and asks nothing of anyone without one. A picture is "profile.webp" or
+// "profile.jpg" among its owner's files, which anyone signed in can read.
+const size_t c_cws_pictures_most = 200;
+
+constexpr const char* c_cws_request_pictures_options_names = "names";
+
+const char* const c_cws_picture_files[ ] = { "profile.webp", "profile.jpg" };
+
 // NOTE: Several reads asked in one request ("batch", 2026-11-25) - for a page on a slow phone connection, where each request is a
 // round trip (Home's opening asked nine, one after another: 5.5 s over slow 4G). Each part is a line of "payload" - its resource,
 // options and request, separated by tabs - and is answered as it would have been alone, in order, the answers separated by a line
@@ -244,6 +253,7 @@ constexpr const char* c_cws_uri_suffix_status = "status";
 constexpr const char* c_cws_uri_suffix_devices = "devices";
 constexpr const char* c_cws_uri_suffix_handover = "handover";
 constexpr const char* c_cws_uri_suffix_messages = "messages";
+constexpr const char* c_cws_uri_suffix_pictures = "pictures";
 constexpr const char* c_cws_uri_suffix_sessions = "sessions";
 constexpr const char* c_cws_uri_suffix_settings = "settings";
 constexpr const char* c_cws_uri_suffix_storages = "storages";
@@ -4561,6 +4571,69 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                         response += "]}";
                      }
+                  }
+               }
+               // NOTE: Of "names" (separated by commas, at most "c_cws_pictures_most"), those with a picture - each a line of
+               // their name, the picture's file and when it last changed (Unix seconds) - or "[none]".
+               else if( is_get_request && ( uri_suffix == c_cws_uri_suffix_pictures ) )
+               {
+                  bool has_options = ( option_parameters.size( ) == 1 ) && option_parameters.count( c_cws_request_pictures_options_names );
+
+                  vector< string > names;
+
+                  if( has_options )
+                     split( option_parameters[ c_cws_request_pictures_options_names ], names, ',' );
+
+                  bool is_okay = has_options && !names.empty( ) && ( names.size( ) <= c_cws_pictures_most );
+
+                  for( size_t i = 0; is_okay && ( i < names.size( ) ); i++ )
+                     is_okay = is_contact_name( names[ i ] );
+
+                  if( !is_okay )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "Invalid options '" + options + "' for pictures.";
+                  else
+                  {
+                     found = true;
+
+                     string web_user_files( g_html_dir + '/' + string( c_user_files_dir ) );
+
+                     set< string > done;
+
+                     size_t count = 0;
+
+                     for( size_t i = 0; i < names.size( ); i++ )
+                     {
+                        if( done.count( names[ i ] ) )
+                           continue;
+
+                        done.insert( names[ i ] );
+
+                        for( size_t j = 0; j < ARRAY_SIZE( c_cws_picture_files ); j++ )
+                        {
+                           string file_name( web_user_files + '/' + names[ i ] + '/' + c_cws_picture_files[ j ] );
+
+                           if( file_exists( file_name ) )
+                           {
+                              string when( to_string( last_modification_time( file_name ) ) );
+
+                              if( !is_json_output )
+                                 response += ( count ? "\n" : "" ) + names[ i ] + ' ' + c_cws_picture_files[ j ] + ' ' + when;
+                              else
+                                 response += string( count ? "," : "" ) + "{\"name\":\"" + names[ i ] + "\",\"file\":\""
+                                  + c_cws_picture_files[ j ] + "\",\"time\":" + when + "}";
+
+                              ++count;
+
+                              break;
+                           }
+                        }
+                     }
+
+                     if( !count )
+                        use_none_response = true;
+                     else if( is_json_output )
+                        response = "{\"pictures\":[" + response + "]}";
                   }
                }
                // NOTE: A user's own keys (encrypted before they get here) which are only
