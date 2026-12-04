@@ -1110,8 +1110,7 @@ function apps_about_build( )
 
    box.appendChild( brand );
    box.appendChild( apps_element( "p", "apps-about-what", "Software manufacturing" ) );
-   box.appendChild( apps_element( "p", "chat-dialog-note apps-about-lede",
-    "Chat, calls and your account on a node of its owner's own - what you send encrypted on your devices." ) );
+   box.appendChild( apps_element( "p", "chat-dialog-note apps-about-lede", "Self-hosted and end-to-end encrypted. Your node, your keys." ) );
    box.appendChild( facts );
    box.appendChild( licence );
    box.appendChild( actions );
