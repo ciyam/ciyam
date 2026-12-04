@@ -5940,7 +5940,8 @@ button.chat-reaction:hover
 }
 
 /* NOTE: A camera off (2026-12-04) - the person in a circle in the middle of their tile, their name at its foot as with video. Sized by
-   the tile ("cqi"), so a small tile's is small; ringed as the tile is while they speak. */
+   the tile ("cqi"), so a small tile's is small; ringed as the tile is while they speak. Centred both ways - the name is at the foot,
+   in its corner, so needs no room under it. */
 .chat-group-call-avatar
 {
    position: absolute;
@@ -5949,7 +5950,7 @@ button.chat-reaction:hover
    display: none;
    width: 32%;
    max-width: 150px;
-   transform: translate( -50%, -55% );
+   transform: translate( -50%, -50% );
    font-size: 13cqi;
 }
 
