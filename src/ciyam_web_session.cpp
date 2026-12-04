@@ -251,6 +251,7 @@ constexpr const char* c_cws_uri_suffix_users = "users";
 constexpr const char* c_cws_uri_suffix_alerts = "alerts";
 constexpr const char* c_cws_uri_suffix_status = "status";
 constexpr const char* c_cws_uri_suffix_devices = "devices";
+constexpr const char* c_cws_uri_suffix_version = "version";
 constexpr const char* c_cws_uri_suffix_handover = "handover";
 constexpr const char* c_cws_uri_suffix_messages = "messages";
 constexpr const char* c_cws_uri_suffix_pictures = "pictures";
@@ -4572,6 +4573,17 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         response += "]}";
                      }
                   }
+               }
+               // NOTE: The node's version (2026-12-04: for the apps' About) - its installed version and release, as the server
+               // keeps them ("@version").
+               else if( is_get_request && ( uri_suffix == c_cws_uri_suffix_version ) )
+               {
+                  found = true;
+
+                  response = get_system_variable( e_special_var_version );
+
+                  if( is_json_output )
+                     response = "{\"version\":\"" + escaped_json( response ) + "\"}";
                }
                // NOTE: Of "names" (separated by commas, at most "c_cws_pictures_most"), those with a picture - each a line of
                // their name, the picture's file and when it last changed (Unix seconds) - or "[none]".
