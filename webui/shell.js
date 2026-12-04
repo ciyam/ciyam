@@ -139,18 +139,12 @@ function shell_show_user( name, role )
    document.getElementById( "rail_role" ).textContent = role;
 }
 
-function shell_open_rail( )
-{
-   document.getElementById( "shell_rail" ).classList.add( "is-open" );
-   document.getElementById( "rail_scrim" ).hidden = false;
-   document.getElementById( "rail_open" ).setAttribute( "aria-expanded", "true" );
-}
-
+// NOTE: The side menu as a drawer, closed - since 2026-12-04 a phone has the sections as a page of their own ("shell_list_mode( )"),
+// and "rail_open" is the way back to them, so nothing opens it; kept closed as a page goes to a section.
 function shell_close_rail( )
 {
    document.getElementById( "shell_rail" ).classList.remove( "is-open" );
    document.getElementById( "rail_scrim" ).hidden = true;
-   document.getElementById( "rail_open" ).setAttribute( "aria-expanded", "false" );
 }
 
 // NOTE: The menu's button on a phone marked while a section in the menu has a badge - Your keys, Health - as the sections are seen

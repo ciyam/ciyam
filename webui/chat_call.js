@@ -601,7 +601,8 @@ function call_add_local( call, media )
 
 // NOTE: Peer to peer, the two tell each other whether each is muted (2026-12-04) - LiveKit tells it for a call through it. A channel
 // both make alike ("negotiated", the same id) before the offer or the answer, so neither waits on the other's; it carries "muted" or
-// "unmuted" and nothing else is taken. With a device from before it, its end never opens - nothing is said, as before.
+// "unmuted" and nothing else is taken. A device from before it has no end of its own - what is said to it goes unheard, and it
+// says nothing, as before.
 function call_state_channel( call )
 {
    var channel = null;

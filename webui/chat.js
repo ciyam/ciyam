@@ -5889,8 +5889,8 @@ function update_poll_bar( status )
 
    // NOTE: The vote in the poll taking votes - not one in a poll before it (2026-12-03).
    var live = room_live_poll( );
-   var mine = ( live === "" ) ? null : document.querySelector( "#message_list > .chat-message[data-unique=\"" + live + "\"] .chat-poll-option.is-mine .chat-poll-choice, "
-    + "#pinned .chat-pinned[data-unique=\"" + live + "\"] .chat-poll-option.is-mine .chat-poll-choice" );
+   var mine = ( live === "" ) ? null : document.querySelector( "#message_list > .chat-message[data-unique=\"" + live + "\"] "
+    + ".chat-poll-option.is-mine .chat-poll-choice, #pinned .chat-pinned[data-unique=\"" + live + "\"] .chat-poll-option.is-mine .chat-poll-choice" );
    var until = room_close_label( entry ? entry.closes : 0 ).replace( /^Closes /, "" );
 
    document.getElementById( "composer_poll_text" ).textContent = poll_bar_text( until, mine ? mine.textContent : "", !!now.no_react );
@@ -6805,7 +6805,8 @@ async function do_start_poll( )
          var old = node.dataset.unique || "";
 
          if( ( room === g_room ) && ( old !== "" ) )
-            reopen.push( { what: "cleared of its last poll's pin", request: function( done ) { return ciyam.create_message( room, pin_options( old ), done ); } } );
+            reopen.push( { what: "cleared of its last poll's pin",
+             request: function( done ) { return ciyam.create_message( room, pin_options( old ), done ); } } );
       } );
 
       for( var r = 0; r < reopen.length; r++ )
