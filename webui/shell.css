@@ -29,12 +29,13 @@
    border-right: 1px solid var(--color-chat-border);
 }
 
-.shell-rail-brand
+/* NOTE: The app's name over its own sections (2026-12-04) - the apps are the app rail's ("apps.css"). */
+.shell-rail-title
 {
-   display: flex;
-   align-items: center;
-   gap: 10px;
-   padding: 0 8px;
+   padding: 4px 10px 0;
+   font-size: 18px;
+   font-weight: 700;
+   color: var(--color-chat-text-strong);
 }
 
 .shell-rail-user-text,
@@ -106,9 +107,10 @@
    flex-grow: 1;
 }
 
+/* NOTE: Who is signed in, with Sign out - on a phone's menu only; on a desktop the app rail's account menu has them (2026-12-04). */
 .shell-rail-user
 {
-   display: flex;
+   display: none;
    flex-direction: column;
    gap: 10px;
    padding: 12px;
@@ -175,8 +177,7 @@
 }
 
 .shell-menu-button,
-.shell-topbar-sub,
-.shell-bottombar
+.shell-topbar-sub
 {
    display: none;
 }
@@ -240,38 +241,45 @@
 
 @media ( max-width: 760px )
 {
+   /* NOTE: The sections a page of their own on a phone (2026-12-04), a section another with "<" back - not a drawer. */
    .shell-rail
-   {
-      position: fixed;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 20;
-      width: 280px;
-      max-width: 85vw;
-      overflow-y: auto;
-      transform: translateX( -100% );
-      transition: transform 0.2s ease;
-   }
-
-   .shell-rail-item[data-key="console"],
-   .shell-console-toggle
    {
       display: none;
    }
 
-   .shell-rail.is-open
+   .shell-app.is-list .shell-rail
    {
-      transform: none;
-      box-shadow: var(--shadow-md);
+      display: flex;
+      flex: 1;
+      gap: 18px;
+      padding: 18px 16px 96px;
+      border-right: 0;
    }
 
-   .shell-scrim
+   .shell-app.is-list .shell-body
+   {
+      display: none;
+   }
+
+   .shell-app.is-list .shell-rail-item
+   {
+      min-height: 50px;
+      font-size: 16px;
+   }
+
+   /* NOTE: Who is signed in, with Theme, Technical details and Sign out - at the foot of My account's sections. */
+   .account-app .shell-rail-user
+   {
+      display: flex;
+   }
+
+   .shell-app .apps-bottombar
    {
       position: fixed;
-      inset: 0;
-      z-index: 10;
-      background: var(--color-chat-scrim-drawer);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
    }
 
    .shell-topbar
@@ -310,50 +318,14 @@
       font-size: 24px;
    }
 
-   .shell-bottom-item
+
+   .shell-app.no-list .shell-menu-button
    {
-      position: relative;
+      display: none;
    }
 
-   .shell-bottom-item .shell-badge
+   .shell-rail-theme
    {
-      position: absolute;
-      top: 2px;
-      left: calc( 50% + 6px );
-   }
-
-   .shell-bottombar
-   {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 5;
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: 1fr;
-      padding: 6px 8px calc( 10px + env( safe-area-inset-bottom, 0px ) );
-      background: var(--color-chat-bg);
-      border-top: 1px solid var(--color-chat-border);
-   }
-
-   .shell-bottom-item
-   {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      min-height: 52px;
-      color: var(--color-chat-text-secondary);
-      font-size: 12px;
-      font-weight: 500;
-      text-decoration: none;
-   }
-
-   .shell-bottom-item.is-current
-   {
-      color: var(--color-chat-accent-deep);
-      font-weight: 700;
+      text-align: left;
    }
 }

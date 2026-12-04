@@ -414,3 +414,214 @@
    background-size: cover !important;
    color: transparent !important;
 }
+
+/* ====================================================================
+   The app rail (2026-12-04, "apps_rail_build( )" in "apps.js") - one shell for every app: a narrow rail down the left of the
+   apps, what waits in each, the console for admin at its foot, and who is signed in with the one account menu. Not on a phone,
+   where the apps are the bar along the bottom.
+   ==================================================================== */
+
+.apps-rail
+{
+   position: sticky;
+   top: 0;
+   z-index: 30;
+   flex: none;
+   box-sizing: border-box;
+   width: 76px;
+   height: 100vh;
+   height: 100dvh;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 6px;
+   padding: 16px 0 14px;
+   background: var(--color-chat-bg-canvas);
+   border-right: 1px solid var(--color-chat-border);
+}
+
+.apps-rail-mark
+{
+   margin-bottom: 12px;
+}
+
+.apps-rail-apps
+{
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 6px;
+}
+
+.apps-rail-spacer
+{
+   flex-grow: 1;
+}
+
+.apps-rail-item
+{
+   position: relative;
+   box-sizing: border-box;
+   width: 60px;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 4px;
+   padding: 9px 0 7px;
+   border-radius: var(--radius-md);
+   color: var(--color-chat-text-strong);
+   font-size: 11px;
+   font-weight: 500;
+   text-decoration: none;
+}
+
+.apps-rail-item:hover
+{
+   background: var(--color-chat-bg-selected);
+}
+
+.apps-rail-item:focus-visible
+{
+   outline: 2px solid var(--color-chat-accent);
+   outline-offset: 1px;
+}
+
+.apps-rail-item.is-current
+{
+   background: var(--color-chat-border-selected);
+   color: var(--color-chat-accent-deep);
+   font-weight: 700;
+}
+
+/* NOTE: What waits in the chat as a count; something needing you on Home or My account as a dot. */
+.apps-rail-badge
+{
+   position: absolute;
+   top: 3px;
+   right: 4px;
+   min-width: 18px;
+   height: 18px;
+   box-sizing: border-box;
+   padding: 0 5px;
+   border-radius: 9px;
+   background: var(--color-chat-accent-deep);
+   color: #ffffff;
+   font-size: 11px;
+   font-weight: 700;
+   line-height: 18px;
+   text-align: center;
+}
+
+.apps-rail-badge.is-dot
+{
+   top: 5px;
+   right: 14px;
+   min-width: 0;
+   width: 9px;
+   height: 9px;
+   padding: 0;
+   border-radius: 50%;
+   background: var(--color-chat-warning);
+   font-size: 0;
+}
+
+.apps-rail-badge.is-dot.is-problem
+{
+   background: var(--color-chat-critical);
+}
+
+.apps-rail-badge[hidden]
+{
+   display: none;
+}
+
+.apps-rail-user
+{
+   margin-top: 6px;
+}
+
+.apps-rail-avatar
+{
+   width: 38px;
+   height: 38px;
+   font-size: 15px;
+}
+
+/* NOTE: The account menu opens beside the rail, from its foot. */
+.apps-rail .chat-user-menu
+{
+   top: auto;
+   right: auto;
+   bottom: 0;
+   left: calc( 100% + 10px );
+   width: 264px;
+}
+
+.apps-user-menu-role
+{
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+}
+
+@media ( max-width: 760px )
+{
+   .apps-rail
+   {
+      display: none;
+   }
+}
+
+/* NOTE: A phone's bar along the bottom ("apps_bottombar", 2026-12-04) - the apps, as the rail has them; in the page's flow, under
+   what it shows. */
+.apps-bottombar
+{
+   display: none;
+}
+
+@media ( max-width: 760px )
+{
+   .apps-bottombar
+   {
+      flex: none;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      padding: 6px 8px calc( 10px + env( safe-area-inset-bottom, 0px ) );
+      background: var(--color-chat-bg);
+      border-top: 1px solid var(--color-chat-border);
+   }
+
+   .apps-bar-item
+   {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 52px;
+      color: var(--color-chat-text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: none;
+   }
+
+   .apps-bar-item.is-current
+   {
+      color: var(--color-chat-accent-deep);
+      font-weight: 700;
+   }
+
+   .apps-bar-item .apps-rail-badge
+   {
+      top: 2px;
+      right: auto;
+      left: calc( 50% + 6px );
+   }
+
+   .apps-bar-item .apps-rail-badge.is-dot
+   {
+      top: 6px;
+      left: calc( 50% + 8px );
+   }
+}

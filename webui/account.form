@@ -205,17 +205,14 @@ http://www.opensource.org/licenses/mit-license.php.
      signed in and Sign out; on a phone the menu a drawer, the sections chips under the top bar and the apps a bar along the
      bottom. A section at a time ("show_section( )"), each "#<key>" in the address. -->
 <div class="shell-app account-app" id="app_view" hidden>
+   <!-- NOTE: The app rail - the apps, the console for admin and the account menu, the same in every app ("apps_rail_build( )" in
+        "apps.js", 2026-12-04). My account's own sections beside it. -->
+   <nav class="apps-rail" id="apps_rail" aria-label="Apps"></nav>
+
    <nav class="shell-rail" id="shell_rail" aria-label="My account">
-      <!-- NOTE: The app switcher - the CIYAM mark and "My account", as at the top of every app ("apps.js", 2026-10-08). -->
-      <div class="shell-rail-brand" id="apps_host"></div>
+      <div class="shell-rail-title">My account</div>
 
       <div class="shell-rail-group">
-         <span class="shell-rail-heading">Go to</span>
-         <div id="rail_apps"></div>
-      </div>
-
-      <div class="shell-rail-group">
-         <span class="shell-rail-heading">My account</span>
          <div id="rail_sections"></div>
       </div>
 
@@ -229,6 +226,18 @@ http://www.opensource.org/licenses/mit-license.php.
                <span class="shell-rail-user-role" id="rail_role"></span>
             </span>
          </div>
+         <!-- NOTE: On a phone the account menu's own (2026-12-04) - the app rail's menu is a desktop's. -->
+         <button type="button" class="chat-btn shell-rail-theme" id="rail_theme">Theme: <span id="rail_theme_state"></span></button>
+         <details class="chat-tech" id="rail_tech">
+            <summary>Technical details</summary>
+            <dl class="chat-user-menu-facts">
+               <div><dt>Device:</dt> <dd class="chat-mono" id="rail_tech_device"></dd></div>
+               <div><dt>Session:</dt> <dd class="chat-mono" id="rail_tech_session"></dd></div>
+            </dl>
+            <div class="chat-tech-actions">
+               <button type="button" class="chat-btn chat-btn--small chat-tech-copy">Copy</button>
+            </div>
+         </details>
          <button type="button" class="chat-btn" id="app_sign_out">Sign out</button>
       </div>
    </nav>
@@ -237,10 +246,10 @@ http://www.opensource.org/licenses/mit-license.php.
 
    <div class="shell-body">
       <header class="shell-topbar">
-         <button type="button" class="shell-menu-button" id="rail_open" aria-label="Open the menu" aria-controls="shell_rail"
-          aria-expanded="false">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-             stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+         <!-- NOTE: On a phone, back to the sections (2026-12-04) - they are a page of their own there, not a menu. -->
+         <button type="button" class="shell-menu-button" id="rail_open" aria-label="Back to the sections">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
          </button>
 
          <span class="shell-topbar-title">
@@ -248,7 +257,6 @@ http://www.opensource.org/licenses/mit-license.php.
             <span class="shell-topbar-sub" id="top_sub"></span>
          </span>
 
-         <button type="button" class="chat-btn chat-btn--mono shell-console-toggle" id="console_toggle" onclick="do_toggle_console( )">Console</button>
       </header>
 
       <main class="shell-main account-main">
@@ -1003,7 +1011,7 @@ http://www.opensource.org/licenses/mit-license.php.
       </main>
    </div>
 
-   <nav class="shell-bottombar" id="shell_bottombar" aria-label="Go to"></nav>
+   <nav class="apps-bottombar" id="apps_bottombar" aria-label="Apps"></nav>
 </div>
 
 <!-- ================================================================ the console drawer - as in the chat, handed this page's session -->

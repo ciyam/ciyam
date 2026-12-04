@@ -306,6 +306,14 @@ function apps_build( host, options )
       }
    } );
 
+   apps_listen( );
+
+   apps_refresh( );
+}
+
+// NOTE: The session's channel and the page's coming and going - the switcher's and the app rail's alike.
+function apps_listen( )
+{
    // NOTE: Another tab on this session signed out of every app - this one lets the session go too.
    if( ( g_apps_session_channel === null ) && ( typeof BroadcastChannel !== "undefined" ) )
    {
@@ -338,7 +346,9 @@ function apps_build( host, options )
             else
                return;
 
-            if( !document.getElementById( "apps_panel" ).hidden )
+            var panel = document.getElementById( "apps_panel" );
+
+            if( ( panel !== null ) && !panel.hidden )
                apps_render_list( );
          }
       } );
@@ -367,8 +377,6 @@ function apps_build( host, options )
       else
          apps_refresh( );
    } );
-
-   apps_refresh( );
 }
 
 function apps_is_phone( )
@@ -380,20 +388,27 @@ function apps_is_phone( )
 function apps_refresh( )
 {
    var current = document.getElementById( "apps_current" );
+   var rail = document.getElementById( "apps_rail" );
 
-   if( current === null )
+   if( ( current === null ) && ( rail === null ) )
       return;
-
-   current.textContent = switcher_title( g_apps_options.current, ciyam.is_admin );
 
    var name = account_display_name( ciyam.username, ciyam.is_admin );
 
-   var avatar = document.getElementById( "apps_avatar" );
+   if( current !== null )
+   {
+      current.textContent = switcher_title( g_apps_options.current, ciyam.is_admin );
 
-   avatar.textContent = user_initial( name );
-   avatar.style.background = "var(--color-sender-" + sender_colour_index( name ) + ")";
+      var avatar = document.getElementById( "apps_avatar" );
 
-   document.getElementById( "apps_name" ).textContent = name;
+      avatar.textContent = user_initial( name );
+      avatar.style.background = "var(--color-sender-" + sender_colour_index( name ) + ")";
+
+      document.getElementById( "apps_name" ).textContent = name;
+   }
+
+   if( rail !== null )
+      apps_rail_refresh( name );
 
    // NOTE: Your picture in place of your initial, wherever it is shown (2026-12-01).
    own_picture_load( );
@@ -580,6 +595,18 @@ function apps_go_here( app, hash )
       apps_close( );
 
       apps_leave_for( app, hash );
+
+      return;
+   }
+
+   // NOTE: With the app rail there is no panel to ask in - the node's own dialog asks instead (2026-12-04).
+   if( document.getElementById( "apps_panel" ) === null )
+   {
+      ask_dialog( { title: "Leave for " + app.title + "?", text: unsent, yes: "Leave", no: "Stay", focus: "no" } ).then( function( yes )
+      {
+         if( yes )
+            apps_leave_for( app, hash );
+      } );
 
       return;
    }
@@ -832,7 +859,7 @@ async function own_picture_load( )
 }
 
 // NOTE: Technical details (the UI review, 2026-12-03) - room numbers, sessions, device ids and polling were in the everyday screens;
-// Damon: "room IDs should be discoverable ... that will leave diagnostic information available". Each is a "<details
+// 2026-12-03: "room IDs should be discoverable ... that will leave diagnostic information available". Each is a "<details
 // class="chat-tech">", closed at first but for admin, then open or closed as last left in any app on this browser, with a Copy
 // (".chat-tech-copy") putting its lines on the clipboard to paste into a message - each "<dt>" and "<dd>" pair in its "<dl>", or
 // a "[data-tech-line]".
@@ -958,4 +985,433 @@ async function apps_copy_text( text )
    area.remove( );
 
    return copied;
+}
+
+// ====================================================================
+// The app rail (2026-12-04)
+// ====================================================================
+
+// NOTE: One shell for every app (the UI review's N1, 2026-12-03: three ways to change app, and the chat unlike the rest) - on a
+// desktop a narrow rail down the left: the CIYAM mark, the apps, each with what waits in it, the console for admin at its foot,
+// and who is signed in with the one account menu - My account, Theme, Technical details and Sign out, and what a page adds to it.
+// The app's own sections beside it are the page's. In place of the switcher ("apps_build( )", kept for the console's page).
+//
+//    apps_rail_build( document.getElementById( "apps_rail" ), options )
+//
+//   options as "apps_build( )"'s, and:
+//   options.on_current     optional - the page's own app chosen in the rail (its first section, say)
+//   options.console        optional - the console chosen in the rail, opened as the page has it (a drawer); a page of its own if not
+//   options.menu_items     optional - [ { id, label, state_id, on_click, show } ] in the account menu after My account (the chat's
+//                          desktop notifications); "show" a function deciding whether it is shown each time the menu opens
+//   options.menu_tech      optional - function( facts, actions ) adding the page's own to Technical details (the chat's Refresh)
+//   options.menu_opened    optional - called as the menu opens, to bring the page's items up to date
+//
+// Badges are each app's "<span data-badge>": "chat" (what waits in the chat, a count), "health" on Home and "keys" on My account
+// (a dot - something needs you there). A page fills those it knows, as it fills its own sections' ("[data-badge='chat']").
+
+const c_apps_rail_icons = {
+   home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+   chat: "M4 5h16v11H8l-4 4z",
+   account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0",
+   console: "M4 6l5 5-5 5M12 18h8"
+};
+
+const c_apps_rail_badges = { home: "health", chat: "chat", account: "keys" };
+
+// NOTE: Who the rail's items were last drawn for - drawn again only when that changes, so the badges a page has filled stay.
+var g_apps_rail_drawn = "";
+
+function apps_rail_build( rail, options )
+{
+   g_apps_options = options || { };
+   g_apps_rail_drawn = "";
+
+   apps_favicon( );
+
+   rail.replaceChildren( );
+
+   var mark = apps_element( "span", "apps-rail-mark" );
+
+   mark.title = "CIYAM";
+   mark.appendChild( signin_logo( "" ) );
+
+   var list = apps_element( "div", "apps-rail-apps" );
+
+   list.id = "apps_rail_apps";
+
+   var foot = apps_element( "div", "apps-rail-apps apps-rail-foot" );
+
+   foot.id = "apps_rail_foot";
+
+   rail.appendChild( mark );
+   rail.appendChild( list );
+   rail.appendChild( apps_element( "span", "apps-rail-spacer" ) );
+   rail.appendChild( foot );
+   rail.appendChild( apps_user_menu( ) );
+
+   apps_listen( );
+
+   apps_refresh( );
+}
+
+// NOTE: The rail's apps for who is signed in - the console at the foot, for admin.
+function apps_rail_draw( )
+{
+   var drawn_for = ( ciyam.is_admin ? "admin" : "member" ) + ":" + ciyam.sessid;
+
+   if( drawn_for === g_apps_rail_drawn )
+      return;
+
+   g_apps_rail_drawn = drawn_for;
+
+   var list = document.getElementById( "apps_rail_apps" );
+   var foot = document.getElementById( "apps_rail_foot" );
+
+   list.replaceChildren( );
+   foot.replaceChildren( );
+
+   switcher_apps( ciyam.is_admin, false, g_apps_options.current ).forEach( function( app )
+   {
+      ( ( app.key === "console" ) ? foot : list ).appendChild( apps_rail_item( app, false ) );
+   } );
+
+   // NOTE: A phone's bar along the bottom, where a page has one ("apps_bottombar") - the same apps, the console aside.
+   var bar = document.getElementById( "apps_bottombar" );
+
+   if( bar !== null )
+   {
+      bar.replaceChildren( );
+
+      switcher_apps( ciyam.is_admin, true, g_apps_options.current ).forEach( function( app )
+      {
+         bar.appendChild( apps_rail_item( app, true ) );
+      } );
+   }
+}
+
+// NOTE: "in_bar" - for a phone's bar along the bottom rather than the rail.
+function apps_rail_item( app, in_bar )
+{
+   var item = apps_element( "a", ( in_bar ? "apps-bar-item" : "apps-rail-item" ) + ( app.current ? " is-current" : "" ) );
+
+   item.dataset.key = app.key;
+
+   // NOTE: The address a new tab needs - so the browser's own "Open in new tab" works too.
+   item.href = app.current ? "#" : apps_address( app, "" );
+
+   if( app.current )
+      item.setAttribute( "aria-current", "page" );
+
+   item.appendChild( apps_svg( c_apps_rail_icons[ app.key ], 22 ) );
+   item.appendChild( apps_element( "span", "apps-rail-label", ( app.key === "account" ) ? "Account" : app.title ) );
+
+   if( c_apps_rail_badges[ app.key ] )
+   {
+      var badge = apps_element( "span", "apps-rail-badge" + ( ( app.key === "chat" ) ? "" : " is-dot" ) );
+
+      badge.dataset.badge = c_apps_rail_badges[ app.key ];
+      badge.hidden = true;
+
+      item.appendChild( badge );
+   }
+
+   var choose = function( event )
+   {
+      event.preventDefault( );
+
+      apps_menu_close( false );
+
+      if( app.current )
+      {
+         if( g_apps_options.on_current )
+            g_apps_options.on_current( );
+      }
+      else if( ( app.key === "console" ) && g_apps_options.console && !switch_wants_new_tab( event ) )
+         g_apps_options.console( );
+      else
+         apps_go( app.key, "", event );
+   };
+
+   item.addEventListener( "click", choose );
+
+   // NOTE: The middle button - a new tab, on the session.
+   item.addEventListener( "auxclick", function( event )
+   {
+      if( event.button === 1 )
+         choose( event );
+   } );
+
+   return item;
+}
+
+// NOTE: The one account menu (2026-12-04) - the chat's, now every app's: who is signed in, My account, what the page adds, Theme,
+// Technical details and Sign out. Its ids are the chat's, so what the chat fills and its suites find are where they were.
+function apps_user_menu( )
+{
+   var wrap = apps_element( "div", "chat-user apps-rail-user" );
+
+   var avatar = apps_element( "button", "chat-avatar apps-rail-avatar" );
+
+   avatar.type = "button";
+   avatar.id = "user_avatar";
+   avatar.setAttribute( "aria-haspopup", "menu" );
+   avatar.setAttribute( "aria-expanded", "false" );
+   avatar.setAttribute( "aria-controls", "user_menu" );
+
+   var menu = apps_element( "div", "chat-user-menu apps-user-menu" );
+
+   menu.id = "user_menu";
+   menu.hidden = true;
+   menu.setAttribute( "role", "menu" );
+   menu.setAttribute( "aria-labelledby", "user_avatar" );
+
+   var head = apps_element( "div", "chat-user-menu-head" );
+   var initial = apps_element( "span", "chat-avatar chat-avatar--large" );
+
+   initial.id = "user_menu_initial";
+   initial.setAttribute( "aria-hidden", "true" );
+
+   var name = apps_element( "b", "chat-user-menu-name" );
+
+   name.id = "user_menu_name";
+
+   var role = apps_element( "span", "apps-user-menu-role" );
+
+   role.id = "user_menu_role";
+
+   head.appendChild( initial );
+   head.appendChild( name );
+   head.appendChild( role );
+
+   menu.appendChild( head );
+
+   var account = apps_menu_item( "menu_account", "My account…" );
+
+   account.title = "Opens your account here - ctrl or cmd and click for a new tab";
+   account.hidden = ( g_apps_options.current === "account" );
+   // NOTE: In this tab, or with ctrl or cmd and click its own - one already on this session reused and taken back to its start,
+   // not reloaded (as the chat's Account settings did, 2026-10-09).
+   account.addEventListener( "click", function( event )
+   {
+      apps_menu_close( false );
+
+      var app = switcher_apps( ciyam.is_admin, false, g_apps_options.current ).filter( function( entry )
+      {
+         return entry.key === "account";
+      } )[ 0 ];
+
+      if( switch_wants_new_tab( event ) )
+         open_app_tab( app.tab, apps_address( app, "" ), ciyam.sessid, function( tab ) { tab.location.hash = "mine"; } );
+      else
+         apps_go( "account", "", event );
+   } );
+
+   menu.appendChild( account );
+
+   ( g_apps_options.menu_items || [ ] ).forEach( function( extra )
+   {
+      var item = apps_menu_item( extra.id, extra.label, extra.state_id );
+
+      if( extra.role )
+         item.setAttribute( "role", extra.role );
+
+      item.addEventListener( "click", function( event ) { extra.on_click( event ); } );
+
+      menu.appendChild( item );
+   } );
+
+   // NOTE: Light, dark or as the device is set ("theme.js") - each click the next; the menu stays open, so each step is seen.
+   var theme = apps_menu_item( "menu_theme", "Theme", "menu_theme_state" );
+
+   theme.addEventListener( "click", function( )
+   {
+      theme_set( theme_next( theme_get( ) ) );
+
+      apps_menu_theme( );
+   } );
+
+   menu.appendChild( theme );
+
+   // NOTE: The session's details - a fold, closed at first but for admin, with Copy ("apps_tech_install( )"). "Session type" is
+   // the server's term - "[adm]" for a session opened with the admin PIN, "[std]" for any other.
+   var tech = apps_element( "details", "chat-tech chat-user-menu-tech" );
+
+   tech.id = "menu_tech";
+   tech.appendChild( apps_element( "summary", "", "Technical details" ) );
+
+   var facts = apps_element( "dl", "chat-user-menu-facts" );
+
+   [ [ "Device:", "user_menu_device", true ], [ "Session type:", "user_menu_type", false ],
+    [ "Session:", "user_menu_session", true ] ].forEach( function( fact )
+   {
+      var row = apps_element( "div", "" );
+      var value = apps_element( "dd", fact[ 2 ] ? "chat-mono" : "" );
+
+      value.id = fact[ 1 ];
+
+      row.appendChild( apps_element( "dt", "", fact[ 0 ] ) );
+      row.appendChild( document.createTextNode( " " ) );
+      row.appendChild( value );
+
+      facts.appendChild( row );
+   } );
+
+   var actions = apps_element( "div", "chat-tech-actions" );
+   var copy = apps_element( "button", "chat-btn chat-btn--small chat-tech-copy", "Copy" );
+
+   copy.type = "button";
+
+   actions.appendChild( copy );
+
+   tech.appendChild( facts );
+   tech.appendChild( actions );
+
+   if( g_apps_options.menu_tech )
+      g_apps_options.menu_tech( facts, actions );
+
+   menu.appendChild( tech );
+
+   var sign_out = apps_menu_item( "menu_sign_out", "Sign out" );
+
+   sign_out.addEventListener( "click", function( )
+   {
+      apps_menu_close( false );
+
+      apps_sign_out_everywhere( );
+   } );
+
+   menu.appendChild( sign_out );
+
+   avatar.addEventListener( "click", function( )
+   {
+      if( menu.hidden )
+         apps_menu_open( );
+      else
+         apps_menu_close( false );
+   } );
+
+   wrap.appendChild( avatar );
+   wrap.appendChild( menu );
+
+   // NOTE: A click anywhere outside it closes it, as Escape does.
+   document.addEventListener( "click", function( event )
+   {
+      if( !menu.hidden && !event.target.closest( ".apps-rail-user" ) )
+         apps_menu_close( false );
+   } );
+
+   document.addEventListener( "keydown", function( event )
+   {
+      if( ( event.key === "Escape" ) && !menu.hidden )
+         apps_menu_close( true );
+   } );
+
+   return wrap;
+}
+
+function apps_menu_item( id, label, state_id )
+{
+   var item = apps_element( "button", "chat-user-menu-item" + ( state_id ? " chat-notify-item" : "" ) );
+
+   item.type = "button";
+   item.id = id;
+   item.setAttribute( "role", "menuitem" );
+
+   if( state_id )
+   {
+      item.appendChild( apps_element( "span", "", label ) );
+
+      var state = apps_element( "span", "chat-notify-item-state" );
+
+      state.id = state_id;
+
+      item.appendChild( state );
+   }
+   else
+      item.textContent = label;
+
+   return item;
+}
+
+function apps_menu_theme( )
+{
+   var state = document.getElementById( "menu_theme_state" );
+
+   if( state !== null )
+      state.textContent = theme_label( theme_get( ) );
+}
+
+function apps_menu_open( )
+{
+   var menu = document.getElementById( "user_menu" );
+
+   apps_menu_theme( );
+
+   ( g_apps_options.menu_items || [ ] ).forEach( function( extra )
+   {
+      if( extra.show )
+         document.getElementById( extra.id ).hidden = !extra.show( );
+   } );
+
+   if( g_apps_options.menu_opened )
+      g_apps_options.menu_opened( );
+
+   menu.hidden = false;
+
+   document.getElementById( "user_avatar" ).setAttribute( "aria-expanded", "true" );
+
+   var first = Array.prototype.slice.call( menu.querySelectorAll( ".chat-user-menu-item" ) ).filter( function( item )
+   {
+      return !item.hidden;
+   } )[ 0 ];
+
+   if( first )
+      first.focus( );
+}
+
+function apps_menu_close( restore_focus )
+{
+   var menu = document.getElementById( "user_menu" );
+
+   if( ( menu === null ) || menu.hidden )
+      return;
+
+   menu.hidden = true;
+
+   var avatar = document.getElementById( "user_avatar" );
+
+   avatar.setAttribute( "aria-expanded", "false" );
+
+   if( restore_focus )
+      avatar.focus( );
+}
+
+// NOTE: Who is signed in, on the rail and in its menu - the same initial and colour the chat gives them.
+function apps_rail_refresh( name )
+{
+   if( ciyam.sessid === "" )
+      return;
+
+   apps_rail_draw( );
+
+   var colour = "var(--color-sender-" + sender_colour_index( name ) + ")";
+
+   [ "user_avatar", "user_menu_initial" ].forEach( function( id )
+   {
+      var element = document.getElementById( id );
+
+      element.textContent = user_initial( name );
+      element.style.background = colour;
+   } );
+
+   var avatar = document.getElementById( "user_avatar" );
+
+   avatar.title = name + " - account menu";
+   avatar.setAttribute( "aria-label", "Account menu for " + name );
+
+   document.getElementById( "user_menu_name" ).textContent = name;
+   document.getElementById( "user_menu_role" ).textContent = ciyam.is_admin ? "Administrator" : "Member";
+   document.getElementById( "user_menu_device" ).textContent = ciyam.device;
+   document.getElementById( "user_menu_type" ).textContent = ciyam.is_admin ? "admin" : "standard";
+   document.getElementById( "user_menu_session" ).textContent = ciyam.sessid;
 }

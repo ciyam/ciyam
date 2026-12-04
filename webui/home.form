@@ -318,14 +318,12 @@ http://www.opensource.org/licenses/mit-license.php.
      Home open in this tab on its session, as the switcher opens them - a new tab with ctrl or cmd and click
      (2026-10-09). The rail's items are built by "home.js". -->
 <div class="shell-app" id="app_view" hidden>
-   <nav class="shell-rail" id="shell_rail" aria-label="Home">
-      <!-- NOTE: The app switcher - the CIYAM mark and "Home", as at the top of every app ("apps.js", 2026-10-08). -->
-      <div class="shell-rail-brand" id="apps_host"></div>
+   <!-- NOTE: The app rail - the apps, the console for admin and the account menu, the same in every app ("apps_rail_build( )" in
+        "apps.js", 2026-12-04). Home's own sections beside it. -->
+   <nav class="apps-rail" id="apps_rail" aria-label="Apps"></nav>
 
-      <div class="shell-rail-group">
-         <span class="shell-rail-heading">Go to</span>
-         <div id="rail_apps"></div>
-      </div>
+   <nav class="shell-rail" id="shell_rail" aria-label="Home">
+      <div class="shell-rail-title">Home</div>
 
       <div class="shell-rail-group" id="rail_node" hidden>
          <span class="shell-rail-heading">Node</span>
@@ -350,10 +348,10 @@ http://www.opensource.org/licenses/mit-license.php.
 
    <div class="shell-body">
       <header class="shell-topbar">
-         <button type="button" class="shell-menu-button" id="rail_open" aria-label="Open the menu" aria-controls="shell_rail"
-          aria-expanded="false">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-             stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+         <!-- NOTE: On a phone, back to the sections (2026-12-04) - they are a page of their own there, not a menu. -->
+         <button type="button" class="shell-menu-button" id="rail_open" aria-label="Back to the sections">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
          </button>
 
          <span class="shell-topbar-title">
@@ -362,8 +360,6 @@ http://www.opensource.org/licenses/mit-license.php.
          </span>
 
          <span class="home-pill" id="app_security_pill" title="How the node sees this connection - from /system" hidden></span>
-
-         <button type="button" class="chat-btn chat-btn--mono shell-console-toggle" id="console_toggle" hidden>Console</button>
 
       </header>
 
@@ -959,9 +955,10 @@ http://www.opensource.org/licenses/mit-license.php.
             <pre class="home-log" id="log_lines"></pre>
          </section>
       </main>
-
-      <nav class="shell-bottombar" id="shell_bottombar" aria-label="Go to"></nav>
    </div>
+
+   <!-- NOTE: On a phone the apps along the bottom, as in every app - with the sections' page and a section's alike (2026-12-04). -->
+   <nav class="apps-bottombar" id="apps_bottombar" aria-label="Apps"></nav>
 </div>
 
 <!-- NOTE: The console drawer - as in the chat and the accounts page, handed Home's session (2026-10-08). -->

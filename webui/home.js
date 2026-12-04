@@ -1508,16 +1508,6 @@ function app_address( item, app, hash )
    return item;
 }
 
-function bottom_item( key, title, on_click )
-{
-   var item = shell_bottom_item( key, title, on_click );
-
-   if( key === "chat" )
-      item.appendChild( chat_badge( ) );
-
-   return item;
-}
-
 // NOTE: Whether the node's chat (IRC) is turned on, as its lobby last answered.
 var g_chat_off = false;
 
@@ -1565,44 +1555,17 @@ function health_badge( )
    return badge;
 }
 
-// NOTE: In this tab, as the switcher opens it (2026-10-09) - a new one when the event asks.
-function open_app( app, event )
-{
-   shell_close_rail( );
-
-   if( app.key === "home" )
-   {
-      go( home_section( ciyam.is_admin, "" ) );
-
-      return;
-   }
-
-   apps_go( app.key, "", event );
-}
-
 // NOTE: Built afresh at each sign in - who is signed in decides the apps and the sections.
 function build_shell( )
 {
-   var apps = home_apps( ciyam.is_admin, false, false );
-   var phone_apps = home_apps( ciyam.is_admin, false, true );
    var sections = home_sections( ciyam.is_admin );
 
-   var rail_apps = document.getElementById( "rail_apps" );
    var rail_sections = document.getElementById( "rail_sections" );
-   var bottom = document.getElementById( "shell_bottombar" );
 
-   [ rail_apps, rail_sections, bottom ].forEach( function( element ) { element.replaceChildren( ); } );
+   rail_sections.replaceChildren( );
 
-   apps.forEach( function( app )
-   {
-      rail_apps.appendChild( app_address( rail_item( app.key, app.title, true, function( event ) { open_app( app, event ); } ), app ) );
-   } );
-
-   phone_apps.forEach( function( app )
-   {
-      bottom.appendChild( app_address( bottom_item( app.key, ( app.key === "account" ) ? "Account" : app.title,
-       function( event ) { open_app( app, event ); } ), app ) );
-   } );
+   // NOTE: A member's Home has no sections of its own - on a phone nothing to go back to.
+   document.getElementById( "app_view" ).classList.toggle( "no-list", sections.length === 0 );
 
    sections.forEach( function( section )
    {
@@ -1617,6 +1580,20 @@ function build_shell( )
    // (2026-10-16); Home's menu there is the hamburger.
    shell_show_user( name, role_text( ciyam.is_admin ) );
    set_text( "top_sub", name + " · " + role_text( ciyam.is_admin ) );
+}
+
+// NOTE: On a phone, back to admin's sections - a page of their own (2026-12-04); the address left without a section, so a reload
+// comes back to them.
+function home_show_list( )
+{
+   if( home_sections( ciyam.is_admin ).length === 0 )
+      return;
+
+   shell_list_mode( true );
+
+   history.replaceState( null, "", window.location.pathname + window.location.search );
+
+   window.scrollTo( 0, 0 );
 }
 
 // NOTE: One of Home's own sections - the address's "#..." follows, so a reload or Back comes back to it.
@@ -1635,14 +1612,7 @@ function go( section )
 
    shell_mark( [ section ] );
 
-   // NOTE: Home's own item stands for admin's sections too, on the phone's bottom bar.
-   if( ciyam.is_admin )
-   {
-      document.querySelectorAll( ".shell-bottom-item[data-key='home']" ).forEach( function( item )
-      {
-         item.classList.add( "is-current" );
-      } );
-   }
+   shell_list_mode( false );
 
    if( window.location.hash !== "#" + section )
       history.replaceState( null, "", "#" + section );
@@ -1673,16 +1643,19 @@ function install_shell( )
 
    open_channel( );
 
-   // NOTE: The switcher at the top of the side menu - the CIYAM mark and "Home", as in every app (2026-10-08).
-   apps_build( document.getElementById( "apps_host" ), {
+   // NOTE: The app rail, as in every app (2026-12-04) - Home chosen there is its first section, and the console its drawer, as
+   // the chat's and the accounts page's are (admin's, and not on a phone).
+   apps_rail_build( document.getElementById( "apps_rail" ), {
       current: "home",
       self: function( ) { return g_self; },
       sign_out: do_sign_out,
       signed_out: signed_out_elsewhere,
-      from: "home"
+      from: "home",
+      on_current: function( ) { if( apps_is_phone( ) && ciyam.is_admin ) home_show_list( ); else go( home_section( ciyam.is_admin, "" ) ); },
+      console: toggle_console
    } );
 
-   shell_install( );
+   shell_install( home_show_list );
 
    // NOTE: Only once in Home - not behind Unlock, where a section would load unseen (found by review).
    window.addEventListener( "hashchange", function( )
@@ -1714,9 +1687,6 @@ async function enter_app( )
 
    apps_refresh( );
 
-   // NOTE: The console drawer, as in the chat and the accounts page - admin's, and not on a phone (2026-10-08).
-   document.getElementById( "console_toggle" ).hidden = !ciyam.is_admin;
-
    var name = account_display_name( ciyam.username, ciyam.is_admin );
 
    set_text( "app_greeting", "Hello, " + name );
@@ -1724,7 +1694,14 @@ async function enter_app( )
    // NOTE: Not waited for - the line fills in when the node answers.
    refresh_node_line( );
 
-   go( home_section( ciyam.is_admin, window.location.hash ) );
+   // NOTE: As asked - "go( )" puts the section it opens in the address.
+   var asked = window.location.hash;
+
+   go( home_section( ciyam.is_admin, asked ) );
+
+   // NOTE: On a phone admin's Home opens on its sections (2026-12-04) - unless the address named one.
+   if( apps_is_phone( ) && ( home_section( ciyam.is_admin, asked ) !== asked.replace( /^#/, "" ) ) )
+      home_show_list( );
 
    show_view( "app_view" );
 
@@ -3370,7 +3347,6 @@ function install_console( )
       g_log_channel.addEventListener( "message", on_log_message );
    }
 
-   document.getElementById( "console_toggle" ).addEventListener( "click", toggle_console );
    document.getElementById( "console_popout" ).addEventListener( "click", popout_console );
    document.getElementById( "console_close" ).addEventListener( "click", toggle_console );
 }

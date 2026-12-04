@@ -5,10 +5,10 @@
 // http://www.opensource.org/licenses/mit-license.php.
 
 // NOTE: The shell an app's pages share (2026-10-26: consistency across the apps) - "shell.css". Each page builds its own
-// into the same markup: a side menu ("shell_rail") of the apps and the page's sections, with who is signed in; a top bar with the
-// menu's button ("rail_open"); on a phone the menu a drawer over a scrim ("rail_scrim"), its button marked when a section in it needs
-// you ("shell_attention( )"), and the apps a bar along the bottom ("shell_bottombar"). Moved out of Home for My account. The sections
-// were chips under a phone's top bar too, until they scrolled sideways (2026-10-28) - the menu has them.
+// into the same markup: beside the app rail ("apps_rail_build( )" in "apps.js", 2026-12-04) a side menu ("shell_rail") of the page's
+// sections, and a top bar. On a phone the sections are a page of their own ("is-list", "shell_list_mode( )") with the apps' bar
+// under it, and a section a page with "<" back to them ("rail_open"), marked when a section needs you ("shell_attention( )") - as the
+// chat's rooms and a room are. Moved out of Home for My account; a drawer behind a menu button until 2026-12-04.
 
 const c_shell_icons = {
    home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
@@ -111,32 +111,10 @@ function shell_rail_item( key, title, is_app, on_click )
    return item;
 }
 
-// NOTE: An app on a phone's bar along the bottom.
-function shell_bottom_item( key, title, on_click )
-{
-   var item = document.createElement( "a" );
-
-   item.className = "shell-bottom-item";
-   item.href = "#";
-   item.dataset.key = key;
-
-   item.appendChild( shell_icon( key, 22 ) );
-
-   var label = document.createElement( "span" );
-
-   label.textContent = title;
-
-   item.appendChild( label );
-
-   shell_bind_link( item, on_click );
-
-   return item;
-}
-
-// NOTE: The items for "keys" marked as where the page is - the menu's and the bottom bar's alike.
+// NOTE: The items for "keys" marked as where the page is.
 function shell_mark( keys )
 {
-   document.querySelectorAll( ".shell-rail-item, .shell-bottom-item" ).forEach( function( item )
+   document.querySelectorAll( ".shell-rail-item" ).forEach( function( item )
    {
       var current = ( keys.indexOf( item.dataset.key ) >= 0 );
 
@@ -191,11 +169,23 @@ function shell_attention( )
    dot.hidden = ( badges.length === 0 );
    dot.classList.toggle( "is-problem", badges.some( function( badge ) { return badge.classList.contains( "is-problem" ); } ) );
 
-   button.setAttribute( "aria-label", ( badges.length > 0 ) ? "Open the menu - something needs you" : "Open the menu" );
+   button.setAttribute( "aria-label", ( badges.length > 0 ) ? "Back to the sections - something needs you" : "Back to the sections" );
 }
 
-// NOTE: Once, as the page starts - the menu's button (and its mark), the scrim and Escape.
-function shell_install( )
+// NOTE: On a phone, the sections as a page of their own - or a section, with "<" back to them.
+function shell_is_list( )
+{
+   return document.getElementById( "app_view" ).classList.contains( "is-list" );
+}
+
+function shell_list_mode( on )
+{
+   document.getElementById( "app_view" ).classList.toggle( "is-list", !!on );
+}
+
+// NOTE: Once, as the page starts - the back button (and its mark), the scrim and Escape. "on_back" - the page's own going back to
+// its sections, which keeps its address in step.
+function shell_install( on_back )
 {
    var dot = document.createElement( "span" );
 
@@ -209,7 +199,7 @@ function shell_install( )
    new MutationObserver( shell_attention ).observe( document.getElementById( "rail_sections" ),
     { subtree: true, childList: true, attributes: true, attributeFilter: [ "hidden", "class" ] } );
 
-   document.getElementById( "rail_open" ).addEventListener( "click", shell_open_rail );
+   document.getElementById( "rail_open" ).addEventListener( "click", function( ) { on_back( ); } );
    document.getElementById( "rail_scrim" ).addEventListener( "click", shell_close_rail );
 
    document.addEventListener( "keydown", function( event )
