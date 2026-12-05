@@ -143,6 +143,8 @@ class trace_mutex : public mutex
    void has_released( const guard* p_guard, const char* p_msg );
 };
 
+mutex& get_session_mutex( );
+
 void list_trace_mutex_lock_ids(
  std::ostream& os, mutex* p_mutex = 0, const char* p_mutex_name = 0 );
 

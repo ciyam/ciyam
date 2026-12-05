@@ -1360,11 +1360,12 @@ void storage_handler::dump_cache( ostream& os ) const
 
 void storage_handler::dump_locks( ostream& os ) const
 {
+   // NOTE: Calls this before guarding the "lock_mutex" to avoid a potential deadlock.
+   bool minimal_output = !get_session_variable( e_special_var_dump_minimal ).empty( );
+
    guard g( lock_mutex );
 
    lock_index_const_iterator lici;
-
-   bool minimal_output = !get_session_variable( e_special_var_dump_minimal ).empty( );
 
    if( minimal_output )
    {
@@ -4825,6 +4826,10 @@ void set_trace_session_ids( const string& ids )
 
 void log_trace_message( uint32_t flag, const string& message )
 {
+   // NOTE: Needs to be called before the "guard"
+   // that follows to avoid a potential deadlock.
+   string log_file_path( get_log_files_path( ) );
+
    guard g( g_trace_mutex );
 
    bool ignore = false;
@@ -4840,6 +4845,7 @@ void log_trace_message( uint32_t flag, const string& message )
             if( message.find( *ci ) != string::npos )
             {
                ignore = true;
+
                break;
             }
          }
@@ -4926,8 +4932,6 @@ void log_trace_message( uint32_t flag, const string& message )
          break;
       }
 
-      string log_file_path( get_log_files_path( ) );
-
       // NOTE: If no path has been provided
       // then will instead use the current.
       if( log_file_path.empty( ) )
@@ -5001,6 +5005,11 @@ void dump_mutex_info( ostream& os, mutex& m, const char* p_mutex_name )
       os << " (" << p_info << ")";
 
    os << '\n';
+}
+
+mutex& get_session_mutex( )
+{
+   return g_session_mutex;
 }
 
 void list_trace_mutex_lock_ids( ostream& os, mutex* p_mutex, const char* p_mutex_name )
@@ -9582,7 +9591,7 @@ void release_all_other_sessions( bool wait_until_term )
          if( !wait_until_term )
             g_sessions[ i ]->is_captured = false;
          else
-            gtp_session->release_sessions.insert( sess_id );
+            gtp_session->release_sessions.insert( g_sessions[ i ]->id );
       }
    }
 }
@@ -10432,8 +10441,6 @@ string get_session_variable( const var_name& var, size_t sess_id )
       {
          if( gtp_session )
          {
-            guard g( g_mutex );
-
             temporary_algo_prefix tmp_algo_prefix( gtp_session->p_storage_handler->get_name( ) );
 
             ostringstream osstr;
@@ -13242,40 +13249,48 @@ string get_all_user_pins( )
 void set_new_user_info( const string& pin,
  const string& name, const string& pwd_hash )
 {
-   system_ods_fs_guard ods_fs_guard;
+   string cws_user_name;
 
-   system_ods_bulk_write ods_bulk_write;
-
-   gup_ofs->set_root_folder( c_system_user_info_folder );
-
-   bool is_not_empty = false;
-
-   if( !has_user_info( pin, &is_not_empty ) )
-      throw runtime_error( "user info for '" + pin + "' does not exist" );
-   else
+   // NOTE: Empty code block for scope purposes.
    {
-      if( is_not_empty )
-         throw runtime_error( "user pin '" + pin + "' was already assigned" );
+      system_ods_fs_guard ods_fs_guard;
 
-      if( g_user_name_pins.count( name ) )
-         throw runtime_error( "user name '" + name + "' has already been used" );
+      system_ods_bulk_write ods_bulk_write;
 
-      gup_ofs->store_as_text_file( pin, name + ' ' + pwd_hash );
+      gup_ofs->set_root_folder( c_system_user_info_folder );
 
-      gup_ofs->set_root_folder( c_system_variables_folder );
+      bool is_not_empty = false;
 
-      string cws_user_name( get_special_var_name( e_special_var_cws_username_for ) + '_' + pin );
+      if( !has_user_info( pin, &is_not_empty ) )
+         throw runtime_error( "user info for '" + pin + "' does not exist" );
+      else
+      {
+         if( is_not_empty )
+            throw runtime_error( "user pin '" + pin + "' was already assigned" );
 
-      if( gup_ofs->has_file( cws_user_name ) )
-         gup_ofs->remove_file( cws_user_name );
+         if( g_user_name_pins.count( name ) )
+            throw runtime_error( "user name '" + name + "' has already been used" );
 
-      set_system_variable( cws_user_name, "" );
+         gup_ofs->store_as_text_file( pin, name + ' ' + pwd_hash );
 
-      g_user_name_pins[ name ] = pin;
-      g_user_pin_names[ pin ] = name;
+         gup_ofs->set_root_folder( c_system_variables_folder );
 
-      g_user_pwd_hashes[ pin ] = pwd_hash;
+         cws_user_name = get_special_var_name( e_special_var_cws_username_for ) + '_' + pin;
+
+         if( gup_ofs->has_file( cws_user_name ) )
+            gup_ofs->remove_file( cws_user_name );
+
+         set_system_variable( cws_user_name, "" );
+
+         g_user_name_pins[ name ] = pin;
+         g_user_pin_names[ pin ] = name;
+
+         g_user_pwd_hashes[ pin ] = pwd_hash;
+      }
    }
+
+   if( !cws_user_name.empty( ) )
+      set_system_variable( cws_user_name, "" );
 }
 
 void replace_user_pwd_hash( const string& pin, const string& pwd_hash )
@@ -13314,30 +13329,36 @@ void replace_user_pwd_hash( const string& pin, const string& pwd_hash )
 
 void remove_user_info_from_storage( const string& pin )
 {
-   system_ods_fs_guard ods_fs_guard;
+   string cws_user_name;
 
-   system_ods_bulk_write ods_bulk_write;
+   // NOTE: Empty code block for scope purposes.
+   {
+      system_ods_fs_guard ods_fs_guard;
 
-   gup_ofs->set_root_folder( c_system_user_info_folder );
+      system_ods_bulk_write ods_bulk_write;
 
-   if( !has_user_info( pin ) )
-      throw runtime_error( "user info for '" + pin + "' does not exist" );
+      gup_ofs->set_root_folder( c_system_user_info_folder );
 
-   gup_ofs->remove_file( pin );
+      if( !has_user_info( pin ) )
+         throw runtime_error( "user info for '" + pin + "' does not exist" );
 
-   gup_ofs->set_root_folder( c_system_variables_folder );
+      gup_ofs->remove_file( pin );
 
-   string cws_user_name( get_special_var_name( e_special_var_cws_username_for ) + '_' + pin );
+      gup_ofs->set_root_folder( c_system_variables_folder );
 
-   if( gup_ofs->has_file( cws_user_name ) )
-      gup_ofs->remove_file( cws_user_name );
+      cws_user_name = get_special_var_name( e_special_var_cws_username_for ) + '_' + pin;
 
-   set_system_variable( cws_user_name, "" );
+      if( gup_ofs->has_file( cws_user_name ) )
+         gup_ofs->remove_file( cws_user_name );
 
-   g_user_name_pins.erase( g_user_pin_names[ pin ] );
-   g_user_pin_names.erase( pin );
+      g_user_name_pins.erase( g_user_pin_names[ pin ] );
+      g_user_pin_names.erase( pin );
 
-   g_user_pwd_hashes.erase( pin );
+      g_user_pwd_hashes.erase( pin );
+   }
+
+   if( !cws_user_name.empty( ) )
+      set_system_variable( cws_user_name, "" );
 }
 
 struct system_ods_bulk_read::impl
