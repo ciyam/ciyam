@@ -187,6 +187,7 @@ RETURN=
             ERROR=Unable to obtain the system IRC lock (try again later).
          @else
          @{
+            REOPEN=
             WHEN_CLOSED=
 
             @ifdef $EXISTING
@@ -353,6 +354,7 @@ RETURN=
                            @if $WHEN #> $OUTPUT
                               ERROR=Room opening may not be extended.
                            @elif $WHEN = $OUTPUT
+                              REOPEN=1
                               .system_variable @irc_close_$EXISTING ""
                               .system_variable @irc_prior_$EXISTING "$WHEN"
                            @endif
@@ -366,7 +368,9 @@ RETURN=
                         @}
                         @endif
                         @ifndef $ERROR
-                           .system_variable @irc_close_$EXISTING "$WHEN"
+                           @ifndef $REOPEN
+                              .system_variable @irc_close_$EXISTING "$WHEN"
+                           @endif
                         @endif
                      @}
                      @else
