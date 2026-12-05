@@ -6356,10 +6356,8 @@ function do_open_new_poll( )
 
    poll_picker( ).reset( );
    poll_picker( ).set_everyone( true );
-   poll_picker( ).set_people( ( ( g_known_users.length > 0 ) ? g_known_users : [ ] ).filter( function( person )
-   {
-      return person.name !== ciyam.username;
-   } ).map( function( person ) { return { name: person.name }; } ), "No other users to invite." );
+   poll_picker( ).set_people( poll_voter_names( g_known_users, ciyam.username ).map( function( name ) { return { name: name }; } ),
+    "No other users to invite." );
 }
 
 // NOTE: Starting a poll (2026-10-31) - from Room Details, in a room that can close, has no close time yet and still takes

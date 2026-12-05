@@ -1964,6 +1964,16 @@ function can_close_room( room, entry, username, is_admin, is_dm, p_now )
    return room_close_state( entry.closes, p_now ) !== c_room_closed;
 }
 
+// NOTE: Who may be asked to vote in a new poll - everyone known but its maker, and never admin (2026-12-06: the admin account is kept
+// for setting up accounts and keys, not for taking part).
+function poll_voter_names( users, username )
+{
+   return ( users || [ ] ).map( function( person ) { return String( ( person && person.name ) || "" ); } ).filter( function( name )
+   {
+      return ( name !== "" ) && ( name !== username ) && ( name !== "admin" );
+   } );
+}
+
 // NOTE: Whether this user may start another poll in a poll's room once its voting has closed (2026-12-03) - the node opens a closed
 // room again when its close is set again to the time it closed ("@irc_prior_<room>"). Its owner or admin, in a room that took
 // reactions only (a poll's) and has closed.
@@ -5805,6 +5815,7 @@ if( typeof module !== "undefined" )
       room_close_state: room_close_state,
       can_close_room: can_close_room,
       can_poll_again: can_poll_again,
+      poll_voter_names: poll_voter_names,
       is_reopen_notice: is_reopen_notice,
       live_poll: live_poll,
       reaction_refused_text: reaction_refused_text,
