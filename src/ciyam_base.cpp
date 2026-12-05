@@ -13280,8 +13280,6 @@ void set_new_user_info( const string& pin,
          if( gup_ofs->has_file( cws_user_name ) )
             gup_ofs->remove_file( cws_user_name );
 
-         set_system_variable( cws_user_name, "" );
-
          g_user_name_pins[ name ] = pin;
          g_user_pin_names[ pin ] = name;
 
