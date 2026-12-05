@@ -36,15 +36,15 @@ function notify_store( value )
    }
 }
 
-// NOTE: What this browser allows - "ok"; "insecure", as notifications need https (or localhost); "unsupported"; or
-// "blocked", refused for this site. A phone's browser offers "Notification" but will not show one from a page - only from
-// an installed app's service worker - so phones are "unsupported" rather than on and silent (found by review).
 // NOTE: A phone or tablet - which shows no notifications from a page, and has the phone's own alerts instead.
 function notify_is_mobile( )
 {
    return !!( ( navigator.userAgentData && navigator.userAgentData.mobile ) || /Android|iPhone|iPad|iPod/.test( navigator.userAgent ) );
 }
 
+// NOTE: What this browser allows - "ok"; "insecure", as notifications need https (or localhost); "unsupported"; or
+// "blocked", refused for this site. A phone's browser offers "Notification" but will not show one from a page - only from
+// an installed app's service worker - so phones are "unsupported" rather than on and silent (found by review).
 function notify_state( )
 {
    if( window.isSecureContext === false )

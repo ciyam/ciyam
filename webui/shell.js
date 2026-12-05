@@ -18,7 +18,7 @@ const c_shell_icons = {
    console: "M4 6l5 5-5 5M12 18h8",
    overview: "M12 14l4-4M3.5 18a9 9 0 1 1 17 0",
    keys: "M15 7a4 4 0 1 1-3.5 6L4 20.5H2v-3l7.5-7.5A4 4 0 0 1 15 7z",
-   // NOTE: Two keys on a ring, crossing (2026-12-06) - My account's Your keys ("account.js").
+   // NOTE: Two keys on a ring, side by side (2026-12-06) - My account's Your keys ("account.js").
    keyring: "M12.1 4.5a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0M10 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M9.1 10.1l8.5 8.5M12.7 13.7l1.4-1.4"
     + "M14 15l1.4-1.4M15.3 6.2a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0M14.5 8.2l6.5 6.5M17.3 11l1.4-1.4M18.6 12.3l1.4-1.4",
    logs: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",

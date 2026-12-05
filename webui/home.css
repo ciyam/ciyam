@@ -291,8 +291,7 @@
    margin: 0;
 }
 
-.home-needs,
-.home-device-list
+.home-needs
 {
    margin: 0;
    padding: 0;
@@ -331,8 +330,7 @@
    font-weight: 600;
 }
 
-.home-need-detail,
-.home-device-state
+.home-need-detail
 {
    font-size: var(--font-size-chat-meta);
    color: var(--color-chat-text-secondary);

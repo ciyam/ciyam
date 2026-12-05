@@ -552,7 +552,7 @@ http://www.opensource.org/licenses/mit-license.php.
                   <p class="home-note home-empty" id="listening_note">Where the node takes connections - its ports.</p>
                </section>
 
-               <section class="home-card home-health-card home-health-wide" id="health_log_card" aria-labelledby="health_log_heading">
+               <section class="home-card home-health-card home-health-wide" id="health_log_card" data-health-fold="never" aria-labelledby="health_log_heading">
                   <div class="home-health-head">
                      <h2 id="health_log_heading">Server log</h2>
                      <span class="home-health-pill" id="health_log_pill"></span>

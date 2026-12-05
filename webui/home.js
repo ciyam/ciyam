@@ -158,7 +158,8 @@ function ask_together( urls )
 // Overview or Health) - the lobby aside, which a resume has just read.
 function look_urls( section )
 {
-   var urls = [ devices_url( ) ];
+   // NOTE: No devices - they are My account's, not shown on Home since 2026-12-06.
+   var urls = [ ];
 
    if( !g_keys_known )
       urls.push( ciyam.get_cws_url( ) + "/user-keys?access=" + ciyam.access + "&device=" + ciyam.device + "&format=text&session=" + ciyam.sessid );
@@ -1708,7 +1709,6 @@ async function enter_app( )
    g_rooms = [ ];
    g_starting_messages = [ ];
    g_starting_total = -1;
-   g_devices = [ ];
    g_no_keys = false;
    g_keys_known = false;
 
@@ -1734,7 +1734,6 @@ const c_refresh_ms = 60000;
 var g_rooms = [ ];
 var g_starting_messages = [ ];
 var g_starting_total = -1;
-var g_devices = [ ];
 var g_refresh_timer = null;
 
 // NOTE: The lobby's last listing - the Overview's filling is drawn from it, rather than asking again, while it is this recent.
@@ -1746,11 +1745,6 @@ var g_lobby = null;
 // you, keys being skippable as the last step of joining).
 var g_no_keys = false;
 var g_keys_known = false;
-
-function devices_url( )
-{
-   return ciyam.get_cws_url( ) + "/devices?access=" + ciyam.access + "&device=" + ciyam.device + "&format=text&session=" + ciyam.sessid;
-}
 
 // NOTE: The key the chat keeps a person's dismissed announcements under, so dismissing on Home dismisses in the
 // chat too (2026-10-08: one dismissal for both) - the chat hears it through the "storage" event. By the
@@ -1835,16 +1829,6 @@ async function load_member_home( )
          g_starting_total = starting.total;
       }
    }
-
-   var devices = await request( function( done )
-   {
-      return ciyam.fetch( devices_url( ), "GET", done );
-   } );
-
-   if( ciyam.access !== asked_for )
-      return;
-
-   g_devices = is_error_response( devices ) ? [ ] : parse_devices( devices, ciyam.device );
 
    if( !g_keys_known )
    {
@@ -2209,9 +2193,9 @@ function set_health_pill( id, level, text )
 }
 
 // NOTE: Health's cards - what needs attention first, the rest folded into one "Nothing else needs attention" (2026-12-06, the UI
-// review: eleven cards, most saying OK). Each placed by its pill ("set_health_pill( )") - OK and the merely informative ("None",
-// "Not reported") folded - in the page's own order within each; a card with no pill, the log, after them, as it is no check.
-// Arranged once after a round of pills.
+// review: nine cards, most saying OK). Each placed by its pill ("set_health_pill( )") - OK and the merely informative ("None",
+// "Not reported") folded - in the page's own order within each; the log after them, as it is no check ("data-health-fold"). Not
+// until every check has said - so nothing is folded, then shown again, as they come in.
 var g_health_arrange_due = false;
 
 function health_arrange_soon( )
@@ -2278,18 +2262,28 @@ function health_arrange( )
    var count = 0;
    var checks = 0;
 
+   var waiting = cards.some( function( card )
+   {
+      var pill = card.querySelector( ".home-health-pill" );
+
+      return ( card.dataset.healthFold !== "never" ) && ( pill !== null ) && ( pill.textContent === "" );
+   } );
+
+   if( waiting )
+      return;
+
    cards.forEach( function( card )
    {
       var pill = card.querySelector( ".home-health-pill" );
 
-      if( pill === null )
+      if( ( pill === null ) || ( card.dataset.healthFold === "never" ) )
       {
          rest.appendChild( card );
 
          return;
       }
 
-      var calm = ( pill.textContent === "" ) || pill.classList.contains( "is-ok" ) || pill.classList.contains( "is-quiet" );
+      var calm = pill.classList.contains( "is-ok" ) || pill.classList.contains( "is-quiet" );
 
       ( calm ? folded : grid ).appendChild( card );
 
