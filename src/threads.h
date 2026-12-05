@@ -8,6 +8,7 @@
 #  define THREADS_H
 
 #  ifndef HAS_PRECOMPILED_STD_HEADERS
+#     include <atomic>
 #     include <iostream>
 #  endif
 
@@ -20,7 +21,16 @@ class thread_id
    public:
    thread_id( ) : tid( 0 ) { }
 
-   thread_id( pthread_t tid ) : tid( tid ) { }
+   thread_id( pthread_t tid ) { this->tid.store( tid ); }
+
+   thread_id( const thread_id& tid ) { this->tid.store( tid.tid ); }
+
+   thread_id& operator =( const thread_id& tid )
+   {
+      this->tid.store( tid.tid );
+
+      return *this;
+   }
 
    bool operator <( const thread_id& other ) const { return tid < other.tid; }
    bool operator >( const thread_id& other ) const { return tid > other.tid; }
@@ -32,7 +42,7 @@ class thread_id
    friend std::ostream& operator <<( std::ostream& outf, const thread_id& t );
 
    private:
-   pthread_t tid;
+   std::atomic< pthread_t > tid;
 };
 
 inline std::ostream& operator <<( std::ostream& outf, const thread_id& t )
@@ -112,8 +122,9 @@ class mutex
    private:
    int count;
 
-   pthread_t tid;
    pthread_mutex_t ptm;
+
+   std::atomic< pthread_t > tid;
 
    thread_id lock_id;
 
