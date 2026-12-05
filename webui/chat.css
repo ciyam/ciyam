@@ -5260,6 +5260,36 @@ button.chat-reaction:hover
    font-weight: 600;
 }
 
+/* NOTE: A room with nothing said yet (2026-12-06, "welcome_draw( )") - under its notices, what to do first. */
+.chat-welcome
+{
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 12px;
+   padding: 24px 16px 32px;
+   text-align: center;
+}
+
+.chat-welcome[hidden]
+{
+   display: none;
+}
+
+.chat-welcome-text
+{
+   margin: 0;
+   color: var(--color-chat-text-secondary);
+}
+
+.chat-welcome-actions
+{
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: center;
+   gap: 8px;
+}
+
 /* NOTE: Notifications offered, a line over the rooms (2026-12-06, "show_notify_bar( )") - the words, then the two buttons under them. */
 .chat-rail-offer
 {

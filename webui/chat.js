@@ -1419,6 +1419,10 @@ function show_thread_view( )
       document.getElementById( "thread_name" ).textContent = inviting ? "Invitation" : "Rooms";
 
    document.getElementById( "message_list" ).hidden = loading || !has_room;
+
+   if( loading || !has_room )
+      document.getElementById( "thread_welcome" ).hidden = true;
+
    document.getElementById( "composer" ).hidden = loading || !has_room;
    document.getElementById( "room_panel" ).hidden = loading || ( !has_room && !inviting );
    // NOTE: Announcements show whatever the thread holds - someone with no rooms yet is the
@@ -4126,6 +4130,8 @@ function on_messages_response( response, asked_for, replace, again )
 
       update_thread_meta( );
 
+      welcome_draw( );
+
       note_dm_joins( asked_for, result.messages, result.members );
 
       // NOTE: Whether a member without the key can post here depends on what is in it ("chat_member_keyless( )").
@@ -4141,6 +4147,35 @@ function on_messages_response( response, asked_for, replace, again )
 
       chat_key_ids_read( asked_for );
    }
+}
+
+// NOTE: A room with nothing said in it yet, once read (2026-12-06) - what to do first: say hello where one may post, start a
+// conversation, and set up your keys while this account has none. Not in the Admin room, which is for notices.
+function welcome_draw( )
+{
+   var welcome = document.getElementById( "thread_welcome" );
+   var quiet = ( g_room !== "" ) && !is_reserved_room( g_room ) && !document.querySelector( "#message_list > .chat-message:not([hidden])" );
+
+   welcome.hidden = !quiet;
+
+   if( !quiet )
+      return;
+
+   var input = document.getElementById( "composer_input" );
+
+   document.getElementById( "welcome_hello" ).hidden = document.getElementById( "composer" ).hidden || input.disabled;
+   document.getElementById( "welcome_keys" ).hidden = !( ( g_chat_keys === false ) && !g_chat_keys_unread );
+}
+
+function do_welcome_hello( )
+{
+   var input = document.getElementById( "composer_input" );
+
+   if( input.value.trim( ) === "" )
+      input.value = "Hello!";
+
+   input.focus( );
+   input.dispatchEvent( new Event( "input", { bubbles: true } ) );
 }
 
 // NOTE: "Seen by" at the end of the last row each other member has read, from their read points ("seen_by( )" in
