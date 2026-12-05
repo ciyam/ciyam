@@ -1997,42 +1997,6 @@ function render_member_home( )
 
    set_text( "account_name", name );
    set_text( "account_role", role_text( ciyam.is_admin ) );
-
-   var devices = document.getElementById( "device_list" );
-
-   devices.replaceChildren( );
-
-   var shown = devices_shown( device_rows( g_devices ), 0 );
-
-   set_text( "device_more", more_devices_text( shown.more ) );
-
-   shown.rows.forEach( function( row )
-   {
-      var item = document.createElement( "li" );
-
-      item.className = "home-device" + ( row.active ? " is-active" : "" );
-
-      var dot = document.createElement( "span" );
-
-      dot.className = "home-device-dot";
-
-      var label = document.createElement( "span" );
-
-      label.className = "home-device-label" + ( row.current ? "" : " home-mono" );
-      label.textContent = row.label;
-      label.title = row.title;
-
-      var state = document.createElement( "span" );
-
-      state.className = "home-device-state";
-      state.textContent = row.state;
-
-      item.appendChild( dot );
-      item.appendChild( label );
-      item.appendChild( state );
-
-      devices.appendChild( item );
-   } );
 }
 
 function open_app_by_key( key, hash, event )
@@ -2240,6 +2204,107 @@ function set_health_pill( id, level, text )
 
    pill.className = "home-health-pill is-" + level;
    pill.textContent = text;
+
+   health_arrange_soon( );
+}
+
+// NOTE: Health's cards - what needs attention first, the rest folded into one "Nothing else needs attention" (2026-12-06, the UI
+// review: eleven cards, most saying OK). Each placed by its pill ("set_health_pill( )") - OK and the merely informative ("None",
+// "Not reported") folded - in the page's own order within each; a card with no pill, the log, after them, as it is no check.
+// Arranged once after a round of pills.
+var g_health_arrange_due = false;
+
+function health_arrange_soon( )
+{
+   if( g_health_arrange_due )
+      return;
+
+   g_health_arrange_due = true;
+
+   window.setTimeout( function( )
+   {
+      g_health_arrange_due = false;
+
+      health_arrange( );
+   }, 0 );
+}
+
+function health_arrange( )
+{
+   var grid = document.querySelector( "#section_health > .home-health-grid" );
+
+   if( grid === null )
+      return;
+
+   var fine = document.getElementById( "health_fine" );
+
+   if( fine === null )
+   {
+      fine = document.createElement( "details" );
+      fine.className = "home-health-fine";
+      fine.id = "health_fine";
+
+      var summary = document.createElement( "summary" );
+      var inner = document.createElement( "div" );
+
+      summary.id = "health_fine_summary";
+      inner.className = "home-health-grid";
+      inner.id = "health_fine_grid";
+
+      fine.appendChild( summary );
+      fine.appendChild( inner );
+
+      var after = document.createElement( "div" );
+
+      after.className = "home-health-grid";
+      after.id = "health_after_grid";
+
+      grid.after( fine );
+      fine.after( after );
+   }
+
+   var folded = document.getElementById( "health_fine_grid" );
+   var rest = document.getElementById( "health_after_grid" );
+   var cards = Array.prototype.slice.call( document.querySelectorAll( "#section_health .home-health-card" ) );
+
+   cards.forEach( function( card, n )
+   {
+      if( !card.dataset.order )
+         card.dataset.order = String( n );
+   } );
+
+   cards.sort( function( a, b ) { return Number( a.dataset.order ) - Number( b.dataset.order ); } );
+
+   var count = 0;
+   var checks = 0;
+
+   cards.forEach( function( card )
+   {
+      var pill = card.querySelector( ".home-health-pill" );
+
+      if( pill === null )
+      {
+         rest.appendChild( card );
+
+         return;
+      }
+
+      var calm = ( pill.textContent === "" ) || pill.classList.contains( "is-ok" ) || pill.classList.contains( "is-quiet" );
+
+      ( calm ? folded : grid ).appendChild( card );
+
+      checks++;
+
+      if( calm )
+         count++;
+   } );
+
+   grid.hidden = ( count === checks );
+   fine.hidden = ( count === 0 );
+   rest.hidden = ( rest.children.length === 0 );
+
+   document.getElementById( "health_fine_summary" ).textContent = ( ( count === checks ) ? "Nothing needs attention" : "Nothing else needs attention" )
+    + " (" + count + ")";
 }
 
 // NOTE: A log's last "count" lines - every line for none. The node gives ten unless asked (commit "3d6a5820"), so

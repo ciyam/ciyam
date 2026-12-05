@@ -395,51 +395,6 @@
    font-size: 18px;
 }
 
-.home-devices
-{
-   display: flex;
-   flex-direction: column;
-   gap: 10px;
-   padding-top: 14px;
-   border-top: 1px solid var(--color-chat-rule);
-}
-
-.home-devices .shell-rail-heading
-{
-   padding: 0;
-}
-
-.home-device
-{
-   display: flex;
-   align-items: center;
-   gap: 10px;
-   padding: 3px 0;
-   font-size: 14px;
-}
-
-.home-device-dot
-{
-   flex: 0 0 8px;
-   width: 8px;
-   height: 8px;
-   border-radius: 4px;
-   background: var(--color-chat-border-strong);
-}
-
-.home-device.is-active .home-device-dot
-{
-   background: var(--color-chat-online);
-}
-
-.home-device-label
-{
-   flex-grow: 1;
-   min-width: 0;
-   overflow: hidden;
-   text-overflow: ellipsis;
-}
-
 .home-account-link
 {
    display: inline-flex;
@@ -619,6 +574,25 @@
 }
 
 /* ---- Health - a card for each check, saying whether it needs you (2026-10-12) ---- */
+
+/* NOTE: Health's calm cards, folded (2026-12-06, "health_arrange( )"). */
+.home-health-fine
+{
+   margin-top: 16px;
+}
+
+.home-health-fine > summary
+{
+   cursor: pointer;
+   color: var(--color-chat-text-secondary);
+   font-size: var(--font-size-chat-meta);
+   font-weight: 600;
+}
+
+.home-health-fine > .home-health-grid
+{
+   margin-top: 12px;
+}
 
 .home-health-grid
 {

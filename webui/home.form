@@ -370,35 +370,9 @@ http://www.opensource.org/licenses/mit-license.php.
             <h1 id="app_greeting"></h1>
             <p class="home-note" id="app_node"></p>
 
-            <!-- NOTE: "My account" first - who you are and your devices, with the accounts page a link away; it was
-                 a tile and a card saying much the same (2026-10-08). Then the chat. -->
-            <div class="home-tiles">
-               <section class="home-card home-account-card" aria-labelledby="account_heading">
-                  <h2 id="account_heading">My account</h2>
-                  <div class="shell-rail-user-row">
-                     <span class="shell-avatar home-avatar--large" id="account_avatar"></span>
-                     <span class="shell-rail-user-text">
-                        <span class="shell-rail-user-name" id="account_name"></span>
-                        <span class="shell-rail-user-role" id="account_role"></span>
-                     </span>
-                  </div>
-                  <div class="home-devices">
-                     <span class="shell-rail-heading">Devices</span>
-                     <ul class="home-device-list" id="device_list"></ul>
-                     <span class="home-note home-empty" id="device_more"></span>
-                     <a href="account.html#mine" class="home-account-link" id="manage_account">Manage my account</a>
-                  </div>
-               </section>
-
-               <a class="home-tile" href="#" id="tile_chat">
-                  <span class="home-tile-top">
-                     <span class="home-tile-icon is-chat" id="tile_chat_icon"></span>
-                  </span>
-                  <span class="home-tile-title">Chat</span>
-                  <span class="home-tile-text" id="tile_chat_text">&hellip;</span>
-               </a>
-            </div>
-
+            <!-- NOTE: What needs you first, and only when something does; then the chat, what is new in it; then who you are, with
+                 a link to My account - your devices are there (2026-12-06, the UI review: Home repeated My account's device list, and
+                 Needs you came last, below the fold). -->
             <div class="home-column-main">
                <!-- NOTE: Only when something needs you (2026-12-03, the UI review) - nothing shown otherwise. -->
                <section class="home-card" id="needs_card" aria-labelledby="needs_heading" hidden>
@@ -410,6 +384,28 @@ http://www.opensource.org/licenses/mit-license.php.
                </section>
 
                <div id="announce_list"></div>
+            </div>
+
+            <div class="home-tiles">
+               <a class="home-tile" href="#" id="tile_chat">
+                  <span class="home-tile-top">
+                     <span class="home-tile-icon is-chat" id="tile_chat_icon"></span>
+                  </span>
+                  <span class="home-tile-title">Chat</span>
+                  <span class="home-tile-text" id="tile_chat_text">&hellip;</span>
+               </a>
+
+               <section class="home-card home-account-card" aria-labelledby="account_heading">
+                  <h2 id="account_heading">My account</h2>
+                  <div class="shell-rail-user-row">
+                     <span class="shell-avatar home-avatar--large" id="account_avatar"></span>
+                     <span class="shell-rail-user-text">
+                        <span class="shell-rail-user-name" id="account_name"></span>
+                        <span class="shell-rail-user-role" id="account_role"></span>
+                     </span>
+                  </div>
+                  <a href="account.html#mine" class="home-account-link" id="manage_account">Manage my account</a>
+               </section>
             </div>
          </section>
 
