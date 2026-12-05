@@ -427,6 +427,24 @@ inline string quote_if_contains_white_space( const string& name )
    return retval;
 }
 
+struct combined_session_and_system_guard
+{
+   // NOTE: If needing to guard the variables mutex but
+   // also will need a "session mutex" (for checking or
+   // setting session variables) then need to force the
+   // order to always be the same (to prevent deadlocks
+   // from occurring).
+   combined_session_and_system_guard( )
+   {
+      up_sess.reset( new guard( get_session_mutex( ) ) );
+
+      up_system.reset( new guard( g_mutex ) );
+   }
+
+   unique_ptr< guard > up_sess;
+   unique_ptr< guard > up_system;
+};
+
 string g_secret_hash_prefix;
 
 // NOTE: System variable names that begin with "@secret_hash_" will have their values
@@ -1178,6 +1196,8 @@ string get_system_variable( const var_name& var, bool is_internal )
 
    bool show_keyed_index_only = false;
 
+   combined_session_and_system_guard guard;
+
    if( has_session_variable( c_special_variable_index_keyed_items ) )
    {
       show_keyed_index_only = true;
@@ -1198,12 +1218,6 @@ string get_system_variable( const var_name& var, bool is_internal )
 
       set_session_variable( c_special_variable_limit_keyed_items, "" );
    }
-
-   // NOTE: Due to potential thread deadlock
-   // between the "g_session_mutex" and this
-   // any session variable functions need to
-   // be called prior to here.
-   guard g( g_mutex );
 
    string name( var.name );
 
@@ -1645,7 +1659,7 @@ string get_system_variable( const expression& expr, bool is_internal )
 }
 
 void set_system_variable( const var_name& var,
- const string& value, bool is_init, progress* p_progress )
+ const string& value, bool is_init, progress* p_progress, string* p_prior_value )
 {
    string name( var.name );
 
@@ -2016,6 +2030,9 @@ void set_system_variable( const var_name& var,
          if( !is_init )
             check_system_variable_can_be_set( variable );
 
+         if( p_prior_value && g_variables.count( variable ) )
+            *p_prior_value = g_variables[ variable ];
+
          if( !val.empty( ) )
             g_variables[ variable ] = val;
          else
@@ -2219,7 +2236,7 @@ bool set_variable_checker::can_set( ) const
 bool set_system_variable( const var_name& var, const string& value,
  set_variable_checker& checker, bool is_init, progress* p_progress )
 {
-   guard g( g_mutex );
+   combined_session_and_system_guard guard;
 
    if( !checker.can_set( ) )
       return false;
@@ -2243,11 +2260,7 @@ struct temporary_system_variable::impl
     :
     var( var )
    {
-      guard g( g_mutex );
-
-      original_value = get_system_variable( var );
-
-      set_system_variable( var, value );
+      set_system_variable( var, value, &original_value );
    }
 
    impl( const var_name& var, const string& value, const string& original_value )
@@ -2255,8 +2268,6 @@ struct temporary_system_variable::impl
     var( var ),
     original_value( original_value )
    {
-      guard g( g_mutex );
-
       set_system_variable( var, value );
    }
 

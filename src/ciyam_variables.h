@@ -71,7 +71,13 @@ std::string get_system_variable( const expression& expr, bool is_internal = true
 
 void set_system_variable(
  const var_name& var, const std::string& value,
- bool is_init = false, progress* p_progress = 0 );
+ bool is_init = false, progress* p_progress = 0, std::string* p_prior_value = 0 );
+
+inline void set_system_variable(
+ const var_name& var, const std::string& value, std::string* p_prior_value )
+{
+   set_system_variable( var, value, false, 0, p_prior_value );
+}
 
 bool set_system_variable( const var_name& var,
  const std::string& value, const std::string& current,
