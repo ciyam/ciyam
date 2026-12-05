@@ -4340,6 +4340,21 @@ function notify_offer_bar( setting, state )
    return ( setting === "" ) && ( state === "ok" );
 }
 
+// NOTE: What the rooms' line offers (2026-12-06, the UI review: a banner over every screen until answered) - nothing until a message
+// has come while the chat was in the background ("missed"), then once: "desktop" the browser's notifications where it has them and
+// they aren't decided; "phone" on a phone, which has none, the phone's own alerts on My account ("Not now" kept, "phone_answered");
+// else "".
+function notify_offer( setting, state, missed, is_mobile, phone_answered )
+{
+   if( !missed )
+      return "";
+
+   if( notify_offer_bar( setting, state ) )
+      return "desktop";
+
+   return ( is_mobile && !phone_answered ) ? "phone" : "";
+}
+
 // NOTE: The keys kept by PIN before then - let go by the sign in, as it lists the saved accounts.
 function pin_keyed_leftovers( keys )
 {
@@ -5784,6 +5799,7 @@ if( typeof module !== "undefined" )
       format_history_undo: format_history_undo,
       format_history_redo: format_history_redo,
       switcher_apps: switcher_apps,
+      notify_offer: notify_offer,
       node_version_text: node_version_text,
       switcher_title: switcher_title,
       signed_out_message: signed_out_message,

@@ -1049,6 +1049,9 @@ ok   light, dark or as the device is set (2026-12-01) - anything else kept is th
 ok   - stepped through in turn, back to the device's
 ok   - said
 
+Notifications offered
+ok   offered once a message came while away - the browser's where it has them, else a phone's alerts, once
+
 About
 ok   the node's version as it says it - numbers and dots only, else none
 

@@ -497,14 +497,58 @@ function show_notify_switch( )
    document.getElementById( "menu_notify" ).title = notify_status_text( on ? "on" : "off", notify_state( ) );
 }
 
+// NOTE: Whether a message has come while the chat was in the background, this time on the page - the rooms' line offers notifications
+// only then ("notify_offer( )"); and the phone's offer answered, kept for the account on this browser.
+var g_notify_missed = false;
+
+const c_storage_phone_alerts_offered = "cws.phone_alerts_offered_";
+
+function phone_alerts_answered( )
+{
+   try
+   {
+      return !!localStorage.getItem( c_storage_phone_alerts_offered + ciyam.username );
+   }
+   catch( e )
+   {
+      return false;
+   }
+}
+
 function show_notify_bar( )
 {
-   document.getElementById( "notify_bar" ).hidden = !notify_offer_bar( notify_setting( ), notify_state( ) );
+   var offer = notify_offer( notify_setting( ), notify_state( ), g_notify_missed, notify_is_mobile( ), phone_alerts_answered( ) );
+   var bar = document.getElementById( "notify_bar" );
+
+   bar.hidden = ( offer === "" );
+   bar.dataset.offer = offer;
+
+   document.getElementById( "notify_bar_text" ).textContent = ( offer === "phone" ) ? "Have your phone tell you about messages and calls?"
+    : "Get a notification when a message comes while you're away - who and where, never what was said.";
+   document.getElementById( "notify_bar_yes" ).textContent = ( offer === "phone" ) ? "Set up" : "Turn on";
 }
 
 async function do_notify_bar( on )
 {
-   document.getElementById( "notify_bar" ).hidden = true;
+   var bar = document.getElementById( "notify_bar" );
+
+   bar.hidden = true;
+
+   if( bar.dataset.offer === "phone" )
+   {
+      try
+      {
+         localStorage.setItem( c_storage_phone_alerts_offered + ciyam.username, on ? "set up" : "not now" );
+      }
+      catch( e )
+      {
+      }
+
+      if( on )
+         apps_go( "account", "notify", null );
+
+      return;
+   }
 
    var outcome = await notify_switch( on );
 
@@ -593,19 +637,38 @@ function notify_rooms( )
 
    g_notify_seen = due.seen;
 
+   if( ( due.notes.length > 0 ) && !chat_in_front( ) )
+      notify_missed( );
+
    if( notify_is_on( ) && !chat_in_front( ) )
       due.notes.forEach( send_notification );
+}
+
+// NOTE: A message come while the chat was in the background - the rooms' line may offer notifications now.
+function notify_missed( )
+{
+   if( g_notify_missed )
+      return;
+
+   g_notify_missed = true;
+
+   show_notify_bar( );
 }
 
 // NOTE: The open room's new messages - read by the chat as they come, so the room list never counts them as unread.
 function notify_messages( messages )
 {
-   if( !notify_is_on( ) || chat_in_front( ) )
+   if( chat_in_front( ) )
       return;
 
    var note = messages_notification( messages, ciyam.username, g_room, g_room_name, g_start_point );
 
-   if( note !== null )
+   if( note === null )
+      return;
+
+   notify_missed( );
+
+   if( notify_is_on( ) )
       send_notification( note );
 }
 

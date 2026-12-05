@@ -26,15 +26,6 @@ http://www.opensource.org/licenses/mit-license.php.
       <button type="button" onclick="do_dismiss_alert( )" aria-label="Dismiss">&times;</button>
    </div>
 
-   <!-- NOTE: Desktop notifications offered once (2026-10-20) - a browser asks its permission only from a click. Either
-        answer is kept; the account menu and My account switch them after. -->
-   <div id="notify_bar" class="chat-alert is-info chat-notify-bar" role="region" aria-label="Desktop notifications" hidden>
-      <span class="chat-alert-text">A notification on this computer when a message arrives and the chat is in the background -
-       who and where, never what was said.</span>
-      <button type="button" class="chat-btn chat-btn--small chat-btn--primary" onclick="do_notify_bar( true )">Turn on</button>
-      <button type="button" class="chat-btn chat-btn--small" onclick="do_notify_bar( false )">Not now</button>
-   </div>
-
    <div class="chat-body">
       <!-- room rail -->
       <nav class="chat-rail" id="room_rail" aria-label="Rooms">
@@ -58,6 +49,16 @@ http://www.opensource.org/licenses/mit-license.php.
                   <button type="button" role="menuitem" onclick="do_new_menu_choice( 'poll' )">Poll</button>
                </div>
             </div>
+         </div>
+         <!-- NOTE: Notifications offered once (2026-10-20), as a line over the rooms once a message has come while the chat was in
+              the background (2026-12-06, "notify_offer( )") - a browser asks its permission only from a click; on a phone, which has
+              none, the phone's own alerts on My account. Either answer is kept; the account menu and My account switch them after. -->
+         <div class="chat-rail-offer" id="notify_bar" role="region" aria-label="Notifications" hidden>
+            <span class="chat-rail-offer-text" id="notify_bar_text"></span>
+            <span class="chat-rail-offer-actions">
+               <button type="button" class="chat-btn chat-btn--small chat-btn--primary" id="notify_bar_yes" onclick="do_notify_bar( true )">Turn on</button>
+               <button type="button" class="chat-btn chat-btn--small" onclick="do_notify_bar( false )">Not now</button>
+            </span>
          </div>
          <!-- NOTE: Rooms, then direct messages - one scrolling area, so neither squeezes the other. -->
          <div class="chat-rail-lists">

@@ -2432,6 +2432,15 @@ check( "- stepped through in turn, back to the device's", [ "device", "light", "
 check( "- said", [ "device", "light", "dark" ].map( th.theme_label ), [ "Match this device", "Light", "Dark" ] );
 
 console.log( "" );
+console.log( "Notifications offered" );
+
+check( "offered once a message came while away - the browser's where it has them, else a phone's alerts, once", [
+ cp.notify_offer( "", "ok", false, false, false ), cp.notify_offer( "", "ok", true, false, false ), cp.notify_offer( "off", "ok", true, false, false ),
+ cp.notify_offer( "", "blocked", true, false, false ), cp.notify_offer( "", "unsupported", true, true, false ),
+ cp.notify_offer( "", "unsupported", true, true, true ), cp.notify_offer( "", "unsupported", false, true, false ) ],
+ [ "", "desktop", "", "", "phone", "", "" ] );
+
+console.log( "" );
 console.log( "About" );
 
 check( "the node's version as it says it - numbers and dots only, else none", [ "0.1.4021", " 1.2 \n", "0.0.0", "Error: no", "1.2.3.4.5",
