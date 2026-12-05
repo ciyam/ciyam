@@ -18,6 +18,9 @@ const c_shell_icons = {
    console: "M4 6l5 5-5 5M12 18h8",
    overview: "M12 14l4-4M3.5 18a9 9 0 1 1 17 0",
    keys: "M15 7a4 4 0 1 1-3.5 6L4 20.5H2v-3l7.5-7.5A4 4 0 0 1 15 7z",
+   // NOTE: A ring and two keys on it (2026-12-06) - My account's Your keys ("account.js").
+   keyring: "M12.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M15.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M14.8 13.8l5.7 5.7M17.6 16.6l1.1-1.1"
+    + "M18.5 17.5l1.1-1.1M10.5 14a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M8 16.5V22M8 19.5h1.8M8 21h1.8",
    logs: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
    shield: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4",
    health: "M3 12h4l3-8 4 16 3-8h4",
@@ -85,8 +88,8 @@ function shell_bind_section( item, on_click )
    } );
 }
 
-// NOTE: An item of the side menu - an app ("is_app") or one of the page's sections.
-function shell_rail_item( key, title, is_app, on_click )
+// NOTE: An item of the side menu - an app ("is_app") or one of the page's sections; "icon" another than its key's, where one is.
+function shell_rail_item( key, title, is_app, on_click, icon )
 {
    var item = document.createElement( "a" );
 
@@ -94,7 +97,7 @@ function shell_rail_item( key, title, is_app, on_click )
    item.href = "#" + key;
    item.dataset.key = key;
 
-   item.appendChild( shell_icon( key ) );
+   item.appendChild( shell_icon( icon || key ) );
 
    var label = document.createElement( "span" );
 

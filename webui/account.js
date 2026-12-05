@@ -652,7 +652,9 @@ function build_shell( )
    {
       var go = function( ) { show_section( section.key ); };
 
-      var item = shell_rail_item( section.key, section.title, false, go );
+      // NOTE: Your keys a key ring - it holds several (your own, your contacts', your rooms'); Home's Unlock keys keeps the one key
+      // (2026-12-06).
+      var item = shell_rail_item( section.key, section.title, false, go, ( section.key === "keys" ) ? "keyring" : "" );
 
       // NOTE: Your keys' badge - 1 while there are none ("onboard_draw( )"), as Home counts what needs admin beside Health; on a
       // phone the menu's button says so ("shell_attention( )").
