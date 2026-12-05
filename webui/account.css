@@ -332,6 +332,14 @@
    display: none;
 }
 
+/* NOTE: Who sees your picture, under its buttons (2026-12-06). */
+.account-picture-note
+{
+   margin: 8px 0 0;
+   color: var(--color-chat-text-secondary);
+   font-size: var(--font-size-chat-meta);
+}
+
 /* NOTE: A heading takes focus when its section opens, so a screen reader announces it - it is
    not something to act on, so it shows no focus ring. */
 h1[tabindex="-1"]:focus,

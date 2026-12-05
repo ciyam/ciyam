@@ -303,6 +303,8 @@ http://www.opensource.org/licenses/mit-license.php.
                            <button type="button" class="chat-btn--link" id="mine_picture_remove" onclick="remove_picture( )" hidden>Remove</button>
                            <input type="file" id="mine_picture_input" accept="image/*" onchange="change_picture( this )" hidden>
                         </div>
+                        <!-- NOTE: Who sees it (2026-12-06: everyone signed in may - files are readable unless private). -->
+                        <p class="account-picture-note" id="mine_picture_note">Everyone on this node can see your picture.</p>
                      </div>
                   </div>
                </div>
