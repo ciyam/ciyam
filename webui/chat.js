@@ -523,7 +523,7 @@ function show_notify_bar( )
    bar.hidden = ( offer === "" );
    bar.dataset.offer = offer;
 
-   document.getElementById( "notify_bar_text" ).textContent = ( offer === "phone" ) ? "Have your phone tell you about messages and calls?"
+   document.getElementById( "notify_bar_text" ).textContent = ( offer === "phone" ) ? "Have calls ring your phone, even with the chat closed?"
     : "Get a notification when a message comes while you're away - who and where, never what was said.";
    document.getElementById( "notify_bar_yes" ).textContent = ( offer === "phone" ) ? "Set up" : "Turn on";
 }
@@ -1527,6 +1527,8 @@ async function do_disconnect( already_ended )
 
    // NOTE: The next to sign in starts afresh - nothing notified of what this account saw, and its own setting read.
    g_notify_seen = null;
+   g_notify_missed = false;
+   g_joining = "";
    g_invitations_known = false;
 
    close_notifications( );
@@ -2516,6 +2518,7 @@ function select_invitation( room )
    document.getElementById( "invite_text" ).textContent = dm ? dm_request_text( invite.inviter, invite.name, ciyam.username )
     : ( invite.inviter + " invited you to join this room." );
    document.getElementById( "invite_join" ).textContent = dm ? "Accept" : "Join room";
+   document.getElementById( "invite_join" ).hidden = false;
    document.getElementById( "thread_sub" ).hidden = true;
 
    if( open_drawer( ) === "rail" )
@@ -2630,6 +2633,8 @@ function do_join_invitation( )
 
    // NOTE: The token goes in "from", which is how the server recognises a join. Once the
    // listing includes the room, the invitation drops out of the rail by itself.
+   g_joining = invite.room;
+
    select_room( invite.room, invite.token );
 
    if( dm_invite !== null )
@@ -2641,6 +2646,23 @@ function do_join_invitation( )
    // apart had no prompt to, and the room's key waited on it) - each sends theirs another way and pastes the other's.
    if( chat_contact_missing( invite.inviter ) )
       do_open_contact_dialog( invite.inviter );
+}
+
+// NOTE: The room an invitation is being joined to, until the node answers the join - "" otherwise.
+var g_joining = "";
+
+// NOTE: A join the node refused (2026-12-06: an invitation to a room since closed, or no longer taking its people, opened as an empty
+// room with the node's own error over it) - back to the invitation, saying it can't be used, Decline left to take it away.
+function join_refused( room )
+{
+   if( find_invitation( room ) === null )
+      return;
+
+   select_invitation( room );
+
+   document.getElementById( "invite_text" ).textContent = "This invitation can't be used any more - the room may have been closed. "
+    + "Decline it to take it away.";
+   document.getElementById( "invite_join" ).hidden = true;
 }
 
 // NOTE: An invitation accepted without opening its room - its token given in a quiet read, as opening it would.
@@ -4061,10 +4083,17 @@ function on_messages_response( response, asked_for, replace, again )
 
       g_last_poll = Date.now( );
 
+      var joining = replace && ( asked_for === g_joining );
+
+      if( joining )
+         g_joining = "";
+
       // NOTE: A time-out has its own notice, from 'note_timeout'. Not said for a room left meanwhile (found by review, 2026-11-13).
       if( result.error !== "" )
       {
-         if( !is_timeout_response( response ) && ( asked_for === g_room ) )
+         if( joining && !is_timeout_response( response ) && ( asked_for === g_room ) )
+            join_refused( asked_for );
+         else if( !is_timeout_response( response ) && ( asked_for === g_room ) )
             show_alert( result.error, "is-error", true );
 
          return;
@@ -4163,7 +4192,8 @@ function welcome_draw( )
 
    var input = document.getElementById( "composer_input" );
 
-   document.getElementById( "welcome_hello" ).hidden = document.getElementById( "composer" ).hidden || input.disabled;
+   // NOTE: Not where a member without the room's key may not post yet ("chat_member_keyless( )" - found by review).
+   document.getElementById( "welcome_hello" ).hidden = document.getElementById( "composer" ).hidden || input.disabled || chat_member_keyless( );
    document.getElementById( "welcome_keys" ).hidden = !( ( g_chat_keys === false ) && !g_chat_keys_unread );
 }
 
