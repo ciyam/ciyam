@@ -284,17 +284,6 @@ http://www.opensource.org/licenses/mit-license.php.
 
          <div class="chat-messages" id="message_list" hidden></div>
 
-         <!-- NOTE: A room with nothing said in it yet (2026-12-06, the UI review: a new account lands in General with nothing to do) -
-              what to do first, under its notices ("welcome_draw( )"). -->
-         <div class="chat-welcome" id="thread_welcome" hidden>
-            <p class="chat-welcome-text">Nothing has been said here yet.</p>
-            <div class="chat-welcome-actions">
-               <button type="button" class="chat-btn chat-btn--solid" id="welcome_hello" onclick="do_welcome_hello( )">Say hello</button>
-               <button type="button" class="chat-btn" id="welcome_new" onclick="do_open_new_message( )">Start a conversation</button>
-               <button type="button" class="chat-btn" id="welcome_keys" onclick="apps_go( 'account', 'keys', event )">Set up your keys</button>
-            </div>
-         </div>
-
          <!-- NOTE: The ten reactions, opened by a message's "react" (2026-10-28) - one at a time, beside it. -->
          <div class="chat-react-menu" id="react_menu" role="dialog" aria-label="React" hidden></div>
 
