@@ -903,13 +903,13 @@ http://www.opensource.org/licenses/mit-license.php.
                   <div class="account-card account-form" id="mine_notify">
                      <div>
                         <h2>From the chat</h2>
-                        <p class="account-lede">A notification on this computer when a message arrives and the chat is open in the
-                         background - who and where, never what was said. Kept for this account on this device.</p>
+                        <p class="account-lede">A notification when a message arrives while the chat is open in the background - who
+                         and where, never what was said. Kept for this account on this device.</p>
                      </div>
 
                      <label class="account-check">
                         <input type="checkbox" id="mine_notify_switch" onchange="do_mine_notify( this.checked )">
-                        Desktop notifications from the chat
+                        Notifications from the chat
                      </label>
 
                      <p class="account-lede" id="mine_notify_status" aria-live="polite"></p>

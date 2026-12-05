@@ -1172,6 +1172,13 @@ function show_mine_notify( )
    var on = notify_is_on( );
    var box = document.getElementById( "mine_notify_switch" );
 
+   // NOTE: On a phone its own alerts first - a phone's browser shows none from the chat (2026-12-06, the UI review).
+   var chat_card = document.getElementById( "mine_notify" );
+   var phone_card = document.getElementById( "mine_alerts" );
+
+   if( notify_is_mobile( ) && ( chat_card.compareDocumentPosition( phone_card ) & Node.DOCUMENT_POSITION_FOLLOWING ) )
+      chat_card.before( phone_card );
+
    box.checked = on;
    box.disabled = ( state !== "ok" ) && !on;
 
