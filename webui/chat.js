@@ -3777,11 +3777,10 @@ async function submit_invite( )
 }
 
 // NOTE: The names added to the list, which is changed in place - what is ticked and marked kept ("set_people( )" in "picker.js").
+// NOTE: Never admin, nor this user - Everyone included, as for a poll's voters ("invitable_names( )").
 function render_invitees( members )
 {
-   var others = ( members || [ ] ).filter( function( member ) { return member.name !== ciyam.username; } );
-
-   return invite_picker( ).set_people( others.map( function( member ) { return { name: member.name }; } ),
+   return invite_picker( ).set_people( invitable_names( members, ciyam.username ).map( function( name ) { return { name: name }; } ),
     ( g_dialog_mode === "dm" ) ? "No one else to message yet." : "No other users to invite." );
 }
 
@@ -6442,7 +6441,7 @@ function do_open_new_poll( )
 
    poll_picker( ).reset( );
    poll_picker( ).set_everyone( true );
-   poll_picker( ).set_people( poll_voter_names( g_known_users, ciyam.username ).map( function( name ) { return { name: name }; } ),
+   poll_picker( ).set_people( invitable_names( g_known_users, ciyam.username ).map( function( name ) { return { name: name }; } ),
     "No other users to invite." );
 }
 

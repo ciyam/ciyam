@@ -100,7 +100,7 @@ ok   not a direct message
 ok   not once closed
 ok   with no close time yet
 ok   another poll - by the owner or admin, once a poll's room has closed
-ok   who may be asked to vote - everyone known but its maker, never admin
+ok   who may be invited or asked to vote - everyone known but its maker, never admin
 ok   - the notice of it opened again: its close set to a time already passed, not one to come
 ok   - the newest of a room's polls takes votes; none without one
 ok   - a vote on one before it said plainly; any other refusal as the node said it

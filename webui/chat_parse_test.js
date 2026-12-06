@@ -228,9 +228,9 @@ check( "another poll - by the owner or admin, once a poll's room has closed", [
  cp.can_poll_again( "0000005", poll_entry, "bob", false, false, after_close ), cp.can_poll_again( "0000005", poll_entry, "alice", false, false, before_close ),
  cp.can_poll_again( "0000005", close_entry, "alice", false, false, after_close ), cp.can_poll_again( "0000005", poll_entry, "alice", false, true, after_close ) ],
  [ true, true, false, false, false, false ] );
-check( "who may be asked to vote - everyone known but its maker, never admin", [
- cp.poll_voter_names( [ { name: "admin" }, { name: "alice" }, { name: "bob" }, { name: "" }, null ], "alice" ),
- cp.poll_voter_names( [ { name: "alice" }, { name: "admin" } ], "admin" ), cp.poll_voter_names( null, "alice" ) ], [ [ "bob" ], [ "alice" ], [ ] ] );
+check( "who may be invited or asked to vote - everyone known but its maker, never admin", [
+ cp.invitable_names( [ { name: "admin" }, { name: "alice" }, { name: "bob" }, { name: "" }, null ], "alice" ),
+ cp.invitable_names( [ { name: "alice" }, { name: "admin" } ], "admin" ), cp.invitable_names( null, "alice" ) ], [ [ "bob" ], [ "alice" ], [ ] ] );
 check( "- the notice of it opened again: its close set to a time already passed, not one to come", [
  cp.is_reopen_notice( "set to " + close_at, String( close_at + 40 ) + "000" ), cp.is_reopen_notice( "set to " + close_at, String( close_at - 600 ) + "001" ),
  cp.is_reopen_notice( "set to REACT", String( close_at + 40 ) + "000" ) ], [ true, false, false ] );
