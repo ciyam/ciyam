@@ -282,7 +282,8 @@ http://www.opensource.org/licenses/mit-license.php.
             <!-- NOTE: Two columns as Home's (2026-10-26 - the page as wide as Home's), one under the other when narrow. -->
             <div class="account-columns">
                <div class="account-column-main">
-                  <div class="account-card account-identity">
+                  <!-- NOTE: A picture dropped on the card is taken as if chosen (2026-12-07, "install_picture_drop( )"). -->
+                  <div class="account-card account-identity" id="mine_identity">
                      <span class="account-avatar account-avatar--large" id="mine_avatar"></span>
                      <div>
                         <div class="account-identity-name" id="mine_name"></div>

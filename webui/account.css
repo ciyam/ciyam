@@ -2337,8 +2337,10 @@ th[aria-sort='descending'] .home-sort::after
    display: none;
 }
 
-/* NOTE: Files being dragged over the list - dropped, they are uploaded. */
-#files_drop.is-dropping
+/* NOTE: Files being dragged over the list - dropped, they are uploaded; a picture over Profile's card (2026-12-07) - dropped, it is
+   your picture. */
+#files_drop.is-dropping,
+#mine_identity.is-dropping
 {
    outline: 2px dashed var(--color-chat-accent);
    outline-offset: -2px;

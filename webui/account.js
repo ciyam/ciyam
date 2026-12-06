@@ -93,6 +93,8 @@ function account_main( )
    if( typeof install_files === "function" )
       install_files( );
 
+   install_picture_drop( );
+
    // NOTE: The accounts page's tab, which the chat reuses rather than opening another.
    window.name = c_tab_accounts;
 
@@ -1056,6 +1058,48 @@ async function change_picture( input )
 
    input.value = "";
 
+   await set_picture( file );
+}
+
+// NOTE: A picture dropped on Profile's card (2026-12-07) - taken as one chosen is; the card outlined while one is over it, as Your
+// files' list is.
+function install_picture_drop( )
+{
+   var card = document.getElementById( "mine_identity" );
+
+   var has_files = function( event )
+   {
+      return !!event.dataTransfer && ( Array.prototype.indexOf.call( event.dataTransfer.types, "Files" ) >= 0 );
+   };
+
+   card.addEventListener( "dragover", function( event )
+   {
+      if( has_files( event ) )
+      {
+         event.preventDefault( );
+
+         card.classList.add( "is-dropping" );
+      }
+   } );
+
+   card.addEventListener( "dragleave", function( event )
+   {
+      if( !card.contains( event.relatedTarget ) )
+         card.classList.remove( "is-dropping" );
+   } );
+
+   card.addEventListener( "drop", function( event )
+   {
+      event.preventDefault( );
+
+      card.classList.remove( "is-dropping" );
+
+      set_picture( event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[ 0 ] );
+   } );
+}
+
+async function set_picture( file )
+{
    if( !file )
       return;
 
