@@ -3858,8 +3858,12 @@ button.chat-reaction:hover
    display: none;
 }
 
+/* NOTE: Each item with its icon (2026-12-07), in the secondary text's colour beside the words. */
 .chat-composer-menu > button
 {
+   display: flex;
+   align-items: center;
+   gap: 10px;
    padding: 10px 12px;
    border: 0;
    border-radius: var(--radius-sm);
@@ -3872,6 +3876,23 @@ button.chat-reaction:hover
 }
 
 .chat-composer-menu > button[hidden]
+{
+   display: none;
+}
+
+.chat-composer-menu-icon
+{
+   flex: none;
+   color: var(--color-chat-text-secondary);
+}
+
+.chat-composer-menu-text
+{
+   flex: 1 1 auto;
+}
+
+#more_private[data-scope="private"] .is-everyone,
+#more_private[data-scope="everyone"] .is-private
 {
    display: none;
 }

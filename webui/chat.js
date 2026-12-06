@@ -8240,7 +8240,9 @@ function do_toggle_composer_more( force )
       var item = document.getElementById( "more_private" );
 
       item.hidden = scope.hidden;
-      item.textContent = ( g_recipients.length > 0 ) ? "Send to everyone" : "Private message…";
+      item.dataset.scope = ( g_recipients.length > 0 ) ? "everyone" : "private";
+
+      document.getElementById( "more_private_text" ).textContent = ( g_recipients.length > 0 ) ? "Send to everyone" : "Private message…";
 
       document.getElementById( "more_scan" ).hidden = document.getElementById( "composer_scan" ).hidden;
       document.getElementById( "more_codes" ).setAttribute( "aria-checked", document.getElementById( "composer_codes" ).checked ? "true" : "false" );
