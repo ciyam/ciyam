@@ -187,7 +187,19 @@ function chat( )
 
          set_error( "signin_error", "You signed out in another tab." );
       },
-      unsent: unsent_work
+      unsent: unsent_work,
+      in_call: chat_in_call
+   } );
+
+   // NOTE: Closed or reloaded in a call - the browser asks first, as the call would end (2026-12-07). Another app asks in the page
+   // ("in_call").
+   window.addEventListener( "beforeunload", function( event )
+   {
+      if( chat_in_call( ) )
+      {
+         event.preventDefault( );
+         event.returnValue = "";
+      }
    } );
 
    window.setInterval( update_poll_label, 1000 );
@@ -674,6 +686,14 @@ function do_menu_linked_tab( )
 }
 
 // NOTE: What leaving for another app in this tab would lose - the switcher asks first (2026-10-09).
+// NOTE: Whether leaving this page would end a call ("call_holds_page( )") - the call code may not be read in yet.
+function chat_in_call( )
+{
+   var one = ( typeof g_call !== "undefined" ) && ( g_call !== null ) ? g_call.state : "";
+
+   return call_holds_page( one, ( typeof g_group_call !== "undefined" ) && ( g_group_call !== null ) );
+}
+
 function unsent_work( )
 {
    if( ciyam.sessid === "" )

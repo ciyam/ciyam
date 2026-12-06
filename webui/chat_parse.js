@@ -5689,6 +5689,13 @@ function group_call_failed_text( url, kind )
    return "Couldn't reach the call server" + at + " - check the connection and try again.";
 }
 
+// NOTE: Whether leaving the page would end a call (2026-12-07: "can we avoid hanging up if a user clicks away?") - a one-to-one call
+// made or taken ("call_state" its state, "" for none), not one only ringing here; or a group call joined or being joined.
+function call_holds_page( call_state, in_group_call )
+{
+   return !!in_group_call || ( ( call_state || "" ) !== "" && ( call_state !== "ringing" ) );
+}
+
 // NOTE: Why someone's video in a group call may be black, said on their tile (2026-12-06: phones showed others' tiles black) - their
 // key not decrypting it, or the call server pausing it for a slow connection; "" for neither.
 function group_call_tile_note( paused, undecrypted )
@@ -5796,6 +5803,7 @@ if( typeof module !== "undefined" )
       call_sharing_text: call_sharing_text,
       group_call_failed_text: group_call_failed_text,
       group_call_tile_note: group_call_tile_note,
+      call_holds_page: call_holds_page,
       group_call_play_text: group_call_play_text,
       group_call_failure_kind: group_call_failure_kind,
       c_group_call_stale_seconds: c_group_call_stale_seconds,

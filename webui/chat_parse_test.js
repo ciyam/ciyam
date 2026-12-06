@@ -2402,6 +2402,9 @@ check( "the call server as host and port - its own, or its scheme's; nothing for
  cp.call_server_text( "wss://node.example:7443" ), cp.call_server_text( "https://node.example/lk" ), cp.call_server_text( "ws://10.0.0.5" ),
  cp.call_server_text( "wss://[fd00::5]:7443/x" ), cp.call_server_text( "node.example:7443" ), cp.call_server_text( null ) ],
  [ "node.example:7443", "node.example:443", "10.0.0.5:80", "[fd00::5]:7443", "", "" ] );
+check( "leaving the page would end a call - one made, taken or going, or a group call; not one only ringing here", [
+ cp.call_holds_page( "", false ), cp.call_holds_page( "ringing", false ), cp.call_holds_page( "calling", false ),
+ cp.call_holds_page( "in-call", false ), cp.call_holds_page( "", true ), cp.call_holds_page( null, true ) ], [ false, false, true, true, true, true ] );
 check( "a black video in a group call said on its tile - not decrypting, or paused for a slow connection", [ cp.group_call_tile_note( false, false ),
  cp.group_call_tile_note( true, false ), cp.group_call_tile_note( true, true ), cp.group_call_tile_note( false, true ) ],
  [ "", "Video paused - slow connection", "Can't decrypt their video", "Can't decrypt their video" ] );

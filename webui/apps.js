@@ -590,6 +590,21 @@ function apps_switch_to( app, hash )
 // NOTE: In this tab - asking first, in the panel, if leaving would lose work not yet sent.
 function apps_go_here( app, hash )
 {
+   // NOTE: A call going here would end with the page (2026-12-07) - the app offered in a new tab instead, the call kept here.
+   if( g_apps_options.in_call && g_apps_options.in_call( ) )
+   {
+      apps_close( );
+
+      ask_dialog( { title: "You're in a call", text: "Leaving the chat would end it. Open " + app.title + " in a new tab and the call carries on"
+       + " here.", yes: "Open in a new tab", no: "Stay" } ).then( function( yes )
+      {
+         if( yes )
+            apps_switch_to( app, hash );
+      } );
+
+      return;
+   }
+
    var unsent = g_apps_options.unsent ? g_apps_options.unsent( ) : "";
 
    if( unsent === "" )
