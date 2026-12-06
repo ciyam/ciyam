@@ -2088,6 +2088,8 @@ function call_show( status )
    document.getElementById( "call_mute" ).hidden = ( state === "ringing" ) || ( state === "starting" );
    document.getElementById( "call_full" ).hidden = ( state !== "in-call" ) && ( state !== "connecting" );
 
+   call_float_button( "call_float", !document.getElementById( "call_full" ).hidden );
+
    if( ( state !== "in-call" ) || ( g_call === null ) || !g_call.lk )
       document.getElementById( "call_share" ).hidden = true;
 

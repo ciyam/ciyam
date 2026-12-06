@@ -807,6 +807,8 @@ function group_call_controls( )
 
    mute.hidden = camera.hidden = document.getElementById( "group_call_full" ).hidden = ( local === null );
 
+   call_float_button( "group_call_float", local !== null );
+
    var share = document.getElementById( "group_call_share" );
    var sharing = ( local !== null ) && local.isScreenShareEnabled;
 

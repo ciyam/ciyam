@@ -5696,6 +5696,12 @@ function call_holds_page( call_state, in_group_call )
    return !!in_group_call || ( ( call_state || "" ) !== "" && ( call_state !== "ringing" ) );
 }
 
+// NOTE: The columns of a call's floating window ("chat_call_float.js") for "count" tiles - small, so no more than three across.
+function call_float_cols( count )
+{
+   return ( count <= 1 ) ? 1 : ( ( count <= 4 ) ? 2 : 3 );
+}
+
 // NOTE: Why someone's video in a group call may be black, said on their tile (2026-12-06: phones showed others' tiles black) - their
 // key not decrypting it, or the call server pausing it for a slow connection; "" for neither.
 function group_call_tile_note( paused, undecrypted )
@@ -5804,6 +5810,7 @@ if( typeof module !== "undefined" )
       group_call_failed_text: group_call_failed_text,
       group_call_tile_note: group_call_tile_note,
       call_holds_page: call_holds_page,
+      call_float_cols: call_float_cols,
       group_call_play_text: group_call_play_text,
       group_call_failure_kind: group_call_failure_kind,
       c_group_call_stale_seconds: c_group_call_stale_seconds,

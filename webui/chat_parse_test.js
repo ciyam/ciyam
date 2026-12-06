@@ -2405,6 +2405,8 @@ check( "the call server as host and port - its own, or its scheme's; nothing for
 check( "leaving the page would end a call - one made, taken or going, or a group call; not one only ringing here", [
  cp.call_holds_page( "", false ), cp.call_holds_page( "ringing", false ), cp.call_holds_page( "calling", false ),
  cp.call_holds_page( "in-call", false ), cp.call_holds_page( "", true ), cp.call_holds_page( null, true ) ], [ false, false, true, true, true, true ] );
+check( "a call's floating window - one across for one, two for up to four, three after", [ 0, 1, 2, 4, 5, 9 ].map( cp.call_float_cols ),
+ [ 1, 1, 2, 2, 3, 3 ] );
 check( "a black video in a group call said on its tile - not decrypting, or paused for a slow connection", [ cp.group_call_tile_note( false, false ),
  cp.group_call_tile_note( true, false ), cp.group_call_tile_note( true, true ), cp.group_call_tile_note( false, true ) ],
  [ "", "Video paused - slow connection", "Can't decrypt their video", "Can't decrypt their video" ] );

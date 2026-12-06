@@ -5909,6 +5909,35 @@ button.chat-reaction:hover
    font-weight: 600;
 }
 
+/* NOTE: A call in its own floating window ("chat_call_float.js") - its tiles filling what the bar leaves, the bar at the foot. */
+.chat-call-float
+{
+   display: flex;
+   flex-direction: column;
+   gap: 8px;
+   box-sizing: border-box;
+   height: 100vh;
+   margin: 0;
+   padding: 8px;
+   background: var(--color-chat-bg-raised);
+   color: var(--color-chat-text);
+   font-family: var(--font-family-chat);
+}
+
+.chat-call-float .chat-group-call-tiles
+{
+   flex: 1 1 auto;
+   align-content: center;
+   width: 100%;
+   min-height: 0;
+   overflow: hidden;
+}
+
+.chat-call-float .chat-call-actions
+{
+   margin-left: auto;
+}
+
 .chat-group-call-tile
 {
    position: relative;
