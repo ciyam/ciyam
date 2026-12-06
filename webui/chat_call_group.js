@@ -31,6 +31,9 @@ const c_group_call_layout_key = "cws.call_layout";
 // NOTE: How long the one speaking stays large before another takes their place - so a cough doesn't move them.
 const c_group_call_speaker_hold_ms = 2000;
 
+// NOTE: How long "Can't decrypt their video" stays where a browser can't say when a video draws again ("EncryptionError").
+const c_group_call_undecrypted_ms = 5000;
+
 // NOTE: The calls going in each room, as last read - { <room>: { id, from, at } } ("group_call_going( )").
 var g_group_calls = { };
 
@@ -564,10 +567,27 @@ function group_call_listen( call )
       call.lk.on( event, redraw );
    } );
 
+   // NOTE: Said until their video draws a frame again - errors come and go as someone joins or a key changes, so a mark kept for good
+   // could say it of a video that plays (found by review). Where frames can't be watched, it goes after a few seconds.
    call.lk.on( events.EncryptionError, function( error, participant )
    {
-      if( participant && ( participant !== call.lk.localParticipant ) )
-         call.undecrypted[ participant.identity ] = true;
+      if( !participant || ( participant === call.lk.localParticipant ) )
+         return;
+
+      var identity = participant.identity;
+      var tile = Array.from( document.getElementById( "group_call_tiles" ).children ).filter( function( t ) { return t.dataset.identity === identity; } )[ 0 ];
+      var video = tile ? tile.querySelector( "video" ) : null;
+      var clear = function( ) { delete call.undecrypted[ identity ]; redraw( ); };
+
+      if( !call.undecrypted[ identity ] )
+      {
+         if( video && video.requestVideoFrameCallback )
+            video.requestVideoFrameCallback( clear );
+         else
+            window.setTimeout( clear, c_group_call_undecrypted_ms );
+      }
+
+      call.undecrypted[ identity ] = true;
 
       redraw( );
    } );

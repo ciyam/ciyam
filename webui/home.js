@@ -3725,7 +3725,7 @@ function render_people( )
          button.onclick = function( ) { close_row_menu( false ); act( ); };
       };
 
-      // NOTE: On a phone, where the PIN's column is not shown - the menu shows it under the row (the UI review's H4, 2026-12-06).
+      // NOTE: On a phone, where the PIN's column is not shown - the menu shows it under the row (the UI review, 2026-12-06).
       item( ".account-pin-item", ( shown ? "Hide the PIN of " : "Show the PIN of " ) + ( person.name || "this account" ),
        function( ) { toggle_pin( person.pin ); } );
       row.querySelector( ".account-pin-item" ).textContent = shown ? "Hide PIN" : "Show PIN";

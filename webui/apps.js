@@ -803,10 +803,15 @@ function own_picture_forget( )
 // which is which, wherever it is read. Sent once for each device and name, then kept here so it isn't sent again.
 const c_device_named_prefix = "cws.device_named@";
 
+// NOTE: Asked once a session at most - a node without device names is not asked again with each refresh (found by review).
+var g_device_name_asked = "";
+
 async function device_name_send( )
 {
-   if( ( ciyam.sessid === "" ) || ( typeof device_kind !== "function" ) )
+   if( ( ciyam.sessid === "" ) || ( typeof device_kind !== "function" ) || ( g_device_name_asked === ciyam.sessid ) )
       return;
+
+   g_device_name_asked = ciyam.sessid;
 
    var name = device_kind( navigator.userAgent );
    var key = c_device_named_prefix + ciyam.device;

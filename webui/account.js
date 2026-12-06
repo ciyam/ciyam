@@ -1311,7 +1311,7 @@ async function load_devices( )
 }
 
 // NOTE: Device tokens and sessions are the server's, so only "textContent" - and a token is shortened, as the console's log does
-// with long values. This browser cannot be removed from here (the server refuses). Each a compact row (the UI review's A1, 2026-12-06):
+// with long values. This browser cannot be removed from here (the server refuses). Each a compact row (the UI review, 2026-12-06):
 // its id and state, and its actions in a menu ("toggle_row_menu( )"); the signed out folded under the rest, a page of ten at a time.
 function render_devices( )
 {

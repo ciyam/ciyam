@@ -925,6 +925,15 @@ void set_device_name( const string& device, const string& name )
 
    g_cws_device_names[ device ] = name;
 
+   // NOTE: Names of devices no longer known (other than the "admin" one) are dropped.
+   for( auto i = g_cws_device_names.begin( ); i != g_cws_device_names.end( ); )
+   {
+      if( ( i->first != g_cws_admin_device ) && !g_cws_known_devices.count( i->first ) )
+         i = g_cws_device_names.erase( i );
+      else
+         ++i;
+   }
+
    ofstream outf( g_cws_device_names_file );
 
    for( auto i = g_cws_device_names.begin( ); i != g_cws_device_names.end( ); ++i )

@@ -711,7 +711,7 @@ button.account-back,
    gap: 8px;
 }
 
-/* NOTE: A compact row each (the UI review's A1, 2026-12-06) - its icon, id and state, and a menu; rules between, not cards in a card. */
+/* NOTE: A compact row each (the UI review, 2026-12-06) - its icon, id and state, and a menu; rules between, not cards in a card. */
 .account-device
 {
    display: flex;

@@ -498,9 +498,10 @@ check( "an entry from before nothing", cp.full_query( "http://h", { endpoint: "/
 var devices_entry = cp.make_log_entry( "account", "GET", "http://h/cws/devices?access=45679&device=e0f1a2&format=text&session=fff123",
  null, "a1b2c3d4 11111111111111111111*\ne5f6a7b8 22222222222222222222", t0, t1 );
 check( "a devices list keeps its devices, not their sessions", devices_entry.response, "a1b2c3d4 (session)*\ne5f6a7b8 (session)" );
-check( "- nor theirs with a device's name after it", cp.make_log_entry( "account", "GET", "http://h/cws/devices?access=45679&device=e0f1a2&format=text&session=fff123",
- null, "a1b2c3d4 11111111111111111111* Chrome on Windows\ne5f6a7b8 22222222222222222222 Safari on iPhone", t0, t1 ).response,
- "a1b2c3d4 (session)* Chrome on Windows\ne5f6a7b8 (session) Safari on iPhone" );
+check( "- nor theirs with a device's name after it, nor with Windows line ends", cp.make_log_entry( "account", "GET",
+ "http://h/cws/devices?access=45679&device=e0f1a2&format=text&session=fff123", null,
+ "a1b2c3d4 11111111111111111111* Chrome on Windows\ne5f6a7b8 22222222222222222222 Safari on iPhone\r\nc9d0e1f2 33333333333333333333\r\n", t0, t1 ).response,
+ "a1b2c3d4 (session)* Chrome on Windows\ne5f6a7b8 (session) Safari on iPhone\r\nc9d0e1f2 (session)\r\n" );
 check( "only a devices list is masked", cp.make_log_entry( "chat", "GET", "http://h/cws/messages/0000001", null, "a1b2 3456", t0, t1 ).response, "a1b2 3456" );
 
 check( "devices: the list", cp.resolve_command( "view devices" ), { kind: "cws", key: "devices|review", method: "GET", path: "/devices", name: "", options: "" } );

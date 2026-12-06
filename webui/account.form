@@ -781,7 +781,7 @@ http://www.opensource.org/licenses/mit-license.php.
 
                      <ul class="account-devices" id="mine_devices_list"></ul>
 
-                     <!-- NOTE: The signed out folded (the UI review's A1, 2026-12-06) - a page of ten at a time. -->
+                     <!-- NOTE: The signed out folded (the UI review, 2026-12-06) - a page of ten at a time. -->
                      <details class="account-devices-earlier" id="mine_devices_earlier" hidden>
                         <summary id="mine_devices_earlier_text"></summary>
                         <ul class="account-devices" id="mine_devices_earlier_list"></ul>

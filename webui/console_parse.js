@@ -1305,7 +1305,7 @@ function make_log_entry( source, method, url, body, response, started, finished 
 // NOTE: A device's name after it since 2026-12-06 - kept, as only the session is masked.
 function mask_device_sessions( text )
 {
-   return String( text || "" ).replace( /^([ \t]*[A-Za-z0-9]+[ \t]+)[A-Za-z0-9]+(\*?)(?=[ \t]|$)/gm, "$1(session)$2" );
+   return String( text || "" ).replace( /^([ \t]*[A-Za-z0-9]+[ \t]+)[A-Za-z0-9]+(\*?)(?=[ \t\r]|$)/gm, "$1(session)$2" );
 }
 
 // NOTE: The whole query for a logged request, to copy and try again (2026-10-06 - "test_web_session.html" was

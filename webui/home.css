@@ -1335,7 +1335,7 @@
    }
 }
 
-/* NOTE: On a phone each person is one compact row (the UI review's H4, 2026-12-06) - picture, name, the line under it, and "⋯": the
+/* NOTE: On a phone each person is one compact row (the UI review, 2026-12-06) - picture, name, the line under it, and "⋯": the
    status the line says already, and the PIN shown under them from the menu. */
 @media ( max-width: 640px )
 {

@@ -208,7 +208,7 @@ check( "- and what each says once done", [ ap.device_choice( known[ 0 ] ).action
 check( "- a named one said by its name too", ap.device_choice( { device: "f0e1d2c3b4a59687", signed_out: true, name: "Safari on iPhone" } ).actions[ 0 ].done,
  "The device Safari on iPhone (f0e1d2…9687) is blocked - it can't sign in as you again. If it may have your password saved, change your password too." );
 check( "with Windows line ends too", ap.parse_devices( "a1b2c3d4 111*\r\n", "x" ).length, 1 );
-// NOTE: The UI review's A1 (2026-12-06) - the signed out folded; this browser listed whatever it says.
+// NOTE: The UI review (2026-12-06) - the signed out folded; this browser listed whatever it says.
 const folded = ap.devices_folded( [ { device: "a", current: true, signed_out: true }, { device: "b", signed_out: false },
  { device: "c", signed_out: true }, { device: "d", signed_out: true } ] );
 check( "Devices: this one and those with a session listed, the signed out folded", [ folded.now.map( function( d ) { return d.device; } ),
