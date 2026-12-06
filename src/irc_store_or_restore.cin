@@ -137,6 +137,7 @@
 
             ; NOTE: Finds the oldest queued unix unique key value for any user.
             .system_variable %NEXT_QUEUE_PREFIX%_***
+
             @ifdef $OUTPUT
             @{
                ~printf '%b\n' "$OUTPUT" | cut -c 1-13 | sort | head -c 13 >$IRC_TEMP_FILE
@@ -159,7 +160,9 @@
             @:NEXT_CHECK_ITEM
 
             IS_PINNED=
+
             .system_variable $NEXT_PINNED_ROOM:$NEXT_ITEM
+
             @ifdef $OUTPUT
                IS_PINNED=1
             @endif
@@ -167,6 +170,7 @@
             @ifndef $IS_PINNED
             @{
                PURGE_THIS_MESSAGE=
+
                @ifndef $OLDEST_QUEUED_MESSAGE
                   PURGE_THIS_MESSAGE=1
                @else
@@ -365,7 +369,9 @@
          !!@:OUTER_LOOP
 
          @:OUTER_END_LOOP
+
          >
+         .system_variable @irc_amend 1
       @}
       @endif
    @}
