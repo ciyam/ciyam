@@ -489,16 +489,19 @@ function call_apply( room, other, calls )
 
 // ---- Media and the connection
 
-// NOTE: The camera and the microphone - the microphone alone if there is no camera.
+// NOTE: The camera and the microphone - the microphone alone if there is no camera. Its echo and noise taken out and its level kept
+// even, asked by name (2026-12-07) - as a group call's are (LiveKit's own defaults), not left to the browser's.
+const c_call_audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
 async function call_media( )
 {
    try
    {
-      return await navigator.mediaDevices.getUserMedia( { audio: true, video: true } );
+      return await navigator.mediaDevices.getUserMedia( { audio: c_call_audio, video: true } );
    }
    catch( e )
    {
-      return await navigator.mediaDevices.getUserMedia( { audio: true } );
+      return await navigator.mediaDevices.getUserMedia( { audio: c_call_audio } );
    }
 }
 
