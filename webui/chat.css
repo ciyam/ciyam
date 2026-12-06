@@ -3291,6 +3291,18 @@ button.chat-reaction:hover
    display: none;
 }
 
+/* NOTE: Deleted as it was read - "Message deleted" for a few seconds first (2026-12-07, "fold_deleted( )"). */
+.chat-message.is-deleted.is-just-deleted
+{
+   display: grid;
+}
+
+.chat-message.is-just-deleted .chat-message-body
+{
+   color: var(--color-chat-text-secondary);
+   font-style: italic;
+}
+
 /* NOTE: One deleted as it was read - folded away, so the thread doesn't jump ("fold_away( )"). */
 .chat-message.is-folding-away
 {

@@ -4570,6 +4570,20 @@ function fold_away( row )
    window.setTimeout( done, 600 );
 }
 
+// NOTE: As long as your own deletion's Undo is offered ("c_undo_delete_ms").
+const c_deleted_shown_ms = 8000;
+
+// NOTE: "Message deleted" said, now folded away - unless the room was left, or it was drawn again meanwhile (an Undo).
+function fold_deleted( row )
+{
+   if( !row.isConnected || !row.classList.contains( "is-just-deleted" ) )
+      return;
+
+   fold_away( row );
+
+   row.classList.remove( "is-just-deleted" );
+}
+
 function append_messages( messages )
 {
    var list = document.getElementById( "message_list" );
@@ -4599,11 +4613,17 @@ function append_messages( messages )
             again.dataset.day = drawn.dataset.day || "";
             again.dataset.unique = entry.unique;
 
-            // NOTE: Deleted while shown - folded away in its place, not taken at once (2026-12-01).
-            if( entry.deleted && !drawn.classList.contains( "is-deleted" ) )
-               fold_away( drawn );
+            // NOTE: Deleted while shown - "Message deleted" in its place for a few seconds, then folded away (2026-12-01; said first
+            // since 2026-12-07: gone at once, it wasn't clear what had happened).
+            var just_deleted = ( entry.deleted && !drawn.classList.contains( "is-deleted" ) );
+
+            if( just_deleted )
+               again.classList.add( "is-just-deleted" );
 
             drawn.replaceWith( again );
+
+            if( just_deleted )
+               window.setTimeout( fold_deleted, c_deleted_shown_ms, again );
 
             ++changed;
          }
