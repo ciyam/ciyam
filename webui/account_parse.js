@@ -519,6 +519,7 @@ const c_account_sections = [
    { key: "contacts", title: "Contacts" },
    { key: "devices", title: "Devices" },
    { key: "notify", title: "Notifications" },
+   { key: "preferences", title: "Preferences" },
    { key: "password", title: "Password" }
 ];
 

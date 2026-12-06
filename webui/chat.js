@@ -469,12 +469,6 @@ function chat_menu_tech( facts, actions )
    actions.appendChild( console_link );
 }
 
-// NOTE: Changed in another tab ("theme.js").
-function on_theme_changed( )
-{
-   apps_menu_theme( );
-}
-
 // ====================================================================
 // Desktop notifications (2026-10-20) - from the chat only, while it is open but not in front; who and where, never
 // what was said ("notifications_due( )" and "messages_notification( )" in "chat_parse.js"). Offered once by a bar, then

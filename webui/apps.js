@@ -1513,8 +1513,9 @@ function apps_rail_item( app, in_bar )
    return item;
 }
 
-// NOTE: The one account menu (2026-12-04) - the chat's, now every app's: who is signed in, My account, what the page adds, Theme,
-// Technical details and Sign out. Its ids are the chat's, so what the chat fills and its suites find are where they were.
+// NOTE: The one account menu (2026-12-04) - the chat's, now every app's: who is signed in, My account, what the page adds,
+// Preferences, About CIYAM, Technical details and Sign out (Theme a step-through item until 2026-12-06 - now in Preferences). Its
+// ids are the chat's, so what the chat fills and its suites find are where they were.
 function apps_user_menu( )
 {
    var wrap = apps_element( "div", "chat-user apps-rail-user" );
@@ -1589,17 +1590,32 @@ function apps_user_menu( )
       menu.appendChild( item );
    } );
 
-   // NOTE: Light, dark or as the device is set ("theme.js") - each click the next; the menu stays open, so each step is seen.
-   var theme = apps_menu_item( "menu_theme", "Theme", "menu_theme_state" );
+   // NOTE: The theme and what else is set for this device - My account's Preferences (2026-12-06).
+   var preferences = apps_menu_item( "menu_preferences", "Preferences…" );
 
-   theme.addEventListener( "click", function( )
+   preferences.addEventListener( "click", function( event )
    {
-      theme_set( theme_next( theme_get( ) ) );
+      apps_menu_close( false );
 
-      apps_menu_theme( );
+      if( g_apps_options.current === "account" )
+         window.location.hash = "preferences";
+      else
+         apps_go( "account", "preferences", event );
    } );
 
-   menu.appendChild( theme );
+   menu.appendChild( preferences );
+
+   // NOTE: About - as the rail's mark opens it, and on a phone, which has no rail (2026-12-06).
+   var about = apps_menu_item( "menu_about", "About CIYAM" );
+
+   about.addEventListener( "click", function( )
+   {
+      apps_menu_close( false );
+
+      apps_about( );
+   } );
+
+   menu.appendChild( about );
 
    // NOTE: The session's details - a fold, closed at first but for admin, with Copy ("apps_tech_install( )"). "Session type" is
    // the server's term - "[adm]" for a session opened with the admin PIN, "[std]" for any other.
@@ -1662,10 +1678,10 @@ function apps_user_menu( )
    wrap.appendChild( avatar );
    wrap.appendChild( menu );
 
-   // NOTE: A click anywhere outside it closes it, as Escape does.
+   // NOTE: A click anywhere outside it closes it, as Escape does - the menu itself included where it is a sheet, out of the rail.
    document.addEventListener( "click", function( event )
    {
-      if( !menu.hidden && !event.target.closest( ".apps-rail-user" ) )
+      if( !menu.hidden && !event.target.closest( ".apps-rail-user" ) && !event.target.closest( "#user_menu" ) )
          apps_menu_close( false );
    } );
 
@@ -1702,19 +1718,36 @@ function apps_menu_item( id, label, state_id )
    return item;
 }
 
-function apps_menu_theme( )
-{
-   var state = document.getElementById( "menu_theme_state" );
+// NOTE: "opener" - on a phone, which has no rail, what opened it (My account's row): the menu shown from below as a sheet over the
+// page, moved out of the rail and back again on closing (2026-12-06).
+var g_apps_menu_opener = null;
 
-   if( state !== null )
-      state.textContent = theme_label( theme_get( ) );
-}
-
-function apps_menu_open( )
+function apps_menu_open( opener )
 {
    var menu = document.getElementById( "user_menu" );
 
-   apps_menu_theme( );
+   if( opener )
+   {
+      var scrim = document.getElementById( "apps_menu_scrim" );
+
+      if( scrim === null )
+      {
+         scrim = apps_element( "div", "apps-menu-scrim" );
+         scrim.id = "apps_menu_scrim";
+
+         document.body.appendChild( scrim );
+      }
+
+      g_apps_menu_opener = opener;
+
+      opener.setAttribute( "aria-expanded", "true" );
+
+      scrim.hidden = false;
+
+      menu.classList.add( "is-sheet" );
+
+      document.body.appendChild( menu );
+   }
 
    ( g_apps_options.menu_items || [ ] ).forEach( function( extra )
    {
@@ -1750,6 +1783,29 @@ function apps_menu_close( restore_focus )
    var avatar = document.getElementById( "user_avatar" );
 
    avatar.setAttribute( "aria-expanded", "false" );
+
+   if( menu.classList.contains( "is-sheet" ) )
+   {
+      menu.classList.remove( "is-sheet" );
+
+      avatar.after( menu );
+
+      document.getElementById( "apps_menu_scrim" ).hidden = true;
+
+      var opener = g_apps_menu_opener;
+
+      g_apps_menu_opener = null;
+
+      if( opener )
+      {
+         opener.setAttribute( "aria-expanded", "false" );
+
+         if( restore_focus )
+            opener.focus( );
+      }
+
+      return;
+   }
 
    if( restore_focus )
       avatar.focus( );

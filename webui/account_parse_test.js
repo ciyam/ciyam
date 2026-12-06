@@ -287,9 +287,9 @@ check( "who has just added you - a name a line; no one; an older node's error na
 
 // NOTE: My account's sections (2026-10-26) - "#mine", as the chat and Home have opened it, is the first.
 check( "My account's sections, in order", ap.account_sections( false ).map( function( s ) { return s.key; } ),
- [ "profile", "keys", "files", "contacts", "devices", "notify", "password" ] );
+ [ "profile", "keys", "files", "contacts", "devices", "notify", "preferences", "password" ] );
 check( "- Your files for everyone but admin (2026-12-01)", ap.account_sections( true ).map( function( s ) { return s.key; } ),
- [ "profile", "keys", "contacts", "devices", "notify", "password" ] );
+ [ "profile", "keys", "contacts", "devices", "notify", "preferences", "password" ] );
 check( "- the one an address asks for, else the first", [ ap.account_section( "#devices" ), ap.account_section( "keys" ),
  ap.account_section( "#mine" ), ap.account_section( "" ), ap.account_section( "#keys=00ff" ) ], [ "devices", "keys", "profile", "profile", "profile" ] );
 check( "- Your files asked for: a member's, not admin's", [ ap.account_section( "#files", false ), ap.account_section( "#files", true ) ],

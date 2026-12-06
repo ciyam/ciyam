@@ -165,16 +165,13 @@ function account_main( )
    shell_install( account_show_list );
 
    // NOTE: Theme at the foot of a phone's sections - each tap the next, as the account menu's.
-   document.getElementById( "rail_theme" ).addEventListener( "click", function( )
+   // NOTE: On a phone, the account menu from below - from the row at the foot of the sections (2026-12-06).
+   document.getElementById( "rail_user_open" ).addEventListener( "click", function( event )
    {
-      theme_set( theme_next( theme_get( ) ) );
+      event.stopPropagation( );
 
-      document.getElementById( "rail_theme_state" ).textContent = theme_label( theme_get( ) );
+      apps_menu_open( event.currentTarget );
    } );
-
-   document.getElementById( "rail_about" ).addEventListener( "click", apps_about );
-
-   document.getElementById( "app_sign_out" ).addEventListener( "click", apps_sign_out_everywhere );
 
    window.addEventListener( "hashchange", function( )
    {
@@ -644,9 +641,6 @@ function build_shell( )
    rail_sections.replaceChildren( );
 
    // NOTE: On a phone, the account menu's own at the foot of the sections (2026-12-04).
-   document.getElementById( "rail_tech_device" ).textContent = ciyam.device;
-   document.getElementById( "rail_tech_session" ).textContent = ciyam.sessid;
-   document.getElementById( "rail_theme_state" ).textContent = theme_label( theme_get( ) );
 
    account_sections( ciyam.is_admin ).forEach( function( section )
    {

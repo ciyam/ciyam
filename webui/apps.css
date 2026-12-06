@@ -672,6 +672,35 @@
    width: 264px;
 }
 
+/* NOTE: On a phone the account menu from below, over the page (2026-12-06, "apps_menu_open( )"). */
+.apps-menu-scrim
+{
+   position: fixed;
+   inset: 0;
+   z-index: 60;
+   background: var(--color-chat-scrim);
+}
+
+.chat-user-menu.is-sheet
+{
+   position: fixed;
+   top: auto;
+   right: 0;
+   bottom: 0;
+   left: 0;
+   z-index: 61;
+   width: auto;
+   max-height: 85vh;
+   overflow-y: auto;
+   padding: 10px 10px max(14px, env(safe-area-inset-bottom, 0px));
+   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.chat-user-menu.is-sheet .chat-user-menu-item
+{
+   min-height: 44px;
+}
+
 .apps-user-menu-role
 {
    font-size: var(--font-size-chat-meta);

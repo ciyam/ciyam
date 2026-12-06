@@ -32,7 +32,10 @@ const c_shell_icons = {
     + "M16.8 12.8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M10.6 19.6a3.7 3.7 0 0 1 7.2 0",
    devices: "M4 5h12v9H4zM2 18h16M19 9h3v10h-3z",
    notify: "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
-   password: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4M12 15v2"
+   password: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4M12 15v2",
+   // NOTE: Three sliders (2026-12-06) - My account's Preferences.
+   preferences: "M3 6h10M17 6h4M3 12h4M11 12h10M3 18h12M19 18h2M17 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M11 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0"
+    + "M19 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0"
 };
 
 function shell_icon( name, size )

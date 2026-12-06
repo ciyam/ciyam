@@ -218,29 +218,19 @@ http://www.opensource.org/licenses/mit-license.php.
 
       <div class="shell-rail-spacer"></div>
 
+      <!-- NOTE: On a phone, who is signed in - a row at the foot of the sections opening the account menu from below (2026-12-06,
+           the UI review: the menu's items lay open here, a fifth of the screen) - "apps_menu_open( )". -->
       <div class="shell-rail-user">
-         <div class="shell-rail-user-row">
+         <button type="button" class="shell-rail-user-open" id="rail_user_open" aria-haspopup="menu" aria-controls="user_menu"
+          aria-expanded="false">
             <span class="shell-avatar" id="rail_avatar"></span>
             <span class="shell-rail-user-text">
                <span class="shell-rail-user-name" id="rail_name"></span>
                <span class="shell-rail-user-role" id="rail_role"></span>
             </span>
-         </div>
-         <!-- NOTE: On a phone the account menu's own (2026-12-04) - the app rail's menu is a desktop's. -->
-         <button type="button" class="chat-btn shell-rail-theme" id="rail_theme">Theme: <span id="rail_theme_state"></span></button>
-         <!-- NOTE: About, as the app rail's mark has it on a computer (2026-12-04, "apps_about( )"). -->
-         <button type="button" class="chat-btn shell-rail-theme" id="rail_about">About CIYAM</button>
-         <details class="chat-tech" id="rail_tech">
-            <summary>Technical details</summary>
-            <dl class="chat-user-menu-facts">
-               <div><dt>Device:</dt> <dd class="chat-mono" id="rail_tech_device"></dd></div>
-               <div><dt>Session:</dt> <dd class="chat-mono" id="rail_tech_session"></dd></div>
-            </dl>
-            <div class="chat-tech-actions">
-               <button type="button" class="chat-btn chat-btn--small chat-tech-copy">Copy</button>
-            </div>
-         </details>
-         <button type="button" class="chat-btn" id="app_sign_out">Sign out</button>
+            <svg class="shell-rail-user-more" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>
+         </button>
       </div>
    </nav>
 
@@ -793,24 +783,6 @@ http://www.opensource.org/licenses/mit-license.php.
 
                      <div class="chat-error-text" id="mine_devices_error" role="alert"></div>
                   </div>
-
-                  <!-- NOTE: Light, dark or as the device is set (2026-12-01) - for every app on this device ("theme.js"); in the
-                       chat's account menu too. -->
-                  <div class="account-card account-form" id="mine_theme">
-                     <div>
-                        <h2>Theme</h2>
-                        <p class="account-lede">How the apps look on this device.</p>
-                     </div>
-
-                     <div class="account-theme-choices" role="radiogroup" aria-label="Theme">
-                        <label class="account-check"><input type="radio" name="mine_theme" value="device"
-                         onchange="do_mine_theme( this.value )"> Match this device</label>
-                        <label class="account-check"><input type="radio" name="mine_theme" value="light"
-                         onchange="do_mine_theme( this.value )"> Light</label>
-                        <label class="account-check"><input type="radio" name="mine_theme" value="dark"
-                         onchange="do_mine_theme( this.value )"> Dark</label>
-                     </div>
-                  </div>
                </div>
 
                <div class="account-column-side">
@@ -946,6 +918,37 @@ http://www.opensource.org/licenses/mit-license.php.
                      </div>
 
                      <p class="account-lede" id="mine_alerts_status" role="status" aria-live="polite"></p>
+                  </div>
+               </div>
+            </div>
+         </section>
+
+         <!-- ------------------------------------------------------------ Preferences -->
+         <!-- NOTE: How the apps are on this device (2026-12-06, the UI review) - the theme, and room for what is to come. -->
+         <section class="account-section" id="section_preferences" hidden>
+            <div>
+               <h1 tabindex="-1">Preferences</h1>
+               <p class="account-lede">How the apps look and behave on this device.</p>
+            </div>
+
+            <div class="account-columns">
+               <div class="account-column-main">
+                  <!-- NOTE: Light, dark or as the device is set (2026-12-01) - for every app on this device ("theme.js"). Here since
+                       2026-12-06 (the UI review: under Devices, and a step-through button in the account menu). -->
+                  <div class="account-card account-form" id="mine_theme">
+                     <div>
+                        <h2>Theme</h2>
+                        <p class="account-lede">How the apps look on this device.</p>
+                     </div>
+
+                     <div class="account-theme-choices" role="radiogroup" aria-label="Theme">
+                        <label class="account-check"><input type="radio" name="mine_theme" value="device"
+                         onchange="do_mine_theme( this.value )"> Match this device</label>
+                        <label class="account-check"><input type="radio" name="mine_theme" value="light"
+                         onchange="do_mine_theme( this.value )"> Light</label>
+                        <label class="account-check"><input type="radio" name="mine_theme" value="dark"
+                         onchange="do_mine_theme( this.value )"> Dark</label>
+                     </div>
                   </div>
                </div>
             </div>
