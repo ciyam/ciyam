@@ -212,6 +212,9 @@ const size_t c_keys_guard_max_rounds = 1000000;
 constexpr const char* c_username_suffix = "@";
 
 constexpr const char* c_device_map_file = ".devices";
+constexpr const char* c_device_names_file = ".device_names";
+
+const size_t c_device_name_max_length = 40;
 
 constexpr const char* c_irc_keyid_prefix = "@irc_keyid_";
 constexpr const char* c_irc_times_prefix = "@irc_times_";
@@ -298,6 +301,8 @@ constexpr const char* c_cws_request_users_update_options_keys = "keys";
 constexpr const char* c_cws_request_users_update_options_password = "password";
 
 constexpr const char* c_cws_request_devices_delete_options_block = "block";
+
+constexpr const char* c_cws_request_devices_update_options_name = "name";
 
 constexpr const char* c_cws_request_messages_create_options_for = "for";
 constexpr const char* c_cws_request_messages_create_options_text = "text";
@@ -410,11 +415,13 @@ mutex g_mutex;
 string g_cws_artifacts_dir;
 
 string g_cws_device_map_file;
+string g_cws_device_names_file;
 
 bool g_cws_admin_locked = false;
 
 int64_t g_helper_check_tm_val = 0;
 int64_t g_devices_check_tm_val = 0;
+int64_t g_device_names_check_tm_val = 0;
 
 atomic< size_t > g_cws_active_commands;
 
@@ -424,6 +431,7 @@ set< string > g_cws_session_requests;
 
 set< string > g_cws_sanctioned_requests;
 
+map< string, string > g_cws_device_names;
 map< string, string > g_cws_known_devices;
 
 map< string, unique_ptr< sio_graph > > g_model_meta_data;
@@ -880,6 +888,46 @@ void store_known_devices( )
    ofstream outf( g_cws_device_map_file );
 
    for( auto i = g_cws_known_devices.begin( ); i != g_cws_known_devices.end( ); ++i )
+      outf << i->first << '=' << i->second << '\n';
+}
+
+// NOTE: A device's name is what its own browser says it is (such as "Chrome on Windows")
+// so is limited to letters, digits, spaces and a few punctuation characters (and cannot
+// start or end with a space).
+bool is_device_name( const string& name )
+{
+   if( name.empty( ) || ( name.length( ) > c_device_name_max_length )
+    || ( name[ 0 ] == ' ' ) || ( name[ name.length( ) - 1 ] == ' ' ) )
+      return false;
+
+   for( size_t i = 0; i < name.length( ); i++ )
+   {
+      char ch = name[ i ];
+
+      if( !( ( ch >= '0' ) && ( ch <= '9' ) ) && !( ( ch >= 'A' ) && ( ch <= 'Z' ) )
+       && !( ( ch >= 'a' ) && ( ch <= 'z' ) ) && ( string( " ()-./_" ).find( ch ) == string::npos ) )
+         return false;
+   }
+
+   return true;
+}
+
+string get_device_name( const string& device )
+{
+   guard g( g_mutex );
+
+   return ( !g_cws_device_names.count( device ) ? string( ) : g_cws_device_names[ device ] );
+}
+
+void set_device_name( const string& device, const string& name )
+{
+   guard g( g_mutex );
+
+   g_cws_device_names[ device ] = name;
+
+   ofstream outf( g_cws_device_names_file );
+
+   for( auto i = g_cws_device_names.begin( ); i != g_cws_device_names.end( ); ++i )
       outf << i->first << '=' << i->second << '\n';
 }
 
@@ -2987,6 +3035,29 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
       if( g_cws_device_map_file.empty( ) )
          g_cws_device_map_file = g_cws_artifacts_dir + '/' + string( c_device_map_file );
 
+      if( g_cws_device_names_file.empty( ) )
+         g_cws_device_names_file = g_cws_artifacts_dir + '/' + string( c_device_names_file );
+
+      if( !file_exists( g_cws_device_names_file ) )
+      {
+         g_device_names_check_tm_val = 0;
+
+         g_cws_device_names.clear( );
+      }
+      else
+      {
+         int64_t new_tm_val = last_modification_time( g_cws_device_names_file );
+
+         if( new_tm_val > g_device_names_check_tm_val )
+         {
+            g_device_names_check_tm_val = new_tm_val;
+
+            g_cws_device_names.clear( );
+
+            buffer_file_items( g_cws_device_names_file, g_cws_device_names );
+         }
+      }
+
       if( !is_identity_none )
       {
          if( !file_exists( g_cws_device_map_file ) )
@@ -3689,10 +3760,43 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   for( auto i = known_devices.begin( ); i != known_devices.end( ); ++i )
                      lines.push_back( *i + " 00000000000000000000" );
 
+                  // NOTE: A device named by its own browser has its name appended (after a space).
+                  for( size_t i = 0; i < lines.size( ); i++ )
+                  {
+                     string name( get_device_name( lines[ i ].substr( 0, lines[ i ].find( ' ' ) ) ) );
+
+                     if( !name.empty( ) )
+                        lines[ i ] += ' ' + name;
+                  }
+
                   if( !is_json_output )
                      response = join( lines, '\n' );
                   else
                      response = as_json_array( "all_devices", lines, true );
+               }
+               else if( is_put_request && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_devices_prefix ) )
+               {
+                  string target( uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_devices_prefix ) ) );
+
+                  string name( option_parameters[ c_cws_request_devices_update_options_name ] );
+
+                  if( target != device )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "Only your current device can be named.";
+                  else if( !is_device_name( name ) )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "Invalid device name.";
+                  else
+                  {
+                     found = true;
+
+                     set_device_name( device, name );
+
+                     if( !is_json_output )
+                        response = "Device named.";
+                     else
+                        response = "{\"message\":\"Device named.\"}";
+                  }
                }
                else if( is_delete_request && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_devices_prefix ) )
                {
