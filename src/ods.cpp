@@ -273,11 +273,11 @@ class log_stream : public read_write_stream
    {
 #ifdef __GNUG__
       if( !use_sync )
-         fd = _open( p_file_name, O_RDWR | O_CREAT, ODS_DEFAULT_PERMS );
+         fd = _open( p_file_name, O_RDWR | O_CREAT | O_CLOEXEC, ODS_DEFAULT_PERMS );
       else
-         fd = _open( p_file_name, O_RDWR | O_CREAT | O_SYNC, ODS_DEFAULT_PERMS );
+         fd = _open( p_file_name, O_RDWR | O_SYNC | O_CREAT | O_CLOEXEC, ODS_DEFAULT_PERMS );
 #else
-      fd = _sopen( p_file_name, O_BINARY | _O_RDWR | _O_CREAT, SH_DENYWR, S_IREAD | S_IWRITE );
+      fd = _sopen( p_file_name, _O_RDWR | _O_CREAT | O_BINARY | _O_CLOEXEC, SH_DENYWR, S_IREAD | S_IWRITE );
 #endif
       if( fd <= 0 )
          THROW_ODS_ERROR( "unexpected bad handle at " STRINGIZE( __LINE__ ) );
@@ -1196,9 +1196,9 @@ header_file::header_file( const char* p_file_name, ods::write_mode w_mode, bool 
  use_sync_write( use_sync_write )
 {
    if( !use_sync_write )
-      handle = _open( p_file_name, O_RDWR | O_CREAT, ODS_DEFAULT_PERMS );
+      handle = _open( p_file_name, O_RDWR | O_CREAT | O_CLOEXEC, ODS_DEFAULT_PERMS );
    else
-      handle = _open( p_file_name, O_RDWR | O_CREAT | O_SYNC, ODS_DEFAULT_PERMS );
+      handle = _open( p_file_name, O_RDWR | O_SYNC | O_CREAT | O_CLOEXEC, ODS_DEFAULT_PERMS );
 
    if( handle )
    {
@@ -1408,11 +1408,11 @@ class ods_data_cache_buffer : public cache_base< ods_data_entry_buffer >
       {
 #ifdef __GNUG__
          if( !use_sync_file_writes )
-            write_data_handle = _open( fname.c_str( ), O_WRONLY | O_CREAT | O_DIRECT, ODS_DEFAULT_PERMS );
+            write_data_handle = _open( fname.c_str( ), O_CREAT | O_DIRECT | O_WRONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
          else
-            write_data_handle = _open( fname.c_str( ), O_WRONLY | O_CREAT | O_SYNC | O_DIRECT, ODS_DEFAULT_PERMS );
+            write_data_handle = _open( fname.c_str( ), O_SYNC | O_CREAT | O_DIRECT | O_WRONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
 #else
-         write_data_handle = _sopen( fname.c_str( ), O_BINARY | O_WRONLY | O_CREAT, SH_DENYNO, S_IREAD | S_IWRITE );
+         write_data_handle = _sopen( fname.c_str( ), O_CREAT | O_BINARY | O_WRONLY | O_CLOEXEC, SH_DENYNO, S_IREAD | S_IWRITE );
 #endif
          if( write_data_handle <= 0 )
             THROW_ODS_ERROR( "unexpected bad handle at " STRINGIZE( __LINE__ ) );
@@ -1486,11 +1486,11 @@ class ods_data_cache_buffer : public cache_base< ods_data_entry_buffer >
       {
 #ifdef __GNUG__
          if( !use_sync_file_writes )
-            read_data_handle = _open( fname.c_str( ), O_RDONLY | O_CREAT | O_DIRECT, ODS_DEFAULT_PERMS );
+            read_data_handle = _open( fname.c_str( ), O_CREAT | O_DIRECT | O_RDONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
          else
-            read_data_handle = _open( fname.c_str( ), O_RDONLY | O_CREAT | O_SYNC | O_DIRECT, ODS_DEFAULT_PERMS );
+            read_data_handle = _open( fname.c_str( ), O_SYNC | O_CREAT | O_DIRECT | O_RDONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
 #else
-         read_data_handle = _sopen( fname.c_str( ), O_BINARY | O_RDONLY | O_CREAT, SH_DENYNO, S_IREAD | S_IWRITE );
+         read_data_handle = _sopen( fname.c_str( ), O_CREAT | O_BINARY | O_RDONLY | O_CLOEXEC, SH_DENYNO, S_IREAD | S_IWRITE );
 #endif
          if( read_data_handle <= 0 )
             THROW_ODS_ERROR( "unexpected bad handle at " STRINGIZE( __LINE__ ) );
@@ -1535,11 +1535,11 @@ class ods_data_cache_buffer : public cache_base< ods_data_entry_buffer >
       {
 #ifdef __GNUG__
          if( !use_sync_file_writes )
-            write_data_handle = _open( fname.c_str( ), O_WRONLY | O_CREAT | O_DIRECT, ODS_DEFAULT_PERMS );
+            write_data_handle = _open( fname.c_str( ), O_CREAT | O_DIRECT | O_WRONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
          else
-            write_data_handle = _open( fname.c_str( ), O_WRONLY | O_CREAT | O_SYNC | O_DIRECT, ODS_DEFAULT_PERMS );
+            write_data_handle = _open( fname.c_str( ), O_SYNC | O_CREAT | O_DIRECT | O_WRONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
 #else
-         write_data_handle = _sopen( fname.c_str( ), O_BINARY | O_WRONLY | O_CREAT, SH_DENYNO, S_IREAD | S_IWRITE );
+         write_data_handle = _sopen( fname.c_str( ), O_CREAT | O_BINARY | O_WRONLY | O_CLOEXEC, SH_DENYNO, S_IREAD | S_IWRITE );
 #endif
          if( write_data_handle <= 0 )
             THROW_ODS_ERROR( "unexpected bad handle at " STRINGIZE( __LINE__ ) );
@@ -1627,11 +1627,11 @@ class ods_index_cache_buffer : public cache_base< ods_index_entry_buffer >
       {
 #ifdef __GNUG__
          if( !use_sync_file_writes )
-            read_index_handle = _open( file_name.c_str( ), O_RDONLY | O_DIRECT );
+            read_index_handle = _open( file_name.c_str( ), O_DIRECT | O_RDONLY | O_CLOEXEC );
          else
-            read_index_handle = _open( file_name.c_str( ), O_RDONLY | O_SYNC | O_DIRECT );
+            read_index_handle = _open( file_name.c_str( ), O_SYNC | O_DIRECT | O_RDONLY | O_CLOEXEC );
 #else
-         read_index_handle = _sopen( file_name.c_str( ), O_BINARY | O_RDONLY, SH_DENYNO );
+         read_index_handle = _sopen( file_name.c_str( ), O_BINARY | O_RDONLY | O_CLOEXEC, SH_DENYNO );
 #endif
          if( read_index_handle <= 0 )
             THROW_ODS_ERROR( "unexpected bad handle at " STRINGIZE( __LINE__ ) );
@@ -1658,11 +1658,11 @@ class ods_index_cache_buffer : public cache_base< ods_index_entry_buffer >
       {
 #ifdef __GNUG__
          if( !use_sync_file_writes )
-            read_index_handle = _open( file_name.c_str( ), O_RDONLY | O_CREAT | O_DIRECT, ODS_DEFAULT_PERMS );
+            read_index_handle = _open( file_name.c_str( ), O_CREAT | O_DIRECT | O_RDONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
          else
-            read_index_handle = _open( file_name.c_str( ), O_RDONLY | O_CREAT | O_SYNC | O_DIRECT, ODS_DEFAULT_PERMS );
+            read_index_handle = _open( file_name.c_str( ), O_SYNC | O_CREAT | O_DIRECT | O_RDONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
 #else
-         read_index_handle = _sopen( file_name.c_str( ), O_BINARY | O_RDONLY | O_CREAT, SH_DENYNO, S_IREAD | S_IWRITE );
+         read_index_handle = _sopen( file_name.c_str( ), O_CREAT | O_BINARY | O_RDONLY | O_CLOEXEC, SH_DENYNO, S_IREAD | S_IWRITE );
 #endif
          if( read_index_handle <= 0 )
             THROW_ODS_ERROR( "unexpected bad handle at " STRINGIZE( __LINE__ ) );
@@ -1672,11 +1672,11 @@ class ods_index_cache_buffer : public cache_base< ods_index_entry_buffer >
       {
 #ifdef __GNUG__
          if( !use_sync_file_writes )
-            write_index_handle = _open( file_name.c_str( ), O_WRONLY | O_CREAT | O_DIRECT, ODS_DEFAULT_PERMS );
+            write_index_handle = _open( file_name.c_str( ), O_CREAT | O_DIRECT | O_WRONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
          else
-            write_index_handle = _open( file_name.c_str( ), O_WRONLY | O_CREAT | O_SYNC | O_DIRECT, ODS_DEFAULT_PERMS );
+            write_index_handle = _open( file_name.c_str( ), O_SYNC | O_CREAT | O_DIRECT | O_WRONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
 #else
-         write_index_handle = _sopen( file_name.c_str( ), O_BINARY | O_WRONLY | O_CREAT, SH_DENYNO, S_IREAD | S_IWRITE );
+         write_index_handle = _sopen( file_name.c_str( ), O_CREAT | O_BINARY | O_WRONLY | O_CLOEXEC, SH_DENYNO, S_IREAD | S_IWRITE );
 #endif
          if( write_index_handle <= 0 )
             THROW_ODS_ERROR( "unexpected bad handle at " STRINGIZE( __LINE__ ) );
@@ -1744,11 +1744,11 @@ class ods_index_cache_buffer : public cache_base< ods_index_entry_buffer >
       {
 #ifdef __GNUG__
          if( !use_sync_file_writes )
-            read_index_handle = _open( file_name.c_str( ), O_RDONLY | O_CREAT | O_DIRECT, ODS_DEFAULT_PERMS );
+            read_index_handle = _open( file_name.c_str( ), O_CREAT | O_DIRECT | O_RDONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
          else
-            read_index_handle = _open( file_name.c_str( ), O_RDONLY | O_CREAT | O_SYNC | O_DIRECT, ODS_DEFAULT_PERMS );
+            read_index_handle = _open( file_name.c_str( ), O_SYNC | O_CREAT | O_DIRECT | O_RDONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
 #else
-         read_index_handle = _sopen( file_name.c_str( ), O_BINARY | O_RDONLY | O_CREAT, SH_DENYNO, S_IREAD | S_IWRITE );
+         read_index_handle = _sopen( file_name.c_str( ), O_CREAT | O_BINARY | O_RDONLY | O_CLOEXEC, SH_DENYNO, S_IREAD | S_IWRITE );
 #endif
          if( read_index_handle <= 0 )
             THROW_ODS_ERROR( "unexpected bad handle at " STRINGIZE( __LINE__ ) );
@@ -1787,11 +1787,11 @@ class ods_index_cache_buffer : public cache_base< ods_index_entry_buffer >
       {
 #ifdef __GNUG__
          if( !use_sync_file_writes )
-            write_index_handle = _open( file_name.c_str( ), O_WRONLY | O_CREAT | O_DIRECT, ODS_DEFAULT_PERMS );
+            write_index_handle = _open( file_name.c_str( ), O_CREAT | O_DIRECT | O_WRONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
          else
-            write_index_handle = _open( file_name.c_str( ), O_WRONLY | O_CREAT | O_SYNC | O_DIRECT, ODS_DEFAULT_PERMS );
+            write_index_handle = _open( file_name.c_str( ), O_SYNC | O_CREAT | O_DIRECT | O_WRONLY | O_CLOEXEC, ODS_DEFAULT_PERMS );
 #else
-         write_index_handle = _sopen( file_name.c_str( ), O_BINARY | O_WRONLY | O_CREAT, SH_DENYNO, S_IREAD | S_IWRITE );
+         write_index_handle = _sopen( file_name.c_str( ), O_CREAT | O_BINARY | O_WRONLY | O_CLOEXEC, SH_DENYNO, S_IREAD | S_IWRITE );
 #endif
          if( write_index_handle <= 0 )
             THROW_ODS_ERROR( "unexpected bad handle at " STRINGIZE( __LINE__ ) );
@@ -1934,11 +1934,11 @@ class ods_trans_op_cache_buffer : public cache_base< trans_op_buffer >
 
 #ifdef __GNUG__
          if( !use_sync_file_writes )
-            tran_ops_handle = _open( file_name.c_str( ), O_RDWR | O_CREAT | O_DIRECT, ODS_DEFAULT_PERMS );
+            tran_ops_handle = _open( file_name.c_str( ), O_RDWR | O_CREAT | O_DIRECT | O_CLOEXEC, ODS_DEFAULT_PERMS );
          else
-            tran_ops_handle = _open( file_name.c_str( ), O_RDWR | O_CREAT | O_SYNC | O_DIRECT, ODS_DEFAULT_PERMS );
+            tran_ops_handle = _open( file_name.c_str( ), O_RDWR | O_SYNC | O_CREAT | O_DIRECT | O_CLOEXEC, ODS_DEFAULT_PERMS );
 #else
-         tran_ops_handle = _sopen( file_name.c_str( ), O_BINARY | O_RDWR | O_CREAT, SH_DENYNO, S_IREAD | S_IWRITE );
+         tran_ops_handle = _sopen( file_name.c_str( ), O_RDWR | O_CREAT | O_BINARY | O_CLOEXEC, SH_DENYNO, S_IREAD | S_IWRITE );
 #endif
 
          if( tran_ops_handle <= 0 )
@@ -2093,11 +2093,11 @@ class ods_trans_data_cache_buffer : public cache_base< trans_data_buffer >
 
 #ifdef __GNUG__
          if( !use_sync_file_writes )
-            tran_data_handle = _open( file_name.c_str( ), O_RDWR | O_CREAT | O_DIRECT, ODS_DEFAULT_PERMS );
+            tran_data_handle = _open( file_name.c_str( ), O_RDWR | O_CREAT | O_DIRECT | O_CLOEXEC, ODS_DEFAULT_PERMS );
          else
-            tran_data_handle = _open( file_name.c_str( ), O_RDWR | O_CREAT | O_SYNC | O_DIRECT, ODS_DEFAULT_PERMS );
+            tran_data_handle = _open( file_name.c_str( ), O_RDWR | O_SYNC | O_CREAT | O_DIRECT | O_CLOEXEC, ODS_DEFAULT_PERMS );
 #else
-         tran_data_handle = _sopen( file_name.c_str( ), O_BINARY | O_RDWR | O_CREAT, SH_DENYNO, S_IREAD | S_IWRITE );
+         tran_data_handle = _sopen( file_name.c_str( ), O_RDWR | O_CREAT | O_BINARY | O_CLOEXEC, SH_DENYNO, S_IREAD | S_IWRITE );
 #endif
 
          if( tran_data_handle <= 0 )
@@ -4474,6 +4474,7 @@ void ods::dump_transaction_log( ostream& os, bool omit_dtms,
       THROW_ODS_ERROR( "database instance in bad state" );
 
    fstream fs;
+
    fs.open( p_impl->tranlog_file_name.c_str( ), ios::in | ios::binary );
 
    if( !fs )
@@ -5165,11 +5166,13 @@ void ods::bulk_operation_pause( )
    DEBUG_LOG( "ods::bulk_operation_pause( )" );
 
    *p_impl->rp_is_in_bulk_pause = true;
+
    bulk_operation_close( );
 
    msleep( c_bulk_pause_sleep_time );
 
    bulk_operation_open( );
+
    *p_impl->rp_is_in_bulk_pause = false;
 }
 
