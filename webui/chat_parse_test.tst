@@ -1040,6 +1040,8 @@ ok   - none on a node without LiveKit; refused, an error or anything else null
 ok   whether the node has group calls - its LiveKit address set, none, or not known
 ok   - an address from the node's config file, not checked as a setting is - ws or http too
 ok   the call server as host and port - its own, or its scheme's; nothing for an address not understood
+ok   a black video in a group call said on its tile - not decrypting, or paused for a slow connection
+ok   - a browser that won't play the call until tapped
 ok   - a join that failed, its media, its token refused, or a call lost, each naming it; one in the browser naming none
 ok   - which, from what LiveKit threw - ICE a word, not in "device" or "service"
 ok   your screen shared, said on your small picture of it (2026-12-03) - what the browser says was picked, else your screen

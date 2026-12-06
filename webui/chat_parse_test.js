@@ -2402,6 +2402,12 @@ check( "the call server as host and port - its own, or its scheme's; nothing for
  cp.call_server_text( "wss://node.example:7443" ), cp.call_server_text( "https://node.example/lk" ), cp.call_server_text( "ws://10.0.0.5" ),
  cp.call_server_text( "wss://[fd00::5]:7443/x" ), cp.call_server_text( "node.example:7443" ), cp.call_server_text( null ) ],
  [ "node.example:7443", "node.example:443", "10.0.0.5:80", "[fd00::5]:7443", "", "" ] );
+check( "a black video in a group call said on its tile - not decrypting, or paused for a slow connection", [ cp.group_call_tile_note( false, false ),
+ cp.group_call_tile_note( true, false ), cp.group_call_tile_note( true, true ), cp.group_call_tile_note( false, true ) ],
+ [ "", "Video paused - slow connection", "Can't decrypt their video", "Can't decrypt their video" ] );
+check( "- a browser that won't play the call until tapped", [ cp.group_call_play_text( true, true ), cp.group_call_play_text( false, true ),
+ cp.group_call_play_text( true, false ), cp.group_call_play_text( false, false ) ],
+ [ "", "Tap to show video", "Tap to hear the call", "Tap for video and sound" ] );
 check( "- a join that failed, its media, its token refused, or a call lost, each naming it; one in the browser naming none", [
  cp.group_call_failed_text( "wss://node.example:7443", "join" ), cp.group_call_failed_text( "wss://node.example:7443", "media" ),
  cp.group_call_failed_text( "wss://node.example:7443", "refused" ), cp.group_call_failed_text( "wss://node.example:7443", "lost" ),

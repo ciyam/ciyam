@@ -222,6 +222,8 @@ http://www.opensource.org/licenses/mit-license.php.
                   You're muted
                </span>
                <button type="button" class="chat-call-link" id="group_call_open" onclick="do_open_group_call_room( )" hidden>Open the room</button>
+               <!-- NOTE: For a browser that won't play the call by itself (2026-12-06, "do_play_group_call( )"). -->
+               <button type="button" class="chat-call-btn is-play" id="group_call_play" onclick="do_play_group_call( )" hidden></button>
                <span class="chat-call-actions">
                   <button type="button" class="chat-call-btn" id="group_call_mute" aria-pressed="false" onclick="do_mute_group_call( )" hidden>Mute</button>
                   <button type="button" class="chat-call-btn" id="group_call_camera" aria-pressed="false" onclick="do_camera_group_call( )"
@@ -817,6 +819,8 @@ http://www.opensource.org/licenses/mit-license.php.
          <span class="chat-group-call-name"></span>
          <span class="chat-group-call-state"></span>
       </span>
+      <!-- NOTE: Why their video is black, if it can be told (2026-12-06, "group_call_tile_note( )"). -->
+      <span class="chat-group-call-note" hidden></span>
    </div>
 </template>
 

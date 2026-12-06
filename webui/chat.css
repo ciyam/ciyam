@@ -5968,6 +5968,26 @@ button.chat-reaction:hover
    font-weight: 600;
 }
 
+/* NOTE: Why their video is black (2026-12-06) - at the tile's top, on a label as its name is, so it reads over any picture. */
+.chat-group-call-note
+{
+   position: absolute;
+   top: 6px;
+   left: 6px;
+   max-width: calc(100% - 12px);
+   padding: 2px 8px;
+   border-radius: var(--radius-pill);
+   background: var(--color-chat-call-label);
+   color: var(--color-chat-warning);
+   font-size: var(--font-size-chat-meta);
+   font-weight: 600;
+}
+
+.chat-group-call-note[hidden]
+{
+   display: none;
+}
+
 /* NOTE: A room's name rules said only once a name breaks them (the UI review, 2026-12-03) - its problem is said under it then. */
 #room_dialog_name_row:not( :has( #room_dialog_name_error:not( :empty ) ) ) #room_dialog_note
 {

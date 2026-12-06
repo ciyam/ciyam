@@ -5689,6 +5689,29 @@ function group_call_failed_text( url, kind )
    return "Couldn't reach the call server" + at + " - check the connection and try again.";
 }
 
+// NOTE: Why someone's video in a group call may be black, said on their tile (2026-12-06: phones showed others' tiles black) - their
+// key not decrypting it, or the call server pausing it for a slow connection; "" for neither.
+function group_call_tile_note( paused, undecrypted )
+{
+   if( undecrypted )
+      return "Can't decrypt their video";
+
+   return paused ? "Video paused - slow connection" : "";
+}
+
+// NOTE: The bar's button for a browser that won't play the call until it is tapped (2026-12-06 - an iPhone in Low Power Mode won't
+// even play a muted video by itself); "" when it plays both.
+function group_call_play_text( can_video, can_audio )
+{
+   if( !can_video && !can_audio )
+      return "Tap for video and sound";
+
+   if( !can_video )
+      return "Tap to show video";
+
+   return can_audio ? "" : "Tap to hear the call";
+}
+
 // NOTE: Which "group_call_failed_text( )" a failure to connect is, from what LiveKit threw - "media" for its peer connection (ICE as a
 // word, not within "device" or "service"), "refused" for its token, else "join".
 function group_call_failure_kind( message )
@@ -5772,6 +5795,8 @@ if( typeof module !== "undefined" )
       call_server_text: call_server_text,
       call_sharing_text: call_sharing_text,
       group_call_failed_text: group_call_failed_text,
+      group_call_tile_note: group_call_tile_note,
+      group_call_play_text: group_call_play_text,
       group_call_failure_kind: group_call_failure_kind,
       c_group_call_stale_seconds: c_group_call_stale_seconds,
       c_format_colours: c_format_colours,

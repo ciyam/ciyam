@@ -404,7 +404,7 @@ async function do_group_call( )
       return;
 
    var call = { room: room, id: ( going !== null ) ? going.id : call_new_id( ), lk: null, worker: null, connected: false, started: 0, timer: null,
-    others: 0, url: "", connecting: false, encrypted: { }, pinned: "", speaking: "", speaking_at: 0, speaking_timer: null, focus: "" };
+    others: 0, url: "", connecting: false, encrypted: { }, undecrypted: { }, pinned: "", speaking: "", speaking_at: 0, speaking_timer: null, focus: "" };
 
    g_group_call = call;
 
@@ -529,6 +529,10 @@ function group_call_listen( call )
    {
       call.encrypted[ participant ? participant.identity : call.lk.localParticipant.identity ] = enabled;
 
+      // NOTE: Decrypting again - what failed before ("EncryptionError") no longer said.
+      if( enabled && participant )
+         delete call.undecrypted[ participant.identity ];
+
       redraw( );
    } );
 
@@ -553,6 +557,21 @@ function group_call_listen( call )
 
    call.lk.on( events.ActiveSpeakersChanged, function( ) { group_call_speaking( call ); } );
 
+   // NOTE: Why a video may stay black, said rather than left (2026-12-06: phones showed others' tiles black) - the browser refusing to
+   // play until tapped, the call server pausing a video for a slow connection, or someone's frames not decrypting.
+   [ events.VideoPlaybackStatusChanged, events.AudioPlaybackStatusChanged, events.TrackStreamStateChanged ].forEach( function( event )
+   {
+      call.lk.on( event, redraw );
+   } );
+
+   call.lk.on( events.EncryptionError, function( error, participant )
+   {
+      if( participant && ( participant !== call.lk.localParticipant ) )
+         call.undecrypted[ participant.identity ] = true;
+
+      redraw( );
+   } );
+
    // NOTE: LiveKit keeps a call through a change of network itself - this is once it has given up. Its end said if nobody else was
    // left (the node may still be reached when LiveKit is not).
    call.lk.on( events.Disconnected, function( )
@@ -567,6 +586,27 @@ function group_call_listen( call )
             group_call_said_end( call );
       }
    } );
+}
+
+// NOTE: A browser that won't play the call by itself - this tap is what it waits for (LiveKit's "startVideo( )" and "startAudio( )"
+// must be called from it).
+async function do_play_group_call( )
+{
+   var call = g_group_call;
+
+   if( ( call === null ) || ( call.lk === null ) )
+      return;
+
+   try
+   {
+      await Promise.all( [ call.lk.startVideo( ), call.lk.startAudio( ) ] );
+   }
+   catch( e )
+   {
+      // NOTE: Still refused - the button stays, to try again.
+   }
+
+   group_call_draw( );
 }
 
 // NOTE: Leaving - and, the last to go, saying the call has ended.
@@ -764,6 +804,12 @@ function group_call_controls( )
    document.getElementById( "group_call_you_muted" ).hidden = !call_mic_muted( local );
    camera.setAttribute( "aria-pressed", dark ? "true" : "false" );
    camera.textContent = dark ? "Camera on" : "Camera off";
+
+   var play = document.getElementById( "group_call_play" );
+   var asks = ( local !== null ) ? group_call_play_text( call.lk.canPlaybackVideo, call.lk.canPlaybackAudio ) : "";
+
+   play.textContent = asks;
+   play.hidden = ( asks === "" );
 }
 
 // NOTE: Grid or speaker view - kept for the device; back to the grid unpins whoever was pinned.
@@ -895,6 +941,14 @@ function group_call_draw( )
 
          video.dataset.track = String( track.sid || "" );
       }
+
+      var note = tile.querySelector( ".chat-group-call-note" );
+      var said = ( ( track === null ) || ( participant === me ) ) ? ""
+       : group_call_tile_note( track.streamState === lk_client.Track.StreamState.Paused, !!call.undecrypted[ participant.identity ] );
+
+      set_text( note, said );
+
+      note.hidden = ( said === "" );
 
       tile.classList.toggle( "has-video", track !== null );
       tile.classList.toggle( "is-speaking", !!participant.isSpeaking );
