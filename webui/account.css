@@ -770,6 +770,17 @@ button.account-back,
    min-width: 0;
 }
 
+.account-device-name
+{
+   font-weight: 600;
+   overflow-wrap: anywhere;
+}
+
+.account-device-state .account-device-token
+{
+   font-size: inherit;
+}
+
 .account-device-state
 {
    font-size: var(--font-size-chat-meta);

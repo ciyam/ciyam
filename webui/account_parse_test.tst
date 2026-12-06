@@ -73,10 +73,12 @@ ok   nothing
 
 == this account's devices ======================================
 ok   each device, this browser first
+ok   - each with its name, where its browser gave one
 ok   a device signed out - its session twenty zeros
 ok   - signed in: Sign out, or Block; signed out: Block; this browser neither
 ok   - each asked first, as it is
 ok   - and what each says once done
+ok   - a named one said by its name too
 ok   with Windows line ends too
 ok   Devices: this one and those with a session listed, the signed out folded
 ok   - this device's kind, from what its browser says

@@ -184,9 +184,13 @@ heading( "this account's devices" );
 const devices_text = "a1b2c3d4 11111111111111111111*\ne5f6a7b8 22222222222222222222\nc9d0e1f2 33333333333333333333*\n";
 
 check( "each device, this browser first", ap.parse_devices( devices_text, "c9d0e1f2" ), [
- { device: "c9d0e1f2", session: "33333333333333333333", active: true, current: true, signed_out: false },
- { device: "a1b2c3d4", session: "11111111111111111111", active: true, current: false, signed_out: false },
- { device: "e5f6a7b8", session: "22222222222222222222", active: false, current: false, signed_out: false } ] );
+ { device: "c9d0e1f2", session: "33333333333333333333", active: true, current: true, signed_out: false, name: "" },
+ { device: "a1b2c3d4", session: "11111111111111111111", active: true, current: false, signed_out: false, name: "" },
+ { device: "e5f6a7b8", session: "22222222222222222222", active: false, current: false, signed_out: false, name: "" } ] );
+// NOTE: Named by its own browser (2026-12-06) - after its session; one not of the node's rules not shown.
+check( "- each with its name, where its browser gave one", ap.parse_devices( "a1b2c3d4 11111111111111111111* Chrome on Windows\n"
+ + "e5f6a7b8 00000000000000000000 Safari on iPhone\nf0e1d2c3 22222222222222222222 <b>bad</b>\n", "x" ).map( function( d ) { return d.name; } ),
+ [ "Chrome on Windows", "Safari on iPhone", "" ] );
 
 // NOTE: Known devices (2026-10-26) - one that signed in before, with no session now, has twenty zeros for its session.
 const known = ap.parse_devices( "a1b2c3d4e5f6a7b8 11111111111111111111*\nf0e1d2c3b4a59687 00000000000000000000\n", "zz" );
@@ -201,6 +205,8 @@ check( "- each asked first, as it is", [ ap.device_choice( known[ 0 ] ).actions.
 check( "- and what each says once done", [ ap.device_choice( known[ 0 ] ).actions[ 0 ].done, ap.device_choice( known[ 1 ] ).actions[ 0 ].done ], [
  "The device a1b2c3…a7b8 was signed out. To stop it signing in again, Block it.",
  "The device f0e1d2…9687 is blocked - it can't sign in as you again. If it may have your password saved, change your password too." ] );
+check( "- a named one said by its name too", ap.device_choice( { device: "f0e1d2c3b4a59687", signed_out: true, name: "Safari on iPhone" } ).actions[ 0 ].done,
+ "The device Safari on iPhone (f0e1d2…9687) is blocked - it can't sign in as you again. If it may have your password saved, change your password too." );
 check( "with Windows line ends too", ap.parse_devices( "a1b2c3d4 111*\r\n", "x" ).length, 1 );
 // NOTE: The UI review's A1 (2026-12-06) - the signed out folded; this browser listed whatever it says.
 const folded = ap.devices_folded( [ { device: "a", current: true, signed_out: true }, { device: "b", signed_out: false },

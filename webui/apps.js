@@ -413,6 +413,8 @@ function apps_refresh( )
    // NOTE: Your picture in place of your initial, wherever it is shown (2026-12-01).
    own_picture_load( );
 
+   device_name_send( );
+
    // NOTE: Technical details open or closed as kept - admin's open at first.
    apps_tech_install( document );
 
@@ -795,6 +797,45 @@ function own_picture_forget( )
    own_picture_show( "" );
 
    pictures_forget( );
+}
+
+// NOTE: This device named on the node for what its browser says it is (2026-12-06, "device_kind( )") - so Devices in My account says
+// which is which, wherever it is read. Sent once for each device and name, then kept here so it isn't sent again.
+const c_device_named_prefix = "cws.device_named@";
+
+async function device_name_send( )
+{
+   if( ( ciyam.sessid === "" ) || ( typeof device_kind !== "function" ) )
+      return;
+
+   var name = device_kind( navigator.userAgent );
+   var key = c_device_named_prefix + ciyam.device;
+
+   try
+   {
+      if( ( name === "" ) || ( localStorage.getItem( key ) === name ) )
+         return;
+   }
+   catch( e )
+   {
+      return;
+   }
+
+   var query = "access=" + ciyam.access + "&device=" + ciyam.device + "&session=" + ciyam.sessid + "&format=text&options="
+    + encodeURIComponent( "name=" + name );
+
+   try
+   {
+      var answer = await fetch( ciyam.get_cws_url( ) + "/devices/" + encodeURIComponent( ciyam.device ) + "?" + query, { method: "PUT" } );
+      var said = answer.ok ? await answer.text( ) : "";
+
+      // NOTE: Only once the node has it - a node without device names (before 2026-12-06) is asked again next time.
+      if( answer.ok && !is_error_response( said ) )
+         localStorage.setItem( key, name );
+   }
+   catch( e )
+   {
+   }
 }
 
 async function own_picture_load( )

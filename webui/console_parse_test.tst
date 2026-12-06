@@ -222,10 +222,12 @@ ok   a sign in's password hash is never put back
 ok   only the credentials the request had
 ok   an entry from before nothing
 ok   a devices list keeps its devices, not their sessions
+ok   - nor theirs with a device's name after it
 ok   only a devices list is masked
 ok   devices: the list
 ok   devices: one removed
 ok   devices: removing needs which
+ok   devices: this one named
 
 == ntfy - subscribing a phone ==================================
 ok   ntfy is a local command

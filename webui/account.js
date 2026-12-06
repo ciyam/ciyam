@@ -1391,14 +1391,29 @@ function device_row( entry )
       button.title = whole ? "Shorten the device id" : "Show the whole device id";
    } );
 
-   label.appendChild( token );
-
-   var state = document.createElement( "span" );
+   // NOTE: Named by its own browser (2026-12-06, "device_name_send( )") - the name its title, the id kept on the line under it. This
+   // browser says what it is even before the node has its name.
+   var name = entry.name || ( entry.current ? device_kind( navigator.userAgent ) : "" );
    var choice = device_choice( entry );
-   var kind = entry.current ? device_kind( navigator.userAgent ) : "";
+   var state = document.createElement( "span" );
 
    state.className = "account-device-state";
-   state.textContent = choice.state + ( ( kind !== "" ) ? " - " + kind : "" );
+   state.textContent = choice.state;
+
+   if( name !== "" )
+   {
+      var title = document.createElement( "span" );
+
+      title.className = "account-device-name";
+      title.textContent = name;
+
+      label.appendChild( title );
+
+      state.textContent += " · ";
+      state.appendChild( token );
+   }
+   else
+      label.appendChild( token );
 
    label.appendChild( state );
 

@@ -83,6 +83,8 @@ const c_console_routes =
    // session ended) - never the one asking.
    "devices|review": { method: "GET", name: false, options: false },
    "devices|delete": { method: "DELETE", name: true, options: false },
+   // NOTE: 2026-12-06 - this device's name, as its browser says ("name=Chrome on Windows"); only this device's.
+   "devices|update": { method: "PUT", name: true, options: true },
 
    "messages|review": { method: "GET", name: true, options: true },
    "messages|create": { method: "POST", name: true, options: true },
@@ -1300,9 +1302,10 @@ function make_log_entry( source, method, url, body, response, started, finished 
 }
 
 // NOTE: A devices list - "<device> <session>", "*" after an active one - with each session id hidden.
+// NOTE: A device's name after it since 2026-12-06 - kept, as only the session is masked.
 function mask_device_sessions( text )
 {
-   return String( text || "" ).replace( /^(\s*[A-Za-z0-9]+\s+)[A-Za-z0-9]+(\*?)\s*$/gm, "$1(session)$2" );
+   return String( text || "" ).replace( /^([ \t]*[A-Za-z0-9]+[ \t]+)[A-Za-z0-9]+(\*?)(?=[ \t]|$)/gm, "$1(session)$2" );
 }
 
 // NOTE: The whole query for a logged request, to copy and try again (2026-10-06 - "test_web_session.html" was

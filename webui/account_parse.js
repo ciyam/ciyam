@@ -309,25 +309,26 @@ function parse_account_hash( hash )
 }
 
 // NOTE: "GET /cws/devices" (2026-10-06) - this PIN's devices, one per line, "<device> <session>",
-// with "*" after a session the server treats as active. "current" is this browser's own device, which
-// cannot be removed from here. Anything not of that shape is left out; this browser comes first.
+// with "*" after a session the server treats as active, then the device's name if its browser gave one (2026-12-06,
+// "device_name_send( )"). "current" is this browser's own device, which cannot be removed from here. Anything not of that
+// shape is left out; this browser comes first.
 //
-// Returns [ { device, session, active, current } ].
+// Returns [ { device, session, active, current, signed_out, name } ].
 function parse_devices( text, current )
 {
    var devices = [ ];
 
    String( text || "" ).split( /\r?\n/ ).forEach( function( line )
    {
-      var match = /^([A-Za-z0-9]+)\s+([A-Za-z0-9]+)(\*?)$/.exec( line.trim( ) );
+      var match = /^([A-Za-z0-9]+)\s+([A-Za-z0-9]+)(\*?)(?:\s+(.+))?$/.exec( line.trim( ) );
 
       if( match === null )
          return;
 
       // NOTE: A device that has signed in as this PIN before but has no session now is listed with twenty zeros for its session
-      // (2026-10-26 - "known devices", kept in ".devices") - "signed_out".
+      // (2026-10-26 - "known devices", kept in ".devices") - "signed_out". A name not of the node's rules is not shown.
       devices.push( { device: match[ 1 ], session: match[ 2 ], active: ( match[ 3 ] === "*" ), current: ( match[ 1 ] === current ),
-       signed_out: /^0+$/.test( match[ 2 ] ) } );
+       signed_out: /^0+$/.test( match[ 2 ] ), name: c_device_name_pattern.test( match[ 4 ] || "" ) ? match[ 4 ] : "" } );
    } );
 
    return devices.filter( function( d ) { return d.current; } ).concat( devices.filter( function( d ) { return !d.current; } ) );
@@ -340,7 +341,8 @@ function parse_devices( text, current )
 // signed in too: a lost phone that is on. This browser is neither.
 function device_choice( entry )
 {
-   var name = short_device( entry.device );
+   // NOTE: Its name too, where its browser gave one (2026-12-06) - "Chrome on Android (a1b2c3…a7b8)".
+   var name = ( entry.name ? entry.name + " (" + short_device( entry.device ) + ")" : short_device( entry.device ) );
 
    // NOTE: What it asks says what it does to the device as it is - one signed in is signed out too (found by review).
    var block = { action: "block", options: "block", label: "Block", ask: entry.signed_out ? "Block it? It can never sign in as you again."
@@ -376,6 +378,8 @@ const c_device_systems = [ [ /iPhone/, "iPhone" ], [ /iPad/, "iPad" ], [ /Androi
  [ /Windows/, "Windows" ], [ /Macintosh|Mac OS X/, "Mac" ], [ /Linux/, "Linux" ] ];
 const c_device_browsers = [ [ /Edg(A|iOS)?\//, "Edge" ], [ /OPR\//, "Opera" ], [ /Firefox\/|FxiOS\//, "Firefox" ],
  [ /Chrome\/|CriOS\//, "Chrome" ], [ /Safari\//, "Safari" ] ];
+// NOTE: As the node allows a device's name ("is_device_name( )" in "ciyam_web_session.cpp").
+const c_device_name_pattern = /^[A-Za-z0-9()\-.\/_](?:[A-Za-z0-9 ()\-.\/_]{0,38}[A-Za-z0-9()\-.\/_])?$/;
 
 function device_kind( agent )
 {
