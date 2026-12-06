@@ -1,0 +1,49 @@
+; Copyright (c) 2026 CIYAM Developers
+;
+; Distributed under the MIT/X11 software license, please refer to the file license.txt
+; in the root project directory or http://www.opensource.org/licenses/mit-license.php.
+
+.system_variable @irc_vars_dir
+IRC_VARS_DIR=$OUTPUT
+
+@ifndef $IRC_VARS_DIR
+@{
+   @ifndef $CIYAM_TMP_DIR
+      CIYAM_TMP_DIR=/tmp/ciyam
+   @endif
+
+   IRC_VARS_DIR=$CIYAM_TMP_DIR
+@}
+@endif
+
+IRC_VARS_FILE_NAME=irc_variables.cin
+
+IRC_VARS_FILE=@files:$IRC_VARS_DIR:$IRC_VARS_FILE_NAME
+
+; NOTE: First checks
+; the variables file
+; has been created.
+@ifdef $IRC_VARS_FILE
+@{
+   .system_variable @backup_files
+
+   BACKUP_FILES_PATH=$OUTPUT/.ciyam
+
+   IRC_VARS_FILE=@files:$BACKUP_FILES_PATH:$IRC_VARS_FILE_NAME
+
+   ; NOTE: Before backups are performed first
+   ; "touch backup/.ciyam/irc_variables.cin".
+   @ifdef $IRC_VARS_FILE
+   @{
+      ; NOTE: Will only execute a
+      ; backup if "@irc_amend" is
+      ; found.
+      .system_variable @irc_amend
+      @ifdef $OUTPUT
+         .system_variable @irc_amend ""
+         ~cp $IRC_VARS_DIR/$IRC_VARS_FILE_NAME $BACKUP_FILES_PATH
+      @endif
+   @}
+   @endif
+@}
+@endif
