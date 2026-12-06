@@ -68,7 +68,10 @@ function toggle_row_menu( row )
    menu.style.left = Math.max( 8, at.right - menu.offsetWidth ) + "px";
    menu.style.right = "auto";
 
-   row_menu_items( row )[ 0 ].focus( );
+   var first = row_menu_items( row )[ 0 ];
+
+   if( first )
+      first.focus( );
 }
 
 function close_row_menu( focus_button )
@@ -89,7 +92,11 @@ function close_row_menu( focus_button )
 
 function row_menu_items( row )
 {
-   return Array.from( row.querySelectorAll( ".account-more-menu [role=menuitem]" ) ).filter( function( button ) { return !button.hidden; } );
+   // NOTE: Not one the page's width leaves out either (People's Show PIN, a phone's only).
+   return Array.from( row.querySelectorAll( ".account-more-menu [role=menuitem]" ) ).filter( function( button )
+   {
+      return !button.hidden && ( button.getClientRects( ).length > 0 );
+   } );
 }
 
 document.addEventListener( "click", function( event )

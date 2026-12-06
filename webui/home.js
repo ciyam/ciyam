@@ -3701,6 +3701,8 @@ function render_people( )
       show.setAttribute( "aria-label", ( shown ? "Hide the PIN of " : "Show the PIN of " ) + ( person.name || "this account" ) );
       show.onclick = function( ) { toggle_pin( person.pin ); };
 
+      row.classList.toggle( "is-pin-shown", shown );
+
       var pill = row.querySelector( ".account-pill" );
 
       pill.textContent = { admin: "Administrator", active: "Active", unclaimed: "Not yet claimed", inactive: "Inactive" }[ person.status ];
@@ -3722,6 +3724,11 @@ function render_people( )
          button.setAttribute( "aria-label", label );
          button.onclick = function( ) { close_row_menu( false ); act( ); };
       };
+
+      // NOTE: On a phone, where the PIN's column is not shown - the menu shows it under the row (the UI review's H4, 2026-12-06).
+      item( ".account-pin-item", ( shown ? "Hide the PIN of " : "Show the PIN of " ) + ( person.name || "this account" ),
+       function( ) { toggle_pin( person.pin ); } );
+      row.querySelector( ".account-pin-item" ).textContent = shown ? "Hide PIN" : "Show PIN";
 
       // NOTE: Their keys given, from the node's words and their PIN (2026-11-11) - to someone else who has claimed theirs.
       if( ( person.status === "active" ) && !person.you && ( person.name !== "" ) )

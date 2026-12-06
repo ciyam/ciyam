@@ -1319,12 +1319,41 @@
    letter-spacing: 0.08em;
 }
 
-/* NOTE: A page of ten, the pager with it, on one screen - each row a little closer (on a phone each person is a card). */
+/* NOTE: A page of ten, the pager with it, on one screen - each row a little closer (on a phone each person is a card). Show PIN in
+   a person's menu is a phone's only - the PIN has its column here. */
 @media ( min-width: 641px )
 {
    #people_section .account-table td
    {
       padding-top: 8px;
       padding-bottom: 8px;
+   }
+
+   #people_table .account-pin-item
+   {
+      display: none;
+   }
+}
+
+/* NOTE: On a phone each person is one compact row (the UI review's H4, 2026-12-06) - picture, name, the line under it, and "⋯": the
+   status the line says already, and the PIN shown under them from the menu. */
+@media ( max-width: 640px )
+{
+   #people_table td:nth-child( 3 ),
+   #people_table th[data-sort='pin'],
+   #people_table td:nth-child( 2 )
+   {
+      display: none;
+   }
+
+   #people_table tr.is-pin-shown td:nth-child( 2 )
+   {
+      display: block;
+      grid-area: 2 / 1 / 3 / 3;
+   }
+
+   #people_table td:nth-child( 4 )
+   {
+      grid-area: 1 / 2;
    }
 }
