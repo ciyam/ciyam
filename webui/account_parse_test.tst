@@ -78,6 +78,8 @@ ok   - signed in: Sign out, or Block; signed out: Block; this browser neither
 ok   - each asked first, as it is
 ok   - and what each says once done
 ok   with Windows line ends too
+ok   Devices: this one and those with a session listed, the signed out folded
+ok   - this device's kind, from what its browser says
 ok   nothing, or anything else, is none
 
 == your keys ===================================================

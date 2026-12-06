@@ -202,6 +202,22 @@ check( "- and what each says once done", [ ap.device_choice( known[ 0 ] ).action
  "The device a1b2c3…a7b8 was signed out. To stop it signing in again, Block it.",
  "The device f0e1d2…9687 is blocked - it can't sign in as you again. If it may have your password saved, change your password too." ] );
 check( "with Windows line ends too", ap.parse_devices( "a1b2c3d4 111*\r\n", "x" ).length, 1 );
+// NOTE: The UI review's A1 (2026-12-06) - the signed out folded; this browser listed whatever it says.
+const folded = ap.devices_folded( [ { device: "a", current: true, signed_out: true }, { device: "b", signed_out: false },
+ { device: "c", signed_out: true }, { device: "d", signed_out: true } ] );
+check( "Devices: this one and those with a session listed, the signed out folded", [ folded.now.map( function( d ) { return d.device; } ),
+ folded.earlier.map( function( d ) { return d.device; } ), folded.earlier_text, ap.devices_folded( null ).now ],
+ [ [ "a", "b" ], [ "c", "d" ], "2 signed out earlier", [ ] ] );
+check( "- this device's kind, from what its browser says", [
+ ap.device_kind( "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" ),
+ ap.device_kind( "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0" ),
+ ap.device_kind( "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" ),
+ ap.device_kind( "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1" ),
+ ap.device_kind( "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" ),
+ ap.device_kind( "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0" ),
+ ap.device_kind( "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15" ),
+ ap.device_kind( "curl/8.0" ), ap.device_kind( null ) ],
+ [ "Chrome on Windows", "Edge on Windows", "Safari on iPhone", "Chrome on iPhone", "Chrome on Android", "Firefox on Linux", "Safari on Mac", "", "" ] );
 check( "nothing, or anything else, is none", [ ap.parse_devices( "", "x" ), ap.parse_devices( "Error: something", "x" ) ], [ [ ], [ ] ] );
 
 

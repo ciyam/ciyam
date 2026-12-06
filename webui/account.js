@@ -23,6 +23,7 @@ var g_queue = Promise.resolve( );
 // NOTE: This account's devices on My account, and the one whose Remove has been clicked once.
 var g_devices = [ ];
 var g_device_armed = "";
+var g_devices_page = 1;
 
 // NOTE: The session My account was last drawn for - a section chosen after that only shows, so what is being typed in another
 // stays (2026-10-26).
@@ -832,6 +833,7 @@ function clear_session( )
    // NOTE: The next account on this page must not see this one's devices.
    g_devices = [ ];
    g_device_armed = "";
+   g_devices_page = 1;
    g_shown_for = "";
 
    // NOTE: Nor this one's picture (found by review), nor their files.
@@ -1308,103 +1310,34 @@ async function load_devices( )
    render_devices( );
 }
 
-// NOTE: Device tokens and sessions are the server's, so only "textContent" - and a token is shortened, as
-// the console's log does with long values. This browser cannot be removed from here (the server refuses).
+// NOTE: Device tokens and sessions are the server's, so only "textContent" - and a token is shortened, as the console's log does
+// with long values. This browser cannot be removed from here (the server refuses). Each a compact row (the UI review's A1, 2026-12-06):
+// its id and state, and its actions in a menu ("toggle_row_menu( )"); the signed out folded under the rest, a page of ten at a time.
 function render_devices( )
 {
+   var parts = devices_folded( g_devices );
+   var shown = people_page( parts.earlier.length, g_devices_page, c_people_page_size );
+
+   g_devices_page = shown.page;
+
+   // NOTE: The rows drawn again - an open menu goes with its row.
+   g_row_menu = null;
+
    var list = document.getElementById( "mine_devices_list" );
+   var earlier = document.getElementById( "mine_devices_earlier_list" );
 
    list.replaceChildren( );
+   earlier.replaceChildren( );
 
-   g_devices.forEach( function( entry )
-   {
-      var row = document.createElement( "li" );
+   parts.now.forEach( function( entry ) { list.appendChild( device_row( entry ) ); } );
+   parts.earlier.slice( shown.from, shown.to ).forEach( function( entry ) { earlier.appendChild( device_row( entry ) ); } );
 
-      row.className = "account-device";
-
-      var label = document.createElement( "div" );
-
-      label.className = "account-device-label";
-
-      // NOTE: Shortened, its whole token on tapping it, to read or copy (the UI review, 2026-12-03: kept for diagnosing).
-      var token = document.createElement( "button" );
-
-      token.type = "button";
-      token.className = "chat-mono account-device-token";
-      token.textContent = short_device( entry.device );
-      token.title = "Show the whole device id";
-      token.setAttribute( "aria-expanded", "false" );
-      token.dataset.device = entry.device;
-
-      token.addEventListener( "click", function( event )
-      {
-         var button = event.currentTarget;
-         var whole = ( button.getAttribute( "aria-expanded" ) !== "true" );
-
-         button.textContent = whole ? button.dataset.device : short_device( button.dataset.device );
-         button.setAttribute( "aria-expanded", whole ? "true" : "false" );
-         button.title = whole ? "Shorten the device id" : "Show the whole device id";
-      } );
-
-      label.appendChild( token );
-
-      var state = document.createElement( "span" );
-
-      state.className = "account-device-state";
-      var choice = device_choice( entry );
-
-      state.textContent = choice.state;
-
-      label.appendChild( state );
-
-      row.appendChild( label );
-
-      // NOTE: The one asked about, in place of the row's buttons ("arm_remove_device( )").
-      var armed = choice.actions.filter( function( action ) { return g_device_armed === entry.device + " " + action.action; } )[ 0 ];
-
-      if( armed )
-      {
-         var ask = document.createElement( "span" );
-
-         ask.className = "account-confirm-text";
-         ask.textContent = armed.ask;
-
-         var yes = document.createElement( "button" );
-
-         yes.type = "button";
-         yes.className = "account-btn-danger";
-         yes.textContent = armed.yes;
-         yes.onclick = function( ) { do_remove_device( entry, armed ); };
-
-         var no = document.createElement( "button" );
-
-         no.type = "button";
-         no.className = "chat-btn";
-         no.textContent = "Keep";
-         no.onclick = function( ) { arm_remove_device( "", "" ); };
-
-         row.appendChild( ask );
-         row.appendChild( yes );
-         row.appendChild( no );
-      }
-      else
-      {
-         choice.actions.forEach( function( action )
-         {
-            var remove = document.createElement( "button" );
-
-            remove.type = "button";
-            remove.className = "chat-btn";
-            remove.textContent = action.label;
-            remove.setAttribute( "aria-label", action.label + " device " + short_device( entry.device ) );
-            remove.onclick = function( ) { arm_remove_device( entry.device, action.action ); };
-
-            row.appendChild( remove );
-         } );
-      }
-
-      list.appendChild( row );
-   } );
+   document.getElementById( "mine_devices_earlier" ).hidden = ( parts.earlier.length === 0 );
+   document.getElementById( "mine_devices_earlier_text" ).textContent = parts.earlier_text;
+   document.getElementById( "mine_devices_pager" ).hidden = ( shown.pages <= 1 );
+   document.getElementById( "mine_devices_page" ).textContent = "Page " + shown.page + " of " + shown.pages;
+   document.getElementById( "mine_devices_prev" ).disabled = ( shown.page <= 1 );
+   document.getElementById( "mine_devices_next" ).disabled = ( shown.page >= shown.pages );
 
    if( g_devices.length === 0 )
    {
@@ -1415,6 +1348,148 @@ function render_devices( )
 
       list.appendChild( none );
    }
+
+   var keep = document.querySelector( "#mine_devices .account-device-confirm .chat-btn" );
+
+   if( keep !== null )
+      keep.focus( );
+}
+
+function device_row( entry )
+{
+   var row = document.createElement( "li" );
+
+   row.className = "account-device";
+
+   var icon = shell_icon( "devices", 18 );
+
+   icon.classList.add( "account-device-icon" );
+
+   row.appendChild( icon );
+
+   var label = document.createElement( "div" );
+
+   label.className = "account-device-label";
+
+   // NOTE: Shortened, its whole token on tapping it, to read or copy (the UI review, 2026-12-03: kept for diagnosing).
+   var token = document.createElement( "button" );
+
+   token.type = "button";
+   token.className = "chat-mono account-device-token";
+   token.textContent = short_device( entry.device );
+   token.title = "Show the whole device id";
+   token.setAttribute( "aria-expanded", "false" );
+   token.dataset.device = entry.device;
+
+   token.addEventListener( "click", function( event )
+   {
+      var button = event.currentTarget;
+      var whole = ( button.getAttribute( "aria-expanded" ) !== "true" );
+
+      button.textContent = whole ? button.dataset.device : short_device( button.dataset.device );
+      button.setAttribute( "aria-expanded", whole ? "true" : "false" );
+      button.title = whole ? "Shorten the device id" : "Show the whole device id";
+   } );
+
+   label.appendChild( token );
+
+   var state = document.createElement( "span" );
+   var choice = device_choice( entry );
+   var kind = entry.current ? device_kind( navigator.userAgent ) : "";
+
+   state.className = "account-device-state";
+   state.textContent = choice.state + ( ( kind !== "" ) ? " - " + kind : "" );
+
+   label.appendChild( state );
+
+   row.appendChild( label );
+
+   // NOTE: The one asked about, in place of the row's menu ("arm_remove_device( )").
+   var armed = choice.actions.filter( function( action ) { return g_device_armed === entry.device + " " + action.action; } )[ 0 ];
+
+   if( armed )
+   {
+      var confirm = document.createElement( "div" );
+
+      confirm.className = "account-device-confirm";
+
+      var ask = document.createElement( "span" );
+
+      ask.className = "account-confirm-text";
+      ask.textContent = armed.ask;
+
+      var yes = document.createElement( "button" );
+
+      yes.type = "button";
+      yes.className = "account-btn-danger";
+      yes.textContent = armed.yes;
+      yes.onclick = function( ) { do_remove_device( entry, armed ); };
+
+      var no = document.createElement( "button" );
+
+      no.type = "button";
+      no.className = "chat-btn";
+      no.textContent = "Keep";
+      no.onclick = function( ) { arm_remove_device( "", "" ); };
+
+      confirm.appendChild( ask );
+      confirm.appendChild( yes );
+      confirm.appendChild( no );
+
+      row.appendChild( confirm );
+   }
+   else if( choice.actions.length > 0 )
+   {
+      var actions = document.createElement( "div" );
+
+      actions.className = "account-row-actions";
+
+      var more = document.createElement( "button" );
+
+      more.type = "button";
+      more.className = "chat-btn account-more";
+      more.textContent = "\u22EF";
+      more.setAttribute( "aria-haspopup", "menu" );
+      more.setAttribute( "aria-expanded", "false" );
+      more.setAttribute( "aria-label", "Actions for device " + short_device( entry.device ) );
+      more.onclick = function( ) { toggle_row_menu( row ); };
+
+      var menu = document.createElement( "div" );
+
+      menu.className = "chat-new-menu account-more-menu";
+      menu.setAttribute( "role", "menu" );
+      menu.hidden = true;
+
+      choice.actions.forEach( function( action )
+      {
+         var item = document.createElement( "button" );
+
+         item.type = "button";
+         item.setAttribute( "role", "menuitem" );
+         item.className = ( action.action === "block" ) ? "account-device-block" : "";
+         item.textContent = action.label;
+         item.setAttribute( "aria-label", action.label + " device " + short_device( entry.device ) );
+         item.onclick = function( ) { close_row_menu( false ); arm_remove_device( entry.device, action.action ); };
+
+         menu.appendChild( item );
+      } );
+
+      actions.appendChild( more );
+      actions.appendChild( menu );
+
+      row.appendChild( actions );
+   }
+
+   return row;
+}
+
+// NOTE: Another page of those signed out earlier.
+function do_devices_page( step )
+{
+   g_devices_page += step;
+   g_device_armed = "";
+
+   render_devices( );
 }
 
 // NOTE: Signing out or blocking asks once more in the row itself, as removing a person does.

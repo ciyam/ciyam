@@ -781,6 +781,17 @@ http://www.opensource.org/licenses/mit-license.php.
 
                      <ul class="account-devices" id="mine_devices_list"></ul>
 
+                     <!-- NOTE: The signed out folded (the UI review's A1, 2026-12-06) - a page of ten at a time. -->
+                     <details class="account-devices-earlier" id="mine_devices_earlier" hidden>
+                        <summary id="mine_devices_earlier_text"></summary>
+                        <ul class="account-devices" id="mine_devices_earlier_list"></ul>
+                        <nav class="home-pager" id="mine_devices_pager" aria-label="Pages of devices" hidden>
+                           <button type="button" class="chat-btn" id="mine_devices_prev" onclick="do_devices_page( -1 )">&larr; Previous</button>
+                           <span class="home-pager-at" id="mine_devices_page"></span>
+                           <button type="button" class="chat-btn" id="mine_devices_next" onclick="do_devices_page( 1 )">Next &rarr;</button>
+                        </nav>
+                     </details>
+
                      <div class="chat-error-text" id="mine_devices_error" role="alert"></div>
                   </div>
                </div>

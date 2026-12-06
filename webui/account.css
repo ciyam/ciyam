@@ -711,15 +711,54 @@ button.account-back,
    gap: 8px;
 }
 
+/* NOTE: A compact row each (the UI review's A1, 2026-12-06) - its icon, id and state, and a menu; rules between, not cards in a card. */
 .account-device
 {
    display: flex;
    flex-wrap: wrap;
    align-items: center;
    gap: 10px;
-   padding: 10px 12px;
-   border: 1px solid var(--color-chat-border);
-   border-radius: var(--radius-md);
+   padding: 10px 2px;
+   border-top: 1px solid var(--color-chat-rule);
+}
+
+.account-devices > .account-device:first-child
+{
+   border-top: 0;
+}
+
+.account-device-icon
+{
+   flex: none;
+   color: var(--color-chat-text-secondary);
+}
+
+.account-device-confirm
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 8px;
+   flex: 1 1 100%;
+}
+
+.account-devices-earlier
+{
+   margin-top: 8px;
+   border-top: 1px solid var(--color-chat-rule);
+   padding-top: 10px;
+}
+
+.account-devices-earlier > summary
+{
+   cursor: pointer;
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+}
+
+.account-devices-earlier[open] > summary
+{
+   margin-bottom: 4px;
 }
 
 .account-device-label
@@ -841,6 +880,7 @@ button.account-back,
 
 .account-more-menu .account-remove,
 .account-more-menu .account-disable,
+.account-more-menu .account-device-block,
 .account-more-menu .account-file-delete
 {
    color: var(--color-chat-critical-text);

@@ -358,6 +358,42 @@ function device_choice( entry )
     done: "The device " + name + " was signed out. To stop it signing in again, Block it." }, block ] };
 }
 
+// NOTE: Devices listed (the UI review's A1, 2026-12-06) - this one and those with a session; the signed out folded, under
+// "<n> signed out earlier", as there can be many.
+function devices_folded( devices )
+{
+   var all = devices || [ ];
+   var earlier = all.filter( function( d ) { return d.signed_out && !d.current; } );
+
+   return { now: all.filter( function( d ) { return !d.signed_out || d.current; } ), earlier: earlier,
+    earlier_text: earlier.length + " signed out earlier" };
+}
+
+// NOTE: What kind of device this is, from what its browser says of itself ("navigator.userAgent") - "Chrome on Windows", or as much
+// as can be told, or "" (2026-12-06). The node keeps no name for a device, so only this one's row says it. Edge and Opera say
+// Chrome too, and Chrome Safari, so each is looked for before those it names.
+const c_device_systems = [ [ /iPhone/, "iPhone" ], [ /iPad/, "iPad" ], [ /Android/, "Android" ], [ /CrOS/, "ChromeOS" ],
+ [ /Windows/, "Windows" ], [ /Macintosh|Mac OS X/, "Mac" ], [ /Linux/, "Linux" ] ];
+const c_device_browsers = [ [ /Edg(A|iOS)?\//, "Edge" ], [ /OPR\//, "Opera" ], [ /Firefox\/|FxiOS\//, "Firefox" ],
+ [ /Chrome\/|CriOS\//, "Chrome" ], [ /Safari\//, "Safari" ] ];
+
+function device_kind( agent )
+{
+   var text = String( agent || "" );
+
+   var first = function( list )
+   {
+      var found = list.filter( function( pair ) { return pair[ 0 ].test( text ); } )[ 0 ];
+
+      return found ? found[ 1 ] : "";
+   };
+
+   var browser = first( c_device_browsers );
+   var system = first( c_device_systems );
+
+   return ( ( browser !== "" ) && ( system !== "" ) ) ? browser + " on " + system : browser + system;
+}
+
 // NOTE: A device token shortened, as the console's log shortens long values.
 function short_device( device )
 {
@@ -1262,6 +1298,8 @@ if( typeof module !== "undefined" )
       parse_devices: parse_devices,
       device_choice: device_choice,
       short_device: short_device,
+      device_kind: device_kind,
+      devices_folded: devices_folded,
       normalise_code: normalise_code,
       is_account_pin: is_account_pin,
       parse_join_reply: parse_join_reply,
