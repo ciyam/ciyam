@@ -47,6 +47,13 @@
 #  <arguments>ciyam_ddns_ip_updates.cin
 # </script>
 # <script/>
+#  <name>irc_backup_variables
+#  <time>00:15:00
+#  <cycle>1h @irc_amend
+#  <filename>*script*:.lock_as_var
+#  <arguments>irc_backup_variables.cin
+# </script>
+# <script/>
 #  <name>auto_update
 #  <time>06:00:00
 #  <cycle>1d
