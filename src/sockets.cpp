@@ -287,7 +287,7 @@ SOCKET socket_base::accept( ip_address& addr, size_t timeout ) const
    {
       socklen_t len = addr.get_sock_addr_size( );
 
-      return ::accept( socket, addr.get_sock_addr( ), &len );
+      return ::accept4( socket, addr.get_sock_addr( ), &len, SOCK_CLOEXEC );
    }
 }
 
@@ -597,14 +597,14 @@ bool tcp_socket::open( bool ipv4_only )
    {
       is_ipv6 = true;
 
-      socket = ::socket( AF_INET6, SOCK_STREAM, 0 );
+      socket = ::socket( AF_INET6, SOCK_STREAM | SOCK_CLOEXEC, 0 );
    }
 
    if( socket == INVALID_SOCKET )
    {
       is_ipv6 = false;
 
-      socket = ::socket( AF_INET, SOCK_STREAM, 0 );
+      socket = ::socket( AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0 );
    }
 
    // NOTE: Need to switch off the IPV6_ONLY option
@@ -814,14 +814,14 @@ bool udp_socket::open( bool ipv4_only )
       {
          is_ipv6 = true;
 
-         socket = ::socket( AF_INET6, SOCK_DGRAM, 0 );
+         socket = ::socket( AF_INET6, SOCK_DGRAM | SOCK_CLOEXEC, 0 );
       }
 
       if( socket == INVALID_SOCKET )
       {
          is_ipv6 = false;
 
-         socket = ::socket( AF_INET, SOCK_DGRAM, 0 );
+         socket = ::socket( AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0 );
       }
    }
 

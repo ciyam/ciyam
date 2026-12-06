@@ -62,7 +62,7 @@ string get_mac_addr( char sep, const char *p_name )
    if( p_name == 0 )
       p_name = default_name;
 
-   sckt = socket( PF_INET, SOCK_STREAM, 0 );
+   sckt = socket( PF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0 );
 
    if( sckt < 0 )
       throw runtime_error( "socket creation failure" );
@@ -80,10 +80,12 @@ string get_mac_addr( char sep, const char *p_name )
          throw runtime_error( "unexpected ioctl failure" );
 
       memmove( ( void* )&mac_addr_buffer[ 0 ], ( void* )&req.ifr_ifru.ifru_hwaddr.sa_data[ 0 ], 6 );
+
       break;
    }
 
    if_freenameindex( p_if_save );
+
    close( sckt );
 
    ostringstream osstr;
