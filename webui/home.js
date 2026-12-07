@@ -1742,7 +1742,7 @@ var g_lobby = null;
 var g_no_keys = false;
 var g_keys_known = false;
 
-// NOTE: Whether the keys have been asked since signing in - till then My account's dot is left as last seen.
+// NOTE: Whether the keys have been answered since signing in - till then, or on an error, My account's dot is left as last seen.
 var g_keys_asked = false;
 
 // NOTE: The key the chat keeps a person's dismissed announcements under, so dismissing on Home dismisses in the
@@ -1845,7 +1845,7 @@ async function load_member_home( )
 
       g_no_keys = ( state === "none" );
       g_keys_known = ( state === "elsewhere" );
-      g_keys_asked = true;
+      g_keys_asked = ( state !== "unreadable" );
    }
 
    render_member_home( );

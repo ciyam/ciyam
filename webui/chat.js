@@ -6950,7 +6950,8 @@ async function do_start_poll( )
          { what: "opened again", request: function( done ) { return ciyam.update_message_room( room, "closes=" + entry.closes, done ); } },
          { what: "set to take the poll", request: function( done ) { return ciyam.update_message_room( room, "posts=ANY", done ); } } ];
 
-      var oldest = ( room === g_room ) ? oldest_pinned( g_pinned, c_most_pinned ) : "";
+      var oldest = ( room === g_room ) ? oldest_pinned( g_pinned, c_most_pinned,
+       Array.prototype.map.call( document.querySelectorAll( "#pinned .chat-pinned.is-poll" ), function( node ) { return node.dataset.unique || ""; } ) ) : "";
 
       if( oldest !== "" )
          reopen.push( { what: "cleared of its oldest pin", request: function( done ) { return ciyam.create_message( room, pin_options( oldest ), done ); } } );

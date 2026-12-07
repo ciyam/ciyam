@@ -1480,8 +1480,8 @@ function apps_badge_keep( badge )
    }
 }
 
-// NOTE: In the chat, whether the keys are set up - once for each session, if no page has said - for My account's dot. Home and
-// My account ask themselves.
+// NOTE: In the chat, whether the keys are set up - once as it opens - for My account's dot; not taken from the badge as kept, which
+// My account hides while it reads them or they are being set up (found by review). Home and My account ask themselves.
 var g_apps_keys_asked = "";
 
 async function apps_keys_ask( )
@@ -1490,9 +1490,6 @@ async function apps_keys_ask( )
       return;
 
    g_apps_keys_asked = ciyam.sessid;
-
-   if( apps_badges_kept( ).keys )
-      return;
 
    var asked = ciyam.sessid;
 
