@@ -187,9 +187,9 @@ http://www.opensource.org/licenses/mit-license.php.
                   <button type="button" class="chat-call-btn" id="call_camera" aria-pressed="false" onclick="do_camera_call( )" hidden>Camera off</button>
                   <!-- NOTE: Your screen in the call (2026-12-01, "do_share_call( )") - through LiveKit, where the browser can share. -->
                   <button type="button" class="chat-call-btn" id="call_share" aria-pressed="false" onclick="do_share_call( )" hidden>Share screen</button>
-                  <!-- NOTE: The call over everything (2026-12-01, "do_full_screen_call( )"). -->
                   <!-- NOTE: The call in a window of its own, over other tabs (2026-12-07, "chat_call_float.js") - where the browser has one. -->
                   <button type="button" class="chat-call-btn" id="call_float" aria-pressed="false" onclick="do_float_call( )" hidden>Pop out</button>
+                  <!-- NOTE: The call over everything (2026-12-01, "do_full_screen_call( )"). -->
                   <button type="button" class="chat-call-btn" id="call_full" aria-pressed="false" onclick="do_full_screen_call( 'call_panel' )"
                    hidden>Full screen</button>
                   <button type="button" class="chat-call-btn is-end" id="call_hang_up" onclick="do_hang_up_call( )">Hang up</button>
@@ -234,6 +234,7 @@ http://www.opensource.org/licenses/mit-license.php.
                    hidden>Share screen</button>
                   <!-- NOTE: Grid or speaker view (2026-12-01, "do_group_call_layout( )") - once there are two others or more. -->
                   <button type="button" class="chat-call-btn" id="group_call_layout" onclick="do_group_call_layout( )" hidden>Speaker view</button>
+                  <!-- NOTE: In a window of its own, as a one-to-one call's ("chat_call_float.js"). -->
                   <button type="button" class="chat-call-btn" id="group_call_float" aria-pressed="false" onclick="do_float_call( )" hidden>Pop out</button>
                   <button type="button" class="chat-call-btn" id="group_call_full" aria-pressed="false"
                    onclick="do_full_screen_call( 'group_call_panel' )" hidden>Full screen</button>
@@ -381,8 +382,8 @@ http://www.opensource.org/licenses/mit-license.php.
                      <path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
                   </svg>
                   <svg class="chat-composer-menu-icon is-everyone" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-                     <path d="M6 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM1.5 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M11 7.5a2 2 0 1 0 0-4M12.5 9.7c1.2.5 2 1.8 2 3.8"
-                      fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                     <path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+                      d="M6 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM1.5 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M11 7.5a2 2 0 1 0 0-4M12.5 9.7c1.2.5 2 1.8 2 3.8"/>
                   </svg>
                   <span class="chat-composer-menu-text" id="more_private_text"></span>
                </button>

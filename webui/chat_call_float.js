@@ -16,10 +16,13 @@ const c_call_float_draw_ms = 500;
 
 // NOTE: The buttons copied, each panel's - those that need nothing of the page (sharing a screen asks the page's own window).
 const c_call_float_buttons = { call_panel: [ "call_mute", "call_camera", "call_hang_up" ],
-   group_call_panel: [ "group_call_mute", "group_call_camera", "group_call_leave" ] };
+ group_call_panel: [ "group_call_mute", "group_call_camera", "group_call_leave" ] };
 
 // NOTE: The window while open - "{ win, timer, by_itself }"; "by_itself" when the browser opened it, closed again on coming back.
 var g_call_float = null;
+
+// NOTE: While the browser is asked for the window - a second click not asking for another (found by review).
+var g_call_float_asking = false;
 
 function call_float_possible( )
 {
@@ -40,13 +43,12 @@ function call_float_panel( )
 // NOTE: The panel's Pop out, offered with its Full screen ("offered") - and saying whether the window is open.
 function call_float_button( id, offered )
 {
-   var button = document.getElementById( id );
+   document.getElementById( id ).hidden = !offered || !call_float_possible( );
 
-   button.hidden = !offered || !call_float_possible( );
-   button.setAttribute( "aria-pressed", ( g_call_float !== null ) ? "true" : "false" );
-   button.textContent = ( g_call_float !== null ) ? "Pop in" : "Pop out";
+   call_float_buttons( );
 }
 
+// NOTE: Pressed and saying so while the window is open - as Full screen does.
 function call_float_buttons( )
 {
    [ "call_float", "group_call_float" ].forEach( function( id )
@@ -68,10 +70,12 @@ function do_float_call( )
 
 async function call_float_open( by_itself )
 {
-   if( !call_float_possible( ) || ( g_call_float !== null ) || ( call_float_panel( ) === null ) )
+   if( !call_float_possible( ) || ( g_call_float !== null ) || g_call_float_asking || ( call_float_panel( ) === null ) )
       return;
 
    var win = null;
+
+   g_call_float_asking = true;
 
    try
    {
@@ -80,6 +84,10 @@ async function call_float_open( by_itself )
    catch( e )
    {
       return;
+   }
+   finally
+   {
+      g_call_float_asking = false;
    }
 
    var doc = win.document;
@@ -165,18 +173,18 @@ function call_float_entries( panel )
       return Array.from( document.getElementById( "group_call_tiles" ).children ).map( function( tile )
       {
          return { key: tile.dataset.identity || "", video: tile.querySelector( "video" ), name: tile.querySelector( ".chat-group-call-name" ).textContent,
-            has_video: tile.classList.contains( "has-video" ), avatar: tile.querySelector( ".chat-group-call-avatar" ),
-            screen: tile.classList.contains( "is-screen" ) };
+          has_video: tile.classList.contains( "has-video" ), avatar: tile.querySelector( ".chat-group-call-avatar" ),
+          screen: tile.classList.contains( "is-screen" ) };
       } );
 
    var other = ( g_call !== null ) ? g_call.other : "";
 
    return [ { key: "them", video: document.getElementById( "call_remote" ), name: other,
-      has_video: !!document.getElementById( "call_remote" ).srcObject && document.getElementById( "call_their_face" ).hidden,
-      avatar: document.getElementById( "call_their_avatar" ), screen: document.getElementById( "call_remote" ).classList.contains( "is-screen" ) },
+    has_video: !!document.getElementById( "call_remote" ).srcObject && document.getElementById( "call_their_face" ).hidden,
+    avatar: document.getElementById( "call_their_avatar" ), screen: document.getElementById( "call_remote" ).classList.contains( "is-screen" ) },
     { key: "you", video: document.getElementById( "call_local" ), name: "You",
-      has_video: !!document.getElementById( "call_local" ).srcObject && document.getElementById( "call_my_face" ).hidden,
-      avatar: document.getElementById( "call_my_avatar" ), screen: false } ];
+    has_video: !!document.getElementById( "call_local" ).srcObject && document.getElementById( "call_my_face" ).hidden,
+    avatar: document.getElementById( "call_my_avatar" ), screen: false } ];
 }
 
 function call_float_draw( )
@@ -241,15 +249,20 @@ function call_float_draw( )
 
       set_text( tile.querySelector( ".chat-group-call-name" ), entry.name );
 
-      // NOTE: Their picture or initial as the panel drew it - copied again only once it has changed ("call_avatar_fill( )").
+      // NOTE: Their picture or initial as the panel drew it - copied again only once it has changed ("call_avatar_fill( )"), told by
+      // what it was drawn for and what it holds; not by comparing the copy, which differs in its class (found by review).
       var avatar = tile.querySelector( ".chat-group-call-avatar" );
+      var drawn = entry.avatar ? ( ( entry.avatar.dataset.drawn || "" ) + "|" + entry.avatar.childElementCount + "|" + entry.avatar.textContent ) : "";
 
-      if( entry.avatar && ( !avatar || !avatar.isEqualNode( entry.avatar ) ) )
+      if( entry.avatar && ( !avatar || ( tile.dataset.avatar !== drawn ) ) )
       {
          var copy = doc.importNode( entry.avatar, true );
 
+         copy.removeAttribute( "id" );
          copy.classList.add( "chat-group-call-avatar" );
          copy.hidden = false;
+
+         tile.dataset.avatar = drawn;
 
          if( avatar )
             avatar.replaceWith( copy );
@@ -287,7 +300,12 @@ function call_float_draw_buttons( doc, ids )
 
          button.type = "button";
          button.dataset.of = id;
-         button.addEventListener( "click", function( ) { document.getElementById( id ).click( ); window.setTimeout( call_float_draw, 0 ); } );
+         button.addEventListener( "click", function( )
+         {
+            document.getElementById( id ).click( );
+
+            window.setTimeout( call_float_draw, 0 );
+         } );
 
          actions.appendChild( button );
       } );

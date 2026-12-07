@@ -685,7 +685,6 @@ function do_menu_linked_tab( )
    do_open_linked_tab( );
 }
 
-// NOTE: What leaving for another app in this tab would lose - the switcher asks first (2026-10-09).
 // NOTE: Whether leaving this page would end a call ("call_holds_page( )") - the call code may not be read in yet.
 function chat_in_call( )
 {
@@ -694,6 +693,7 @@ function chat_in_call( )
    return call_holds_page( one, ( typeof g_group_call !== "undefined" ) && ( g_group_call !== null ) );
 }
 
+// NOTE: What leaving for another app in this tab would lose - the switcher asks first (2026-10-09).
 function unsent_work( )
 {
    if( ciyam.sessid === "" )
