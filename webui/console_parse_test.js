@@ -116,8 +116,17 @@ check( "options keep their spaces", cp.resolve_command( "messages create 0000000
 check( "invite", pick( cp.resolve_command( "messages update 0000004 for=tester-1,tester-2" ), keys ),
  { kind: "cws", method: "PUT", path: "/messages/0000004", options: "for=tester-1,tester-2" } );
 
-check( "a record's fields changed (the PUT, 2026-11-04)", pick( cp.resolve_command( "update storage-instance 100/100100/guest assigns=100102=0" ), keys ),
- { kind: "cws", method: "PUT", path: "/storage-instances/100/100100/guest", options: "assigns=100102=0" } );
+check( "a record's fields changed (the PUT, 2026-11-04; 'pairs' since 2026-12-07)", pick( cp.resolve_command(
+ "update storage-instance 100/100100/guest pairs=100102=0" ), keys ),
+ { kind: "cws", method: "PUT", path: "/storage-instances/100/100100/guest", options: "pairs=100102=0" } );
+check( "a record made (the POST, 2026-12-07)", pick( cp.resolve_command( "create storage-instance 100/100100 pairs=100101=guest,100102=1" ), keys ),
+ { kind: "cws", method: "POST", path: "/storage-instances/100/100100", options: "pairs=100101=guest,100102=1" } );
+check( "a record removed - its key a word of its own, as the help says, or on the path (the DELETE, 2026-12-07)", [
+ pick( cp.resolve_command( "delete storage-instance 100/100100 guest" ), keys ),
+ pick( cp.resolve_command( "delete storage-instance 100/100100/guest" ), keys ) ],
+ [ { kind: "cws", method: "DELETE", path: "/storage-instances/100/100100/guest", options: "" },
+ { kind: "cws", method: "DELETE", path: "/storage-instances/100/100100/guest", options: "" } ] );
+check( "- nothing more after its key", cp.resolve_command( "delete storage-instance 100/100100 guest extra" ).kind, "unknown" );
 
 check( "users create secret", pick( cp.resolve_command( "users create secret" ), keys ),
  { kind: "cws", method: "POST", path: "/users", options: "secret" } );

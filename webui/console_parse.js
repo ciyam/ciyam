@@ -118,7 +118,11 @@ const c_console_routes =
    "storage-modules|review": { method: "GET", name: "optional", options: false },
    "storage-instances|review": { method: "GET", name: true, options: true },
 
-   // NOTE: commit "348b4803" (2026-11-04) - fields of one record changed: "update storage-instance <id>/<cid>/<key> assigns=..."
+   // NOTE: commit "348b4803" (2026-11-04) - fields of one record changed: "update storage-instance <id>/<cid>/<key> pairs=..."
+   // ("assigns=" until 2026-12-07). A record made, "create storage-instance <id>/<cid> pairs=...", and removed, "delete storage-instance
+   // <id>/<cid> <key>" - its key a word of its own ("key"), joined to the path as the harness does; "<id>/<cid>/<key>" too.
+   "storage-instances|create": { method: "POST", name: true, options: true },
+   "storage-instances|delete": { method: "DELETE", name: true, key: true, options: false },
    "storage-instances|update": { method: "PUT", name: true, options: true },
 
    // NOTE: commit "3b9f0923" (2026-11-16) - the node's settings: "review settings", one by name, "update setting <name> value=..."
@@ -360,6 +364,9 @@ function resolve_command( line )
 
    if( route.name && ( rest.length > 0 ) )
       name = rest.shift( );
+
+   if( route.key && ( name !== "" ) && ( rest.length > 0 ) )
+      name += "/" + rest.shift( );
 
    // NOTE: Options keep their internal spaces - "text=Design Review" is one option.
    var options = "";
