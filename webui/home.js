@@ -1706,6 +1706,7 @@ async function enter_app( )
    g_starting_total = -1;
    g_no_keys = false;
    g_keys_known = false;
+   g_keys_asked = false;
 
    ask_together( look_urls( g_section ) );
 
@@ -1740,6 +1741,9 @@ var g_lobby = null;
 // you, keys being skippable as the last step of joining).
 var g_no_keys = false;
 var g_keys_known = false;
+
+// NOTE: Whether the keys have been asked since signing in - till then My account's dot is left as last seen.
+var g_keys_asked = false;
 
 // NOTE: The key the chat keeps a person's dismissed announcements under, so dismissing on Home dismisses in the
 // chat too (2026-10-08: one dismissal for both) - the chat hears it through the "storage" event. By the
@@ -1841,6 +1845,7 @@ async function load_member_home( )
 
       g_no_keys = ( state === "none" );
       g_keys_known = ( state === "elsewhere" );
+      g_keys_asked = true;
    }
 
    render_member_home( );
@@ -1865,6 +1870,16 @@ function render_member_home( )
    } );
 
    update_title( "chat", summary.badge );
+
+   // NOTE: My account's dot on the rail and the phone's bar - no keys yet, as My account marks it ("onboard_draw( )").
+   if( g_keys_asked )
+   {
+      document.querySelectorAll( "[data-badge='keys']" ).forEach( function( badge )
+      {
+         badge.textContent = "1";
+         badge.hidden = !g_no_keys;
+      } );
+   }
 
    // ---- Needs you
    var list = document.getElementById( "needs_list" );

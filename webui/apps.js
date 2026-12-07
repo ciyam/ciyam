@@ -413,6 +413,8 @@ function apps_refresh( )
    // NOTE: Your picture in place of your initial, wherever it is shown (2026-12-01).
    own_picture_load( );
 
+   apps_keys_ask( );
+
    device_name_send( );
 
    // NOTE: Technical details closed, with Copy.
@@ -819,6 +821,15 @@ function own_picture_forget( )
    own_picture_show( "" );
 
    pictures_forget( );
+
+   // NOTE: And the rail's badges as last filled ("apps_badges_kept( )").
+   try
+   {
+      sessionStorage.removeItem( c_apps_badges_key );
+   }
+   catch( e )
+   {
+   }
 }
 
 // NOTE: This device named on the node for what its browser says it is (2026-12-06, "device_kind( )") - so Devices in My account says
@@ -1434,6 +1445,104 @@ const c_apps_rail_badges = { home: "health", chat: "chat", account: "keys" };
 // NOTE: Who the rail's items were last drawn for - drawn again only when that changes, so the badges a page has filled stay.
 var g_apps_rail_drawn = "";
 
+// NOTE: The badges as last filled, kept for the tab's session (2026-12-08) - a page fills only those it knows (My account no chat
+// count, Home and the chat no keys dot), so each shows the others' as last seen until it knows better.
+const c_apps_badges_key = "cws.app_badges";
+
+function apps_badges_kept( )
+{
+   try
+   {
+      var kept = JSON.parse( sessionStorage.getItem( c_apps_badges_key ) || "null" );
+
+      if( kept && ( kept.session === ciyam.sessid ) )
+         return kept.badges || { };
+   }
+   catch( e )
+   {
+   }
+
+   return { };
+}
+
+function apps_badge_keep( badge )
+{
+   var badges = apps_badges_kept( );
+
+   badges[ badge.dataset.badge ] = { text: badge.textContent, hidden: badge.hidden, problem: badge.classList.contains( "is-problem" ) };
+
+   try
+   {
+      sessionStorage.setItem( c_apps_badges_key, JSON.stringify( { session: ciyam.sessid, badges: badges } ) );
+   }
+   catch( e )
+   {
+   }
+}
+
+// NOTE: In the chat, whether the keys are set up - once for each session, if no page has said - for My account's dot. Home and
+// My account ask themselves.
+var g_apps_keys_asked = "";
+
+async function apps_keys_ask( )
+{
+   if( ( g_apps_options.current !== "chat" ) || ( ciyam.sessid === "" ) || ( g_apps_keys_asked === ciyam.sessid ) )
+      return;
+
+   g_apps_keys_asked = ciyam.sessid;
+
+   if( apps_badges_kept( ).keys )
+      return;
+
+   var asked = ciyam.sessid;
+
+   try
+   {
+      var answer = await fetch( ciyam.get_cws_url( ) + "/user-keys?access=" + ciyam.access + "&device=" + ciyam.device
+       + "&format=text&session=" + ciyam.sessid );
+      var text = answer.ok ? ( await answer.text( ) ).trim( ) : "";
+
+      if( !answer.ok || ( ciyam.sessid !== asked ) || is_error_response( text ) )
+         return;
+
+      // NOTE: As "keys_state( )" ("account_parse.js") says none - keys in the form from before 2026-10-25 as none too.
+      var none = ( text === "[none]" ) || /^UK[12]:/.test( text );
+
+      document.querySelectorAll( "[data-badge='keys']" ).forEach( function( badge )
+      {
+         badge.textContent = "1";
+         badge.hidden = !none;
+      } );
+   }
+   catch( e )
+   {
+   }
+}
+
+// NOTE: Each of the rail's and the bar's badges shown as kept, then kept again as the page fills it.
+function apps_badges_follow( )
+{
+   var badges = apps_badges_kept( );
+
+   document.querySelectorAll( ".apps-rail-badge[data-badge]" ).forEach( function( badge )
+   {
+      var kept = badges[ badge.dataset.badge ];
+
+      if( kept )
+      {
+         badge.textContent = kept.text;
+         badge.hidden = kept.hidden;
+         badge.classList.toggle( "is-problem", !!kept.problem );
+      }
+
+      new MutationObserver( function( )
+      {
+         if( ciyam.sessid !== "" )
+            apps_badge_keep( badge );
+      } ).observe( badge, { attributes: true, attributeFilter: [ "hidden", "class" ], childList: true, characterData: true, subtree: true } );
+   } );
+}
+
 function apps_rail_build( rail, options )
 {
    g_apps_options = options || { };
@@ -1552,6 +1661,8 @@ function apps_rail_draw( )
          bar.appendChild( apps_rail_item( app, true ) );
       } );
    }
+
+   apps_badges_follow( );
 }
 
 // NOTE: "in_bar" - for a phone's bar along the bottom rather than the rail.
