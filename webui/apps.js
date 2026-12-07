@@ -415,7 +415,7 @@ function apps_refresh( )
 
    device_name_send( );
 
-   // NOTE: Technical details open or closed as kept - admin's open at first.
+   // NOTE: Technical details closed, with Copy.
    apps_tech_install( document );
 
    // NOTE: Signed in - this page says it is open, and asks which others are, once for each session.
@@ -1289,57 +1289,41 @@ function apps_console_key( event )
 
 // NOTE: Technical details (the UI review, 2026-12-03) - room numbers, sessions, device ids and polling were in the everyday screens;
 // 2026-12-03: "room IDs should be discoverable ... that will leave diagnostic information available". Each is a "<details
-// class="chat-tech">", closed at first but for admin, then open or closed as last left in any app on this browser, with a Copy
-// (".chat-tech-copy") putting its lines on the clipboard to paste into a message - each "<dt>" and "<dd>" pair in its "<dl>", or
-// a "[data-tech-line]".
+// class="chat-tech">" with a Copy (".chat-tech-copy") putting its lines on the clipboard to paste into a message - each "<dt>" and
+// "<dd>" pair in its "<dl>", or a "[data-tech-line]". Closed each time it is shown (2026-12-07: "It should always start collapsed,
+// and not remember the expanded state") - the menu's as the menu opens ("apps_menu_open( )"), the room's as a room is opened.
+// Until then it was kept open or closed on this browser, and admin's open at first - what was kept only removed now.
 const c_apps_storage_tech_open = "cws.tech_open";
 
-function apps_tech_open_kept( )
+function apps_tech_install( root )
 {
    try
    {
-      var kept = localStorage.getItem( c_apps_storage_tech_open );
-
-      if( kept !== null )
-         return ( kept === "1" );
+      localStorage.removeItem( c_apps_storage_tech_open );
    }
    catch( e )
    {
    }
 
-   return ( typeof ciyam !== "undefined" ) && !!ciyam.is_admin;
-}
-
-function apps_tech_install( root )
-{
-   var open = apps_tech_open_kept( );
-
    ( root || document ).querySelectorAll( "details.chat-tech" ).forEach( function( fold )
    {
-      if( fold.dataset.tech !== "1" )
-      {
-         fold.dataset.tech = "1";
+      if( fold.dataset.tech === "1" )
+         return;
 
-         fold.addEventListener( "toggle", function( )
-         {
-            try
-            {
-               localStorage.setItem( c_apps_storage_tech_open, fold.open ? "1" : "0" );
-            }
-            catch( e )
-            {
-            }
-         } );
+      fold.dataset.tech = "1";
+      fold.open = false;
 
-         var copy = fold.querySelector( ".chat-tech-copy" );
+      var copy = fold.querySelector( ".chat-tech-copy" );
 
-         if( copy )
-            copy.addEventListener( "click", function( ) { apps_tech_copy( fold, copy ); } );
-      }
-
-      if( fold.open !== open )
-         fold.open = open;
+      if( copy )
+         copy.addEventListener( "click", function( ) { apps_tech_copy( fold, copy ); } );
    } );
+}
+
+// NOTE: Each fold in "root" closed - as what holds it is shown again.
+function apps_tech_close( root )
+{
+   ( root || document ).querySelectorAll( "details.chat-tech" ).forEach( function( fold ) { fold.open = false; } );
 }
 
 // NOTE: A fold's lines as text - "Number: #0000004", one a line, those hidden left out.
@@ -1685,7 +1669,7 @@ function apps_user_menu( )
 
    menu.appendChild( about );
 
-   // NOTE: The session's details - a fold, closed at first but for admin, with Copy ("apps_tech_install( )"). "Session type" is
+   // NOTE: The session's details - a fold, closed each time the menu opens, with Copy ("apps_tech_install( )"). "Session type" is
    // the server's term - "[adm]" for a session opened with the admin PIN, "[std]" for any other.
    var tech = apps_element( "details", "chat-tech chat-user-menu-tech" );
 
@@ -1825,6 +1809,8 @@ function apps_menu_open( opener )
 
    if( g_apps_options.menu_opened )
       g_apps_options.menu_opened( );
+
+   apps_tech_close( menu );
 
    menu.hidden = false;
 

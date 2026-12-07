@@ -2196,6 +2196,10 @@ function select_room( room, token )
 
    close_react_menu( false );
 
+   // NOTE: The room's Technical details closed as another room is opened (2026-12-07, "apps_tech_close( )").
+   if( room !== g_room )
+      apps_tech_close( document.getElementById( "room_details" ) );
+
    // NOTE: A room made without keys is asked about again each time it is opened ("chat_offer_encrypt_room( )").
    if( room !== g_room )
       g_encrypt_offered = "";
