@@ -59,7 +59,15 @@ ERROR=
 
 
    @ifndef $ERROR
-      perform_update $USER_KEY @now $MODULE $MCLASS $RECORD_KEY "$FIELD_ASSIGNS"
+      @ifeq "$RECORD_KEY" "@new"
+         perform_create $USER_KEY @now $MODULE $MCLASS " " "$FIELD_ASSIGNS"
+      @else
+         @ifneq "$FIELD_ASSIGNS" "@kill"
+            perform_update $USER_KEY @now $MODULE $MCLASS $RECORD_KEY "$FIELD_ASSIGNS"
+         @else
+            perform_destroy $USER_KEY @now $MODULE $MCLASS $RECORD_KEY
+         @endif
+      @endif
    @endif
 @}
 @endif
