@@ -1095,6 +1095,12 @@
       margin-left: 56px;
    }
 
+   /* NOTE: My account - on a phone the card every app has at its foot instead ("apps_user_cards( )", 2026-12-08). */
+   .home-account-card
+   {
+      display: none;
+   }
+
    .home-tiles
    {
       grid-template-columns: minmax( 0, 1fr );

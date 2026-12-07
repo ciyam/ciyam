@@ -167,15 +167,6 @@ function account_main( )
    // NOTE: The shell - the side menu's button, its scrim and Escape ("shell.js"); Sign out, as in Home, of every app.
    shell_install( account_show_list );
 
-   // NOTE: Theme at the foot of a phone's sections - each tap the next, as the account menu's.
-   // NOTE: On a phone, the account menu from below - from the row at the foot of the sections (2026-12-06).
-   document.getElementById( "rail_user_open" ).addEventListener( "click", function( event )
-   {
-      event.stopPropagation( );
-
-      apps_menu_open( event.currentTarget );
-   } );
-
    window.addEventListener( "hashchange", function( )
    {
       // NOTE: A QR code's address opened in a tab already on this page changes only the part after "#" - taken up the same,
@@ -673,8 +664,6 @@ function build_shell( )
 
    // NOTE: As Home says it ("role_text( )").
    var role = ciyam.is_admin ? "Administrator" : "Member";
-
-   shell_show_user( name, role );
 
    document.getElementById( "top_sub" ).textContent = name + " · " + role;
 }

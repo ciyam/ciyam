@@ -1764,6 +1764,12 @@ button.chat-avatar:hover
    border-top: 1px solid var(--color-chat-border);
 }
 
+/* NOTE: On a phone, who is signed in, under the rooms and conversations ("apps_user_cards( )"). */
+.chat-rail-user
+{
+   padding: 12px;
+}
+
 /* NOTE: Only while a request is taking a while (2026-12-03) - when the rooms were last checked is in Technical details. */
 .chat-rail-foot:has( #chat_busy[hidden] )
 {

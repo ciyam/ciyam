@@ -80,6 +80,8 @@ http://www.opensource.org/licenses/mit-license.php.
                </span>
             </div>
          </div>
+         <!-- NOTE: On a phone, who is signed in - the card opening the account menu from below, as in every app ("apps_user_cards( )"). -->
+         <div class="apps-user-foot chat-rail-user" data-apps-user-card></div>
       </nav>
 
       <!-- thread -->

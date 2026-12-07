@@ -218,20 +218,8 @@ http://www.opensource.org/licenses/mit-license.php.
 
       <div class="shell-rail-spacer"></div>
 
-      <!-- NOTE: On a phone, who is signed in - a row at the foot of the sections opening the account menu from below (2026-12-06,
-           the UI review: the menu's items lay open here, a fifth of the screen) - "apps_menu_open( )". -->
-      <div class="shell-rail-user">
-         <button type="button" class="shell-rail-user-open" id="rail_user_open" aria-haspopup="menu" aria-controls="user_menu"
-          aria-expanded="false">
-            <span class="shell-avatar" id="rail_avatar"></span>
-            <span class="shell-rail-user-text">
-               <span class="shell-rail-user-name" id="rail_name"></span>
-               <span class="shell-rail-user-role" id="rail_role"></span>
-            </span>
-            <svg class="shell-rail-user-more" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>
-         </button>
-      </div>
+      <!-- NOTE: On a phone, who is signed in - the card opening the account menu from below, as in every app ("apps_user_cards( )"). -->
+      <div class="apps-user-foot" data-apps-user-card></div>
    </nav>
 
    <div class="shell-scrim" id="rail_scrim" hidden></div>

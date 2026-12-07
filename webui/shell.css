@@ -107,45 +107,6 @@
    flex-grow: 1;
 }
 
-/* NOTE: Who is signed in, with Sign out - on a phone's menu only; on a desktop the app rail's account menu has them (2026-12-04). */
-.shell-rail-user
-{
-   display: none;
-   flex-direction: column;
-   gap: 10px;
-   padding: 12px;
-   background: var(--color-chat-bg);
-   border: 1px solid var(--color-chat-border);
-   border-radius: var(--radius-md);
-}
-
-/* NOTE: On a phone, who is signed in - one row opening the account menu from below (2026-12-06). */
-.shell-rail-user-open
-{
-   display: flex;
-   align-items: center;
-   gap: 10px;
-   width: 100%;
-   padding: 0;
-   border: 0;
-   background: none;
-   color: inherit;
-   font: inherit;
-   text-align: left;
-   cursor: pointer;
-}
-
-.shell-rail-user-open .shell-rail-user-text
-{
-   flex: 1;
-}
-
-.shell-rail-user-more
-{
-   flex: none;
-   color: var(--color-chat-text-secondary);
-}
-
 .shell-rail-user-row
 {
    display: flex;
@@ -292,12 +253,6 @@
    {
       min-height: 50px;
       font-size: 16px;
-   }
-
-   /* NOTE: Who is signed in, with Theme, Technical details and Sign out - at the foot of My account's sections. */
-   .account-app .shell-rail-user
-   {
-      display: flex;
    }
 
    .shell-app .apps-bottombar

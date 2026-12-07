@@ -1467,12 +1467,56 @@ function apps_rail_build( rail, options )
    rail.appendChild( foot );
    rail.appendChild( apps_user_menu( ) );
 
+   apps_user_cards( );
+
    document.removeEventListener( "keydown", apps_console_key );
    document.addEventListener( "keydown", apps_console_key );
 
    apps_listen( );
 
    apps_refresh( );
+}
+
+// NOTE: On a phone, who is signed in - one card at the foot of each app's list (Home, My account's sections, the chat's rooms),
+// opening the account menu from below (2026-12-08: the three had differed). Into each "data-apps-user-card" host; filled by
+// "apps_rail_refresh( )", shown on a phone only ("apps.css").
+function apps_user_cards( )
+{
+   document.querySelectorAll( "[data-apps-user-card]" ).forEach( function( host )
+   {
+      var open = apps_element( "button", "apps-user-card" );
+
+      open.type = "button";
+      open.setAttribute( "aria-haspopup", "menu" );
+      open.setAttribute( "aria-controls", "user_menu" );
+      open.setAttribute( "aria-expanded", "false" );
+
+      var avatar = apps_element( "span", "apps-user-card-avatar" );
+
+      avatar.setAttribute( "aria-hidden", "true" );
+
+      var text = apps_element( "span", "apps-user-card-text" );
+
+      text.appendChild( apps_element( "span", "apps-user-card-name" ) );
+      text.appendChild( apps_element( "span", "apps-user-card-role" ) );
+
+      var more = apps_svg( "M6 15l6-6 6 6", 18 );
+
+      more.setAttribute( "class", "apps-user-card-more" );
+
+      open.appendChild( avatar );
+      open.appendChild( text );
+      open.appendChild( more );
+
+      open.addEventListener( "click", function( event )
+      {
+         event.stopPropagation( );
+
+         apps_menu_open( open );
+      } );
+
+      host.replaceChildren( open );
+   } );
 }
 
 // NOTE: The rail's apps for who is signed in - the console at the foot, for admin.
@@ -1893,4 +1937,18 @@ function apps_rail_refresh( name )
    document.getElementById( "user_menu_device" ).textContent = ciyam.device;
    document.getElementById( "user_menu_type" ).textContent = ciyam.is_admin ? "admin" : "standard";
    document.getElementById( "user_menu_session" ).textContent = ciyam.sessid;
+
+   var role = ciyam.is_admin ? "Administrator" : "Member";
+
+   document.querySelectorAll( ".apps-user-card" ).forEach( function( card )
+   {
+      var initial = card.querySelector( ".apps-user-card-avatar" );
+
+      initial.textContent = user_initial( name );
+      initial.style.background = colour;
+
+      card.querySelector( ".apps-user-card-name" ).textContent = name;
+      card.querySelector( ".apps-user-card-role" ).textContent = role;
+      card.setAttribute( "aria-label", "Account menu for " + name );
+   } );
 }

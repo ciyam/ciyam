@@ -332,16 +332,8 @@ http://www.opensource.org/licenses/mit-license.php.
 
       <div class="shell-rail-spacer"></div>
 
-      <div class="shell-rail-user">
-         <div class="shell-rail-user-row">
-            <span class="shell-avatar" id="rail_avatar"></span>
-            <span class="shell-rail-user-text">
-               <span class="shell-rail-user-name" id="rail_name"></span>
-               <span class="shell-rail-user-role" id="rail_role"></span>
-            </span>
-         </div>
-         <button type="button" class="chat-btn" id="app_sign_out">Sign out</button>
-      </div>
+      <!-- NOTE: On a phone, who is signed in - the card opening the account menu from below, as in every app ("apps_user_cards( )"). -->
+      <div class="apps-user-foot" data-apps-user-card></div>
    </nav>
 
    <div class="shell-scrim" id="rail_scrim" hidden></div>
@@ -407,6 +399,9 @@ http://www.opensource.org/licenses/mit-license.php.
                   <a href="account.html#mine" class="home-account-link" id="manage_account">Manage my account</a>
                </section>
             </div>
+
+            <!-- NOTE: On a phone, in place of My account - the card every app has at its foot (2026-12-08). -->
+            <div class="apps-user-foot home-user-foot" data-apps-user-card></div>
          </section>
 
          <!-- NOTE: Admin's sections (build step 6) - what the web API gives today. Sessions open since the node allowed

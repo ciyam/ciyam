@@ -135,18 +135,6 @@ function shell_mark( keys )
    } );
 }
 
-// NOTE: Who is signed in, at the foot of the side menu - the same initial and colour as the chat gives them.
-function shell_show_user( name, role )
-{
-   var avatar = document.getElementById( "rail_avatar" );
-
-   avatar.textContent = user_initial( name );
-   avatar.style.background = "var(--color-sender-" + sender_colour_index( name ) + ")";
-
-   document.getElementById( "rail_name" ).textContent = name;
-   document.getElementById( "rail_role" ).textContent = role;
-}
-
 // NOTE: The side menu as a drawer, closed - since 2026-12-04 a phone has the sections as a page of their own ("shell_list_mode( )"),
 // and "rail_open" is the way back to them, so nothing opens it; kept closed as a page goes to a section.
 function shell_close_rail( )
