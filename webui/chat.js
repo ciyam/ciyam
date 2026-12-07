@@ -551,7 +551,7 @@ async function do_notify_bar( on )
       }
 
       if( on )
-         apps_go( "account", "notify", null );
+         apps_go( "account", "#notify", null );
 
       return;
    }

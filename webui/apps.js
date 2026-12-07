@@ -571,6 +571,13 @@ function apps_close( )
 }
 
 // NOTE: The address of an app opened in a new tab - "?source=" asks this page for the session.
+// NOTE: An app's section as its address ends - "#people", given with or without its "#" (2026-12-07: Preferences, given without,
+// opened "account.htmlpreferences").
+function apps_hash( hash )
+{
+   return ( !hash || ( hash.charAt( 0 ) === "#" ) ) ? ( hash || "" ) : "#" + hash;
+}
+
 function apps_address( app, hash )
 {
    var address = app.page + "?source=" + encodeURIComponent( apps_self( ) );
@@ -578,7 +585,7 @@ function apps_address( app, hash )
    if( ( app.key === "console" ) && g_apps_options.from )
       address += "&from=" + encodeURIComponent( g_apps_options.from );
 
-   return address + ( hash || "" );
+   return address + apps_hash( hash );
 }
 
 // NOTE: In a new tab - or the tab it is already open in, on this session.
@@ -642,7 +649,7 @@ function apps_leave_for( app, hash )
 {
    signin_keep_session( );
 
-   window.location.href = app.page + ( hash || "" );
+   window.location.href = app.page + apps_hash( hash );
 }
 
 // NOTE: An app opened from elsewhere on the page - Home's tiles - by the switcher's rules: this tab, unless the event
@@ -1661,7 +1668,7 @@ function apps_user_menu( )
       if( g_apps_options.current === "account" )
          window.location.hash = "preferences";
       else
-         apps_go( "account", "preferences", event );
+         apps_go( "account", "#preferences", event );
    } );
 
    menu.appendChild( preferences );
