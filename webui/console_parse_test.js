@@ -126,7 +126,9 @@ check( "a record removed - its key a word of its own, as the help says, or on th
  pick( cp.resolve_command( "delete storage-instance 100/100100/guest" ), keys ) ],
  [ { kind: "cws", method: "DELETE", path: "/storage-instances/100/100100/guest", options: "" },
  { kind: "cws", method: "DELETE", path: "/storage-instances/100/100100/guest", options: "" } ] );
-check( "- nothing more after its key", cp.resolve_command( "delete storage-instance 100/100100 guest extra" ).kind, "unknown" );
+check( "- nothing more after its key, given either way", [ cp.resolve_command( "delete storage-instance 100/100100 guest extra" ).kind,
+ cp.resolve_command( "delete storage-instance 100/100100/guest extra" ).kind ], [ "unknown", "unknown" ] );
+check( "- a key needed", cp.resolve_command( "delete storage-instance 100/100100" ).reason, "'storage-instances delete' needs a key - <id>/<cid> <key>" );
 
 check( "users create secret", pick( cp.resolve_command( "users create secret" ), keys ),
  { kind: "cws", method: "POST", path: "/users", options: "secret" } );

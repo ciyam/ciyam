@@ -30,7 +30,8 @@ ok   invite
 ok   a record's fields changed (the PUT, 2026-11-04; 'pairs' since 2026-12-07)
 ok   a record made (the POST, 2026-12-07)
 ok   a record removed - its key a word of its own, as the help says, or on the path (the DELETE, 2026-12-07)
-ok   - nothing more after its key
+ok   - nothing more after its key, given either way
+ok   - a key needed
 ok   users create secret
 ok   users create nominated
 ok   unlock keys

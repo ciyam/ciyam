@@ -365,7 +365,8 @@ function resolve_command( line )
    if( route.name && ( rest.length > 0 ) )
       name = rest.shift( );
 
-   if( route.key && ( name !== "" ) && ( rest.length > 0 ) )
+   // NOTE: Its key a word of its own only after a name without one - "<id>/<cid> <key>"; one on the path takes no other (found by review).
+   if( route.key && ( name.split( "/" ).length === 2 ) && ( rest.length > 0 ) )
       name += "/" + rest.shift( );
 
    // NOTE: Options keep their internal spaces - "text=Design Review" is one option.
@@ -404,6 +405,10 @@ function resolve_command( line )
 
    if( ( route.name === true ) && ( name === "" ) )
       return { kind: "unknown", word: words[ 0 ], reason: "'" + key.replace( "|", " " ) + "' needs a name" };
+
+   // NOTE: The node can't say a key is missing - asked here instead (found by review).
+   if( route.key && ( name.split( "/" ).length < 3 ) )
+      return { kind: "unknown", word: words[ 0 ], reason: "'" + key.replace( "|", " " ) + "' needs a key - <id>/<cid> <key>" };
 
    var noun = key.substr( 0, key.indexOf( "|" ) );
 
