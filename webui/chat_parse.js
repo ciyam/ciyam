@@ -5696,6 +5696,16 @@ function call_holds_page( call_state, in_group_call )
    return !!in_group_call || ( ( call_state || "" ) !== "" && ( call_state !== "ringing" ) );
 }
 
+// NOTE: The pin to let go for one more in a room at its most pinned ("most") - the oldest message pinned; "" while there is room
+// (2026-12-07: a poll's room keeps its earlier polls pinned).
+function oldest_pinned( pinned, most )
+{
+   if( !pinned || ( pinned.length < most ) )
+      return "";
+
+   return pinned.map( function( message ) { return message.unique || ""; } ).filter( function( unique ) { return unique !== ""; } ).sort( )[ 0 ] || "";
+}
+
 // NOTE: The columns of a call's floating window ("chat_call_float.js") for "count" tiles - small, so no more than three across.
 function call_float_cols( count )
 {
@@ -5811,6 +5821,7 @@ if( typeof module !== "undefined" )
       group_call_tile_note: group_call_tile_note,
       call_holds_page: call_holds_page,
       call_float_cols: call_float_cols,
+      oldest_pinned: oldest_pinned,
       group_call_play_text: group_call_play_text,
       group_call_failure_kind: group_call_failure_kind,
       c_group_call_stale_seconds: c_group_call_stale_seconds,

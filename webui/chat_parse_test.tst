@@ -1041,6 +1041,7 @@ ok   whether the node has group calls - its LiveKit address set, none, or not kn
 ok   - an address from the node's config file, not checked as a setting is - ws or http too
 ok   the call server as host and port - its own, or its scheme's; nothing for an address not understood
 ok   leaving the page would end a call - one made, taken or going, or a group call; not one only ringing here
+ok   a room at its most pinned lets its oldest pin go for a new poll's; none while there is room
 ok   a call's floating window - one across for one, two for up to four, three after
 ok   a black video in a group call said on its tile - not decrypting, or paused for a slow connection
 ok   - a browser that won't play the call until tapped

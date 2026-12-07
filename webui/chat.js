@@ -4933,6 +4933,25 @@ function mark_poll( element, text )
 
    if( ( poll !== null ) && !was && row.isConnected && ( document.querySelectorAll( "#message_list > .chat-message.is-poll" ).length > 1 ) )
       redraw_polls( );
+
+   if( ( poll !== null ) && !was && row.classList.contains( "chat-pinned" ) )
+      pinned_live_first( );
+}
+
+// NOTE: The poll taking votes first in the pinned strip (2026-12-07) - the room's earlier polls kept pinned after it, closed. Moved
+// once drawn, as an encrypted one is known to be a poll only once opened.
+function pinned_live_first( )
+{
+   var live = room_live_poll( );
+   var line = document.getElementById( "pinned_line" );
+
+   if( ( live === "" ) || ( line === null ) )
+      return;
+
+   var node = Array.from( document.querySelectorAll( "#pinned > .chat-pinned.is-poll" ) ).filter( function( n ) { return n.dataset.unique === live; } )[ 0 ];
+
+   if( node && ( line.nextElementSibling !== node ) )
+      line.after( node );
 }
 
 // NOTE: The open room's poll taking votes - the newest of those drawn, in the conversation or pinned ("live_poll( )"); "" if none.
@@ -5569,6 +5588,8 @@ function render_pinned( )
 
       host.appendChild( node );
    } );
+
+   pinned_live_first( );
 
    show_thread_view( );
 
@@ -6915,22 +6936,20 @@ async function do_start_poll( )
    var sent = poll_sent( sealing.sealed ? sealing.text : escape_message_text( text ) );
 
    // NOTE: Another poll in a poll's room once voting has closed (2026-12-03) - the room opened again by setting its close to the time
-   // it closed ("@irc_prior_<room>": votes on anything before then refused), set to take posts for the poll, and the last poll
-   // unpinned so the new one is the room's. Then on as for the first.
+   // it closed ("@irc_prior_<room>": votes on anything before then refused), and set to take posts for the poll. Then on as for the
+   // first. The last poll stays pinned (2026-12-07: "only the owner can see the past polls") - a member sees nothing posted before
+   // they joined, so those a poll's room was made for see its polls only pinned; shown closed, the newest first and taking votes. A
+   // room at its most pinned lets its oldest pin go for the new poll's.
    if( !g_poll_new && can_poll_again( room, entry, ciyam.username, ciyam.is_admin, room_is_dm( ) ) )
    {
       var reopen = [
          { what: "opened again", request: function( done ) { return ciyam.update_message_room( room, "closes=" + entry.closes, done ); } },
          { what: "set to take the poll", request: function( done ) { return ciyam.update_message_room( room, "posts=ANY", done ); } } ];
 
-      document.querySelectorAll( "#pinned .chat-pinned.is-poll" ).forEach( function( node )
-      {
-         var old = node.dataset.unique || "";
+      var oldest = ( room === g_room ) ? oldest_pinned( g_pinned, c_most_pinned ) : "";
 
-         if( ( room === g_room ) && ( old !== "" ) )
-            reopen.push( { what: "cleared of its last poll's pin",
-             request: function( done ) { return ciyam.create_message( room, pin_options( old ), done ); } } );
-      } );
+      if( oldest !== "" )
+         reopen.push( { what: "cleared of its oldest pin", request: function( done ) { return ciyam.create_message( room, pin_options( oldest ), done ); } } );
 
       for( var r = 0; r < reopen.length; r++ )
       {
