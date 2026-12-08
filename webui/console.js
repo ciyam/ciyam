@@ -3396,8 +3396,6 @@ function add_console_entry( entry )
    update_status( );
 }
 
-// NOTE: Chat entries arrive both live and in the replay asked for on linking, so each is
-// keyed by its source and id and kept once.
 // NOTE: The log kept at its newest as requests come in (2026-12-08: to watch each poll as it is made) - while it is at its end, or not
 // shown; scrolled up to read, it stays put until taken back to the end.
 function log_wrap( )
@@ -3420,6 +3418,8 @@ function log_to_end( )
       wrap.scrollTop = wrap.scrollHeight;
 }
 
+// NOTE: Chat entries arrive both live and in the replay asked for on linking, so each is
+// keyed by its source and id and kept once.
 function add_log_entry( entry )
 {
    if( ( entry === null ) || ( typeof entry !== "object" ) )

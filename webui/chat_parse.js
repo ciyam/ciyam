@@ -5739,8 +5739,6 @@ function call_float_cols( count )
    return ( count <= 1 ) ? 1 : ( ( count <= 4 ) ? 2 : 3 );
 }
 
-// NOTE: Why someone's video in a group call may be black, said on their tile (2026-12-06: phones showed others' tiles black) - their
-// key not decrypting it, or the call server pausing it for a slow connection; "" for neither.
 // NOTE: A tile's video as this browser has it, a line of the call's Technical details (2026-12-08: phones showed every tile black, their
 // own too) - whether a picture arrives, is drawn and is playing. "facts": { name, video (false for a camera off), width, height,
 // frames, playing, track, stream, tile }, each left out where not known.
@@ -5771,6 +5769,8 @@ function group_call_video_line( facts )
    return name + ": " + parts.join( " · " );
 }
 
+// NOTE: Why someone's video in a group call may be black, said on their tile (2026-12-06: phones showed others' tiles black) - their
+// key not decrypting it, or the call server pausing it for a slow connection; "" for neither.
 function group_call_tile_note( paused, undecrypted )
 {
    if( undecrypted )
