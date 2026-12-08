@@ -45,7 +45,7 @@ Error: This web session is not valid (or has expired).
 quit
 attach storage <name>
 create message <room> [for=<name,>;]text=<text>
-create storage-instance <id>/<cid> pairs=<name=value[,...]>
+create storage-instance <id>/<cid> fv_pairs=<field=value[,...]>
 delete device <ident>
 delete message <room>
 delete javascript
@@ -73,7 +73,7 @@ review storage-modules [<id>/enums|lists|views[/<item_id>]]
 review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]
 update user *** password=<password>
 update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>
-update storage-instance <id>/<cid>/<key> pairs=<name=value[,...]>
+update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>
 Check for messages and attempt to create a non-special message and then create a new room.
 IRC usage is not currently available.
 admin #0000001 1/1 Admin
@@ -239,7 +239,7 @@ quit
 attach storage <name>
 create user [secret|nominated=[[!]<pin>:][<username>]]
 create message <room> [for=<name,>;]text=<text>
-create storage-instance <id>/<cid> pairs=<name=value[,...]>
+create storage-instance <id>/<cid> fv_pairs=<field=value[,...]>
 create unlock-key [encrypted=<prefix>-<xor_hash>]
 delete user <pin>
 delete device <ident>
@@ -271,7 +271,7 @@ review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=
 update user <pin> keys={REPLACE|RESTORE}|password=<password>
 update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>
 update setting <name> value=<value>
-update storage-instance <id>/<cid>/<key> pairs=<name=value[,...]>
+update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>
 100 Meta
 Error: Unknonwn module id '99' for storage 'Meta'.
 id=575,name=enum_add_packages
