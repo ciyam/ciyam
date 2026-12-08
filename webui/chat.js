@@ -6906,6 +6906,41 @@ function poll_step( request )
 
 // NOTE: In the server's order (2026-10-31): the poll posted - sealed in a room with a key - and pinned, the close set, then reactions
 // only. The owner can post nothing once it is reactions only, so the pin goes first. A step that fails stops it, and says which.
+// NOTE: The open room's pinned polls, by their uniques - from what was read ("g_pinned"), not what is drawn: the strip shut draws none,
+// and a poll not yet opened isn't drawn as one (found by review, 2026-12-09). One encrypted is opened first, given a few seconds.
+async function pinned_poll_uniques( )
+{
+   var uniques = [ ];
+
+   for( var i = 0; i < g_pinned.length; i++ )
+   {
+      var message = g_pinned[ i ];
+      var text = message.deleted ? "" : String( message.text || "" );
+
+      if( message_prefix( text ) === "X" )
+      {
+         if( chat_opened_text( text ) === null )
+            await new Promise( function( done )
+            {
+               var span = document.createElement( "span" );
+
+               window.setTimeout( done, 5000 );
+
+               // NOTE: No key, or known already (drawn at once, not "Opening…") - nothing to wait for.
+               if( !chat_open_message( span, text, done ) || ( span.textContent !== "Opening…" ) )
+                  done( );
+            } );
+
+         text = chat_opened_text( text ) || "";
+      }
+
+      if( ( message.unique !== "" ) && ( parse_poll( text ) !== null ) )
+         uniques.push( message.unique );
+   }
+
+   return uniques;
+}
+
 async function do_start_poll( )
 {
    if( g_signing_out )
@@ -6998,13 +7033,12 @@ async function do_start_poll( )
          { what: "opened again", request: function( done ) { return ciyam.update_message_room( room, "closes=" + entry.closes, done ); } },
          { what: "set to take the poll", request: function( done ) { return ciyam.update_message_room( room, "posts=ANY", done ); } } ];
 
-      document.querySelectorAll( "#pinned .chat-pinned.is-poll" ).forEach( function( node )
-      {
-         var old = node.dataset.unique || "";
+      var earlier = ( room === g_room ) ? await pinned_poll_uniques( ) : [ ];
 
-         if( ( room === g_room ) && ( old !== "" ) )
-            reopen.push( { what: "cleared of an earlier poll's pin",
-             request: function( done ) { return ciyam.create_message( room, pin_options( old ), done ); } } );
+      earlier.forEach( function( old )
+      {
+         reopen.push( { what: "cleared of an earlier poll's pin",
+          request: function( done ) { return ciyam.create_message( room, pin_options( old ), done ); } } );
       } );
 
       for( var r = 0; r < reopen.length; r++ )
