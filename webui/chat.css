@@ -4087,6 +4087,19 @@ button.chat-reaction:hover
    margin-top: 10px;
 }
 
+/* NOTE: Each tile's video in a group call (2026-12-08, "group_call_facts_draw( )"), under its bar. */
+.chat-group-call-tech
+{
+   flex: none;
+   padding: 0 4px;
+}
+
+.chat-group-call-facts > div
+{
+   overflow-wrap: anywhere;
+   font-size: var(--font-size-chat-meta);
+}
+
 /* NOTE: At most two fifths of the panel, scrolling - open in a large room it squeezed the members to nothing. */
 .chat-room-tech
 {

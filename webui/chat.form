@@ -243,6 +243,15 @@ http://www.opensource.org/licenses/mit-license.php.
                   <button type="button" class="chat-call-btn is-end" id="group_call_leave" onclick="do_leave_group_call( )">Leave</button>
                </span>
             </div>
+            <!-- NOTE: Each tile's video as this browser has it (2026-12-08: phones showed every tile black) - for diagnosing, out of the
+                 everyday view ("group_call_facts_draw( )"). -->
+            <details class="chat-tech chat-group-call-tech" id="group_call_tech">
+               <summary>Technical details</summary>
+               <div class="chat-mono chat-group-call-facts" id="group_call_facts"></div>
+               <div class="chat-tech-actions">
+                  <button type="button" class="chat-btn chat-btn--small chat-tech-copy">Copy</button>
+               </div>
+            </details>
          </section>
 
          <!-- NOTE: Announcements - admin's messages in the Admin room, which only admin sees as

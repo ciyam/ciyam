@@ -2410,6 +2410,12 @@ check( "a call's floating window - one across for one, two for up to four, three
 check( "a black video in a group call said on its tile - not decrypting, or paused for a slow connection", [ cp.group_call_tile_note( false, false ),
  cp.group_call_tile_note( true, false ), cp.group_call_tile_note( true, true ), cp.group_call_tile_note( false, true ) ],
  [ "", "Video paused - slow connection", "Can't decrypt their video", "Can't decrypt their video" ] );
+check( "- each tile's video in the call's Technical details: arriving, drawn, playing; a camera off, or nothing yet, said", [
+ cp.group_call_video_line( { name: "maya", video: true, width: 640, height: 360, frames: 1520, playing: true, track: "live", stream: "active",
+ tile: "300×169" } ), cp.group_call_video_line( { name: "ian", video: true, width: 0, height: 0, frames: 0, playing: false, track: "live, muted" } ),
+ cp.group_call_video_line( { name: "damon (you)", video: false } ), cp.group_call_video_line( null ) ],
+ [ "maya: 640×360 · 1520 frames · playing · track live · stream active · tile 300×169", "ian: no picture yet · 0 frames · paused · track live, muted",
+ "damon (you): camera off", "?: camera off" ] );
 check( "- a browser that won't play the call until tapped", [ cp.group_call_play_text( true, true ), cp.group_call_play_text( false, true ),
  cp.group_call_play_text( true, false ), cp.group_call_play_text( false, false ) ],
  [ "", "Tap to show video", "Tap to hear the call", "Tap for video and sound" ] );

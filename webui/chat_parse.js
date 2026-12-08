@@ -5704,6 +5704,36 @@ function call_float_cols( count )
 
 // NOTE: Why someone's video in a group call may be black, said on their tile (2026-12-06: phones showed others' tiles black) - their
 // key not decrypting it, or the call server pausing it for a slow connection; "" for neither.
+// NOTE: A tile's video as this browser has it, a line of the call's Technical details (2026-12-08: phones showed every tile black, their
+// own too) - whether a picture arrives, is drawn and is playing. "facts": { name, video (false for a camera off), width, height,
+// frames, playing, track, stream, tile }, each left out where not known.
+function group_call_video_line( facts )
+{
+   var given = facts || { };
+   var name = String( given.name || "?" );
+
+   if( !given.video )
+      return name + ": camera off";
+
+   var parts = [ ( given.width && given.height ) ? given.width + "×" + given.height : "no picture yet" ];
+
+   if( typeof given.frames === "number" )
+      parts.push( given.frames + " frames" );
+
+   parts.push( given.playing ? "playing" : "paused" );
+
+   if( given.track )
+      parts.push( "track " + given.track );
+
+   if( given.stream )
+      parts.push( "stream " + given.stream );
+
+   if( given.tile )
+      parts.push( "tile " + given.tile );
+
+   return name + ": " + parts.join( " · " );
+}
+
 function group_call_tile_note( paused, undecrypted )
 {
    if( undecrypted )
@@ -5809,6 +5839,7 @@ if( typeof module !== "undefined" )
       call_sharing_text: call_sharing_text,
       group_call_failed_text: group_call_failed_text,
       group_call_tile_note: group_call_tile_note,
+      group_call_video_line: group_call_video_line,
       call_holds_page: call_holds_page,
       call_float_cols: call_float_cols,
       group_call_play_text: group_call_play_text,

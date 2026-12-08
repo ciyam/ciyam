@@ -1043,6 +1043,7 @@ ok   the call server as host and port - its own, or its scheme's; nothing for an
 ok   leaving the page would end a call - one made, taken or going, or a group call; not one only ringing here
 ok   a call's floating window - one across for one, two for up to four, three after
 ok   a black video in a group call said on its tile - not decrypting, or paused for a slow connection
+ok   - each tile's video in the call's Technical details: arriving, drawn, playing; a camera off, or nothing yet, said
 ok   - a browser that won't play the call until tapped
 ok   - a join that failed, its media, its token refused, or a call lost, each naming it; one in the browser naming none
 ok   - which, from what LiveKit threw - ICE a word, not in "device" or "service"

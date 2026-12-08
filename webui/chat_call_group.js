@@ -794,6 +794,11 @@ function group_call_show( status )
 
    group_call_show_open( );
    group_call_controls( );
+
+   var fold = document.getElementById( "group_call_tech" );
+
+   fold.open = false;
+   fold.ontoggle = group_call_facts_draw;
 }
 
 function group_call_controls( )
@@ -964,6 +969,8 @@ function group_call_draw( )
          video.dataset.track = String( track.sid || "" );
       }
 
+      video.dataset.stream = ( track !== null ) ? String( track.streamState || "" ) : "";
+
       var note = tile.querySelector( ".chat-group-call-note" );
       var said = ( ( track === null ) || ( participant === me ) ) ? ""
        : group_call_tile_note( track.streamState === lk_client.Track.StreamState.Paused, !!call.undecrypted[ participant.identity ] );
@@ -1004,6 +1011,8 @@ function group_call_draw( )
 
          shown_video.dataset.track = String( shared.sid || "" );
       }
+
+      shown_video.dataset.stream = String( shared.streamState || "" );
    }
 
    Array.from( tiles.children ).forEach( function( tile )
@@ -1116,4 +1125,63 @@ function group_call_show_time( )
       return;
 
    document.getElementById( "group_call_time" ).textContent = call_elapsed_text( ( Date.now( ) - g_group_call.started ) / 1000 );
+
+   group_call_facts_draw( );
+}
+
+// NOTE: Each tile's video as this browser has it, in the call's Technical details (2026-12-08) - whether the picture arrives, is
+// drawn and plays, so a black tile can be told apart: nothing arriving, arriving but not drawn, or drawn and not shown. Only while
+// the fold is open, each second with the call's time.
+function group_call_facts_draw( )
+{
+   var fold = document.getElementById( "group_call_tech" );
+   var facts = document.getElementById( "group_call_facts" );
+
+   if( !fold.open )
+      return;
+
+   var lines = [ ];
+
+   document.querySelectorAll( "#group_call_tiles .chat-group-call-tile" ).forEach( function( tile )
+   {
+      var video = tile.querySelector( "video" );
+      var stream = video.srcObject;
+      var tracks = ( stream && stream.getVideoTracks ) ? stream.getVideoTracks( ) : [ ];
+      var track = ( tracks.length > 0 ) ? tracks[ 0 ] : null;
+      var frames = null;
+
+      if( video.getVideoPlaybackQuality )
+         frames = video.getVideoPlaybackQuality( ).totalVideoFrames;
+      else if( typeof video.webkitDecodedFrameCount === "number" )
+         frames = video.webkitDecodedFrameCount;
+
+      lines.push( group_call_video_line( {
+         name: tile.querySelector( ".chat-group-call-name" ).textContent,
+         video: tile.classList.contains( "has-video" ),
+         width: video.videoWidth,
+         height: video.videoHeight,
+         frames: frames,
+         playing: !video.paused,
+         track: ( track !== null ) ? track.readyState + ( track.muted ? ", muted" : "" ) + ( track.enabled ? "" : ", disabled" ) : "none",
+         stream: video.dataset.stream || "",
+         tile: tile.clientWidth + "×" + tile.clientHeight } ) );
+   } );
+
+   while( facts.children.length > lines.length )
+      facts.removeChild( facts.lastChild );
+
+   lines.forEach( function( line, i )
+   {
+      var row = facts.children[ i ];
+
+      if( !row )
+      {
+         row = document.createElement( "div" );
+         row.dataset.techLine = "1";
+
+         facts.appendChild( row );
+      }
+
+      set_text( row, line );
+   } );
 }
