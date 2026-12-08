@@ -971,6 +971,8 @@ function group_call_draw( )
 
       video.dataset.stream = ( track !== null ) ? String( track.streamState || "" ) : "";
 
+      group_call_play( ( track !== null ) ? video : null );
+
       var note = tile.querySelector( ".chat-group-call-note" );
       var said = ( ( track === null ) || ( participant === me ) ) ? ""
        : group_call_tile_note( track.streamState === lk_client.Track.StreamState.Paused, !!call.undecrypted[ participant.identity ] );
@@ -1013,6 +1015,8 @@ function group_call_draw( )
       }
 
       shown_video.dataset.stream = String( shared.streamState || "" );
+
+      group_call_play( shown_video );
    }
 
    Array.from( tiles.children ).forEach( function( tile )
@@ -1127,6 +1131,19 @@ function group_call_show_time( )
    document.getElementById( "group_call_time" ).textContent = call_elapsed_text( ( Date.now( ) - g_group_call.started ) / 1000 );
 
    group_call_facts_draw( );
+}
+
+// NOTE: A tile's video played if the browser left it paused once attached (2026-12-08: every tile black on phones) - a phone's
+// browser may refuse a play begun while the video was still out of the layout, and nothing asked again.
+function group_call_play( video )
+{
+   if( ( video === null ) || !video.paused || !video.srcObject )
+      return;
+
+   var played = video.play( );
+
+   if( played && played.catch )
+      played.catch( function( ) { } );
 }
 
 // NOTE: Each tile's video as this browser has it, in the call's Technical details (2026-12-08) - whether the picture arrives, is

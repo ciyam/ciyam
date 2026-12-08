@@ -5957,12 +5957,16 @@ button.chat-reaction:hover
    margin-left: auto;
 }
 
+/* NOTE: A layer of its own ("isolation", "translateZ"), so a phone's browser draws the picture inside the rounded, clipped tile
+   rather than leaving it black (2026-12-08: every tile black on phones, a direct call's picture fine). */
 .chat-group-call-tile
 {
    position: relative;
    container-type: inline-size;
    aspect-ratio: 16 / 9;
    overflow: hidden;
+   isolation: isolate;
+   transform: translateZ(0);
    border: 2px solid transparent;
    border-radius: var(--radius-sm);
    background: var(--color-chat-call-stage);
@@ -5974,17 +5978,21 @@ button.chat-reaction:hover
    border-color: var(--color-chat-online);
 }
 
+/* NOTE: Laid out always and only hidden without a picture (2026-12-08) - a video kept out of the layout ("display: none") until
+   its picture came was left black on phones. */
 .chat-group-call-tile video
 {
-   display: none;
+   position: absolute;
+   inset: 0;
    width: 100%;
    height: 100%;
    object-fit: cover;
+   visibility: hidden;
 }
 
 .chat-group-call-tile.has-video video
 {
-   display: block;
+   visibility: visible;
 }
 
 /* NOTE: A shared screen shown whole - its text matters more than filling the tile (2026-12-01). */
