@@ -328,7 +328,7 @@ constexpr const char* c_cws_request_unlock_keys_create_options_encrypted = "encr
 
 // NOTE: This help is only intended for the "test_web_session.html" page which translates this more "user friendly" syntax into HTTP requests.
 constexpr const char* c_cws_help_request_output = "quit\n"
- "attach storage <name>\ncreate message <room> [for=<name,>;]text=<text>\ncreate storage-instance <id>/<cid> pairs=<name=value[,...]>\n"
+ "attach storage <name>\ncreate message <room> [for=<name,>;]text=<text>\ncreate storage-instance <id>/<cid> fv_pairs=<field=value[,...]>\n"
  "delete device <ident>\ndelete message <room>\ndelete javascript\ndelete stylesheet\ndelete webcmdlist\ndelete user-keys\n"
  "delete user-file <name_or_unix_time>\ndelete storage-instance <id>/<cid> <key>\nemploy unlock-key <key>\n"
  "retain javascript\nretain stylesheet\nretain webcmdlist\nretain user-keys\nreview users\nreview devices\n"
@@ -336,11 +336,11 @@ constexpr const char* c_cws_help_request_output = "quit\n"
  "review stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\nreview user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\n"
  "review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
  "update user *** password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>\n"
- "update storage-instance <id>/<cid>/<key> pairs=<name=value[,...]>";
+ "update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>";
 
 constexpr const char* c_cws_help_request_admin_output = "quit\n"
  "attach storage <name>\ncreate user [secret|nominated=[[!]<pin>:][<username>]]\n"
- "create message <room> [for=<name,>;]text=<text>\ncreate storage-instance <id>/<cid> pairs=<name=value[,...]>\n"
+ "create message <room> [for=<name,>;]text=<text>\ncreate storage-instance <id>/<cid> fv_pairs=<field=value[,...]>\n"
  "create unlock-key [encrypted=<prefix>-<xor_hash>]\ndelete user <pin>\ndelete device <ident>\ndelete message <room>\ndelete javascript\n"
  "delete stylesheet\ndelete webcmdlist\ndelete user-keys\ndelete user-file <name_or_unix_time>\ndelete storage-instance <id>/<cid> <key>\n"
  "employ unlock-key <key>\nretain javascript\nretain stylesheet\nretain webcmdlist\nretain user-keys\nreview logs [<name> [lines=10]]\nreview users\nreview devices\n"
@@ -348,7 +348,7 @@ constexpr const char* c_cws_help_request_admin_output = "quit\n"
  "review stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\nreview user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\n"
  "review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
  "update user <pin> keys={REPLACE|RESTORE}|password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>\n"
- "update setting <name> value=<value>\nupdate storage-instance <id>/<cid>/<key> pairs=<name=value[,...]>";
+ "update setting <name> value=<value>\nupdate storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>";
 
 constexpr const char* c_web_session_script = "web_session.cin";
 
@@ -399,9 +399,9 @@ constexpr const char* c_storage_module_views_available_non_admin_query = "views.
 constexpr const char* c_storage_module_instance_options_key = "key";
 constexpr const char* c_storage_module_instance_options_num = "num";
 constexpr const char* c_storage_module_instance_options_path = "path";
-constexpr const char* c_storage_module_instance_options_pairs = "pairs";
 constexpr const char* c_storage_module_instance_options_query = "query";
 constexpr const char* c_storage_module_instance_options_fields = "fields";
+constexpr const char* c_storage_module_instance_options_fv_pairs = "fv_pairs";
 
 constexpr const char* c_sanctioned_command_system_schedule = "system_schedule";
 constexpr const char* c_sanctioned_command_system_listeners = "system_listeners";
@@ -3245,6 +3245,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
    bool is_get_request = ( request_type == e_http_request_type_get );
    bool is_put_request = ( request_type == e_http_request_type_put );
    bool is_post_request = ( request_type == e_http_request_type_post );
+   bool is_patch_request = ( request_type == e_http_request_type_patch );
    bool is_delete_request = ( request_type == e_http_request_type_delete );
 
    string request_args;
@@ -5760,7 +5761,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         is_instance_fetch_request = true;
                      else if( is_post_request )
                         is_instance_create_request = true;
-                     else if( is_put_request )
+                     else if( is_patch_request )
                         is_instance_update_request = true;
                      else if( is_delete_request )
                         is_instance_destroy_request = true;
@@ -6422,10 +6423,10 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                                  string fields_and_values;
 
-                                 if( option_parameters.count( c_storage_module_instance_options_pairs ) )
-                                    fields_and_values = option_parameters[ c_storage_module_instance_options_pairs ];
+                                 if( option_parameters.count( c_storage_module_instance_options_fv_pairs ) )
+                                    fields_and_values = option_parameters[ c_storage_module_instance_options_fv_pairs ];
 
-                                 request_and_args = "<web_session_instance_update.cin " + instance_module_id + ' '
+                                 request_and_args = "<web_session_instance_request.cin " + instance_module_id + ' '
                                   + instance_mclass_id + ' ' + user_key + " @new \"" + escaped( fields_and_values, "\"" ) + "\"";
                               }
                               else if( is_instance_update_request )
@@ -6434,17 +6435,17 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                                  string fields_and_values;
 
-                                 if( option_parameters.count( c_storage_module_instance_options_pairs ) )
-                                    fields_and_values = option_parameters[ c_storage_module_instance_options_pairs ];
+                                 if( option_parameters.count( c_storage_module_instance_options_fv_pairs ) )
+                                    fields_and_values = option_parameters[ c_storage_module_instance_options_fv_pairs ];
 
-                                 request_and_args = "<web_session_instance_update.cin " + instance_module_id + ' '
+                                 request_and_args = "<web_session_instance_request.cin " + instance_module_id + ' '
                                   + instance_mclass_id + ' ' + user_key + ' ' + instance_record_key + " \"" + escaped( fields_and_values, "\"" ) + "\"";
                               }
                               else if( is_instance_destroy_request )
                               {
                                  string user_key( get_session_info_user_key( session ) );
 
-                                 request_and_args = "<web_session_instance_update.cin " + instance_module_id + ' '
+                                 request_and_args = "<web_session_instance_request.cin " + instance_module_id + ' '
                                   + instance_mclass_id + ' ' + user_key + ' ' + instance_record_key + " @kill";
                               }
 
