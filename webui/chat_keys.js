@@ -863,8 +863,9 @@ function chat_note_other( element )
 }
 
 // NOTE: Drawn opened, when the open room has a secret - true if it is being handled here, false to show it can't be read. A private
-// message the room's secret does not open is tried with the secret its two people share.
-function chat_open_message( element, text )
+// message the room's secret does not open is tried with the secret its two people share. "opened_then", if given, is called once it
+// has been opened, if it was not already.
+function chat_open_message( element, text, opened_then )
 {
    var secret = chat_room_secret( );
    var pair = chat_secret_with( chat_note_other( element ) );
@@ -908,6 +909,9 @@ function chat_open_message( element, text )
          return;
 
       g_chat_opened[ key ] = opened;
+
+      if( opened_then )
+         opened_then( );
 
       // NOTE: A message's row keeps its text ("build_message( )"); a pinned line or an announcement does not.
       if( element.isConnected && ( ( element.dataset.text === undefined ) || ( element.dataset.text === text ) ) )

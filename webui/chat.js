@@ -5508,6 +5508,37 @@ function is_pinned( unique )
    return g_pinned.some( function( message ) { return message.unique === unique; } );
 }
 
+// NOTE: The first pinned message as the strip's line shows it, shut - an encrypted one opened, as it is open (2026-12-08: it said
+// "Encrypted message - this chat cannot read it yet" until opened); drawn again once opened, if it was not already.
+function pinned_first_text( message )
+{
+   var text = message.deleted ? "Message deleted" : message.text;
+
+   // NOTE: A poll by its question alone, as it is drawn.
+   var plain = function( words )
+   {
+      var poll = parse_poll( words );
+
+      return ( poll !== null ) ? c_poll_marker + " " + poll.question : message_plain_text( words );
+   };
+
+   if( message.deleted || ( message_prefix( text ) !== "X" ) )
+      return plain( text );
+
+   var opened = chat_opened_text( text );
+
+   if( opened !== null )
+      return plain( opened );
+
+   chat_open_message( document.createElement( "span" ), text, function( )
+   {
+      if( !g_pinned_expanded && ( g_pinned.length > 0 ) && ( g_pinned[ 0 ].text === text ) && ( chat_opened_text( text ) !== null ) )
+         render_pinned( );
+   } );
+
+   return message_plain_text( text );
+}
+
 function render_pinned( )
 {
    var host = document.getElementById( "pinned" );
@@ -5530,7 +5561,7 @@ function render_pinned( )
       line.title = g_pinned_expanded ? "Hide the pinned messages" : "Show the pinned messages";
 
       line.querySelector( ".chat-pinned-count" ).textContent = g_pinned.length + " pinned";
-      line.querySelector( ".chat-pinned-first" ).textContent = g_pinned_expanded ? "" : message_plain_text( g_pinned[ 0 ].text );
+      line.querySelector( ".chat-pinned-first" ).textContent = g_pinned_expanded ? "" : pinned_first_text( g_pinned[ 0 ] );
       line.querySelector( ".chat-pinned-toggle" ).textContent = g_pinned_expanded ? "Hide" : "Show";
 
       line.addEventListener( "click", function( )
