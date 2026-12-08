@@ -793,6 +793,8 @@ function select_tab( name )
       render_storage( );
    else if( name === "console" )
       scroll_to_end( );
+   else if( name === "log" )
+      log_to_end( );
 }
 
 // ====================================================================
@@ -3396,10 +3398,34 @@ function add_console_entry( entry )
 
 // NOTE: Chat entries arrive both live and in the replay asked for on linking, so each is
 // keyed by its source and id and kept once.
+// NOTE: The log kept at its newest as requests come in (2026-12-08: to watch each poll as it is made) - while it is at its end, or not
+// shown; scrolled up to read, it stays put until taken back to the end.
+function log_wrap( )
+{
+   return document.querySelector( "#panel_log .console-table-wrap" );
+}
+
+function log_at_end( )
+{
+   var wrap = log_wrap( );
+
+   return ( wrap === null ) || document.getElementById( "panel_log" ).hidden || ( wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 24 );
+}
+
+function log_to_end( )
+{
+   var wrap = log_wrap( );
+
+   if( wrap !== null )
+      wrap.scrollTop = wrap.scrollHeight;
+}
+
 function add_log_entry( entry )
 {
    if( ( entry === null ) || ( typeof entry !== "object" ) )
       return;
+
+   var at_end = log_at_end( );
 
    var key = entry.source + ":" + entry.id;
 
@@ -3422,6 +3448,9 @@ function add_log_entry( entry )
       append_log_rows( entry );
 
    update_log_count( );
+
+   if( at_end )
+      log_to_end( );
 }
 
 function update_log_count( )
