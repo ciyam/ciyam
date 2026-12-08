@@ -18,6 +18,7 @@ enum http_request_type
    e_http_request_type_put,
    e_http_request_type_head,
    e_http_request_type_post,
+   e_http_request_type_patch,
    e_http_request_type_trace,
    e_http_request_type_delete,
    e_http_request_type_options,

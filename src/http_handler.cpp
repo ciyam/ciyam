@@ -117,6 +117,7 @@ constexpr const char* c_get_request = "GET";
 constexpr const char* c_put_request = "PUT";
 constexpr const char* c_head_request = "HEAD";
 constexpr const char* c_post_request = "POST";
+constexpr const char* c_patch_request = "PATCH";
 constexpr const char* c_trace_request = "TRACE";
 constexpr const char* c_delete_request = "DELETE";
 constexpr const char* c_options_request = "OPTIONS";
@@ -643,6 +644,8 @@ void parse_http_request( const string& request, string& http_verb,
       request_type = e_http_request_type_head;
    else if( http_verb == c_post_request )
       request_type = e_http_request_type_post;
+   else if( http_verb == c_patch_request )
+      request_type = e_http_request_type_patch;
    else if( http_verb == c_trace_request )
       request_type = e_http_request_type_trace;
    else if( http_verb == c_delete_request )
