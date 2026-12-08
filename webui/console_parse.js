@@ -118,12 +118,13 @@ const c_console_routes =
    "storage-modules|review": { method: "GET", name: "optional", options: false },
    "storage-instances|review": { method: "GET", name: true, options: true },
 
-   // NOTE: commit "348b4803" (2026-11-04) - fields of one record changed: "update storage-instance <id>/<cid>/<key> pairs=..."
-   // ("assigns=" until 2026-12-07). A record made, "create storage-instance <id>/<cid> pairs=...", and removed, "delete storage-instance
-   // <id>/<cid> <key>" - its key a word of its own ("key"), joined to the path as the harness does; "<id>/<cid>/<key>" too.
+   // NOTE: commit "348b4803" (2026-11-04) - fields of one record changed: "update storage-instance <id>/<cid> <key> fv_pairs=..."
+   // (a PATCH since 2026-12-08, a PUT before; "pairs=" until then, "assigns=" until 2026-12-07). A record made, "create storage-instance
+   // <id>/<cid> fv_pairs=...", and removed, "delete storage-instance <id>/<cid> <key>" - its key a word of its own ("key"), joined to
+   // the path as the harness does; "<id>/<cid>/<key>" too.
    "storage-instances|create": { method: "POST", name: true, options: true },
    "storage-instances|delete": { method: "DELETE", name: true, key: true, options: false },
-   "storage-instances|update": { method: "PUT", name: true, options: true },
+   "storage-instances|update": { method: "PATCH", name: true, key: true, options: true },
 
    // NOTE: commit "3b9f0923" (2026-11-16) - the node's settings: "review settings", one by name, "update setting <name> value=..."
    // (admin only).
@@ -366,8 +367,15 @@ function resolve_command( line )
       name = rest.shift( );
 
    // NOTE: Its key a word of its own only after a name without one - "<id>/<cid> <key>"; one on the path takes no other (found by review).
-   if( route.key && ( name.split( "/" ).length === 2 ) && ( rest.length > 0 ) )
+   var key_word = false;
+
+   // NOTE: An option is never the key - "update storage-instance <id>/<cid> fv_pairs=..." lacks one.
+   if( route.key && ( name.split( "/" ).length === 2 ) && ( rest.length > 0 ) && ( rest[ 0 ].indexOf( "=" ) < 0 ) )
+   {
       name += "/" + rest.shift( );
+
+      key_word = true;
+   }
 
    // NOTE: Options keep their internal spaces - "text=Design Review" is one option.
    var options = "";
@@ -391,7 +399,7 @@ function resolve_command( line )
    }
    else if( route.options && ( rest.length > 0 ) )
    {
-      var skip = ( joined ? 1 : 2 ) + ( name !== "" ? 1 : 0 );
+      var skip = ( joined ? 1 : 2 ) + ( name !== "" ? 1 : 0 ) + ( key_word ? 1 : 0 );
 
       var remainder = text;
 

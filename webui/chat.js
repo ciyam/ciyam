@@ -8967,7 +8967,7 @@ function proxy_console_request( data )
       g_log_channel.postMessage( { kind: "response", owner: String( g_self ), viewer: data.viewer, id: data.id, response: response } );
    }
 
-   var methods = [ "GET", "POST", "PUT", "DELETE" ];
+   var methods = [ "GET", "PUT", "POST", "PATCH", "DELETE" ];
 
    if( ( ciyam.sessid === "" ) || ( typeof data.url !== "string" )
     || ( data.url.indexOf( ciyam.get_cws_url( ) ) !== 0 ) || ( methods.indexOf( data.method ) < 0 ) )
