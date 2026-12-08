@@ -4737,6 +4737,9 @@ function build_message( entry )
 
    body.dataset.text = entry.text;
 
+   if( chat_keyless_note_stale( body ) )
+      row.hidden = true;
+
    // NOTE: Deleted - nothing left to edit, pin or delete (2026-10-15).
    row.classList.toggle( "is-deleted", !!entry.deleted );
 

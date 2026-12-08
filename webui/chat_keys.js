@@ -833,6 +833,14 @@ function chat_member_keyless_kind( )
    return ( sealed || told ) ? "codes" : "";
 }
 
+// NOTE: The owner's plain note to this member that the room is encrypted ("keyless_note_text( )"), once its key is here - no longer so,
+// and not shown (2026-12-08: it stayed until the owner's chat next looked, with this member's contact code, and deleted it).
+function chat_keyless_note_stale( body )
+{
+   return ( body.dataset.private === "1" ) && ( g_room_owner !== "" ) && ( body.dataset.sender === g_room_owner )
+    && ( body.dataset.text === keyless_note_text( g_room_owner ) ) && ( g_room !== "" ) && ( chat_room_key( g_room ) !== "" );
+}
+
 // NOTE: For a private message between two - a room key's note, or its receipt (2026-11-05) - the secret those two share, or
 // "": the other of the two is its sender, or when this person sent it, the one it is to.
 function chat_note_other( element )
@@ -930,6 +938,12 @@ function chat_keys_redraw( )
          draw_message_text( body, body.dataset.text, g_room );
       else
          body.classList.toggle( "chat-unencrypted", is_unencrypted_message( body.dataset.text || "", g_room, keyed ) );
+
+      // NOTE: The owner's note that the room is encrypted, now its key is here ("chat_keyless_note_stale( )").
+      var row = body.closest( ".chat-message" );
+
+      if( ( row !== null ) && chat_keyless_note_stale( body ) )
+         row.hidden = true;
    } );
 
    // NOTE: The pinned strip too - its lines keep no text to be drawn again from, so they stayed sealed until the room was read
