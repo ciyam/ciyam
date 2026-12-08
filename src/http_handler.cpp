@@ -26,6 +26,7 @@
 #include "mime.h"
 #include "regex.h"
 #include "base64.h"
+#include "config.h"
 #include "format.h"
 #include "sha256.h"
 #include "threads.h"
@@ -37,6 +38,10 @@
 #include "ciyam_session.h"
 #include "ciyam_variables.h"
 #include "ciyam_web_session.h"
+
+#ifdef ZLIB_SUPPORT
+#  include <zlib.h>
+#endif
 
 //#define DEBUG
 
@@ -181,6 +186,8 @@ constexpr const char* c_http_access_control_allow_origin_all = "Access-Control-A
 
 constexpr const char* c_http_host_header = "host";
 
+constexpr const char* c_http_accept_encoding_header = "accept-encoding";
+
 constexpr const char* c_http_content_type_header = "content-type";
 constexpr const char* c_http_content_length_header = "content-length";
 constexpr const char* c_http_content_disposition_header = "content-disposition";
@@ -200,6 +207,11 @@ constexpr const char* c_http_keep_alive_header_info = "Keep-Alive: timeout=10, m
 
 constexpr const char* c_http_no_sniff_header_info = "X-Content-Type-Options: nosniff";
 constexpr const char* c_http_attachment_header_info = "Content-Disposition: attachment";
+
+constexpr const char* c_http_gzip_header_info = "Content-Encoding: gzip";
+constexpr const char* c_http_vary_header_info = "Vary: Accept-Encoding";
+
+constexpr const char* c_http_encoding_gzip = "gzip";
 
 constexpr const char* c_http_cache_control_no_cache = "no-cache";
 
@@ -504,6 +516,12 @@ vector< string > g_links;
 
 map< string, string > g_redirects;
 
+#ifdef ZLIB_SUPPORT
+// NOTE: The node's own text files as last sent compressed - each with when it last changed and its size, so it is compressed
+// again only once it has changed.
+map< string, pair< string, string > > g_gzipped_files;
+#endif
+
 size_t g_max_post_data_allowed = 0;
 
 inline void increment_handlers( )
@@ -532,6 +550,59 @@ bool file_has_changed( const char* p_file_name, atomic< time_t >& file_mod )
 
    return changed;
 }
+
+#ifdef ZLIB_SUPPORT
+string gzipped( const string& data )
+{
+   z_stream stream;
+
+   memset( &stream, 0, sizeof( stream ) );
+
+   // NOTE: A window of 15 bits, and 16 more for a gzip header and trailer (rather than zlib's own).
+   if( deflateInit2( &stream, Z_BEST_COMPRESSION, Z_DEFLATED, 15 + 16, 8, Z_DEFAULT_STRATEGY ) != Z_OK )
+      throw runtime_error( "unable to initialise gzip compression" );
+
+   string output( deflateBound( &stream, data.size( ) ), '\0' );
+
+   stream.next_in = ( Bytef* )data.data( );
+   stream.avail_in = data.size( );
+
+   stream.next_out = ( Bytef* )&output[ 0 ];
+   stream.avail_out = output.size( );
+
+   int rc = deflate( &stream, Z_FINISH );
+
+   output.resize( stream.total_out );
+
+   deflateEnd( &stream );
+
+   if( rc != Z_STREAM_END )
+      throw runtime_error( "unable to gzip compress data" );
+
+   return output;
+}
+
+string gzipped_file( const string& file_name )
+{
+   string stamp( to_string( last_modification_time( file_name ) ) + ':' + to_string( file_size( file_name ) ) );
+
+   {
+      guard g( g_mutex );
+
+      if( g_gzipped_files.count( file_name ) && ( g_gzipped_files[ file_name ].first == stamp ) )
+         return g_gzipped_files[ file_name ].second;
+   }
+
+   // NOTE: Compressed outside the lock - another request for the same file meanwhile only compresses it too.
+   string data( gzipped( buffer_file( file_name ) ) );
+
+   guard g( g_mutex );
+
+   g_gzipped_files[ file_name ] = make_pair( stamp, data );
+
+   return data;
+}
+#endif
 
 void redact_query_value( string& str, const char* p_query_prefix, size_t prefix_length )
 {
@@ -1893,6 +1964,22 @@ void http_request_handler::on_start( )
 
                      has_content_type = true;
 
+                     bool use_gzip = false;
+                     bool is_compressible = false;
+
+#ifdef ZLIB_SUPPORT
+                     // NOTE: The node's own text files are sent compressed to a browser that takes it - about a quarter of
+                     // their size, which matters most on a phone over mobile data (2026-12-08). A user's file is sent as is.
+                     if( !is_user_file && ( ( extension == c_ext_js ) || ( extension == c_ext_css ) || ( extension == c_ext_htm )
+                      || ( extension == c_ext_svg ) || ( extension == c_ext_form ) || ( extension == c_ext_html ) ) )
+                        is_compressible = true;
+
+                     if( is_compressible && ( request_type != e_http_request_type_head )
+                      && header_info.count( c_http_accept_encoding_header )
+                      && ( header_info[ c_http_accept_encoding_header ].find( c_http_encoding_gzip ) != string::npos ) )
+                        use_gzip = true;
+#endif
+
                      osstr << c_http_1_1 << ' ' << c_http_200_OK
                       << c_crlf << c_http_server_prefix << g_server_id
                       << c_crlf << c_http_date_prefix << formatted_dtm
@@ -1935,6 +2022,12 @@ void http_request_handler::on_start( )
 
                      osstr << c_crlf;
 
+                     if( use_gzip )
+                        osstr << c_http_gzip_header_info << c_crlf;
+
+                     if( is_compressible )
+                        osstr << c_http_vary_header_info << c_crlf;
+
                      // NOTE: A user file is only ever the type it is served as, and is downloaded rather than opened
                      // (a picture aside) so an uploaded ".html", or an ".svg" (which can hold a script), can never be
                      // run as one of the node's own pages (2026-11-29).
@@ -1955,6 +2048,11 @@ void http_request_handler::on_start( )
 
                         head_size = file_size( path + http_document );
                      }
+#ifdef ZLIB_SUPPORT
+                     // NOTE: Sent whole once compressed - the largest of the node's own files is well under a megabyte.
+                     else if( use_gzip )
+                        response = gzipped_file( path + http_document );
+#endif
                      else
                      {
                         // NOTE: Large files are sent in chunks while small ones are fully buffered.
