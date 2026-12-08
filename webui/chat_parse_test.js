@@ -2405,11 +2405,6 @@ check( "the call server as host and port - its own, or its scheme's; nothing for
 check( "leaving the page would end a call - one made, taken or going, or a group call; not one only ringing here", [
  cp.call_holds_page( "", false ), cp.call_holds_page( "ringing", false ), cp.call_holds_page( "calling", false ),
  cp.call_holds_page( "in-call", false ), cp.call_holds_page( "", true ), cp.call_holds_page( null, true ) ], [ false, false, true, true, true, true ] );
-check( "a room at its most pinned lets its oldest poll's pin go for a new poll's, else its oldest; none while there is room", [
- cp.oldest_pinned( [ { unique: "1765000000002" }, { unique: "1765000000001" } ], 8 ), cp.oldest_pinned( [ { unique: "1765000000003" },
- { unique: "1765000000001" }, { unique: "1765000000002" } ], 3 ), cp.oldest_pinned( [ { unique: "1765000000003" }, { unique: "1765000000001" },
- { unique: "1765000000002" } ], 3, [ "1765000000003", "1765000000002" ] ), cp.oldest_pinned( [ { unique: "1765000000001" } ], 1, [ "1765000000009" ] ),
- cp.oldest_pinned( [ ], 8 ), cp.oldest_pinned( null, 8 ) ], [ "", "1765000000001", "1765000000002", "1765000000001", "", "" ] );
 check( "a call's floating window - one across for one, two for up to four, three after", [ 0, 1, 2, 4, 5, 9 ].map( cp.call_float_cols ),
  [ 1, 1, 2, 2, 3, 3 ] );
 check( "a black video in a group call said on its tile - not decrypting, or paused for a slow connection", [ cp.group_call_tile_note( false, false ),

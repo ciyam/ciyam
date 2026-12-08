@@ -4942,8 +4942,8 @@ function mark_poll( element, text )
       pinned_live_first( );
 }
 
-// NOTE: The poll taking votes first in the pinned strip (2026-12-07) - the room's earlier polls kept pinned after it, closed. Moved
-// once drawn, as an encrypted one is known to be a poll only once opened.
+// NOTE: The poll taking votes first in the pinned strip (2026-12-07) - before any earlier poll still pinned (kept pinned from 2026-12-07
+// to 2026-12-08), or anything else. Moved once drawn, as an encrypted one is known to be a poll only once opened.
 function pinned_live_first( )
 {
    var live = room_live_poll( );
@@ -6941,20 +6941,22 @@ async function do_start_poll( )
 
    // NOTE: Another poll in a poll's room once voting has closed (2026-12-03) - the room opened again by setting its close to the time
    // it closed ("@irc_prior_<room>": votes on anything before then refused), and set to take posts for the poll. Then on as for the
-   // first. The last poll stays pinned (2026-12-07: "only the owner can see the past polls") - a member sees nothing posted before
-   // they joined, so those a poll's room was made for see its polls only pinned; shown closed, the newest first and taking votes. A
-   // room at its most pinned lets its oldest pin go for the new poll's.
+   // first. Its earlier polls unpinned, so only the new one is (2026-12-08: the older ones "don't need to be pinned" - they stay in the
+   // conversation, closed; from 2026-12-07 they had been kept pinned too).
    if( !g_poll_new && can_poll_again( room, entry, ciyam.username, ciyam.is_admin, room_is_dm( ) ) )
    {
       var reopen = [
          { what: "opened again", request: function( done ) { return ciyam.update_message_room( room, "closes=" + entry.closes, done ); } },
          { what: "set to take the poll", request: function( done ) { return ciyam.update_message_room( room, "posts=ANY", done ); } } ];
 
-      var oldest = ( room === g_room ) ? oldest_pinned( g_pinned, c_most_pinned,
-       Array.prototype.map.call( document.querySelectorAll( "#pinned .chat-pinned.is-poll" ), function( node ) { return node.dataset.unique || ""; } ) ) : "";
+      document.querySelectorAll( "#pinned .chat-pinned.is-poll" ).forEach( function( node )
+      {
+         var old = node.dataset.unique || "";
 
-      if( oldest !== "" )
-         reopen.push( { what: "cleared of its oldest pin", request: function( done ) { return ciyam.create_message( room, pin_options( oldest ), done ); } } );
+         if( ( room === g_room ) && ( old !== "" ) )
+            reopen.push( { what: "cleared of an earlier poll's pin",
+             request: function( done ) { return ciyam.create_message( room, pin_options( old ), done ); } } );
+      } );
 
       for( var r = 0; r < reopen.length; r++ )
       {
