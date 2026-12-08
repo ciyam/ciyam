@@ -5372,15 +5372,58 @@ button.chat-reaction:hover
 
 /* NOTE: Calls (2026-11-13) - the Call button in an encrypted direct message's bar, and the call's panel under it: the other
    person's video, yours small in its corner, and a bar of what is happening and what can be done. */
+/* NOTE: The call buttons and their menu (2026-12-09) - out of the header's spacing while neither is shown. */
+.chat-call-wrap
+{
+   position: relative;
+   display: flex;
+   align-items: center;
+   flex: none;
+}
+
+.chat-call-wrap:not(:has(> .chat-call-start:not([hidden])))
+{
+   display: none;
+}
+
+/* NOTE: Right under the button, at its right - over the conversation. */
+.chat-call-menu
+{
+   top: 100%;
+   right: 0;
+   bottom: auto;
+   left: auto;
+   z-index: 20;
+   min-width: 200px;
+   margin: 6px 0 0;
+}
+
+.chat-call-menu-rule
+{
+   height: 1px;
+   margin: 6px 4px;
+   background: var(--color-chat-border);
+}
+
+.chat-call-menu-rule[hidden]
+{
+   display: none;
+}
+
+.chat-call-caret
+{
+   flex: none;
+}
+
 .chat-call-start
 {
    display: inline-flex;
    align-items: center;
    justify-content: center;
+   gap: 3px;
    flex: none;
-   width: 32px;
    height: 32px;
-   padding: 0;
+   padding: 0 8px 0 10px;
    border: 1px solid var(--color-chat-border);
    border-radius: var(--radius-pill);
    background: transparent;
@@ -5391,6 +5434,11 @@ button.chat-reaction:hover
 .chat-call-start:hover
 {
    background: var(--color-chat-bg-selected);
+}
+
+.chat-call-start[aria-expanded="true"]
+{
+   border-color: var(--color-chat-accent);
 }
 
 .chat-call-start[hidden],

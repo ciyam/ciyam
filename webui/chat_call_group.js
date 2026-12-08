@@ -145,6 +145,8 @@ async function group_call_check_setting( )
       g_group_calls_set_up = known;
 
       group_call_show_button( );
+      call_menu_p2p_draw( );
+      call_ring_say( );
    }
 }
 
@@ -393,10 +395,12 @@ async function group_call_say( room, id, kind )
    return taken;
 }
 
-// NOTE: Joining the open room's call - or beginning one, said in the room once connected if nobody else is there.
-async function do_group_call( )
+// NOTE: Joining the open room's call - or beginning one, said in the room once connected if nobody else is there. "how" from the call
+// menu ("do_call_menu( )") - { video }: with the camera, or the microphone alone, the camera then offered to turn on ("Camera on").
+async function do_group_call( how )
 {
    var room = g_room;
+   var video = !how || ( how.video !== false );
 
    if( ( g_group_call !== null ) || ( g_call !== null ) || !group_call_room_ok( room ) )
       return;
@@ -480,19 +484,27 @@ async function do_group_call( )
       // NOTE: The camera and microphone if there are both, else the microphone alone, else just watching and listening - said so.
       try
       {
-         await call.lk.localParticipant.enableCameraAndMicrophone( );
+         if( video )
+            await call.lk.localParticipant.enableCameraAndMicrophone( );
+         else
+            await call.lk.localParticipant.setMicrophoneEnabled( true );
       }
       catch( e )
       {
-         try
+         if( !video )
+            show_alert( "In the call without your microphone - the browser didn't allow it.", "is-info" );
+         else
          {
-            await call.lk.localParticipant.setMicrophoneEnabled( true );
+            try
+            {
+               await call.lk.localParticipant.setMicrophoneEnabled( true );
 
-            show_alert( "In the call without your camera - the browser didn't allow it.", "is-info" );
-         }
-         catch( e2 )
-         {
-            show_alert( "In the call without your camera and microphone - the browser didn't allow them.", "is-info" );
+               show_alert( "In the call without your camera - the browser didn't allow it.", "is-info" );
+            }
+            catch( e2 )
+            {
+               show_alert( "In the call without your camera and microphone - the browser didn't allow them.", "is-info" );
+            }
          }
       }
 

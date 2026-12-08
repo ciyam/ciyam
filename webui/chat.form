@@ -102,22 +102,62 @@ http://www.opensource.org/licenses/mit-license.php.
                <h1 id="thread_name">&mdash;</h1>
                <p class="chat-thread-sub" id="thread_sub" hidden></p>
             </div>
-            <!-- NOTE: A call, in an encrypted direct message (2026-11-13) - "chat_call.js". -->
-            <button type="button" class="chat-call-start" id="thread_call" aria-label="Call" title="Call" onclick="do_start_call( )" hidden>
-               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-                  <path d="M4.2 1.8l1.9 2.6-1.2 1.6a8.6 8.6 0 0 0 5.1 5.1l1.6-1.2 2.6 1.9-.9 2.2c-.3.6-1 .9-1.7.7A12.4 12.4 0 0 1 1.3 4.6c-.2-.7.1-1.4.7-1.7z"
-                   fill="currentColor"/>
-               </svg>
-            </button>
-            <!-- NOTE: A group call, in an encrypted room (2026-11-30) - "Join call" while one is going - "chat_call_group.js". -->
-            <button type="button" class="chat-call-start chat-group-call-start" id="thread_group_call" aria-label="Start a call" title="Start a call"
-             onclick="do_group_call( )" hidden>
-               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-                  <path d="M4.2 1.8l1.9 2.6-1.2 1.6a8.6 8.6 0 0 0 5.1 5.1l1.6-1.2 2.6 1.9-.9 2.2c-.3.6-1 .9-1.7.7A12.4 12.4 0 0 1 1.3 4.6c-.2-.7.1-1.4.7-1.7z"
-                   fill="currentColor"/>
-               </svg>
-               <span id="thread_group_call_label" hidden>Join call</span>
-            </button>
+            <!-- NOTE: Each call button opens the call menu (2026-12-09, "do_toggle_call_menu( )") - a voice or a video call, and in a
+                 direct message on a node with LiveKit and a relay, peer to peer. -->
+            <div class="chat-call-wrap">
+               <!-- NOTE: A call, in an encrypted direct message (2026-11-13) - "chat_call.js". -->
+               <button type="button" class="chat-call-start" id="thread_call" aria-label="Call" title="Call" aria-haspopup="menu" aria-expanded="false"
+                aria-controls="call_menu" onclick="do_toggle_call_menu( )" hidden>
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                     <path d="M4.2 1.8l1.9 2.6-1.2 1.6
+                      a8.6 8.6 0 0 0 5.1 5.1l1.6-1.2 2.6 1.9-.9 2.2c-.3.6-1 .9-1.7.7A12.4 12.4 0 0 1 1.3 4.6c-.2-.7.1-1.4.7-1.7z"
+                      fill="currentColor"/>
+                  </svg>
+                  <svg class="chat-call-caret" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
+                     <path d="M2 3.5L5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+               </button>
+               <!-- NOTE: A group call, in an encrypted room (2026-11-30) - "Join call" while one is going - "chat_call_group.js". -->
+               <button type="button" class="chat-call-start chat-group-call-start" id="thread_group_call" aria-label="Start a call" title="Start a call"
+                aria-haspopup="menu" aria-expanded="false" aria-controls="call_menu" onclick="do_toggle_call_menu( )" hidden>
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                     <path d="M4.2 1.8l1.9 2.6-1.2 1.6
+                      a8.6 8.6 0 0 0 5.1 5.1l1.6-1.2 2.6 1.9-.9 2.2c-.3.6-1 .9-1.7.7A12.4 12.4 0 0 1 1.3 4.6c-.2-.7.1-1.4.7-1.7z"
+                      fill="currentColor"/>
+                  </svg>
+                  <span id="thread_group_call_label" hidden>Join call</span>
+                  <svg class="chat-call-caret" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
+                     <path d="M2 3.5L5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+               </button>
+               <!-- NOTE: Peer to peer unticked each time the menu opens - never kept; ticking it leaves the menu open. -->
+               <div class="chat-composer-menu chat-call-menu" id="call_menu" role="menu" aria-label="Call" hidden>
+                  <button type="button" role="menuitem" id="call_menu_voice" onclick="do_call_menu( 'voice' )">
+                     <svg class="chat-composer-menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                        <path d="M4.2 1.8l1.9 2.6-1.2 1.6
+                         a8.6 8.6 0 0 0 5.1 5.1l1.6-1.2 2.6 1.9-.9 2.2c-.3.6-1 .9-1.7.7A12.4 12.4 0 0 1 1.3 4.6c-.2-.7.1-1.4.7-1.7z"
+                         fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                     </svg>
+                     <span class="chat-composer-menu-text" id="call_menu_voice_text">Voice call</span>
+                  </button>
+                  <button type="button" role="menuitem" id="call_menu_video" onclick="do_call_menu( 'video' )">
+                     <svg class="chat-composer-menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                        <rect x="1.5" y="4" width="9" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                        <path d="M10.5 7l4-2.5v7l-4-2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                     </svg>
+                     <span class="chat-composer-menu-text" id="call_menu_video_text">Video call</span>
+                  </button>
+                  <div class="chat-call-menu-rule" id="call_menu_rule" role="separator" hidden></div>
+                  <button type="button" role="menuitemcheckbox" id="call_menu_p2p" aria-checked="false" onclick="do_call_menu( 'p2p' )" hidden>
+                     <svg class="chat-composer-menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                        <circle cx="3.5" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                        <circle cx="12.5" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                        <path d="M5.5 8h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                     </svg>
+                     <span class="chat-composer-menu-text">Peer to peer</span>
+                  </button>
+               </div>
+            </div>
             <!-- NOTE: Whether the room is encrypted (2026-11-02: in the line under the name it was too easily missed) - a
                  padlock shut or open, and what it means in the details it opens ("show_encryption( )"). -->
             <button type="button" class="chat-encryption-badge" id="encryption_badge" onclick="do_show_encryption( )" hidden>

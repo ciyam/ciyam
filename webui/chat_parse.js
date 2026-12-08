@@ -5373,11 +5373,14 @@ function call_states( opened, me, other, now, keep )
 // call's own media key in place of a description: "=" and the key, 32 bytes in base64 (a description, compressed in base64, never
 // starts with "="). Its answer is "=" alone - there is nothing to describe; the two meet in the LiveKit room the node names for their
 // direct message.
+//
+// A voice call (2026-12-09, the call menu) has the mark twice - "==" and the key - so the one called answers with the microphone
+// alone. Peer to peer, a voice call's description has no video in it ("call_description_voice( )").
 const c_call_livekit_mark = "=";
 
-function call_livekit_offer( key )
+function call_livekit_offer( key, voice )
 {
-   return c_call_livekit_mark + key;
+   return c_call_livekit_mark + ( voice ? c_call_livekit_mark : "" ) + key;
 }
 
 // NOTE: The media key in a LiveKit call's offer - "" for a description (a call peer to peer), or anything else.
@@ -5388,7 +5391,7 @@ function call_livekit_key( offer )
    if( data.charAt( 0 ) !== c_call_livekit_mark )
       return "";
 
-   var key = data.substring( 1 );
+   var key = data.substring( call_livekit_voice( data ) ? 2 : 1 );
 
    return /^[A-Za-z0-9+\/]{43}=$/.test( key ) ? key : "";
 }
@@ -5396,6 +5399,33 @@ function call_livekit_key( offer )
 function is_livekit_call_offer( offer )
 {
    return String( offer || "" ).charAt( 0 ) === c_call_livekit_mark;
+}
+
+// NOTE: Whether a LiveKit call's offer is for a voice call.
+function call_livekit_voice( offer )
+{
+   return String( offer || "" ).substring( 0, 2 ) === c_call_livekit_mark + c_call_livekit_mark;
+}
+
+// NOTE: Whether a call's description (peer to peer) is for a voice call - none of its media video.
+function call_description_voice( sdp )
+{
+   return !/^m=video /m.test( String( sdp || "" ) );
+}
+
+// NOTE: What a ringing call says (2026-12-09) - a voice or a video call ("voice" null while not yet known: "<name> is calling"), and
+// "peer to peer" where it is on a node that has LiveKit (2026-12-08: each then has the other's address, so the ring says so).
+function call_ring_text( other, voice, p2p )
+{
+   var said = ( voice === null ) ? other + " is calling" : ( voice ? "Voice call from " : "Video call from " ) + other;
+
+   return said + ( p2p ? " - peer to peer" : "" );
+}
+
+// NOTE: The call menu's two choices (2026-12-09) - to begin a call, or to join a room's call going.
+function call_menu_texts( going )
+{
+   return going ? { voice: "Join with voice", video: "Join with video" } : { voice: "Voice call", video: "Video call" };
 }
 
 // NOTE: Whether one in the call's LiveKit room is "who" - by the name the node gave it, or its identity ("<name>#<device>").
@@ -5815,6 +5845,10 @@ if( typeof module !== "undefined" )
       call_livekit_key: call_livekit_key,
       c_call_livekit_mark: c_call_livekit_mark,
       call_livekit_offer: call_livekit_offer,
+      call_livekit_voice: call_livekit_voice,
+      call_description_voice: call_description_voice,
+      call_ring_text: call_ring_text,
+      call_menu_texts: call_menu_texts,
       call_participant_is: call_participant_is,
       is_livekit_call_offer: is_livekit_call_offer,
       parse_call_message: parse_call_message,

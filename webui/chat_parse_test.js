@@ -2276,6 +2276,19 @@ check( "- a description (peer to peer) has no key, nor does a key of the wrong l
 check( "- the offer and answer as call messages, read back whole", [ cp.parse_call_message( call_msg( 1794000000, "maya", "offer",
  cp.call_livekit_offer( lk_key ) )[ 0 ] ).data, cp.parse_call_message( call_msg( 1794000000, "admin", "answer", "=" )[ 0 ] ).data ],
  [ "=" + lk_key, "=" ] );
+check( "a voice call through LiveKit (2026-12-09) - its key after \"==\", read back whole; a video call's not voice", [ cp.call_livekit_offer( lk_key, true ),
+ cp.call_livekit_key( cp.call_livekit_offer( lk_key, true ) ), cp.call_livekit_voice( cp.call_livekit_offer( lk_key, true ) ),
+ cp.call_livekit_voice( cp.call_livekit_offer( lk_key ) ), cp.is_livekit_call_offer( cp.call_livekit_offer( lk_key, true ) ),
+ cp.parse_call_message( call_msg( 1794000000, "maya", "offer", cp.call_livekit_offer( lk_key, true ) )[ 0 ] ).data, cp.call_livekit_voice( "=" ),
+ cp.call_livekit_key( "===" + lk_key ) ], [ "==" + lk_key, lk_key, true, false, true, "==" + lk_key, false, "" ] );
+check( "- peer to peer, a voice call's description has no video", [ cp.call_description_voice( "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n" ),
+ cp.call_description_voice( "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n" ), cp.call_description_voice( "" ) ],
+ [ true, false, true ] );
+check( "- the ring: voice or video, or not yet known; peer to peer said", [ cp.call_ring_text( "maya", true, false ), cp.call_ring_text( "maya", false, false ),
+ cp.call_ring_text( "maya", null, false ), cp.call_ring_text( "maya", true, true ) ], [ "Voice call from maya", "Video call from maya", "maya is calling",
+ "Voice call from maya - peer to peer" ] );
+check( "- the call menu: to begin a call, or join one going", [ cp.call_menu_texts( false ), cp.call_menu_texts( true ) ],
+ [ { voice: "Voice call", video: "Video call" }, { voice: "Join with voice", video: "Join with video" } ] );
 check( "- the other in the LiveKit room, by name or identity", [ cp.call_participant_is( "maya#0a1b2c3d", "maya", "maya" ),
  cp.call_participant_is( "maya#0a1b2c3d", "", "maya" ), cp.call_participant_is( "mayan#0a1b2c3d", "mayan", "maya" ),
  cp.call_participant_is( "admin#11223344", "admin", "maya" ), cp.call_participant_is( "", "", "" ) ], [ true, true, false, false, false ] );

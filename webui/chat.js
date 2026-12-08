@@ -287,6 +287,17 @@ function chat( )
 
          event.preventDefault( );
       }
+      else if( !document.getElementById( "call_menu" ).hidden )
+      {
+         do_toggle_call_menu( false );
+
+         var call_button = document.querySelector( ".chat-call-wrap > .chat-call-start:not([hidden])" );
+
+         if( call_button !== null )
+            call_button.focus( );
+
+         event.preventDefault( );
+      }
       // NOTE: Not while something is asked over it - Escape answers that alone ("dialog.js").
       else if( !document.getElementById( "poll_dialog" ).hidden
        && !( document.getElementById( "dialog_scrim" ) && !document.getElementById( "dialog_scrim" ).hidden ) )
@@ -330,6 +341,10 @@ function chat( )
       // NOTE: And the rooms' + New menu - its button toggles it instead.
       if( !document.getElementById( "room_new_menu" ).hidden && !event.target.closest( ".chat-new-wrap" ) )
          do_toggle_new_menu( false );
+
+      // NOTE: And the call menu - its buttons toggle it instead.
+      if( !document.getElementById( "call_menu" ).hidden && !event.target.closest( ".chat-call-wrap" ) )
+         do_toggle_call_menu( false );
 
       // NOTE: And the message box's "+" menu - its button toggles it instead.
       if( !document.getElementById( "composer_more_menu" ).hidden && !event.target.closest( "#composer_more_menu" )

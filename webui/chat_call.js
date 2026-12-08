@@ -18,7 +18,7 @@
 // end with a key of the call's own, made by the caller and sealed in its offer ("call_livekit_offer( )"), as a group call is with its
 // room key. The caller joins the LiveKit room before anyone is rung - what goes wrong is said first, and its picture shows while it
 // rings (nothing is sent while nobody is there to see it, "dynacast") - and the one called joins on Accept. A node without LiveKit,
-// and the call is peer to peer, as described above.
+// and the call is peer to peer, as described above - or with it, where the caller chose so from the call menu (2026-12-09).
 
 // NOTE: How often the call's conversation is read while it is being set up - the poll's four seconds would be slow to ring and answer.
 const c_call_watch_ms = 1000;
@@ -77,6 +77,12 @@ var g_call_clock_asked = 0;
 
 // NOTE: The screen kept awake during a call ("call_wake( )") - the browser's lock, or null.
 var g_call_wake = null;
+
+// NOTE: Whether the node has a relay, for a call peer to peer where it has LiveKit too (the call menu) - null until known; when it was
+// asked (ms); and whether it is being asked.
+var g_call_relay_known = null;
+var g_call_relay_asked = 0;
+var g_call_relay_asking = false;
 
 function call_new_id( )
 {
@@ -168,6 +174,13 @@ function call_show_button( )
    if( button !== null )
       button.hidden = ( g_room === "" ) || !call_possible_here( );
 
+   // NOTE: Whether peer to peer is a choice here, known before the call menu opens (each asked at most every few minutes).
+   if( ( button !== null ) && !button.hidden )
+   {
+      group_call_check_setting( );
+      call_relay_check( );
+   }
+
    call_show_open( );
 }
 
@@ -184,6 +197,114 @@ function do_open_call_room( )
 {
    if( ( g_call !== null ) && ( g_call.room !== g_room ) )
       select_room( g_call.room, "" );
+}
+
+// ---- The call menu (2026-12-09)
+
+// NOTE: From either call button - a voice or a video call, or in a room with a call going, joining it with voice or video. In a direct
+// message on a node with LiveKit and a relay, Peer to peer too (2026-12-08: a way round LiveKit, for any user - each then has the other's
+// address): unticked each time the menu opens, never kept, and only for the call it begins.
+function do_toggle_call_menu( force )
+{
+   var menu = document.getElementById( "call_menu" );
+   var direct = !document.getElementById( "thread_call" ).hidden;
+   var open = ( typeof force === "boolean" ) ? force : menu.hidden;
+
+   if( open && !direct && document.getElementById( "thread_group_call" ).hidden )
+      open = false;
+
+   if( open )
+   {
+      var texts = call_menu_texts( !direct && ( ( g_group_calls[ g_room ] || null ) !== null ) );
+
+      document.getElementById( "call_menu_voice_text" ).textContent = texts.voice;
+      document.getElementById( "call_menu_video_text" ).textContent = texts.video;
+      document.getElementById( "call_menu_p2p" ).setAttribute( "aria-checked", "false" );
+
+      menu.dataset.direct = direct ? "1" : "";
+
+      call_menu_p2p_draw( );
+
+      if( direct )
+      {
+         group_call_check_setting( );
+         call_relay_check( );
+      }
+   }
+
+   menu.hidden = !open;
+
+   [ "thread_call", "thread_group_call" ].forEach( function( id )
+   {
+      document.getElementById( id ).setAttribute( "aria-expanded", open ? "true" : "false" );
+   } );
+
+   if( open )
+      document.getElementById( "call_menu_voice" ).focus( );
+}
+
+// NOTE: Peer to peer offered only where it is a choice - a direct message, on a node with LiveKit (else every call is peer to peer)
+// and a relay. Drawn again as either becomes known.
+function call_menu_p2p_draw( )
+{
+   var menu = document.getElementById( "call_menu" );
+   var offered = ( menu.dataset.direct === "1" ) && ( g_group_calls_set_up === true ) && ( g_call_relay_known === true );
+
+   document.getElementById( "call_menu_p2p" ).hidden = !offered;
+   document.getElementById( "call_menu_rule" ).hidden = !offered;
+}
+
+function do_call_menu( choice )
+{
+   var menu = document.getElementById( "call_menu" );
+   var p2p = document.getElementById( "call_menu_p2p" );
+
+   if( choice === "p2p" )
+   {
+      p2p.setAttribute( "aria-checked", ( p2p.getAttribute( "aria-checked" ) === "true" ) ? "false" : "true" );
+
+      return;
+   }
+
+   var direct = ( menu.dataset.direct === "1" );
+   var how = { video: ( choice === "video" ), p2p: !p2p.hidden && ( p2p.getAttribute( "aria-checked" ) === "true" ) };
+
+   do_toggle_call_menu( false );
+
+   if( direct )
+      do_start_call( how );
+   else
+      do_group_call( how );
+}
+
+// NOTE: Whether the node has a relay - asked as the menu opens in a direct message when not known, or known for longer than a group
+// call's setting is ("c_group_call_setting_seconds"); the menu drawn again with the answer.
+async function call_relay_check( )
+{
+   if( g_call_relay_asking || g_signing_out || ( ( g_call_relay_asked !== 0 )
+    && ( ( Date.now( ) - g_call_relay_asked ) < ( c_group_call_setting_seconds * 1000 ) ) ) )
+      return;
+
+   g_call_relay_asking = true;
+
+   var servers = [ ];
+
+   try
+   {
+      servers = await call_relay( );
+   }
+   finally
+   {
+      g_call_relay_asking = false;
+   }
+
+   if( g_signing_out )
+      return;
+
+   g_call_relay_known = ( servers.length > 0 );
+   g_call_relay_asked = Date.now( );
+
+   call_menu_p2p_draw( );
 }
 
 // NOTE: From each listing of the rooms - a direct message's count of what is new without the other person's call messages, known from
@@ -493,8 +614,12 @@ function call_apply( room, other, calls )
 // even, asked by name (2026-12-07) - as a group call's are (LiveKit's own defaults), not left to the browser's.
 const c_call_audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 
-async function call_media( )
+// NOTE: The microphone alone for a voice call ("video" false).
+async function call_media( video )
 {
+   if( video === false )
+      return await navigator.mediaDevices.getUserMedia( { audio: c_call_audio } );
+
    try
    {
       return await navigator.mediaDevices.getUserMedia( { audio: c_call_audio, video: true } );
@@ -770,10 +895,13 @@ function call_faces_draw( going )
 
 // ---- Making, answering and ending
 
-async function do_start_call( )
+// NOTE: "how" from the call menu ("do_call_menu( )") - { video, p2p }: a voice or a video call, and peer to peer even where the node has
+// LiveKit. A video call through LiveKit where it has one if not said.
+async function do_start_call( how )
 {
    var other = chat_dm_other( );
    var room = g_room;
+   var chosen = how || { video: true, p2p: false };
 
    if( g_call !== null )
    {
@@ -805,7 +933,8 @@ async function do_start_call( )
 
    var call = g_call = { id: call_new_id( ), room: room, other: other, role: "caller", state: "starting", offer: "", pc: null, local: null,
     started: 0, answered: false, at: call_now( ), offered: false, renew_taken: 0, renewed_taken: 0, lost: null, lk: null, worker: null, key: "",
-    url: "", connecting: false, meet: null, encrypted: { }, peer: "", channel: null, their_muted: false, their_camera_off: false };
+    url: "", connecting: false, meet: null, encrypted: { }, peer: "", channel: null, their_muted: false, their_camera_off: false,
+    video: ( chosen.video !== false ), p2p: !!chosen.p2p };
 
    g_call_handled[ call.id ] = true;
 
@@ -869,9 +998,10 @@ async function do_start_call( )
 
 // NOTE: What the caller's offer carries - through the node's LiveKit where it has one, the call's own media key, its room joined
 // first ("call_livekit_join( )"); else, peer to peer, its description. "" if the call was given up meanwhile, or couldn't be made (said).
+// Peer to peer, too, where the caller chose it (the call menu) - LiveKit not asked.
 async function call_offer_data( call )
 {
-   var token = await group_call_token( call.room );
+   var token = call.p2p ? "none" : await group_call_token( call.room );
 
    if( g_call !== call )
       return "";
@@ -883,11 +1013,11 @@ async function call_offer_data( call )
    {
       call.key = call_new_media_key( );
 
-      return await call_livekit_join( call, token ) ? call_livekit_offer( call.key ) : "";
+      return await call_livekit_join( call, token ) ? call_livekit_offer( call.key, !call.video ) : "";
    }
 
    var relay = call_relay( );
-   var media = await call_media( );
+   var media = await call_media( call.video );
    var servers = await relay;
 
    if( g_call !== call )
@@ -961,16 +1091,30 @@ function call_ring( room, other, call )
 
    g_call = call_as_callee( room, other, call );
 
-   call_show( other + " is calling" );
+   var ringing = g_call;
+
+   // NOTE: A voice or a video call (2026-12-09) - known from a LiveKit call's offer at once, from a description once it is opened.
+   if( is_livekit_call_offer( call.offer ) )
+      ringing.voice = call_livekit_voice( call.offer );
+   else
+      call_unpack( call.offer ).then( function( sdp )
+      {
+         ringing.voice = call_description_voice( sdp );
+
+         call_ring_say( );
+      } ).catch( function( ) { } );
+
+   group_call_check_setting( );
+
+   call_ring_say( );
 
    call_watch_fast( true );
 
    call_ring_sound( true );
 
    if( notify_is_on( ) && !chat_in_front( ) )
-      send_notification( { title: other + " is calling", body: "Open the chat to answer.", tag: room, room: room } );
-
-   var ringing = g_call;
+      send_notification( { title: call_ring_text( other, ringing.voice, call_ring_p2p( ringing ) ), body: "Open the chat to answer.", tag: room,
+       room: room } );
 
    // NOTE: For as long as the caller may be ringing - their phone rung too, it is longer - from when the offer was posted; a caller
    // giving up sooner ends it here with their "end" (found by review, 2026-11-17: here it gave up at 45 s, the caller still ringing).
@@ -979,6 +1123,19 @@ function call_ring( room, other, call )
       if( ( g_call === ringing ) && ( ringing.state === "ringing" ) )
          call_end_local( "Missed call from " + other + "." );
    }, call_ring_left( ringing, c_call_ring_alerted_ms ) );
+}
+
+// NOTE: What the ringing call says - drawn again as what kind of call it is, or whether the node has LiveKit, becomes known.
+function call_ring_say( )
+{
+   if( ( g_call !== null ) && ( g_call.role === "callee" ) && ( g_call.state === "ringing" ) )
+      call_show( call_ring_text( g_call.other, g_call.voice, call_ring_p2p( g_call ) ) );
+}
+
+// NOTE: Peer to peer said only where it was a choice - on a node with LiveKit.
+function call_ring_p2p( call )
+{
+   return !is_livekit_call_offer( call.offer ) && ( g_group_calls_set_up === true );
 }
 
 // NOTE: How long a call has left to ring of "ring_ms", counted from when its offer was posted (the node's clock) - a few seconds at
@@ -993,7 +1150,8 @@ function call_as_callee( room, other, call )
 {
    return { id: call.id, room: room, other: other, role: "callee", state: "ringing", offer: call.offer, pc: null, local: null, started: 0,
     answered: false, at: call.at, offered: true, renew_taken: 0, renewed_taken: 0, lost: null, lk: null, worker: null, key: "", url: "",
-    connecting: false, meet: null, encrypted: { }, peer: "", channel: null, their_muted: false, their_camera_off: false };
+    connecting: false, meet: null, encrypted: { }, peer: "", channel: null, their_muted: false, their_camera_off: false, video: true, p2p: false,
+    voice: null };
 }
 
 // NOTE: Whether a call from "other" in "room" crosses this one's own to them, not yet answered - the two calling each other at once.
@@ -1204,6 +1362,7 @@ async function call_answer_data( call )
 {
    if( is_livekit_call_offer( call.offer ) )
    {
+      call.video = !call_livekit_voice( call.offer );
       call.key = call_livekit_key( call.offer );
 
       if( call.key === "" )
@@ -1220,8 +1379,16 @@ async function call_answer_data( call )
       return await call_livekit_join( call, token ) ? c_call_livekit_mark : "";
    }
 
+   var offered = await call_unpack( call.offer );
+
+   // NOTE: Answered as it was made - a voice call with the microphone alone.
+   call.video = !call_description_voice( offered );
+
+   if( g_call !== call )
+      return "";
+
    var relay = call_relay( );
-   var media = await call_media( );
+   var media = await call_media( call.video );
    var servers = await relay;
 
    if( g_call !== call )
@@ -1236,7 +1403,7 @@ async function call_answer_data( call )
 
    call_add_local( call, media );
 
-   await call.pc.setRemoteDescription( { type: "offer", sdp: await call_unpack( call.offer ) } );
+   await call.pc.setRemoteDescription( { type: "offer", sdp: offered } );
    await call.pc.setLocalDescription( await call.pc.createAnswer( ) );
    await call_gathered( call.pc );
 
@@ -1615,6 +1782,8 @@ function call_sign_out( )
    g_call_handled = { };
    g_call_seen = { };
    g_call_unread = { };
+   g_call_relay_known = null;
+   g_call_relay_asked = 0;
 }
 
 // NOTE: Ringing - two short tones every three seconds, made here (no sound file, and nothing fetched). A browser may hold sound back
@@ -1782,21 +1951,41 @@ async function call_livekit_join( call, token )
       return false;
    }
 
-   try
+   // NOTE: A voice call (2026-12-09) - the microphone alone, the camera offered to turn on ("Camera on", "do_camera_call( )").
+   if( !call.video )
    {
-      await call.lk.localParticipant.enableCameraAndMicrophone( );
-   }
-   catch( e )
-   {
+      var camera = document.getElementById( "call_camera" );
+
+      camera.setAttribute( "aria-pressed", "true" );
+      camera.textContent = "Camera on";
+
       try
       {
          await call.lk.localParticipant.setMicrophoneEnabled( true );
-
-         show_alert( "In the call without your camera - the browser didn't allow it.", "is-info" );
       }
-      catch( e2 )
+      catch( e )
       {
-         show_alert( "In the call without your camera and microphone - the browser didn't allow them.", "is-info" );
+         show_alert( "In the call without your microphone - the browser didn't allow it.", "is-info" );
+      }
+   }
+   else
+   {
+      try
+      {
+         await call.lk.localParticipant.enableCameraAndMicrophone( );
+      }
+      catch( e )
+      {
+         try
+         {
+            await call.lk.localParticipant.setMicrophoneEnabled( true );
+
+            show_alert( "In the call without your camera - the browser didn't allow it.", "is-info" );
+         }
+         catch( e2 )
+         {
+            show_alert( "In the call without your camera and microphone - the browser didn't allow them.", "is-info" );
+         }
       }
    }
 
@@ -2000,7 +2189,8 @@ function call_livekit_draw( call )
 
    remote.classList.toggle( "is-screen", screen !== null );
 
-   document.getElementById( "call_camera" ).hidden = !mine;
+   // NOTE: In a voice call, offered to turn on.
+   document.getElementById( "call_camera" ).hidden = !mine && call.video;
 
    var share = document.getElementById( "call_share" );
    var sharing = call.lk.localParticipant.isScreenShareEnabled;
