@@ -114,7 +114,7 @@ check( "options keep their spaces", cp.resolve_command( "messages create 0000000
  "text=Design  Review" );
 
 check( "invite", pick( cp.resolve_command( "messages update 0000004 for=tester-1,tester-2" ), keys ),
- { kind: "cws", method: "PUT", path: "/messages/0000004", options: "for=tester-1,tester-2" } );
+ { kind: "cws", method: "PATCH", path: "/messages/0000004", options: "for=tester-1,tester-2" } );
 
 check( "a record's fields changed - its key a word of its own, as the help says, or on the path (a PATCH and 'fv_pairs' since 2026-12-08)", [
  pick( cp.resolve_command( "update storage-instance 100/100100 guest fv_pairs=100102=0,100103=a b" ), keys ),
@@ -469,7 +469,7 @@ check( "request kept", secret.request, "@none" );
 
 // NOTE: A password in "options" - "users update", and an account switched over to the current hash on signing in - is a
 // hash that signs in, so it is hidden in what is shown and in the query (found by review, 2026-10-23).
-var password_change = cp.make_log_entry( "account", "PUT",
+var password_change = cp.make_log_entry( "account", "PATCH",
  "http://h/cws/users/20401?access=20401&device=c5588b&format=text&options=password%3D6c6d112c15af1c6e0a77d9b0b5c27954&session=ddd52e",
  null, "[okay]", t0, t1 );
 
@@ -525,7 +525,7 @@ check( "devices: one removed", cp.resolve_command( "delete device ab12cd" ),
  { kind: "cws", key: "devices|delete", method: "DELETE", path: "/devices/ab12cd", name: "ab12cd", options: "" } );
 check( "devices: removing needs which", cp.resolve_command( "delete device" ).reason, "'devices delete' needs a name" );
 check( "devices: this one named", cp.resolve_command( "update device ab12cd name=Chrome on Windows" ),
- { kind: "cws", key: "devices|update", method: "PUT", path: "/devices/ab12cd", name: "ab12cd", options: "name=Chrome on Windows" } );
+ { kind: "cws", key: "devices|update", method: "PATCH", path: "/devices/ab12cd", name: "ab12cd", options: "name=Chrome on Windows" } );
 
 heading( "ntfy - subscribing a phone" );
 

@@ -3787,7 +3787,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   else
                      response = as_json_array( "all_devices", lines, true );
                }
-               else if( is_put_request && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_devices_prefix ) )
+               else if( is_patch_request && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_devices_prefix ) )
                {
                   string target( uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_devices_prefix ) ) );
 
@@ -4119,7 +4119,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   error = "No storage is currently attached to this session.";
                }
                else if( ( is_get_request
-                || is_put_request || is_post_request || is_delete_request )
+                || is_patch_request || is_post_request || is_delete_request )
                 && ( instance_module_id.empty( ) || instance_mclass_id.empty( ) )
                 && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_storage_instances_prefix ) )
                {
@@ -4859,7 +4859,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   }
                }
                else if( ( is_get_request && ( uri_suffix == c_cws_uri_suffix_user_files ) )
-                || ( ( is_get_request || is_put_request || is_delete_request )
+                || ( ( is_get_request || is_patch_request || is_delete_request )
                 && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_user_files_prefix ) ) )
                {
                   found = true;
@@ -4927,7 +4927,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      else
                         response = user_files_usage( g_html_dir + '/' + string( c_user_files_dir ) );
                   }
-                  else if( is_put_request )
+                  else if( is_patch_request )
                   {
                      // NOTE: A file moved into or out of its owner's private folder ("private=1" or "0", 2026-11-29), and
                      // answered with its name as it is then - never over a file of the same name already there.
@@ -5193,7 +5193,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      }
                   }
                }
-               else if( is_put_request
+               else if( is_patch_request
                 && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_users_prefix ) )
                {
                   string pin( uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_users_prefix ) ) );
@@ -5547,7 +5547,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      response = as_json_array( "all_storages", all_storages );
                   }
                }
-               else if( ( is_get_request || is_put_request )
+               else if( ( is_get_request || is_patch_request )
                 && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_settings_prefix ) )
                {
                   string setting( uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_settings_prefix ) ) );
@@ -5558,7 +5558,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   string value( ( setting.find_first_not_of( "abcdefghijklmnopqrstuvwxyz_" ) == string::npos )
                    ? get_system_variable( var_name ) : string( ) );
 
-                  if( is_put_request && ( access != g_cws_admin_token ) )
+                  if( is_patch_request && ( access != g_cws_admin_token ) )
                      // FUTURE: This message should be handled as a server string message.
                      error = "Settings can only be changed by the administrator.";
                   // NOTE: The relay's secret and LiveKit's, even encrypted, only for the administrator (2026-11-17).
@@ -5573,7 +5573,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   {
                      found = true;
 
-                     if( is_put_request )
+                     if( is_patch_request )
                      {
                         size_t valid_options = 0;
 
@@ -6021,7 +6021,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                     }
                                  }
 
-                                 if( is_put_request
+                                 if( is_patch_request
                                   && option_parameters.count( c_cws_request_messages_update_options_for ) )
                                  {
                                     use_none_response = false;
@@ -6040,7 +6040,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                     request_and_args = "<web_session_add_room.cin \"" + room_invite + "\" \"" + username + "\"";
                                  }
 
-                                 if( is_put_request
+                                 if( is_patch_request
                                   && option_parameters.count( c_cws_request_messages_update_options_name ) )
                                  {
                                     use_none_response = false;
@@ -6050,7 +6050,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                     request_and_args = "<web_session_add_room.cin \"" + name + "\" \"" + username + "\" " + room;
                                  }
 
-                                 if( is_put_request
+                                 if( is_patch_request
                                   && option_parameters.count( c_cws_request_messages_update_options_owner ) )
                                  {
                                     use_none_response = false;
@@ -6062,7 +6062,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                     request_and_args = "<web_session_add_room.cin \"" + room_assign + "\" \"" + username + "\"";
                                  }
 
-                                 if( is_put_request
+                                 if( is_patch_request
                                   && option_parameters.count( c_cws_request_messages_update_options_posts ) )
                                  {
                                     use_none_response = false;
@@ -6074,7 +6074,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                     request_and_args = "<web_session_add_room.cin \"" + room_assign + "\" \"" + username + "\"";
                                  }
 
-                                 if( is_put_request
+                                 if( is_patch_request
                                   && option_parameters.count( c_cws_request_messages_update_options_closes ) )
                                  {
                                     use_none_response = false;
@@ -6197,7 +6197,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                     request_and_args += "<web_session_join.cin \"" + username + "\" \"" + prefixed_room + "\"\n";
                                  }
 
-                                 if( !is_put_request && !is_delete_request
+                                 if( !is_patch_request && !is_delete_request
                                   && !is_adding_room && !is_special_request )
                                  {
                                     request_and_args += "IRC_ROOM=" + room + '\n';

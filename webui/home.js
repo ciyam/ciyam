@@ -3156,7 +3156,7 @@ async function save_alerts_server( event )
 
    var response = await request( function( done )
    {
-      return ciyam.fetch( alerts_setting_url( "value=" + ( setting || "@none" ) ), "PUT", done );
+      return ciyam.fetch( alerts_setting_url( "value=" + ( setting || "@none" ) ), "PATCH", done );
    } );
 
    button.disabled = false;

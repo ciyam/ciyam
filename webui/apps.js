@@ -864,7 +864,7 @@ async function device_name_send( )
 
    try
    {
-      var answer = await fetch( ciyam.get_cws_url( ) + "/devices/" + encodeURIComponent( ciyam.device ) + "?" + query, { method: "PUT" } );
+      var answer = await fetch( ciyam.get_cws_url( ) + "/devices/" + encodeURIComponent( ciyam.device ) + "?" + query, { method: "PATCH" } );
       var said = answer.ok ? await answer.text( ) : "";
 
       // NOTE: Only once the node has it - a node without device names (before 2026-12-06) is asked again next time.

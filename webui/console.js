@@ -1632,7 +1632,7 @@ async function run_ntfy( args )
    {
       if( command.server !== "" )
       {
-         var saved = await send_request( "PUT", ntfy_setting_url( "value=" + command.server ), false );
+         var saved = await send_request( "PATCH", ntfy_setting_url( "value=" + command.server ), false );
 
          if( ( saved === null ) || is_error_output( saved ) )
          {

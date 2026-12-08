@@ -3591,7 +3591,7 @@ function do_dismiss_announcement( unique )
    render_announcements( );
 }
 
-// NOTE: Invites to the room already open, using the "for" option on a messages PUT that
+// NOTE: Invites to the room already open, using the "for" option on a messages PATCH that
 // Added to the server on 2026-09-24. Reuses the create dialog without its name field, and offers
 // only people who are not already members - inviting a member again would just issue a
 // token they have no use for.
@@ -3929,7 +3929,7 @@ async function do_submit_room_dialog( )
    if( !show_room_problems( room_dialog_problems( g_dialog_mode, name, 0 ) ) )
       return;
 
-   // NOTE: Renaming moved to PUT with a "name" option. The POST form still works but is
+   // NOTE: Renaming moved to PATCH (a PUT until 2026-12-08) with a "name" option. The POST form still works but is
    // expected to be withdrawn.
    if( g_dialog_mode === "rename" )
    {

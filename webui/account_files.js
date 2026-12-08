@@ -279,7 +279,7 @@ async function set_file_private( file, make_private )
    var response = await request( function( done )
    {
       return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files/" + encodeURIComponent( file.name ) + "?" + files_query( ) + "&format=text&options="
-       + encodeURIComponent( "private=" + ( make_private ? "1" : "0" ) ), "PUT", done );
+       + encodeURIComponent( "private=" + ( make_private ? "1" : "0" ) ), "PATCH", done );
    } );
 
    if( ciyam.access !== asked_for )

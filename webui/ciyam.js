@@ -1147,7 +1147,7 @@ class CIYAM
 
          url += "&session=" + this.sessid;
 
-         await this.fetch( url, "PUT", callback )
+         await this.fetch( url, "PATCH", callback )
       }
    }
 
@@ -1361,7 +1361,7 @@ class CIYAM
 
          url += "&session=" + this.sessid;
 
-         await this.fetch( url, "PUT", this.at_update_message_room.bind( this ) );
+         await this.fetch( url, "PATCH", this.at_update_message_room.bind( this ) );
       }
    }
 

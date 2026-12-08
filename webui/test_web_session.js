@@ -1082,16 +1082,16 @@ async function do_fetch( )
 
          var request_type = "GET";
 
-         if( ( cmd == users_update_cmd ) || ( cmd == messages_update_cmd )
-          || ( cmd == settings_update_cmd ) || ( cmd == user_keys_retain_cmd )
-          || ( cmd == javascripts_retain_cmd ) || ( cmd == stylesheets_retain_cmd ) || ( cmd == webcmdlists_retain_cmd ) )
+         if( ( cmd == user_keys_retain_cmd ) || ( cmd == javascripts_retain_cmd )
+          || ( cmd == stylesheets_retain_cmd ) || ( cmd == webcmdlists_retain_cmd ) )
             request_type = "PUT";
          else if( ( cmd == "" ) || ( cmd == users_create_cmd )
           || ( cmd == messages_create_cmd ) || ( cmd == storages_attach_cmd )
           || ( cmd == unlock_keys_create_cmd ) || ( cmd == unlock_keys_employ_cmd )
           || ( cmd == storage_instances_create_cmd ) )
             request_type = "POST";
-         else if( cmd == storage_instances_update_cmd )
+         else if( ( cmd == users_update_cmd ) || ( cmd == messages_update_cmd )
+          || ( cmd == settings_update_cmd ) || ( cmd == storage_instances_update_cmd ) )
             request_type = "PATCH";
          else if( ( cmd == users_delete_cmd )
           || ( cmd == devices_delete_cmd ) || ( cmd == messages_delete_cmd )

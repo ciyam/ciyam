@@ -1931,7 +1931,7 @@ function needs_full_read( fresh )
    return fresh.some( function( m ) { return m.event && ( c_invitation_verbs.indexOf( m.event.verb ) >= 0 ); } );
 }
 
-// NOTE: The "posts" option for a room's messages PUT - who may post. The server takes only
+// NOTE: The "posts" option for a room's messages PATCH - who may post. The server takes only
 // "ANY", "OWN", "NONE" or "REACT", in capitals ("Unknown room posts value 'own'" otherwise), from
 // the owner or admin, and never for the Admin room. "" for anything else.
 function posts_request_value( posts )

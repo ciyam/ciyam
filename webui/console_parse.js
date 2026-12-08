@@ -77,18 +77,18 @@ const c_console_routes =
    "users|review": { method: "GET", name: false, options: false },
    "users|create": { method: "POST", name: false, options: true },
    "users|delete": { method: "DELETE", name: true, options: false },
-   "users|update": { method: "PUT", name: true, options: true },
+   "users|update": { method: "PATCH", name: true, options: true },
 
    // NOTE: 2026-10-06 - this PIN's own devices, with a session: the list, or one removed (and its
    // session ended) - never the one asking.
    "devices|review": { method: "GET", name: false, options: false },
    "devices|delete": { method: "DELETE", name: true, options: false },
    // NOTE: 2026-12-06 - this device's name, as its browser says ("name=Chrome on Windows"); only this device's.
-   "devices|update": { method: "PUT", name: true, options: true },
+   "devices|update": { method: "PATCH", name: true, options: true },
 
    "messages|review": { method: "GET", name: true, options: true },
    "messages|create": { method: "POST", name: true, options: true },
-   "messages|update": { method: "PUT", name: true, options: true },
+   "messages|update": { method: "PATCH", name: true, options: true },
    "messages|delete": { method: "DELETE", name: true, options: false },
 
    "storages|attach": { method: "POST", name: true, options: false },
@@ -129,7 +129,7 @@ const c_console_routes =
    // NOTE: commit "3b9f0923" (2026-11-16) - the node's settings: "review settings", one by name, "update setting <name> value=..."
    // (admin only).
    "settings|review": { method: "GET", name: "optional", options: false },
-   "settings|update": { method: "PUT", name: true, options: true }
+   "settings|update": { method: "PATCH", name: true, options: true }
 };
 
 const c_console_local_commands = [ "help", "clear", "vars", "var", "unset", "echo", "seed", "history", "wait", "run", "exec", "ntfy" ];
