@@ -78,6 +78,9 @@ var g_call_clock_asked = 0;
 // NOTE: The screen kept awake during a call ("call_wake( )") - the browser's lock, or null.
 var g_call_wake = null;
 
+// NOTE: Peer to peer as last chosen in the call menu (2026-12-09) - kept until sign out, in the page alone: a reload starts without it.
+var g_call_p2p_chosen = false;
+
 // NOTE: Whether the node has a relay, for a call peer to peer where it has LiveKit too (the call menu) - null until known; when it was
 // asked (ms); and whether it is being asked.
 var g_call_relay_known = null;
@@ -203,7 +206,7 @@ function do_open_call_room( )
 
 // NOTE: From either call button - a voice or a video call, or in a room with a call going, joining it with voice or video. In a direct
 // message on a node with LiveKit and a relay, Peer to peer too (2026-12-08: a way round LiveKit, for any user - each then has the other's
-// address): unticked each time the menu opens, never kept, and only for the call it begins.
+// address): off at first, and kept as last chosen until sign out (2026-12-09) - never saved, so a reload starts without it again.
 function do_toggle_call_menu( force )
 {
    var menu = document.getElementById( "call_menu" );
@@ -219,7 +222,7 @@ function do_toggle_call_menu( force )
 
       document.getElementById( "call_menu_voice_text" ).textContent = texts.voice;
       document.getElementById( "call_menu_video_text" ).textContent = texts.video;
-      document.getElementById( "call_menu_p2p" ).setAttribute( "aria-checked", "false" );
+      document.getElementById( "call_menu_p2p" ).setAttribute( "aria-checked", g_call_p2p_chosen ? "true" : "false" );
 
       menu.dataset.direct = direct ? "1" : "";
 
@@ -261,7 +264,9 @@ function do_call_menu( choice )
 
    if( choice === "p2p" )
    {
-      p2p.setAttribute( "aria-checked", ( p2p.getAttribute( "aria-checked" ) === "true" ) ? "false" : "true" );
+      g_call_p2p_chosen = ( p2p.getAttribute( "aria-checked" ) !== "true" );
+
+      p2p.setAttribute( "aria-checked", g_call_p2p_chosen ? "true" : "false" );
 
       return;
    }
@@ -938,7 +943,7 @@ async function do_start_call( how )
 
    g_call_handled[ call.id ] = true;
 
-   call_show( "Calling " + other + "…" );
+   call_show( call_calling_text( other, call.p2p, false ) );
 
    try
    {
@@ -963,7 +968,7 @@ async function do_start_call( how )
 
       call.state = "calling";
 
-      call_show( "Calling " + other + "…" );
+      call_show( call_calling_text( other, call.p2p, false ) );
 
       call_watch_fast( true );
 
@@ -973,7 +978,7 @@ async function do_start_call( how )
          return;
 
       if( rung && ( call.state === "calling" ) )
-         call_show( "Calling " + other + "… - ringing their phone too" );
+         call_show( call_calling_text( other, call.p2p, true ) );
 
       // NOTE: From when the offer went, by the node's clock - a slow ring doesn't push it past the time the offer counts for (found by
       // review, 2026-11-17).
@@ -1784,6 +1789,7 @@ function call_sign_out( )
    g_call_unread = { };
    g_call_relay_known = null;
    g_call_relay_asked = 0;
+   g_call_p2p_chosen = false;
 }
 
 // NOTE: Ringing - two short tones every three seconds, made here (no sound file, and nothing fetched). A browser may hold sound back

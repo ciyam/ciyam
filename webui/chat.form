@@ -130,7 +130,7 @@ http://www.opensource.org/licenses/mit-license.php.
                      <path d="M2 3.5L5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                </button>
-               <!-- NOTE: Peer to peer unticked each time the menu opens - never kept; ticking it leaves the menu open. -->
+               <!-- NOTE: Peer to peer kept as last chosen until sign out ("g_call_p2p_chosen"); ticking it leaves the menu open. -->
                <div class="chat-composer-menu chat-call-menu" id="call_menu" role="menu" aria-label="Call" hidden>
                   <button type="button" role="menuitem" id="call_menu_voice" onclick="do_call_menu( 'voice' )">
                      <svg class="chat-composer-menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">

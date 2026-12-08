@@ -2287,6 +2287,9 @@ check( "- peer to peer, a voice call's description has no video", [ cp.call_desc
 check( "- the ring: voice or video, or not yet known; peer to peer said", [ cp.call_ring_text( "maya", true, false ), cp.call_ring_text( "maya", false, false ),
  cp.call_ring_text( "maya", null, false ), cp.call_ring_text( "maya", true, true ) ], [ "Voice call from maya", "Video call from maya", "maya is calling",
  "Voice call from maya - peer to peer" ] );
+check( "- the caller's ringing: peer to peer said, and their phone rung", [ cp.call_calling_text( "maya", false, false ),
+ cp.call_calling_text( "maya", true, false ), cp.call_calling_text( "maya", true, true ), cp.call_calling_text( "maya", false, true ) ],
+ [ "Calling maya…", "Calling maya… - peer to peer", "Calling maya… - peer to peer - ringing their phone too", "Calling maya… - ringing their phone too" ] );
 check( "- the call menu: to begin a call, or join one going", [ cp.call_menu_texts( false ), cp.call_menu_texts( true ) ],
  [ { voice: "Voice call", video: "Video call" }, { voice: "Join with voice", video: "Join with video" } ] );
 check( "- the other in the LiveKit room, by name or identity", [ cp.call_participant_is( "maya#0a1b2c3d", "maya", "maya" ),

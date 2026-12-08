@@ -1012,6 +1012,7 @@ ok   - the offer and answer as call messages, read back whole
 ok   a voice call through LiveKit (2026-12-09) - its key after "==", read back whole; a video call's not voice
 ok   - peer to peer, a voice call's description has no video
 ok   - the ring: voice or video, or not yet known; peer to peer said
+ok   - the caller's ringing: peer to peer said, and their phone rung
 ok   - the call menu: to begin a call, or join one going
 ok   - the other in the LiveKit room, by name or identity
 ok   a call's length

@@ -5422,6 +5422,13 @@ function call_ring_text( other, voice, p2p )
    return said + ( p2p ? " - peer to peer" : "" );
 }
 
+// NOTE: What the caller sees while it rings - peer to peer said (2026-12-09: kept as chosen until sign out, so it is seen to be on), and
+// that their phone was rung too.
+function call_calling_text( other, p2p, rung )
+{
+   return "Calling " + other + "…" + ( p2p ? " - peer to peer" : "" ) + ( rung ? " - ringing their phone too" : "" );
+}
+
 // NOTE: The call menu's two choices (2026-12-09) - to begin a call, or to join a room's call going.
 function call_menu_texts( going )
 {
@@ -5848,6 +5855,7 @@ if( typeof module !== "undefined" )
       call_livekit_voice: call_livekit_voice,
       call_description_voice: call_description_voice,
       call_ring_text: call_ring_text,
+      call_calling_text: call_calling_text,
       call_menu_texts: call_menu_texts,
       call_participant_is: call_participant_is,
       is_livekit_call_offer: is_livekit_call_offer,
