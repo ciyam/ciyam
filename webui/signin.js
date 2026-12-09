@@ -55,6 +55,9 @@ const c_signin_give_keys_name = "cws.give_keys";
 // NOTE: The accounts moved to a new phone and not cleared from here yet ("signin_moved( )").
 const c_signin_moved_name = "cws.moved";
 
+// NOTE: Written and taken away again to see whether this browser keeps anything for the node ("signin_storage_works( )").
+const c_signin_storage_check = "cws.storage_check";
+
 const c_signin_saved_mark = "  ·  saved password";
 
 const c_signin_title = "Sign in";
@@ -213,6 +216,15 @@ function signin_build( host, options )
    retain.appendChild( new Option( "The PIN and the password", "full" ) );
 
    form.appendChild( retain );
+
+   // NOTE: Remember can't work where the browser keeps nothing for the node - Safari's "Block All Cookies" (2026-12-06: a tester's
+   // iPhone forgot the PIN and password each time), so it says so rather than seeming to.
+   var lost = signin_element( "div", { class: "signin-hint", id: "signin_retain_lost" },
+    "This browser can't keep it - in Safari, turn off Block All Cookies." );
+
+   lost.hidden = signin_storage_works( );
+
+   form.appendChild( lost );
 
    // NOTE: A refusal stands out - a panel of its own (2026-10-10: it was small grey-red type).
    form.appendChild( signin_element( "div", { class: "chat-error-text signin-error", id: "signin_error", role: "alert" } ) );
@@ -477,6 +489,24 @@ async function signin_show_refusal( error )
    signin_set_text( "signin_error", ( is_unknown_device_error( error ) && !locked )
     ? "This device's saved sign in is from before the node was set up again - type your password."
     : sign_in_error_text( error ) );
+}
+
+function signin_storage_works( )
+{
+   try
+   {
+      localStorage.setItem( c_signin_storage_check, "1" );
+
+      var kept = ( localStorage.getItem( c_signin_storage_check ) === "1" );
+
+      localStorage.removeItem( c_signin_storage_check );
+
+      return kept;
+   }
+   catch( e )
+   {
+      return false;
+   }
 }
 
 function signin_storage_get( key )

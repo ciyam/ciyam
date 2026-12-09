@@ -138,8 +138,10 @@ function chat( )
 
    watch_timeouts( );
 
-   if( localStorage.getItem( c_storage_device ) !== null )
-      ciyam.device = localStorage.getItem( c_storage_device );
+   // NOTE: Read as the sign in reads its own - a browser that keeps nothing for the node (cookies blocked) refuses the use itself,
+   // which stopped the page before its sign in was drawn (found 2026-12-10).
+   if( signin_storage_get( c_storage_device ) !== null )
+      ciyam.device = signin_storage_get( c_storage_device );
 
    // NOTE: The node's sign in, shared by every part ("signin.js", 2026-10-08) and the same in each (2026-10-10) - the
    // chat's own ids kept, so its suites carry on. It signs in at once, as it always did, with "Contacting the server..."
