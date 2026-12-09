@@ -102,6 +102,11 @@ const int64_t c_cws_ring_seconds = 20;
 
 constexpr const char* c_cws_request_ring_options_room = "room";
 
+// NOTE: How recently one of a person's sessions must have made a request for them to be in the chat now - a call then rings there and
+// not on their phone, and a message sends their phone nothing (2026-12-09: a phone rang on and on as the chat was open in a browser).
+// The chat asks every 4 seconds while in front, and a phone's page stops as the app is left.
+const int64_t c_cws_current_session_seconds = 30;
+
 // NOTE: How long a group call's LiveKit token lasts - asked for as the call is joined, it is needed only to get in (LiveKit
 // keeps a participant connected once joined).
 const int64_t c_cws_call_seconds = 600;
@@ -306,6 +311,7 @@ constexpr const char* c_cws_request_devices_update_options_name = "name";
 
 constexpr const char* c_cws_request_messages_create_options_for = "for";
 constexpr const char* c_cws_request_messages_create_options_text = "text";
+constexpr const char* c_cws_request_messages_create_options_alert = "alert";
 
 constexpr const char* c_cws_request_messages_review_options_from = "from";
 constexpr const char* c_cws_request_messages_review_options_extra = "extra";
@@ -440,6 +446,10 @@ map< string, string > g_cws_known_devices;
 map< string, unique_ptr< sio_graph > > g_model_meta_data;
 
 map< string, map< string, int64_t > > g_cws_access_devices;
+
+// NOTE: The rooms each person's phone has been sent a message alert for since they were last in the chat - one a room until they
+// are back, as any request of theirs clears it ("update_session_info").
+map< string, set< string > > g_cws_message_alerts;
 
 struct session_info
 {
@@ -1086,6 +1096,8 @@ void update_session_info( const string& session, const string& ip_addr, int64_t 
    {
       g_session_info[ session ]->ip_addr = ip_addr;
       g_session_info[ session ]->last_request = now;
+
+      g_cws_message_alerts.erase( g_session_info[ session ]->username );
    }
 }
 
@@ -1374,6 +1386,96 @@ bool take_ring( const string& caller, const string& room, int64_t now )
    }
 
    return okay;
+}
+
+// NOTE: Whether one of "username"'s sessions made a request within "c_cws_current_session_seconds" - in the chat now.
+bool has_current_session( const string& username, int64_t now )
+{
+   guard g( g_mutex );
+
+   for( auto i = g_session_info.begin( ); i != g_session_info.end( ); ++i )
+   {
+      if( ( i->second->username == username ) && ( i->second->last_request >= ( now - c_cws_current_session_seconds ) ) )
+         return true;
+   }
+
+   return false;
+}
+
+// NOTE: Message alerts sent apart from the request - each is a "curl" to the ntfy server, which may take seconds, and the post would
+// otherwise wait for them all (and time out).
+class cws_message_alerts : public thread
+{
+   public:
+   cws_message_alerts( const vector< string >& keys, const string& sender )
+    :
+    keys( keys ),
+    sender( sender )
+   {
+   }
+
+   void on_start( )
+   {
+      string title( "Message" );
+      string priority( "low" );
+      string tags( "speech_balloon" );
+
+      for( size_t i = 0; i < keys.size( ); i++ )
+      {
+         bool sent = true;
+
+         try
+         {
+            send_ntfy_message( keys[ i ], "New message from " + sender, &title, &priority, &tags, &sent );
+         }
+         catch( exception& x )
+         {
+            TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "(web_session) message alert failed: " ) + x.what( ) );
+         }
+      }
+
+      delete this;
+   }
+
+   private:
+   vector< string > keys;
+
+   string sender;
+};
+
+// NOTE: A message's alert, on their phone (2026-12-09: a "quieter" one than a call's, saying only who sent it) - to each of "people"
+// but the sender who has set their phone up for alerts, is not in the chat now, and has had none for "room" since they last were.
+void send_message_alerts( const string& sender, const string& room, const vector< string >& people, int64_t now )
+{
+   string server( get_ntfy_server( ) );
+
+   if( server.empty( ) || ( server == g_none_var ) )
+      return;
+
+   vector< string > keys;
+
+   for( size_t i = 0; i < people.size( ); i++ )
+   {
+      string person( people[ i ] );
+
+      if( person.empty( ) || ( person == sender ) || has_current_session( person, now ) )
+         continue;
+
+      string key( get_alerts_key( person, false ) );
+
+      if( key.empty( ) )
+         continue;
+
+      guard g( g_mutex );
+
+      if( !g_cws_message_alerts[ person ].insert( room ).second )
+         continue;
+
+      keys.push_back( key );
+   }
+
+   if( !keys.empty( ) )
+      ( new cws_message_alerts( keys, sender ) )->start( );
 }
 
 // NOTE: The answers to key exchanges waiting for their devices - by the id the device asks with (its one-off public key), each with
@@ -4512,7 +4614,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                // NOTE: A call starting - the other person in a direct message rung on their own ntfy topic, so their phone rings
                // with the chat closed. Only in a direct message between just the two of them, no more often than each
                // "c_cws_ring_seconds", and saying only who is calling (the call itself is sealed between them). "[none]" if they
-               // have never asked for their topic, so the caller can be told.
+               // have never asked for their topic, so the caller can be told - or are in the chat now, where it rings instead
+               // (2026-12-09: their phone rang on and on as they had the chat open).
                else if( is_post_request && ( uri_suffix == c_cws_uri_suffix_ring ) )
                {
                   string room;
@@ -4531,7 +4634,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                      string key( get_alerts_key( other, false ) );
 
-                     if( key.empty( ) )
+                     if( key.empty( ) || has_current_session( other, now ) )
                         use_none_response = true;
                      else if( !take_ring( username, room, now ) )
                         // FUTURE: This message should be handled as a server string message.
@@ -5870,6 +5973,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                         string storage_name;
 
+                        vector< string > alert_people;
+
                         map< string, string > user_room_extras;
 
                         if( is_user_info_request )
@@ -6159,6 +6264,33 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                                           if( is_private )
                                              prefix = c_web_session_private_message_prefix;
+                                       }
+
+                                       // NOTE: A message its sender asks to alert for ("alert") - each member, or each named for a
+                                       // private one, sent an alert once it is taken (an edit never). Members are "@a@b...".
+                                       if( !is_special_request && option_parameters.count( c_cws_request_messages_create_options_alert )
+                                        && ( ( names == c_web_session_default_message_for ) || ( prefix == c_web_session_private_message_prefix ) ) )
+                                       {
+                                          vector< string > members;
+
+                                          split( get_system_variable( "@irc_users_" + room ), members, '@' );
+
+                                          if( names == c_web_session_default_message_for )
+                                             alert_people = members;
+                                          else
+                                          {
+                                             vector< string > named;
+
+                                             split( names, named, '.' );
+
+                                             set< string > in_room( members.begin( ), members.end( ) );
+
+                                             for( size_t i = 0; i < named.size( ); i++ )
+                                             {
+                                                if( in_room.count( named[ i ] ) )
+                                                   alert_people.push_back( named[ i ] );
+                                             }
+                                          }
                                        }
 
                                        string text( option_parameters[ c_cws_request_messages_create_options_text ] );
@@ -6546,6 +6678,9 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            }
                            else
                            {
+                              if( !alert_people.empty( ) )
+                                 send_message_alerts( username, room, alert_people, now );
+
                               if( !response.empty( )
                                && !is_json_output && is_instance_fetch_request )
                               {
