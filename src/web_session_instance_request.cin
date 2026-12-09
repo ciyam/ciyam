@@ -34,6 +34,18 @@ ERROR=
    USER_KEY=$3
    RECORD_KEY=$4
    FIELD_ASSIGNS=$5
+   METHOD_ID=$6
+   METHOD_ARGS=$7
+
+   METHOD_ID_AND_ARGS=
+
+   @ifdef $METHOD_ID
+      @ifndef $METHOD_ARGS
+         METHOD_ID_AND_ARGS=$METHOD_ID
+      @else
+         METHOD_ID_AND_ARGS=$METHOD_ID "$METHOD_ARGS"
+      @endif
+   @endif
 
    .session_variable @storage_var_name
    STORAGE_VAR_NAME=@strlit:$OUTPUT
@@ -60,12 +72,16 @@ ERROR=
 
    @ifndef $ERROR
       @ifeq "$RECORD_KEY" "@new"
-         perform_create $USER_KEY @now $MODULE $MCLASS " " "$FIELD_ASSIGNS"
+         pc $USER_KEY @now $MODULE $MCLASS " " "$FIELD_ASSIGNS"
       @else
          @ifneq "$FIELD_ASSIGNS" "@kill"
-            perform_update $USER_KEY @now $MODULE $MCLASS $RECORD_KEY "$FIELD_ASSIGNS"
+            @ifneq "$FIELD_ASSIGNS" "@exec"
+               pu $USER_KEY @now $MODULE $MCLASS $RECORD_KEY "$FIELD_ASSIGNS"
+            @else
+               pe $USER_KEY @now $MODULE $MCLASS $RECORD_KEY $METHOD_ID_AND_ARGS
+            @endif
          @else
-            perform_destroy $USER_KEY @now $MODULE $MCLASS $RECORD_KEY
+            pd $USER_KEY @now $MODULE $MCLASS $RECORD_KEY
          @endif
       @endif
    @endif

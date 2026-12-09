@@ -342,7 +342,7 @@ constexpr const char* c_cws_help_request_output = "quit\n"
  "review stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\nreview user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\n"
  "review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
  "update user *** password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>\n"
- "update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>";
+ "update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>";
 
 constexpr const char* c_cws_help_request_admin_output = "quit\n"
  "attach storage <name>\ncreate user [secret|nominated=[[!]<pin>:][<username>]]\n"
@@ -354,7 +354,7 @@ constexpr const char* c_cws_help_request_admin_output = "quit\n"
  "review stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\nreview user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\n"
  "review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
  "update user <pin> keys={REPLACE|RESTORE}|password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>\n"
- "update setting <name> value=<value>\nupdate storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>";
+ "update setting <name> value=<value>\nupdate storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>";
 
 constexpr const char* c_web_session_script = "web_session.cin";
 
@@ -407,6 +407,7 @@ constexpr const char* c_storage_module_instance_options_num = "num";
 constexpr const char* c_storage_module_instance_options_path = "path";
 constexpr const char* c_storage_module_instance_options_query = "query";
 constexpr const char* c_storage_module_instance_options_fields = "fields";
+constexpr const char* c_storage_module_instance_options_execute = "execute";
 constexpr const char* c_storage_module_instance_options_fv_pairs = "fv_pairs";
 
 constexpr const char* c_sanctioned_command_system_schedule = "system_schedule";
@@ -6570,8 +6571,31 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                  if( option_parameters.count( c_storage_module_instance_options_fv_pairs ) )
                                     fields_and_values = option_parameters[ c_storage_module_instance_options_fv_pairs ];
 
-                                 request_and_args = "<web_session_instance_request.cin " + instance_module_id + ' '
-                                  + instance_mclass_id + ' ' + user_key + ' ' + instance_record_key + " \"" + escaped( fields_and_values, "\"" ) + "\"";
+                                 string method_and_args;
+
+                                 if( option_parameters.count( c_storage_module_instance_options_execute ) )
+                                    method_and_args = option_parameters[ c_storage_module_instance_options_execute ];
+
+                                 if( !method_and_args.empty( ) && !fields_and_values.empty( ) )
+                                    throw runtime_error( "unexpected field value pairs and method execute information" );
+
+                                 if( !method_and_args.empty( ) )
+                                 {
+                                    string::size_type pos = method_and_args.find( ' ' );
+
+                                    string method_id( method_and_args.substr( 0, pos ) );
+
+                                    string method_args;
+
+                                    if( pos != string::npos )
+                                       method_args = " \"" + escaped( method_and_args.substr( pos + 1 ), "\"" ) + "\"";
+
+                                    request_and_args = "<web_session_instance_request.cin " + instance_module_id + ' '
+                                     + instance_mclass_id + ' ' + user_key + ' ' + instance_record_key + " @exec " + method_id + method_args;
+                                 }
+                                 else
+                                    request_and_args = "<web_session_instance_request.cin " + instance_module_id + ' '
+                                     + instance_mclass_id + ' ' + user_key + ' ' + instance_record_key + " \"" + escaped( fields_and_values, "\"" ) + "\"";
                               }
                               else if( is_instance_destroy_request )
                               {
