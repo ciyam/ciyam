@@ -116,24 +116,24 @@ check( "options keep their spaces", cp.resolve_command( "messages create 0000000
 check( "invite", pick( cp.resolve_command( "messages update 0000004 for=tester-1,tester-2" ), keys ),
  { kind: "cws", method: "PATCH", path: "/messages/0000004", options: "for=tester-1,tester-2" } );
 
-check( "a record's fields changed - its key a word of its own, as the help says, or on the path (a PATCH and 'fv_pairs' since 2026-12-08)", [
+check( "a record's fields changed - its key on the path, as the help says, or a word of its own (a PATCH and 'fv_pairs' since 2026-12-08)", [
  pick( cp.resolve_command( "update storage-instance 100/100100 guest fv_pairs=100102=0,100103=a b" ), keys ),
  pick( cp.resolve_command( "update storage-instance 100/100100/guest fv_pairs=100102=0,100103=a b" ), keys ) ],
  [ { kind: "cws", method: "PATCH", path: "/storage-instances/100/100100/guest", options: "fv_pairs=100102=0,100103=a b" },
  { kind: "cws", method: "PATCH", path: "/storage-instances/100/100100/guest", options: "fv_pairs=100102=0,100103=a b" } ] );
 check( "- a key needed, an option never taken for it", [ cp.resolve_command( "update storage-instance 100/100100 fv_pairs=100102=0" ).reason,
  cp.resolve_command( "update storage-instance 100/100100" ).reason ],
- [ "'storage-instances update' needs a key - <id>/<cid> <key>", "'storage-instances update' needs a key - <id>/<cid> <key>" ] );
+ [ "'storage-instances update' needs a key - <id>/<cid>/<key>", "'storage-instances update' needs a key - <id>/<cid>/<key>" ] );
 check( "a record made (the POST, 2026-12-07)", pick( cp.resolve_command( "create storage-instance 100/100100 fv_pairs=100101=guest,100102=1" ), keys ),
  { kind: "cws", method: "POST", path: "/storage-instances/100/100100", options: "fv_pairs=100101=guest,100102=1" } );
-check( "a record removed - its key a word of its own, as the help says, or on the path (the DELETE, 2026-12-07)", [
+check( "a record removed - its key on the path, as the help says, or a word of its own (the DELETE, 2026-12-07)", [
  pick( cp.resolve_command( "delete storage-instance 100/100100 guest" ), keys ),
  pick( cp.resolve_command( "delete storage-instance 100/100100/guest" ), keys ) ],
  [ { kind: "cws", method: "DELETE", path: "/storage-instances/100/100100/guest", options: "" },
  { kind: "cws", method: "DELETE", path: "/storage-instances/100/100100/guest", options: "" } ] );
 check( "- nothing more after its key, given either way", [ cp.resolve_command( "delete storage-instance 100/100100 guest extra" ).kind,
  cp.resolve_command( "delete storage-instance 100/100100/guest extra" ).kind ], [ "unknown", "unknown" ] );
-check( "- a key needed", cp.resolve_command( "delete storage-instance 100/100100" ).reason, "'storage-instances delete' needs a key - <id>/<cid> <key>" );
+check( "- a key needed", cp.resolve_command( "delete storage-instance 100/100100" ).reason, "'storage-instances delete' needs a key - <id>/<cid>/<key>" );
 
 check( "users create secret", pick( cp.resolve_command( "users create secret" ), keys ),
  { kind: "cws", method: "POST", path: "/users", options: "secret" } );

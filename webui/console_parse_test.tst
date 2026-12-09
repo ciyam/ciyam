@@ -27,10 +27,10 @@ ok   synonym verb
 ok   singular noun
 ok   options keep their spaces
 ok   invite
-ok   a record's fields changed - its key a word of its own, as the help says, or on the path (a PATCH and 'fv_pairs' since 2026-12-08)
+ok   a record's fields changed - its key on the path, as the help says, or a word of its own (a PATCH and 'fv_pairs' since 2026-12-08)
 ok   - a key needed, an option never taken for it
 ok   a record made (the POST, 2026-12-07)
-ok   a record removed - its key a word of its own, as the help says, or on the path (the DELETE, 2026-12-07)
+ok   a record removed - its key on the path, as the help says, or a word of its own (the DELETE, 2026-12-07)
 ok   - nothing more after its key, given either way
 ok   - a key needed
 ok   users create secret

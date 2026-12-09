@@ -118,10 +118,10 @@ const c_console_routes =
    "storage-modules|review": { method: "GET", name: "optional", options: false },
    "storage-instances|review": { method: "GET", name: true, options: true },
 
-   // NOTE: commit "348b4803" (2026-11-04) - fields of one record changed: "update storage-instance <id>/<cid> <key> fv_pairs=..."
+   // NOTE: commit "348b4803" (2026-11-04) - fields of one record changed: "update storage-instance <id>/<cid>/<key> fv_pairs=..."
    // (a PATCH since 2026-12-08, a PUT before; "pairs=" until then, "assigns=" until 2026-12-07). A record made, "create storage-instance
-   // <id>/<cid> fv_pairs=...", and removed, "delete storage-instance <id>/<cid> <key>" - its key a word of its own ("key"), joined to
-   // the path as the harness does; "<id>/<cid>/<key>" too.
+   // <id>/<cid> fv_pairs=...", and removed, "delete storage-instance <id>/<cid>/<key>" - the form the node's help gives since 2026-12-09;
+   // the key as a word of its own ("key") too, joined to the path as the harness does.
    "storage-instances|create": { method: "POST", name: true, options: true },
    "storage-instances|delete": { method: "DELETE", name: true, key: true, options: false },
    "storage-instances|update": { method: "PATCH", name: true, key: true, options: true },
@@ -416,7 +416,7 @@ function resolve_command( line )
 
    // NOTE: The node can't say a key is missing - asked here instead (found by review).
    if( route.key && ( name.split( "/" ).length < 3 ) )
-      return { kind: "unknown", word: words[ 0 ], reason: "'" + key.replace( "|", " " ) + "' needs a key - <id>/<cid> <key>" };
+      return { kind: "unknown", word: words[ 0 ], reason: "'" + key.replace( "|", " " ) + "' needs a key - <id>/<cid>/<key>" };
 
    var noun = key.substr( 0, key.indexOf( "|" ) );
 
