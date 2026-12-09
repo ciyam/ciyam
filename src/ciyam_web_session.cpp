@@ -1095,10 +1095,15 @@ void update_session_info( const string& session, const string& ip_addr, int64_t 
 
    if( g_session_info.count( session ) )
    {
+      int64_t previous = g_session_info[ session ]->last_request;
+
       g_session_info[ session ]->ip_addr = ip_addr;
       g_session_info[ session ]->last_request = now;
 
-      g_cws_message_alerts.erase( g_session_info[ session ]->username );
+      // NOTE: Back in the chat (so alerted again) only once a session asks twice within "c_cws_current_session_seconds" - a tab
+      // left out of sight, which a browser lets ask only once a minute, never counts as back (found by review).
+      if( now - previous <= c_cws_current_session_seconds )
+         g_cws_message_alerts.erase( g_session_info[ session ]->username );
    }
 }
 
@@ -6268,9 +6273,11 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                        }
 
                                        // NOTE: A message its sender asks to alert for ("alert") - each member, or each named for a
-                                       // private one, sent an alert once it is taken (an edit never). Members are "@a@b...".
+                                       // private one, sent an alert once it is taken (an edit never), and only if the sender is a member
+                                       // (found by review). Members are "@a@b...".
                                        if( !is_special_request && option_parameters.count( c_cws_request_messages_create_options_alert )
-                                        && ( ( names == c_web_session_default_message_for ) || ( prefix == c_web_session_private_message_prefix ) ) )
+                                        && ( ( names == c_web_session_default_message_for ) || ( prefix == c_web_session_private_message_prefix ) )
+                                        && is_room_member( username, room ) )
                                        {
                                           vector< string > members;
 
