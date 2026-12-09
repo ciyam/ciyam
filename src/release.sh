@@ -189,10 +189,12 @@ else
  cp ../pics/logo-gryscl-128.png $release_name/html
  cp ../pics/background_texture.png $release_name/html
 
- cp ../webui/*.js  $release_name/html
- cp ../webui/*.css  $release_name/html
- cp ../webui/*.form  $release_name/html
- cp ../webui/*.html  $release_name/html
+ cp ../webui/*.js $release_name/html
+ cp ../webui/*.css $release_name/html
+ cp ../webui/*.png $release_name/html
+ cp ../webui/*.form $release_name/html
+ cp ../webui/*.html $release_name/html
+ cp ../webui/*.webmanifest $release_name/html
 
  cp ../webui/fonts/OFL.txt $release_name/html/fonts
  cp ../webui/fonts/*.woff2 $release_name/html/fonts
