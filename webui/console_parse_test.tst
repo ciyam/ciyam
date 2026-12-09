@@ -29,6 +29,7 @@ ok   options keep their spaces
 ok   invite
 ok   a record's fields changed - its key on the path, as the help says, or a word of its own (a PATCH and 'fv_pairs' since 2026-12-08)
 ok   - a key needed, an option never taken for it
+ok   a record's procedure run - 'execute' in place of 'fv_pairs', its arguments after a space (2026-12-09)
 ok   a record made (the POST, 2026-12-07)
 ok   a record removed - its key on the path, as the help says, or a word of its own (the DELETE, 2026-12-07)
 ok   - nothing more after its key, given either way

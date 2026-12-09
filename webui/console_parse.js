@@ -119,7 +119,8 @@ const c_console_routes =
    "storage-instances|review": { method: "GET", name: true, options: true },
 
    // NOTE: commit "348b4803" (2026-11-04) - fields of one record changed: "update storage-instance <id>/<cid>/<key> fv_pairs=..."
-   // (a PATCH since 2026-12-08, a PUT before; "pairs=" until then, "assigns=" until 2026-12-07). A record made, "create storage-instance
+   // (a PATCH since 2026-12-08, a PUT before; "pairs=" until then, "assigns=" until 2026-12-07), or "execute=<method> [<args>]" in its
+   // place to run one of the record's procedures (2026-12-09). A record made, "create storage-instance
    // <id>/<cid> fv_pairs=...", and removed, "delete storage-instance <id>/<cid>/<key>" - the form the node's help gives since 2026-12-09;
    // the key as a word of its own ("key") too, joined to the path as the harness does.
    "storage-instances|create": { method: "POST", name: true, options: true },

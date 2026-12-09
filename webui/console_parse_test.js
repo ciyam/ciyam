@@ -124,6 +124,11 @@ check( "a record's fields changed - its key on the path, as the help says, or a 
 check( "- a key needed, an option never taken for it", [ cp.resolve_command( "update storage-instance 100/100100 fv_pairs=100102=0" ).reason,
  cp.resolve_command( "update storage-instance 100/100100" ).reason ],
  [ "'storage-instances update' needs a key - <id>/<cid>/<key>", "'storage-instances update' needs a key - <id>/<cid>/<key>" ] );
+check( "a record's procedure run - 'execute' in place of 'fv_pairs', its arguments after a space (2026-12-09)", [
+ pick( cp.resolve_command( "update storage-instance 100/100100/guest execute=100420" ), keys ),
+ pick( cp.resolve_command( "update storage-instance 100/100100 guest execute=100420 a b" ), keys ) ],
+ [ { kind: "cws", method: "PATCH", path: "/storage-instances/100/100100/guest", options: "execute=100420" },
+ { kind: "cws", method: "PATCH", path: "/storage-instances/100/100100/guest", options: "execute=100420 a b" } ] );
 check( "a record made (the POST, 2026-12-07)", pick( cp.resolve_command( "create storage-instance 100/100100 fv_pairs=100101=guest,100102=1" ), keys ),
  { kind: "cws", method: "POST", path: "/storage-instances/100/100100", options: "fv_pairs=100101=guest,100102=1" } );
 check( "a record removed - its key on the path, as the help says, or a word of its own (the DELETE, 2026-12-07)", [
