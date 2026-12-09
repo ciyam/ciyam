@@ -1291,6 +1291,14 @@ function chat_is_list( )
 function chat_list_mode( on )
 {
    document.getElementById( "chat_view" ).classList.toggle( "is-list", !!on );
+
+   // NOTE: The announcements above the rooms while they are the page, the room's messages out of sight - and back over the
+   // messages with a room open (2026-12-04: on a phone nobody saw one until a room was opened).
+   var strip = document.getElementById( "announcements" );
+   var before = on ? document.querySelector( "#room_rail > .chat-rail-head" ) : document.getElementById( "pinned" );
+
+   if( strip.nextElementSibling !== before )
+      before.parentNode.insertBefore( strip, before );
 }
 
 // NOTE: Back to the rooms - the room is left, not kept open behind them: reading the open room marks it read, so the polls would
