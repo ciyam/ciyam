@@ -53,7 +53,7 @@ delete stylesheet
 delete webcmdlist
 delete user-keys
 delete user-file <name_or_unix_time>
-delete storage-instance <id>/<cid> <key>
+delete storage-instance <id>/<cid>/<key>
 employ unlock-key <key>
 retain javascript
 retain stylesheet
@@ -249,7 +249,7 @@ delete stylesheet
 delete webcmdlist
 delete user-keys
 delete user-file <name_or_unix_time>
-delete storage-instance <id>/<cid> <key>
+delete storage-instance <id>/<cid>/<key>
 employ unlock-key <key>
 retain javascript
 retain stylesheet

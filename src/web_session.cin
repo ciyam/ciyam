@@ -328,6 +328,8 @@ NUM_ARGS=0
 
    @:END_LOOP
 
+   .storage_term
+
    ~rm -rf $CIYAM_TMP_DIR/$SESSION
 
    @ifdef $IRC_ALLOWED
