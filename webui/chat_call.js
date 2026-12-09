@@ -1068,8 +1068,9 @@ function call_failed_text( call, e, couldnt )
 }
 
 // NOTE: The other person's phone rung by the node (its "ring" - 2026-11-17: a call reached no one with the chat closed), on
-// their own ntfy topic, with only who is calling - true if it was. Not if they never set their phone up for it ("[none]"), or the
-// node can't (an older node, no ntfy server); the call rings in the chat all the same.
+// their own ntfy topic, with only who is calling - true if it was. Not if they are in the chat now (a request in the last 30
+// seconds - 2026-12-09), never set their phone up for it (both "[none]"), or the node can't (an older node, no ntfy server); the
+// call rings in the chat all the same.
 async function call_ring_phone( call )
 {
    var answer = "";
