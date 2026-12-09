@@ -1771,6 +1771,9 @@ check( "deleting - an edit to two spaces, private with its \"!\"", [ cp.delete_o
 check( "- not pinned, nor announced", [ cp.can_pin( cp.parse_message_line( "1792032681000 admin*    " ), "admin", "admin" ),
  cp.pending_announcements( [ cp.parse_message_line( "1792032681000 admin*    " ) ], [ ] ).length ], [ false, 0 ] );
 check( "pinning - an edit to nothing but the prefix", cp.pin_options( "1791951506000" ), "for=1791951506000;text=" );
+check( "a message written - alerted for, private \"for\" its people; an edit not alerted (2026-12-09)", [ cp.send_message_options( "hello", "", [ ] ),
+ cp.send_message_options( "psst", "", [ "verify-a", "tester-1" ] ), cp.send_message_options( "fixed", "!1791951506000", [ "verify-a" ] ) ],
+ [ "alert=1;text=hello", "alert=1;for=verify-a,tester-1;text=psst", "for=!1791951506000;text=fixed" ] );
 var own = cp.parse_message_line( "1791951508000 admin  mine" );
 check( "who may pin - the room's owner, any ordinary message (2026-10-30)", [ cp.can_pin( own, "admin", "admin" ), cp.can_pin( own, "verify-a", "admin" ),
  cp.can_pin( own, "verify-a", "verify-a" ), cp.can_pin( cp.parse_message_line( "1791951587000 admin !private" ), "admin", "admin" ),

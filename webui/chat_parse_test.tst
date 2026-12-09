@@ -854,6 +854,7 @@ ok   - an ordinary one carries no deleted mark
 ok   deleting - an edit to two spaces, private with its "!"
 ok   - not pinned, nor announced
 ok   pinning - an edit to nothing but the prefix
+ok   a message written - alerted for, private "for" its people; an edit not alerted (2026-12-09)
 ok   who may pin - the room's owner, any ordinary message (2026-10-30)
 ok   - a member refused, said plainly
 ok   the ninth pin refused - said plainly

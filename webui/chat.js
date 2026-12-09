@@ -3187,7 +3187,7 @@ function send_held( room, pending )
 
             serialised( function( )
             {
-               return ciyam.create_message( room, "text=" + sent, function( response )
+               return ciyam.create_message( room, send_message_options( sent, "", [ ] ), function( response )
                {
                   answered = true;
 
@@ -7062,7 +7062,7 @@ async function do_start_poll( )
       }
    }
 
-   var posted = await poll_step( function( done ) { return ciyam.create_message( room, "text=" + sent, done ); } );
+   var posted = await poll_step( function( done ) { return ciyam.create_message( room, send_message_options( sent, "", [ ] ), done ); } );
 
    var mine = is_error_response( posted ) ? [ ] : parse_fetch_response( posted ).messages.filter( function( message )
    {
@@ -7993,12 +7993,8 @@ async function do_send( )
    else if( !await chat_may_send_unsealed( ) )
       return;
 
-   if( editing !== "" )
-      options = "for=" + edit_for_value( editing, editing_private ) + ";text=" + sent;
-   else if( recipients.length > 0 )
-      options = "for=" + with_sender( recipients, ciyam.username ).join( "," ) + ";text=" + sent;
-   else
-      options = "text=" + sent;
+   options = send_message_options( sent, ( editing !== "" ) ? edit_for_value( editing, editing_private ) : "",
+    ( recipients.length > 0 ) ? with_sender( recipients, ciyam.username ) : [ ] );
 
    clear_composer( );
    input.disabled = true;

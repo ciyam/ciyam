@@ -948,6 +948,17 @@ function with_sender( recipients, sender )
    return list;
 }
 
+// NOTE: The options a message someone wrote is sent with - an edit "for" the one it edits ("edit_for"), a private one "for" its
+// people (the sender among them), and, but for an edit, "alert" (2026-12-09): the node alerts the phones of those it is for who are
+// away from the chat. Never what a page sends for itself - a call's set-up, a key, a reaction or a pin.
+function send_message_options( sent, edit_for, people )
+{
+   if( edit_for )
+      return "for=" + edit_for + ";text=" + sent;
+
+   return "alert=1;" + ( ( people && ( people.length > 0 ) ) ? "for=" + people.join( "," ) + ";" : "" ) + "text=" + sent;
+}
+
 // NOTE: Rooms arrive in allocation order. Sort unread first so that anything
 // wanting attention rises, then by room number for a stable ordering.
 function derive_room_list( rooms )
@@ -6042,6 +6053,7 @@ if( typeof module !== "undefined" )
       poll_room_name: poll_room_name,
       later_start_point: later_start_point,
       pin_options: pin_options,
+      send_message_options: send_message_options,
       delete_options: delete_options,
       can_pin: can_pin,
       pin_error_text: pin_error_text,
