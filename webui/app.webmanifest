@@ -1,0 +1,16 @@
+{
+   "name": "CIYAM",
+   "short_name": "CIYAM",
+   "description": "Chat, calls and your account on this node.",
+   "id": "chat.html",
+   "start_url": "chat.html",
+   "scope": "./",
+   "display": "standalone",
+   "background_color": "#16171f",
+   "theme_color": "#16171f",
+   "icons": [
+      { "src": "app_icon_192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+      { "src": "app_icon_512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+      { "src": "app_icon_maskable_512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+   ]
+}

@@ -158,9 +158,10 @@ RUN ./save_identity && ./erase_identity
 RUN ln -sfn "$WEBDIR" /ciyam/src/html
 
 # NOTE: Both the harness and the chat prototype are published into the web root, with
-# the ".list" command lists (webcmdlists) the console and the harness can run.
+# the ".list" command lists (webcmdlists) the console and the harness can run, and the
+# apps' manifest and icons for installing them (2026-12-10).
 RUN set -e; \
-    for ext in js css html form list; do \
+    for ext in js css png html form list webmanifest; do \
        cp -f /ciyam/webui/*."$ext" "$WEBDIR"/ 2>/dev/null || true; \
     done; \
     if [ -d /ciyam/webui/fonts ]; then cp -a /ciyam/webui/fonts "$WEBDIR"/; fi; \
