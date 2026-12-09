@@ -220,7 +220,7 @@ function signin_build( host, options )
    // NOTE: Remember can't work where the browser keeps nothing for the node - Safari's "Block All Cookies" (2026-12-06: a tester's
    // iPhone forgot the PIN and password each time), so it says so rather than seeming to.
    var lost = signin_element( "div", { class: "signin-hint", id: "signin_retain_lost" },
-    "This browser can't keep it - in Safari, turn off Block All Cookies." );
+    "This browser keeps nothing for this site, so Remember can't work - in Safari, turn off Block All Cookies." );
 
    lost.hidden = signin_storage_works( );
 
