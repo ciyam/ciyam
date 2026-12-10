@@ -1985,6 +1985,16 @@ function invitable_names( users, username )
    } );
 }
 
+// NOTE: Those invited, for the node ("for=") - with where they are to read the room from (2026-12-11: "<start>#<names>", the node
+// copying what was said from then on to each as they join): a new room's whole ("0"), or an open room's from the next message - so
+// what is said between the invitation and joining, a poll's first among it, is not missed. No start, no prefix.
+function invitees_option( names, start )
+{
+   var list = ( names || [ ] ).join( "," );
+
+   return ( ( start === "" ) || ( start === undefined ) || ( start === null ) ) ? list : ( String( start ) + "#" + list );
+}
+
 // NOTE: Whether this user may start another poll in a poll's room once its voting has closed (2026-12-03) - the node opens a closed
 // room again when its close is set again to the time it closed ("@irc_prior_<room>"). Its owner or admin, in a room that took
 // reactions only (a poll's) and has closed.
@@ -5956,6 +5966,7 @@ if( typeof module !== "undefined" )
       can_close_room: can_close_room,
       can_poll_again: can_poll_again,
       invitable_names: invitable_names,
+      invitees_option: invitees_option,
       is_reopen_notice: is_reopen_notice,
       live_poll: live_poll,
       reaction_refused_text: reaction_refused_text,

@@ -231,6 +231,9 @@ check( "another poll - by the owner or admin, once a poll's room has closed", [
 check( "who may be invited or asked to vote - everyone known but its maker, never admin", [
  cp.invitable_names( [ { name: "admin" }, { name: "alice" }, { name: "bob" }, { name: "" }, null ], "alice" ),
  cp.invitable_names( [ { name: "alice" }, { name: "admin" } ], "admin" ), cp.invitable_names( null, "alice" ) ], [ [ "bob" ], [ "alice" ], [ ] ] );
+check( "- invited with where to read from: a new room's whole, an open room's from the next message, none without one", [
+ cp.invitees_option( [ "bob", "carol" ], "0" ), cp.invitees_option( [ "bob" ], "1796912218001" ), cp.invitees_option( [ "bob", "carol" ], "" ),
+ cp.invitees_option( [ "bob" ] ) ], [ "0#bob,carol", "1796912218001#bob", "bob,carol", "bob" ] );
 check( "- the notice of it opened again: its close set to a time already passed, not one to come", [
  cp.is_reopen_notice( "set to " + close_at, String( close_at + 40 ) + "000" ), cp.is_reopen_notice( "set to " + close_at, String( close_at - 600 ) + "001" ),
  cp.is_reopen_notice( "set to REACT", String( close_at + 40 ) + "000" ) ], [ true, false, false ] );

@@ -3781,10 +3781,13 @@ async function submit_invite( )
    var invited = "";
    var answered = false;
 
+   // NOTE: To read the room from the next message on - what they would have seen had they joined now ("invitees_option( )").
+   var start = g_start_point || "0";
+
    // NOTE: Through the queue like every other request (ISS-005).
    await serialised( function( )
    {
-      return ciyam.update_message_room( room, "for=" + names.join( "," ), function( response )
+      return ciyam.update_message_room( room, "for=" + invitees_option( names, start ), function( response )
       {
          answered = true;
 
@@ -4005,7 +4008,7 @@ async function do_submit_room_dialog( )
             invitees.push( checks[ i ].value );
       }
 
-      options = ( invitees.length > 0 ) ? ( "for=" + invitees.join( "," ) + ";text=" + name )
+      options = ( invitees.length > 0 ) ? ( "for=" + invitees_option( invitees, "0" ) + ";text=" + name )
        : ( "text=" + name );
    }
 
@@ -6985,7 +6988,7 @@ async function do_start_poll( )
    // )") - then the poll started in it. Those invited join after it is posted, and see it pinned.
    if( g_poll_new )
    {
-      var made = await poll_step( function( done ) { return ciyam.create_message( c_lobby_room, "for=" + voters.join( "," ) + ";text=" + name, done ); } );
+      var made = await poll_step( function( done ) { return ciyam.create_message( c_lobby_room, "for=" + invitees_option( voters, "0" ) + ";text=" + name, done ); } );
 
       if( is_error_response( made ) )
       {
