@@ -35,6 +35,8 @@ RETURN=
    RESERVED_ROOM=0000001
    STARTING_ROOM=0000002
 
+   .session_variable @deque commence
+
    @retain *
    <prefixes.cin
 
@@ -172,6 +174,12 @@ RETURN=
       USER_CHECK=$OUTPUT
       @ifdef $USER_CHECK
          USER_CHECK=@repstr:--/-:$USER_CHECK
+      @endif
+
+      ; NOTE: The "aaa" user name is
+      ; reserved for internal usage.
+      @ifeq "$USER" "aaa"
+         USER_CHECK=
       @endif
 
       @ifneq "$USER" "$USER_CHECK"
@@ -368,8 +376,22 @@ RETURN=
                   @ifndef $OUTPUT
                   @{
                      CHANGED=1
+
                      .system_variable @irc_xinvs_$ROOM_AND_USER ""
                      .system_variable @session_@queue_irc_$ROOM_AND_USER 1
+
+                     .system_variable @irc_start_$ROOM_AND_USER
+                     @ifdef $OUTPUT
+                     @{
+                        .session_variable @gteq_session_queue $OUTPUT
+                        .session_variable @queue_irc_%ROOM_NO%_aaa @system
+
+                        .session_variable @system_@queue_irc_%ROOM%_aaa ""
+
+                        .session_variable @queue_irc_%ROOM_NO%_aaa @deque
+                        .system_variable @queue_irc_$ROOM_AND_USER @deque
+                     @}
+                     @endif
                   @}
                   @endif
 
@@ -386,6 +408,8 @@ RETURN=
       @endif
    @}
    @endif
+
+   .session_variable @deque complete
 @}
 @endif
 
