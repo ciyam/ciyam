@@ -1809,8 +1809,6 @@ void set_system_variable( const var_name& var,
    }
    else
    {
-      guard g( g_mutex );
-
       string val( value );
 
       bool persist = false;
@@ -1831,249 +1829,275 @@ void set_system_variable( const var_name& var,
 
       string variable( !persist ? name : name.substr( 1 ) );
 
-      if( val == string( c_special_variable_increment )
-       || val == string( c_special_variable_decrement ) )
+      deque< string > deque_items;
+
+      bool use_deque_items = false;
+
+      // NOTE: If assigning a system queue variable to the special session "@deque" variable
+      // then is reading these values before obtaining the mutex lock (in order to prevent a
+      // possible deadlock).
+      if( ( val == c_special_variable_deque )
+       && ( variable.find( c_special_variable_queue_prefix ) == 0 ) )
       {
-         int num_value = !g_variables.count( variable )
-          ? 0 : from_string< int >( g_variables[ variable ] );
+         use_deque_items = true;
 
-         if( val == string( c_special_variable_increment ) )
-            ++num_value;
-         else if( num_value > 0 )
-            --num_value;
+         string all_deque_items( get_session_variable( c_special_variable_deque ) );
 
-         if( num_value == 0 )
-            val.clear( );
-         else
-            val = to_string( num_value );
+         if( !all_deque_items.empty( ) )
+            split( all_deque_items, deque_items, '\n' );
       }
 
-      string::size_type pos = variable.find_first_of( "?*" );
-
-      if( variable.find( c_special_variable_keyed_prefix ) == 0 )
+      if( !variable.empty( ) )
       {
-         if( persist )
-            throw runtime_error( "cannot persist '"
-             + string( c_special_variable_keyed_prefix ) + "' prefixed variables" );
+         guard g( g_mutex );
 
-         string::size_type pos = variable.find( ':' );
-
-         if( pos == string::npos )
+         if( val == string( c_special_variable_increment )
+          || val == string( c_special_variable_decrement ) )
          {
-            if( !val.empty( ) )
-               throw runtime_error( "invalid keyed variable missing key separator ':'" );
+            int num_value = !g_variables.count( variable )
+             ? 0 : from_string< int >( g_variables[ variable ] );
 
-            g_mapped_variables.erase( variable );
+            if( val == string( c_special_variable_increment ) )
+               ++num_value;
+            else if( num_value > 0 )
+               --num_value;
+
+            if( num_value == 0 )
+               val.clear( );
+            else
+               val = to_string( num_value );
          }
-         else
+
+         string::size_type pos = variable.find_first_of( "?*" );
+
+         if( variable.find( c_special_variable_keyed_prefix ) == 0 )
          {
-            string variable_id( variable.substr( 0, pos ) );
-            string variable_key( variable.substr( pos + 1 ) );
+            if( persist )
+               throw runtime_error( "cannot persist '"
+                + string( c_special_variable_keyed_prefix ) + "' prefixed variables" );
+
+            string::size_type pos = variable.find( ':' );
+
+            if( pos == string::npos )
+            {
+               if( !val.empty( ) )
+                  throw runtime_error( "invalid keyed variable missing key separator ':'" );
+
+               g_mapped_variables.erase( variable );
+            }
+            else
+            {
+               string variable_id( variable.substr( 0, pos ) );
+               string variable_key( variable.substr( pos + 1 ) );
+
+               if( val.empty( ) )
+               {
+                  g_mapped_variables[ variable_id ].erase( variable_key );
+
+                  if( g_mapped_variables[ variable_id ].empty( ) )
+                     g_mapped_variables.erase( variable_id );
+               }
+               else
+                  g_mapped_variables[ variable_id ][ variable_key ] = val;
+            }
+         }
+         else if( variable.find( c_special_variable_queue_prefix ) == 0 )
+         {
+            if( persist )
+               throw runtime_error( "cannot persist '"
+                + string( c_special_variable_queue_prefix ) + "' prefixed variables" );
 
             if( val.empty( ) )
-            {
-               g_mapped_variables[ variable_id ].erase( variable_key );
-
-               if( g_mapped_variables[ variable_id ].empty( ) )
-                  g_mapped_variables.erase( variable_id );
-            }
+               g_deque_variables.erase( variable );
             else
-               g_mapped_variables[ variable_id ][ variable_key ] = val;
-         }
-      }
-      else if( variable.find( c_special_variable_queue_prefix ) == 0 )
-      {
-         if( persist )
-            throw runtime_error( "cannot persist '"
-             + string( c_special_variable_queue_prefix ) + "' prefixed variables" );
-
-         if( val.empty( ) )
-            g_deque_variables.erase( variable );
-         else
-         {
-            string suffix( variable.substr( CONST_LENGTH( c_special_variable_queue_prefix ) ) );
-
-            // NOTE: If a number follows an underbar in the name suffix
-            // (which is at least three characters) then removes all of
-            // the remaining characters as the suffix used for grouping
-            // queue names for the use of special queue variables (such
-            // as "@qs_ni_<suffix>"). A trailing underbar will likewise
-            // be removed.
-            //
-            // The following queue names will use the one common "test"
-            // name "suffix" for settings (such as "@qs_pf_test"):
-            //
-            // @queue_test
-            // @queue_test_
-            // @queue_test_1
-            // @queue_test_2
-            //
-            string::size_type pos = suffix.find_first_of( "0123456789" );
-
-            if( ( pos != string::npos )
-             && ( pos > 1 ) && ( suffix[ pos - 1 ] == '_' ) )
-               suffix.erase( pos );
-
-            // NOTE: If the final suffix character is an underbar then remove it.
-            if( ( suffix.size( ) > 1 ) && ( suffix[ suffix.length( ) - 1 ] == '_' ) )
-               suffix.erase( suffix.size( ) - 1 );
-
-            size_t max_item_size = c_default_max_deque_item_size;
-
-            string max_item_size_var_name( c_qs_max_chars_prefix + suffix );
-
-            if( g_variables.count( max_item_size_var_name ) )
-               max_item_size = from_string< size_t >( g_variables[ max_item_size_var_name ] );
-
-            if( max_item_size && ( val.size( ) > max_item_size ) )
-               throw runtime_error(
-                get_string_message( GS( c_str_maximum_items_exceeded ),
-                make_pair( c_str_maximum_items_exceeded_name, suffix ) ) );
-
-            size_t max_items = c_default_max_deque_size_limit;
-
-            string max_items_var_name( c_qs_num_items_prefix + suffix );
-
-            if( g_variables.count( max_items_var_name ) )
-               max_items = from_string< size_t >( g_variables[ max_items_var_name ] );
-
-            // NOTE: If there is a maximum number of items then if the
-            // "@qs_pf_<suffix>" variable exists (and the maximum item
-            // number has been reached) will "pop" the front item from
-            // the deque before pushing back the new item.
-            if( max_items )
             {
-               if( g_variables.count( c_qs_pop_front_prefix + suffix ) )
+               string suffix( variable.substr( CONST_LENGTH( c_special_variable_queue_prefix ) ) );
+
+               // NOTE: If a number follows an underbar in the name suffix
+               // (which is at least three characters) then removes all of
+               // the remaining characters as the suffix used for grouping
+               // queue names for the use of special queue variables (such
+               // as "@qs_ni_<suffix>"). A trailing underbar will likewise
+               // be removed.
+               //
+               // The following queue names will use the one common "test"
+               // name "suffix" for settings (such as "@qs_pf_test"):
+               //
+               // @queue_test
+               // @queue_test_
+               // @queue_test_1
+               // @queue_test_2
+               //
+               string::size_type pos = suffix.find_first_of( "0123456789" );
+
+               if( ( pos != string::npos )
+                && ( pos > 1 ) && ( suffix[ pos - 1 ] == '_' ) )
+                  suffix.erase( pos );
+
+               // NOTE: If the final suffix character is an underbar then remove it.
+               if( ( suffix.size( ) > 1 ) && ( suffix[ suffix.length( ) - 1 ] == '_' ) )
+                  suffix.erase( suffix.size( ) - 1 );
+
+               size_t max_item_size = c_default_max_deque_item_size;
+
+               string max_item_size_var_name( c_qs_max_chars_prefix + suffix );
+
+               if( g_variables.count( max_item_size_var_name ) )
+                  max_item_size = from_string< size_t >( g_variables[ max_item_size_var_name ] );
+
+               if( max_item_size && ( val.size( ) > max_item_size ) )
+                  throw runtime_error(
+                   get_string_message( GS( c_str_maximum_items_exceeded ),
+                   make_pair( c_str_maximum_items_exceeded_name, suffix ) ) );
+
+               size_t max_items = c_default_max_deque_size_limit;
+
+               string max_items_var_name( c_qs_num_items_prefix + suffix );
+
+               if( g_variables.count( max_items_var_name ) )
+                  max_items = from_string< size_t >( g_variables[ max_items_var_name ] );
+
+               // NOTE: If there is a maximum number of items then if the
+               // "@qs_pf_<suffix>" variable exists (and the maximum item
+               // number has been reached) will "pop" the front item from
+               // the deque before pushing back the new item.
+               if( max_items )
                {
-                  if( g_deque_variables.count( variable )
-                   && ( g_deque_variables[ variable ].size( ) == max_items ) )
-                     g_deque_variables[ variable ].pop_front( );
+                  if( g_variables.count( c_qs_pop_front_prefix + suffix ) )
+                  {
+                     if( g_deque_variables.count( variable )
+                      && ( g_deque_variables[ variable ].size( ) == max_items ) )
+                        g_deque_variables[ variable ].pop_front( );
+                  }
+               }
+
+               if( max_items && ( g_deque_variables[ variable ].size( ) >= max_items ) )
+                  throw runtime_error(
+                   get_string_message( GS( c_str_maximum_items_are_queued ),
+                   make_pair( c_str_maximum_items_are_queued_name, suffix ) ) );
+
+               if( use_deque_items )
+                  g_deque_variables[ variable ] = deque_items;
+               else
+                  g_deque_variables[ variable ].push_back( val );
+
+               // NOTE: If a system variable "@session_<variable>" is found then will also add
+               // the item to sessions where a "@system_<variable>" session variable is found.
+               if( g_variables.count( string( c_special_variable_session ) + '_' + variable ) )
+               {
+                  queue_variable_name = variable;
+
+                  queue_max_items = max_items;
+                  queue_value_for_session = val;
                }
             }
-
-            if( max_items && ( g_deque_variables[ variable ].size( ) >= max_items ) )
-               throw runtime_error(
-                get_string_message( GS( c_str_maximum_items_are_queued ),
-                make_pair( c_str_maximum_items_are_queued_name, suffix ) ) );
-
-            g_deque_variables[ variable ].push_back( val );
-
-            // NOTE: If a system variable "@session_<variable>" is found then will also add
-            // the item to sessions where a "@system_<variable>" session variable is found.
-            if( g_variables.count( string( c_special_variable_session ) + '_' + variable ) )
-            {
-               queue_variable_name = variable;
-
-               queue_max_items = max_items;
-               queue_value_for_session = val;
-            }
          }
-      }
-      else if( persist
-       && ( ( variable == c_special_variable_args_file )
-       || ( variable == c_special_variable_trace_filters )
-       || ( variable == c_special_variable_backup_needed )
-       || ( variable == c_special_variable_log_files_path )
-       || ( variable == c_special_variable_restore_needed )
-       || ( variable == c_special_variable_files_area_path )
-       || ( variable == c_special_variable_trace_session_ids )
-       || ( variable == c_special_variable_generate_hub_block )
-       || ( variable == c_special_variable_disallow_connections )
-       || ( variable == c_special_variable_ods_cache_hit_ratios )
-       || ( variable == c_special_variable_prepare_backup_needed )
-       || ( variable == c_special_variable_complete_restore_needed ) ) )
-         throw runtime_error(
-          get_string_message( GS( c_str_invalid_dynamic_var_store ),
-          make_pair( c_str_invalid_dynamic_var_store_name, variable ) ) );
-      else if( pos != string::npos )
-      {
-         if( persist )
-            throw runtime_error( "cannot persist wildcard variables for '" + variable + "'" );
-
-         vector< string > vars_to_change;
-
-         string prefix( variable.substr( 0, pos ) );
-
-         map< string, string >::iterator vi = g_variables.begin( );
-
-         if( !prefix.empty( ) )
-            vi = g_variables.lower_bound( prefix );
-
-         for( ; vi != g_variables.end( ); ++vi )
+         else if( persist
+          && ( ( variable == c_special_variable_args_file )
+          || ( variable == c_special_variable_trace_filters )
+          || ( variable == c_special_variable_backup_needed )
+          || ( variable == c_special_variable_log_files_path )
+          || ( variable == c_special_variable_restore_needed )
+          || ( variable == c_special_variable_files_area_path )
+          || ( variable == c_special_variable_trace_session_ids )
+          || ( variable == c_special_variable_generate_hub_block )
+          || ( variable == c_special_variable_disallow_connections )
+          || ( variable == c_special_variable_ods_cache_hit_ratios )
+          || ( variable == c_special_variable_prepare_backup_needed )
+          || ( variable == c_special_variable_complete_restore_needed ) ) )
+            throw runtime_error(
+             get_string_message( GS( c_str_invalid_dynamic_var_store ),
+             make_pair( c_str_invalid_dynamic_var_store_name, variable ) ) );
+         else if( pos != string::npos )
          {
-            if( wildcard_match( variable, vi->first ) )
-            {
-               vars_to_change.push_back( vi->first );
+            if( persist )
+               throw runtime_error( "cannot persist wildcard variables for '" + variable + "'" );
 
-               check_system_variable_can_be_set( vi->first );
+            vector< string > vars_to_change;
+
+            string prefix( variable.substr( 0, pos ) );
+
+            map< string, string >::iterator vi = g_variables.begin( );
+
+            if( !prefix.empty( ) )
+               vi = g_variables.lower_bound( prefix );
+
+            for( ; vi != g_variables.end( ); ++vi )
+            {
+               if( wildcard_match( variable, vi->first ) )
+               {
+                  vars_to_change.push_back( vi->first );
+
+                  check_system_variable_can_be_set( vi->first );
+               }
+
+               if( !prefix.empty( ) && ( vi->first.find( prefix ) != 0 ) )
+                  break;
             }
 
-            if( !prefix.empty( ) && ( vi->first.find( prefix ) != 0 ) )
-               break;
+            for( size_t i = 0; i < vars_to_change.size( ); i++ )
+            {
+               string next_name( vars_to_change[ i ] );
+
+               if( !val.empty( ) )
+                  g_variables[ vars_to_change[ i ] ] = val;
+               else
+                  g_variables.erase( vars_to_change[ i ] );
+            }
          }
-
-         for( size_t i = 0; i < vars_to_change.size( ); i++ )
-         {
-            string next_name( vars_to_change[ i ] );
-
-            if( !val.empty( ) )
-               g_variables[ vars_to_change[ i ] ] = val;
-            else
-               g_variables.erase( vars_to_change[ i ] );
-         }
-      }
-      else
-      {
-         if( val.empty( ) && ( variable == string( c_special_variable_files_area_path ) ) )
-            val = string( c_ciyam_files_directory );
-
-         if( !is_init )
-            check_system_variable_can_be_set( variable );
-
-         if( p_prior_value && g_variables.count( variable ) )
-            *p_prior_value = g_variables[ variable ];
-
-         if( !val.empty( ) )
-            g_variables[ variable ] = val;
          else
          {
-            if( g_variables.count( variable ) )
-               g_variables.erase( variable );
-         }
-      }
+            if( val.empty( ) && ( variable == string( c_special_variable_files_area_path ) ) )
+               val = string( c_ciyam_files_directory );
 
-      if( variable == string( c_special_variable_log_files_path ) )
-      {
-         if( !is_init )
-            set_log_files_path( val );
-      }
-      else if( variable == string( c_special_variable_files_area_path ) )
-      {
-         if( !is_init )
+            if( !is_init )
+               check_system_variable_can_be_set( variable );
+
+            if( p_prior_value && g_variables.count( variable ) )
+               *p_prior_value = g_variables[ variable ];
+
+            if( !val.empty( ) )
+               g_variables[ variable ] = val;
+            else
+            {
+               if( g_variables.count( variable ) )
+                  g_variables.erase( variable );
+            }
+         }
+
+         if( variable == string( c_special_variable_log_files_path ) )
          {
-            if( g_active_sessions > 1 )
-               throw runtime_error( "invalid switch files area whilst has other active sessions (including autostarted)" );
-
-            // NOTE: Although already thread locked adds a mutex name here
-            // just in case a deadlock could arise during the resync calls.
-            guard g( g_mutex, "set_system_variable" );
-
-            string from( get_files_area_path( ) );
-
-            set_files_area_path( val );
-
-            resync_files_area( p_progress );
-            resync_system_ods( p_progress );
-
-            resync_archive_info( p_progress );
-
-            TRACE_LOG( TRACE_MINIMAL, "*** switched files area over from '" + from + "' to '" + val + "' ***" );
+            if( !is_init )
+               set_log_files_path( val );
          }
-      }
-      else if( variable == string( c_special_variable_ods_cache_hit_ratios ) )
-         system_ods_instance( ).clear_cache_statistics( );
+         else if( variable == string( c_special_variable_files_area_path ) )
+         {
+            if( !is_init )
+            {
+               if( g_active_sessions > 1 )
+                  throw runtime_error( "invalid switch files area whilst has other active sessions (including autostarted)" );
 
-      if( persist )
+               // NOTE: Although already thread locked adds a mutex name here
+               // just in case a deadlock could arise during the resync calls.
+               guard g( g_mutex, "set_system_variable" );
+
+               string from( get_files_area_path( ) );
+
+               set_files_area_path( val );
+
+               resync_files_area( p_progress );
+               resync_system_ods( p_progress );
+
+               resync_archive_info( p_progress );
+
+               TRACE_LOG( TRACE_MINIMAL, "*** switched files area over from '" + from + "' to '" + val + "' ***" );
+            }
+         }
+         else if( variable == string( c_special_variable_ods_cache_hit_ratios ) )
+            system_ods_instance( ).clear_cache_statistics( );
+      }
+
+      if( persist && !variable.empty( ) )
       {
          check_system_variable_can_be_set( variable, true );
 
