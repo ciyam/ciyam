@@ -229,6 +229,7 @@
          system_variable "-p=$PREFIX" @irc_owner_*
          system_variable "-p=$PREFIX" @irc_posts_*
          system_variable "-p=$PREFIX" @irc_prior_*
+         system_variable "-p=$PREFIX" @irc_start_*
          system_variable "-p=$PREFIX" @irc_times_*
          system_variable "-p=$PREFIX" @irc_users_*
          system_variable "-p=$PREFIX" @irc_uuids_*
