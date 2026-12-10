@@ -36,6 +36,7 @@ RETURN=
    @retain *
    <prefixes.cin
 
+   START=
    CHANGED=
    HAS_LOCK=
 
@@ -43,6 +44,7 @@ RETURN=
 
    ENTRANCE_ROOM=0000000
    RESERVED_ROOM=0000001
+   STARTING_ROOM=0000002
 
    POS=@strpos:_:$ROOM
    @ifdef $POS
@@ -256,6 +258,7 @@ RETURN=
    EDIT_MESSAGE=
    USER_MESSAGE=
 
+   IS_INVITE=
    IS_SPECIAL=
 
    POS=@strpos:~:$NAMES
@@ -274,6 +277,16 @@ RETURN=
       ISSUED_PREFIX=@substr:0,$POS:$NAMES
       NAMES=@substr:$POS+1:$NAMES
    @}
+   @endif
+
+   @ifeq "$ISSUED_PREFIX" "invite"
+      IS_INVITE=1
+
+      POS=@strpos:#:$NAMES
+      @ifdef $POS
+         START=@substr:0,$POS:$NAMES
+         NAMES=@substr:$POS+1:$NAMES
+      @endif
    @endif
 
    NAMES_LEN=@strlen:$NAMES
@@ -692,7 +705,13 @@ RETURN=
          .system_variable @irc_users_$ROOM
          IRC_USERS=@strlit:$OUTPUT
 
-         ; NOTE: IF has been removed will ensure that the
+         @ifndef $SPECIAL
+            @if $ROOM #> $STARTING_ROOM
+               IRC_USERS=@strlit:@aaa$IRC_USERS
+            @endif
+         @endif
+
+         ; NOTE: If has been removed will ensure that the
          ; "remove" message is also sent to the USER (for
          ; reference if is later re-joined).
          .session_variable -id=$SESSION_ID @irc_is_remove
@@ -769,6 +788,9 @@ RETURN=
                @endif
 
                @ifndef $CREATED_KEYED
+                  @ifdef $START
+                     .system_variable @irc_start_%TARGET_ROOM%_$IRC_USER_SUFFIXES $START
+                  @endif
                   .system_variable @queue_irc_%ROOM%_$IRC_USER_SUFFIXES "$UNIX_UNIQUE $USER_NAME $MESSAGE"
                @endif
 
