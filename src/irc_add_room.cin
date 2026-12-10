@@ -99,6 +99,7 @@ RETURN=
    @endif
 
    NAMES=
+   START=
    TOKEN=
 
    ; NOTE: Join invitations can be
@@ -113,8 +114,25 @@ RETURN=
       @ifdef $POS
       @{
          TOKEN=@substr:0,$POS:$NAME
-         POS=@$POS+1
-         NAMES=@substr:$POS:$NAME
+         NAMES=@substr:$POS+1:$NAME
+
+         ; NOTE: If "admin" has been
+         ; included then it is being
+         ; replaced by "0#" (so that
+         ; "irc.cin" is able to send
+         ; invites that will support
+         ; seeing prior messages).
+         POS=@strpos:admin.:$NAMES
+         @ifeq "$POS" "0"
+            NAMES=@substr:5:$NAMES
+            NAMES=0#$NAMES
+         @endif
+
+         POS=@strpos:#:$NAMES
+         @ifdef $POS
+            START=@substr:0,$POS:$NAMES
+            NAMES=@substr:$POS+1:$NAMES
+         @endif
       @}
       @endif
    @}
@@ -646,6 +664,10 @@ RETURN=
                .session_variable @search $SEARCH
                .session_variable @replace $REPLACE
             @}
+            @endif
+
+            @ifdef $START
+            NAMES=$START#$NAMES
             @endif
             .run_script !irc_send_message "@room=%EXISTING%_$RESERVED_ROOM,@names=invite_$NAMES,@message=$ENCODED"
 
