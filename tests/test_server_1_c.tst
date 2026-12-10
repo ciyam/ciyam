@@ -434,6 +434,22 @@ system_variable @queue_test_ ""
 system_variable @queue_test_1 ""
 system_variable @queue_test_2 ""
 system_variable @queue_test_x ""
+session_variable @deque "push_back aaa"
+session_variable @deque "push_back bbb"
+session_variable @deque "push_back ccc"
+session_variable @deque
+aaa
+bbb
+ccc
+system_variable @queue_test @deque
+system_variable @queue_test *
+aaa
+bbb
+ccc
+session_variable @deque
+aaa
+bbb
+ccc
 session_variable @search 000
 session_variable @replace xxx|yyy|zzz
 system_variable test_|xxx|yyy|zzz abc-000-def
