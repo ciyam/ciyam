@@ -7069,6 +7069,10 @@ async function do_start_poll( )
             entry.closes = null;
          else if( r === 1 )
             entry.posts = "any";
+         // NOTE: An unpin's answer brings what is new - the room's opening again among it - drawn here, as the poll's own post
+         // moves the start point past it (2026-12-11: the owner never saw it opened again).
+         else if( room === g_room )
+            on_messages_response( reopened, room, false );
       }
    }
 
