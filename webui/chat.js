@@ -4591,6 +4591,22 @@ function already_rendered( list, unique )
    return ( list.querySelector( "[data-unique=\"" + unique + "\"]" ) !== null );
 }
 
+// NOTE: The first row drawn that was said after this unique, or null - looked for from the end, where a new one almost always goes.
+function later_rendered( list, unique )
+{
+   if( !unique )
+      return null;
+
+   var rows = list.querySelectorAll( ":scope > [data-unique]" );
+
+   var later = null;
+
+   for( var i = rows.length - 1; ( i >= 0 ) && ( rows[ i ].dataset.unique > unique ); i-- )
+      later = rows[ i ];
+
+   return later;
+}
+
 // NOTE: A row shown no longer - a copy of it folded to nothing where it was, then taken away (2026-12-01: a deleted message). The
 // copy has no unique, so nothing finds it as the message; with reduced motion it simply goes.
 function fold_away( row )
@@ -4698,6 +4714,22 @@ function append_messages( messages )
       ++added;
 
       var key = day_key( entry.unique );
+
+      // NOTE: Said before something already drawn - read late, as a send's answer carries only the message sent (2026-12-12) - it goes
+      // in its place, not at the end. Of the same day only; one of an earlier day still goes at the end.
+      var later = later_rendered( list, entry.unique );
+
+      if( ( later !== null ) && ( ( key === "" ) || ( later.dataset.day === key ) ) )
+      {
+         var placed = ( entry.kind === "system" ) ? build_notice( entry ) : build_message( entry );
+
+         placed.firstElementChild.dataset.day = later.dataset.day || "";
+         placed.firstElementChild.dataset.unique = entry.unique;
+
+         list.insertBefore( placed, later );
+
+         continue;
+      }
 
       // NOTE: A divider goes in whenever the day changes, including before the first row.
       // An entry with an unreadable unique has no day, so it simply joins whatever day is
@@ -8098,7 +8130,8 @@ async function do_send( )
 
             apply_pinned( result.pinned );
 
-            g_start_point = later_start_point( g_start_point, next_start_point( result.messages ) );
+            // NOTE: The start point not moved past it - the answer carries only the message sent, so another's said just before would
+            // be passed over, never read (2026-12-12). The next poll reads it again, and what is drawn already is not drawn twice.
          }
       } );
    } );
