@@ -666,10 +666,12 @@ RETURN=
             @}
             @endif
 
+            INVITE_NAMES=$NAMES
             @ifdef $START
-            NAMES=$START#$NAMES
+               INVITE_NAMES=$START#$NAMES
             @endif
-            .run_script !irc_send_message "@room=%EXISTING%_$RESERVED_ROOM,@names=invite_$NAMES,@message=$ENCODED"
+
+            .run_script !irc_send_message "@room=%EXISTING%_$RESERVED_ROOM,@names=invite_$INVITE_NAMES,@message=$ENCODED"
 
             .session_variable @irc_user "$OLD_IRC_USER"
 
