@@ -273,6 +273,7 @@ constexpr const char* c_cws_uri_suffix_stylesheets = "stylesheets";
 constexpr const char* c_cws_uri_suffix_unlock_keys = "unlock-keys";
 constexpr const char* c_cws_uri_suffix_webcmdlists = "webcmdlists";
 constexpr const char* c_cws_uri_suffix_storage_modules = "storage-modules";
+constexpr const char* c_cws_uri_suffix_storage_strings = "storage-strings";
 
 constexpr const char* c_cws_uri_suffix_logs_prefix = "logs/";
 constexpr const char* c_cws_uri_suffix_users_prefix = "users/";
@@ -287,6 +288,7 @@ constexpr const char* c_cws_uri_suffix_stylesheets_prefix = "stylesheets/";
 constexpr const char* c_cws_uri_suffix_unlock_keys_prefix = "unlock-keys/";
 constexpr const char* c_cws_uri_suffix_webcmdlists_prefix = "webcmdlists/";
 constexpr const char* c_cws_uri_suffix_storage_modules_prefix = "storage-modules/";
+constexpr const char* c_cws_uri_suffix_storage_strings_prefix = "storage-strings/";
 constexpr const char* c_cws_uri_suffix_storage_instances_prefix = "storage-instances/";
 
 constexpr const char* c_cws_uri_suffix_enums_extra = "/enums";
@@ -340,7 +342,7 @@ constexpr const char* c_cws_help_request_output = "quit\n"
  "retain javascript\nretain stylesheet\nretain webcmdlist\nretain user-keys\nreview users\nreview devices\n"
  "review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE}]\nreview setting <name>\nreview storages\nreview javascript[s] [<name>]\n"
  "review stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\nreview user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\n"
- "review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
+ "review storage-strings <id>\nreview storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
  "update user *** password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>\n"
  "update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>";
 
@@ -352,7 +354,7 @@ constexpr const char* c_cws_help_request_admin_output = "quit\n"
  "employ unlock-key <key>\nretain javascript\nretain stylesheet\nretain webcmdlist\nretain user-keys\nreview logs [<name> [lines=10]]\nreview users\nreview devices\n"
  "review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE}]\nreview setting[s] [<name>]\nreview storages\nreview javascript[s] [<name>]\n"
  "review stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\nreview user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\n"
- "review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
+ "review storage-strings <id>\nreview storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
  "update user <pin> keys={REPLACE|RESTORE}|password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>\n"
  "update setting <name> value=<value>\nupdate storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>";
 
@@ -4221,6 +4223,13 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                }
                else if( is_get_request
                 && get_system_variable( web_storage_var_name ).empty( )
+                && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_storage_strings_prefix ) )
+               {
+                  // FUTURE: This message should be handled as a server string message.
+                  error = "No storage is currently attached to this session.";
+               }
+               else if( is_get_request
+                && get_system_variable( web_storage_var_name ).empty( )
                 && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_storage_instances_prefix ) )
                {
                   // FUTURE: This message should be handled as a server string message.
@@ -5824,6 +5833,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   bool is_messages_request = false;
                   bool is_user_info_request = false;
                   bool is_module_info_request = false;
+                  bool is_module_strings_request = false;
                   bool is_instance_fetch_request = false;
                   bool is_instance_create_request = false;
                   bool is_instance_update_request = false;
@@ -5832,6 +5842,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   string response_suffix;
 
                   string room( c_web_session_entrance_room_number );
+
+                  string module_id;
 
                   if( HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_storages_prefix ) )
                      is_user_info_request = true;
@@ -5864,6 +5876,12 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   }
                   else if( uri_suffix == c_cws_uri_suffix_storage_modules )
                      is_module_info_request = true;
+                  else if( HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_storage_strings_prefix ) )
+                  {
+                     is_module_strings_request = true;
+
+                     module_id = uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_storage_strings_prefix ) );
+                  }
                   else if( HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_storage_instances_prefix ) )
                   {
                      if( is_get_request )
@@ -6029,8 +6047,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         {
                            string web_session_commands;
 
-                           if( !request.empty( ) || is_messages_request
-                            || is_user_info_request || is_module_info_request || is_instance_fetch_request
+                           if( !request.empty( ) || is_messages_request || is_user_info_request
+                            || is_module_info_request || is_module_strings_request || is_instance_fetch_request
                             || is_instance_create_request || is_instance_update_request || is_instance_destroy_request )
                            {
                               if( is_messages_request )
@@ -6506,6 +6524,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                               }
                               else if( is_module_info_request )
                                  request_and_args = "<web_session_modules_fetch.cin";
+                              else if( is_module_strings_request )
+                                 request_and_args = "<web_session_modules_fetch.cin " + module_id;
                               else if( is_instance_fetch_request )
                               {
                                  string user_key = get_session_info_user_key( session );
@@ -6763,6 +6783,14 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                     split( response, modules, '\n' );
 
                                     response = as_json_array( "all_modules", modules );
+                                 }
+                                 else if( is_module_strings_request )
+                                 {
+                                    vector< string > strings;
+
+                                    split( response, strings, '\n' );
+
+                                    response = as_json_array( "all_strings", strings );
                                  }
                                  else if( is_instance_fetch_request )
                                  {
