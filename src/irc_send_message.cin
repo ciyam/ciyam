@@ -400,7 +400,6 @@ RETURN=
 
          ; NOTE: Only the room's owner can pin (or unpin)
          ; messages but can do so for any user's message.
-
          @ifneq "$USER_NAME" "$SOURCE_AUTHOR"
          @{
             @ifeq "$MESSAGE" "$NORMAL_PREFIX_ENCODED"
@@ -620,15 +619,22 @@ RETURN=
                   @{
                      .system_variable @keyed_irc_%ROOM%_MP:$NAMES
                      @ifdef $OUTPUT
+                     @{
+                        CHANGED=1
                         .system_variable @keyed_irc_%ROOM%_MP:$NAMES ""
+                     @}
                      @else
                      @{
                         .system_variable @keyed_irc_%ROOM%_MP
                         PINNED=$OUTPUT
+
                         @ifdef %PINNED:8%
                            ERROR=Maximum pinned messages for this room already exist.
                         @else
+                        @{
+                           CHANGED=1
                            .system_variable @keyed_irc_%ROOM%_MP:$NAMES "$PIN_AUTHOR $OLD_MESSAGE"
+                        @}
                         @endif
                      @}
                      @endif
@@ -707,7 +713,7 @@ RETURN=
 
          @ifndef $SPECIAL
             @if $ROOM #> $STARTING_ROOM
-               IRC_USERS=@strlit:@aaa$IRC_USERS
+               IRC_USERS=@strlit:@ciyam$IRC_USERS
             @endif
          @endif
 
@@ -764,6 +770,7 @@ RETURN=
             @ifdef $IRC_USER_SUFFIXES
             @{
                CHANGED=1
+
                .session_variable -id=$SESSION_ID @search
                @ifdef $OUTPUT
                @{
@@ -776,11 +783,13 @@ RETURN=
                   @ifndef $SPECIAL
                   @{
                      CREATED_KEYED=1
+
                      @ifndef $IS_SPECIAL
                         .system_variable @keyed_irc_$ROOM:$UNIX_UNIQUE "$USER_NAME $MESSAGE"
                      @else
                         .system_variable @keyed_irc_$ROOM:$UNIX_UNIQUE "_%USER_NAME%_%NAMES%_ $MESSAGE"
                      @endif
+
                      .system_variable @queue_irc_%ROOM%_$IRC_USER_SUFFIXES "$UNIX_UNIQUE @"
                   @}
                   @endif
@@ -788,10 +797,15 @@ RETURN=
                @endif
 
                @ifndef $CREATED_KEYED
+               @{
+                  .system_variable @queue_irc_%ROOM%_$IRC_USER_SUFFIXES "$UNIX_UNIQUE $USER_NAME $MESSAGE"
+
+                  ; NOTE: This needs to occur after the above otherwise the "@search" and
+                  ; "@replace" session variables end up being cleared before being used.
                   @ifdef $START
                      .system_variable @irc_start_%TARGET_ROOM%_$IRC_USER_SUFFIXES $START
                   @endif
-                  .system_variable @queue_irc_%ROOM%_$IRC_USER_SUFFIXES "$UNIX_UNIQUE $USER_NAME $MESSAGE"
+               @}
                @endif
 
                @ifdef $USER_MESSAGE
