@@ -99,6 +99,8 @@ const unlock_keys_employ_cmd = "unlock-keys|employ";
 
 const storage_modules_review_cmd = "storage-modules|review";
 
+const storage_strings_review_cmd = "storage-strings|review";
+
 const storage_instances_create_cmd = "storage-instances|create";
 const storage_instances_delete_cmd = "storage-instances|delete";
 const storage_instances_review_cmd = "storage-instances|review";
@@ -1137,7 +1139,8 @@ async function do_fetch( )
           || ( cmd == user_files_delete_cmd )
           || ( cmd == unlock_keys_create_cmd ) || ( cmd == unlock_keys_employ_cmd )
           || ( cmd == javascripts_review_cmd ) || ( cmd == stylesheets_review_cmd )
-          || ( cmd == webcmdlists_review_cmd ) || ( cmd == storage_modules_review_cmd )
+          || ( cmd == webcmdlists_review_cmd )
+          || ( cmd == storage_modules_review_cmd ) || ( cmd == storage_strings_review_cmd )
           || ( cmd == storage_instances_create_cmd ) || ( cmd == storage_instances_delete_cmd )
           || ( cmd == storage_instances_review_cmd ) || ( cmd == storage_instances_update_cmd ) )
          {
