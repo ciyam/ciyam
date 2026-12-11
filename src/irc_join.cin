@@ -176,9 +176,9 @@ RETURN=
          USER_CHECK=@repstr:--/-:$USER_CHECK
       @endif
 
-      ; NOTE: The "aaa" user name is
+      ; NOTE: The "ciyam" user name is
       ; reserved for internal usage.
-      @ifeq "$USER" "aaa"
+      @ifeq "$USER" "ciyam"
          USER_CHECK=
       @endif
 
@@ -384,11 +384,11 @@ RETURN=
                      @ifdef $OUTPUT
                      @{
                         .session_variable @gteq_session_queue $OUTPUT
-                        .session_variable @queue_irc_%ROOM_NO%_aaa @system
+                        .session_variable @queue_irc_%ROOM_NO%_ciyam @system
 
-                        .session_variable @system_@queue_irc_%ROOM%_aaa ""
+                        .session_variable @system_@queue_irc_%ROOM%_ciyam ""
 
-                        .session_variable @queue_irc_%ROOM_NO%_aaa @deque
+                        .session_variable @queue_irc_%ROOM_NO%_ciyam @deque
                         .system_variable @queue_irc_$ROOM_AND_USER @deque
                      @}
                      @endif
