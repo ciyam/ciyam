@@ -4351,8 +4351,9 @@ function regroup_thread( )
    Array.prototype.slice.call( list.children ).forEach( function( row )
    {
       // NOTE: A deleted message isn't shown (2026-12-01), so it neither starts a run nor breaks one - the next of the same
-      // person's keeps its name if the first was deleted.
-      if( row.classList.contains( "is-deleted" ) )
+      // person's keeps its name if the first was deleted. One just deleted is, saying so ("fold_deleted( )"), so it is counted
+      // until then (2026-12-12: skipped, the message after it took the run of the one before and read as the deleted one's).
+      if( is_hidden_deleted( row ) )
          return;
 
       var foldable = row.classList.contains( "chat-notice" ) && ( c_notice_run_verbs.indexOf( row.dataset.verb ) >= 0 );
@@ -4412,7 +4413,7 @@ function hide_empty_days( list )
          divider = row;
          shown = false;
       }
-      else if( !row.classList.contains( "is-deleted" ) && !row.classList.contains( "chat-seen" ) )
+      else if( !is_hidden_deleted( row ) && !row.classList.contains( "chat-seen" ) )
          shown = true;
    } );
 
@@ -4634,6 +4635,15 @@ function fold_deleted( row )
    fold_away( row );
 
    row.classList.remove( "is-just-deleted" );
+
+   regroup_thread( );
+}
+
+// NOTE: A deleted message, no longer saying so - drawn as nothing, or the copy of it folding to nothing ("fold_away( )").
+function is_hidden_deleted( row )
+{
+   return ( row.classList.contains( "is-deleted" ) && !row.classList.contains( "is-just-deleted" ) )
+    || row.classList.contains( "is-folding-away" );
 }
 
 function append_messages( messages )
