@@ -1115,7 +1115,9 @@ function group_call_tile( tiles, identity )
    if( found.length > 0 )
       return found[ 0 ];
 
-   var tile = document.getElementById( "tpl_group_call_tile" ).content.firstElementChild.cloneNode( true );
+   // NOTE: Imported, not cloned - a clone of a template's content is made in the template's own document, and an iPhone played its
+   // video without ever drawing it, your own camera too (2026-12-12: every tile black, the direct call's video fine).
+   var tile = document.importNode( document.getElementById( "tpl_group_call_tile" ).content.firstElementChild, true );
 
    tile.dataset.identity = identity;
 
