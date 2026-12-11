@@ -7082,11 +7082,14 @@ async function do_start_poll( )
             entry.closes = null;
          else if( r === 1 )
             entry.posts = "any";
-         // NOTE: An unpin's answer brings what is new - the room's opening again among it - drawn here, as the poll's own post
-         // moves the start point past it (2026-12-11: the owner never saw it opened again).
-         else if( room === g_room )
-            on_messages_response( reopened, room, false );
       }
+
+      // NOTE: What the steps said - the room opened again, who may post - read now, as the poll's own post moves the start point past
+      // it. Each request takes what is new to this device, so the next step's took the opening's notice and answered only "[okay]";
+      // and with nothing new left, a read from the start point answers "no new messages" - so the room is read whole (2026-12-12: the
+      // owner never saw it opened again, unless a poll came between the steps).
+      if( room === g_room )
+         await load_messages( "from=0", false );
    }
 
    var posted = await poll_step( function( done ) { return ciyam.create_message( room, send_message_options( sent, "", [ ] ), done ); } );
