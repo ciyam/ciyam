@@ -70,6 +70,7 @@ review webcmdlist[s] [<name>]
 review user-keys
 review user-files
 review storage-modules [<id>/enums|lists|views[/<item_id>]]
+review storage-strings <id>
 review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]
 update user *** password=<password>
 update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>
@@ -267,6 +268,7 @@ review webcmdlist[s] [<name>]
 review user-keys
 review user-files
 review storage-modules [<id>/enums|lists|views[/<item_id>]]
+review storage-strings <id>
 review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]
 update user <pin> keys={REPLACE|RESTORE}|password=<password>
 update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>
