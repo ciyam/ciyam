@@ -4109,7 +4109,9 @@ function load_messages( options, replace, again )
    } );
 }
 
-function on_messages_response( response, asked_for, replace, again )
+// NOTE: "posted" - the answer to a post, which carries only the message posted: drawn, but the start point not moved past it, or
+// another's said just before would never be read (2026-12-12).
+function on_messages_response( response, asked_for, replace, again, posted )
 {
    {
       var result = parse_fetch_response( response );
@@ -4194,7 +4196,8 @@ function on_messages_response( response, asked_for, replace, again )
          refresh_invitations( );
       }
 
-      g_start_point = later_start_point( g_start_point, next_start_point( result.messages ) );
+      if( !posted )
+         g_start_point = later_start_point( g_start_point, next_start_point( result.messages ) );
 
       render_seen_markers( );
 
@@ -4591,6 +4594,14 @@ function already_rendered( list, unique )
    return ( list.querySelector( "[data-unique=\"" + unique + "\"]" ) !== null );
 }
 
+// NOTE: One past the latest message drawn - everything drawn was said before a message about to be sent.
+function drawn_start_point( )
+{
+   var rows = document.getElementById( "message_list" ).querySelectorAll( ":scope > [data-unique]" );
+
+   return next_start_point( Array.prototype.map.call( rows, function( row ) { return { unique: row.dataset.unique }; } ) );
+}
+
 // NOTE: The first row drawn that was said after this unique, or null - looked for from the end, where a new one almost always goes.
 function later_rendered( list, unique )
 {
@@ -4716,17 +4727,39 @@ function append_messages( messages )
       var key = day_key( entry.unique );
 
       // NOTE: Said before something already drawn - read late, as a send's answer carries only the message sent (2026-12-12) - it goes
-      // in its place, not at the end. Of the same day only; one of an earlier day still goes at the end.
+      // in its place, not at the end. Of an earlier day than that, at the end of its own day - its divider put in if none is drawn.
       var later = later_rendered( list, entry.unique );
 
-      if( ( later !== null ) && ( ( key === "" ) || ( later.dataset.day === key ) ) )
+      if( later !== null )
       {
+         var anchor = later;
+
+         if( ( key !== "" ) && ( later.dataset.day !== key ) )
+         {
+            while( anchor.previousElementSibling && !anchor.classList.contains( "chat-day" ) )
+               anchor = anchor.previousElementSibling;
+
+            var prior = anchor.previousElementSibling;
+
+            while( ( prior !== null ) && !prior.dataset.day )
+               prior = prior.previousElementSibling;
+
+            if( ( prior === null ) || ( prior.dataset.day !== key ) )
+            {
+               var earlier_day = build_day_divider( entry.unique );
+
+               earlier_day.querySelector( ".chat-day" ).dataset.day = key;
+
+               list.insertBefore( earlier_day, anchor );
+            }
+         }
+
          var placed = ( entry.kind === "system" ) ? build_notice( entry ) : build_message( entry );
 
-         placed.firstElementChild.dataset.day = later.dataset.day || "";
+         placed.firstElementChild.dataset.day = ( key !== "" ) ? key : ( later.dataset.day || "" );
          placed.firstElementChild.dataset.unique = entry.unique;
 
-         list.insertBefore( placed, later );
+         list.insertBefore( placed, anchor );
 
          continue;
       }
@@ -7142,7 +7175,7 @@ async function do_start_poll( )
    do_close_poll_dialog( );
 
    if( room === g_room )
-      on_messages_response( posted, room, false );
+      on_messages_response( posted, room, false, false, true );
 
    var unique = mine[ mine.length - 1 ].unique;
 
@@ -8072,9 +8105,10 @@ async function do_send( )
    var failed = false;
 
    // NOTE: What is needed to tell, after a time-out, whether this arrived after all - see
-   // "arrived_after_timeout( )". The start point is the server's, not the browser's clock.
-   var pending = { me: ciyam.username, text: ( message_prefix( sent ) === "X" ) ? sent : text, typed: text, after: g_start_point,
-    edit: editing, room: room };
+   // "arrived_after_timeout( )". The start point is the server's, not the browser's clock. Or past the last drawn, if later - a
+   // send no longer moves the start point (2026-12-12), and the same words sent just before must not count as this arriving.
+   var pending = { me: ciyam.username, text: ( message_prefix( sent ) === "X" ) ? sent : text, typed: text,
+    after: later_start_point( g_start_point, drawn_start_point( ) ), edit: editing, room: room };
 
    var timed_out = false;
 
