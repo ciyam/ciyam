@@ -67,6 +67,7 @@ namespace
 
 const char c_omit_edits = '~';
 const char c_peek_status = '?';
+const char c_with_deletes = '@';
 
 const char c_block_prefix = '~';
 
@@ -6376,6 +6377,16 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                        from.erase( 0, 1 );
 
                                        fetch_room_prefix += string( 1, c_omit_edits );
+                                    }
+
+                                    // NOTE: A "@" (after any "~") is added to the "fetch_room_prefix" (which will include
+                                    // deleted messages, otherwise skipped) if is provided as a "from" prefix - so that an
+                                    // already displayed message is known to have been deleted.
+                                    if( !from.empty( ) && ( from[ 0 ] == c_with_deletes ) )
+                                    {
+                                       from.erase( 0, 1 );
+
+                                       fetch_room_prefix += string( 1, c_with_deletes );
                                     }
 
                                     string extra;
