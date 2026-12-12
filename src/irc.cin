@@ -506,10 +506,14 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                            @ifeq "$EDITED_MESSAGE" "_$SP"
                            @{
                               CAN_ENCRYPT=
-                              EDITED_MESSAGE=
+                              EDITED_MESSAGE=_
+                              EDIT_MSG_PREFIX=$NORMAL_PREFIX_DECODED
                            @}
                            @elif "$EDITED_MESSAGE" = "_$SP$SP"
+                           @{
                               CAN_ENCRYPT=
+                              EDIT_MSG_PREFIX=$NORMAL_PREFIX_DECODED
+                           @}
                            @endif
                         @}
                         @else
