@@ -688,7 +688,7 @@ function chat_encryption_badge( )
 function chat_draw_opened( element, opened )
 {
    // NOTE: A call's set-up is not shown as messages - its offer as the call, its end with how long it lasted, a decline; the rest not
-   // at all ("call_line_text( )", "chat_call.js"). Not edited, nor reacted to.
+   // at all ("call_line_text( )", "chat_call.js"). Not edited, reacted to, nor pinned (2026-12-12).
    // A group call's as "maya started a call" and "The call ended" ("chat_call_group.js") - none for one sealed as someone else.
    if( opened.ok && ( is_call_message( opened.text ) || is_group_call_message( opened.text ) ) )
    {
@@ -702,7 +702,7 @@ function chat_draw_opened( element, opened )
          call_row.hidden = ( line === "" );
          call_row.classList.add( "is-call" );
 
-         [ ".chat-message-edit", ".chat-message-react", ".chat-message-qr" ].forEach( function( selector )
+         [ ".chat-message-pin", ".chat-message-qr", ".chat-message-edit", ".chat-message-react" ].forEach( function( selector )
          {
             var button = call_row.querySelector( selector );
 
