@@ -33,6 +33,7 @@ RETURN=
 
    IS_PEEK=
    SKIP_EDITS=
+   SKIP_DELETES=
    IS_WEB_SESSION=
 
    ; NOTE: Prefix "ROOM"
@@ -53,6 +54,17 @@ RETURN=
    @ifeq "$FIRST" "~"
    @{
       SKIP_EDITS=1
+      ROOM=@substr:1:$ROOM
+   @}
+   @endif
+
+   ; NOTE: Prefix "ROOM"
+   ; with a "@" in order
+   ; to skip "deletes".
+   FIRST=@substr:0,1:$ROOM
+   @ifeq "$FIRST" "@"
+   @{
+      SKIP_DELETES=1
       ROOM=@substr:1:$ROOM
    @}
    @endif
@@ -486,7 +498,21 @@ RETURN=
                NEW_MSG_UNIQUE=%NEW_MSG_PARTS:1%
                NEW_MSG_BASE64=%NEW_MSG_PARTS:2%
 
-               NEXT_MESSAGE=$MSG_UNIQUE $MSG_AUTHOR* $NEW_MSG_BASE64
+               CHECK_NORMAL_DELETED=
+               CHECK_PRIVATE_DELETED=
+
+               @ifndef $SKIP_DELETES
+                  CHECK_NORMAL_DELETED=$DELETED_NORMAL_ENCODED_MESSAGE
+                  CHECK_PRIVATE_DELETED=$DELETED_PRIVATE_ENCODED_MESSAGE
+               @endif
+
+               @ifeq "$NEW_MSG_BASE64" "$CHECK_NORMAL_DELETED"
+                  NEXT_MESSAGE=
+               @elif "$NEW_MSG_BASE64" = "$CHECK_PRIVATE_DELETED"
+                  NEXT_MESSAGE=
+               @else
+                  NEXT_MESSAGE=$MSG_UNIQUE $MSG_AUTHOR* $NEW_MSG_BASE64
+               @endif
             @}
             @else
             @{
@@ -536,13 +562,15 @@ RETURN=
          @}
          @endif
 
-         .system_variable @keyed_irc_%ROOM%_MR:$MSG_UNIQUE
-         @ifdef $OUTPUT
-         @{
-            REACTIONS=$OUTPUT
+         @ifdef $NEXT_MESSAGE
+            .system_variable @keyed_irc_%ROOM%_MR:$MSG_UNIQUE
+            @ifdef $OUTPUT
+            @{
+               REACTIONS=$OUTPUT
 
-            NEXT_MESSAGE=$NEXT_MESSAGE $REACTIONS
-         @}
+               NEXT_MESSAGE=$NEXT_MESSAGE $REACTIONS
+            @}
+            @endif
          @endif
 
          @ifneq "$NUM_PINNED" "0"
