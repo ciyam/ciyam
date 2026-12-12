@@ -6304,7 +6304,7 @@ function update_thread_meta( )
       chat_render_room_key( );
 
    document.getElementById( "presence_foot" ).textContent =
-    "every " + ( c_poll_interval / 1000 ) + "s" + ( g_start_point ? ( " from=" + g_start_point ) : "" );
+    "every " + ( c_poll_interval / 1000 ) + "s from=" + c_with_deletes + ( g_start_point || "" );
 }
 
 // NOTE: Leaving the open room - asked again in place, as removing a person is. Gone from the rail at once; the server's
@@ -7064,7 +7064,10 @@ async function do_start_poll( )
    // )") - then the poll started in it. Those invited join after it is posted, and see it pinned.
    if( g_poll_new )
    {
-      var made = await poll_step( function( done ) { return ciyam.create_message( c_lobby_room, "for=" + invitees_option( voters, "0" ) + ";text=" + name, done ); } );
+      var made = await poll_step( function( done )
+      {
+         return ciyam.create_message( c_lobby_room, "for=" + invitees_option( voters, "0" ) + ";text=" + name, done );
+      } );
 
       if( is_error_response( made ) )
       {
@@ -7150,10 +7153,10 @@ async function do_start_poll( )
             entry.posts = "any";
       }
 
-      // NOTE: What the steps said - the room opened again, who may post - read now, as the poll's own post moves the start point past
-      // it. Each request takes what is new to this device, so the next step's took the opening's notice and answered only "[okay]";
-      // and with nothing new left, a read from the start point answers "no new messages" - so the room is read whole (2026-12-12: the
-      // owner never saw it opened again, unless a poll came between the steps).
+      // NOTE: What the steps said - the room opened again, who may post - read now, before the poll's own post is drawn. Each request
+      // takes what is new to this device, so the next step's took the opening's notice and answered only "[okay]"; and with nothing
+      // new left, a read from the start point answers "no new messages" - so the room is read whole (2026-12-12: the owner never saw
+      // it opened again, unless a poll came between the steps).
       if( room === g_room )
          await load_messages( "from=0", false );
    }
@@ -8804,10 +8807,10 @@ async function poll_once( )
 }
 
 const c_whole_read_every_ms = 30000;
+const c_whole_read_longest_ms = 240000;
 
 // NOTE: Before a "from", a read with deleted messages - left out otherwise; a room opened is drawn without them.
 const c_with_deletes = "@";
-const c_whole_read_longest_ms = 240000;
 
 // NOTE: When the room was last read whole - opened, refreshed, or by "poll( )"; 0 to have the next poll read it whole.
 var g_last_whole_read = 0;

@@ -702,7 +702,7 @@ function chat_draw_opened( element, opened )
          call_row.hidden = ( line === "" );
          call_row.classList.add( "is-call" );
 
-         [ ".chat-message-pin", ".chat-message-qr", ".chat-message-edit", ".chat-message-react" ].forEach( function( selector )
+         [ ".chat-message-qr", ".chat-message-pin", ".chat-message-edit", ".chat-message-react" ].forEach( function( selector )
          {
             var button = call_row.querySelector( selector );
 
