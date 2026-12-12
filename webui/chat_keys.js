@@ -2796,9 +2796,10 @@ async function chat_delete_key_messages( dm_room, uniques )
    }
 
    // NOTE: The room they were in, if open, read whole again and drawn in place - a read of what is new carries no edits, so the
-   // deleted notes stayed on screen until the room was left and opened again (2026-11-21).
+   // deleted notes stayed on screen until the room was left and opened again (2026-11-21). With deleted messages ("c_with_deletes"),
+   // or the notes are left out rather than drawn deleted (2026-12-13).
    if( ( uniques.length > 0 ) && ( g_room === dm_room ) && !g_signing_out )
-      await load_messages( "from=0", false, true );
+      await load_messages( "from=" + c_with_deletes + "0", false, true );
 }
 
 // NOTE: A room this person is invited to and has not joined yet, as a room - whoever invited them taken as its owner. A group's key

@@ -5465,12 +5465,13 @@ function do_delete_message( button )
             return;
          }
 
-         // NOTE: An edit rewrites the line in place, so the room is read whole again - as after an edit.
+         // NOTE: An edit rewrites the line in place, so the room is read whole again - as after an edit. With deleted messages
+         // ("c_with_deletes"), or this one would be gone rather than drawn deleted, its Undo offered (2026-12-13).
          if( room === g_room )
          {
             offer_undo_delete( room, unique, is_private, text );
 
-            load_messages( "from=0", true );
+            load_messages( "from=" + c_with_deletes + "0", true );
          }
       } );
    } );
