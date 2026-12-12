@@ -8774,7 +8774,8 @@ async function poll_once( )
    {
       g_in_poll = true;
 
-      var messages = load_messages( g_start_point ? ( "from=" + g_start_point ) : "", false );
+      // NOTE: "@" - with deleted messages, which the node otherwise leaves out (2026-12-12): one already drawn is said deleted only so.
+      var messages = load_messages( "from=" + c_with_deletes + ( g_start_point || "" ), false );
 
       g_in_poll = false;
 
@@ -8793,7 +8794,7 @@ async function poll_once( )
 
       g_in_poll = true;
 
-      var whole = load_messages( "from=0", false, true );
+      var whole = load_messages( "from=" + c_with_deletes + "0", false, true );
 
       g_in_poll = false;
 
@@ -8802,6 +8803,9 @@ async function poll_once( )
 }
 
 const c_whole_read_every_ms = 30000;
+
+// NOTE: Before a "from", a read with deleted messages - left out otherwise; a room opened is drawn without them.
+const c_with_deletes = "@";
 const c_whole_read_longest_ms = 240000;
 
 // NOTE: When the room was last read whole - opened, refreshed, or by "poll( )"; 0 to have the next poll read it whole.
