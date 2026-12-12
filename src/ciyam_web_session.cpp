@@ -2327,8 +2327,13 @@ bool has_web_session_access_token( const string& token,
                if( password.find( ':' ) != string::npos )
                   reset_password_with_words( token, credentials );
 
+               if( name == c_ciyam_tag )
+                  // FUTURE: This message should be handled as a server string message.
+                  throw runtime_error( "The user name '" + name + "' is reserved." );
+
                if( ( name != c_admin ) && has_user_name( name ) )
-                  throw runtime_error( "user name '" + name + "' has been taken" );
+                  // FUTURE: This message should be handled as a server string message.
+                  throw runtime_error( "The user name '" + name + "' has been taken." );
 
                string pwd_hash( sha256( password ).get_digest_as_string( ) );
 
@@ -3602,8 +3607,10 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
    // no existing system identity is found.
    bool is_seed_needed = is_identity_none;
 
-   // NOTE: Moving to a new phone, once the old phone has opened the place - asked without a session ("move_request( )").
-   if( error.empty( ) && access.empty( ) && ( uri_suffix == c_cws_uri_suffix_move ) && ( is_get_request || is_post_request ) )
+   // NOTE: Moving to a new phone, once the old phone has opened
+   // the place is asked without a session ("move_request( )").
+   if( error.empty( ) && access.empty( )
+    && ( uri_suffix == c_cws_uri_suffix_move ) && ( is_get_request || is_post_request ) )
    {
       response = move_request( is_post_request, option_parameters, now, error );
 
@@ -5227,9 +5234,14 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            pin.erase( 0, 1 );
                         }
 
-                        if( value == c_admin )
+                        string check( value );
+
+                        if( !check.empty( ) && ( check[ 0 ] == '?' ) )
+                           check.erase( 0, 1 );
+
+                        if( ( check == c_admin ) || ( check == c_ciyam_tag ) )
                            // FUTURE: This message should be handled as a server string message.
-                           error = "Invalid attempt to create an 'admin' user.";
+                           error = "Invalid attempt to nonimate a reserved user name.";
                         else
                            nominated_username = value;
                      }
