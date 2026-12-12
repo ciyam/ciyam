@@ -346,6 +346,12 @@ RETURN=
          ERROR=Invalid blank message for IRC.
       @else
          IS_BLANK=1
+
+         @ifeq "$TARGET" "public"
+            MESSAGE=$DELETED_NORMAL_ENCODED_MESSAGE
+         @else
+            MESSAGE=$DELETED_PRIVATE_ENCODED_MESSAGE
+         @endif
       @endif
    @}
    @endif
