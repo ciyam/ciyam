@@ -267,6 +267,12 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                      EDIT_MSG_OWNER=@repstr:!/:$EDIT_MSG_OWNER
                      EDIT_MSG_OWNER=@repstr:*/:$EDIT_MSG_OWNER
 
+                     IS_PRIVATE=
+
+                     @ifeq "$EDIT_MSG_PREFIX" "$PRIVATE_PREFIX_DECODED"
+                        IS_PRIVATE=1
+                     @endif
+
                      IS_REACTION=
 
                      @ifneq "$USER" "$EDIT_MSG_OWNER"
@@ -292,7 +298,10 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                         @elif "$EDIT_MSG_PREFIX" = "$PROMPT_CRYPT_PREFIX_DECODED"
                            IS_ENCRYPTED_PREFIX=1
                         @elif "$EDIT_MSG_PREFIX" = "$PRIVATE_CRYPT_PREFIX_DECODED"
+                        @{
+                           IS_PRIVATE=1
                            IS_ENCRYPTED_PREFIX=1
+                        @}
                         @endif
 
                         @ifdef $IS_ENCRYPTED_PREFIX
@@ -503,17 +512,27 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                               CAN_ENCRYPT=1
                            @endif
 
+                           EDIT_PREFIX_FORCED=
+
                            @ifeq "$EDITED_MESSAGE" "_$SP"
                            @{
                               CAN_ENCRYPT=
                               EDITED_MESSAGE=_
-                              EDIT_MSG_PREFIX=$NORMAL_PREFIX_DECODED
+                              EDIT_PREFIX_FORCED=1
                            @}
                            @elif "$EDITED_MESSAGE" = "_$SP$SP"
                            @{
                               CAN_ENCRYPT=
-                              EDIT_MSG_PREFIX=$NORMAL_PREFIX_DECODED
+                              EDIT_PREFIX_FORCED=1
                            @}
+                           @endif
+
+                           @ifdef $EDIT_PREFIX_FORCED
+                              @ifndef $IS_PRIVATE
+                                 EDIT_MSG_PREFIX=$NORMAL_PREFIX_DECODED
+                              @else
+                                 EDIT_MSG_PREFIX=$PRIVATE_PREFIX_DECODED
+                              @endif
                            @endif
                         @}
                         @else
@@ -766,6 +785,12 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             @{
                ROOM=$OLD_ROOM
                FETCH_PREFIX=~!
+               MESSAGE_LINES=
+            @}
+            @elif "$ROOM" = "@"
+            @{
+               ROOM=$OLD_ROOM
+               FETCH_PREFIX=@!
                MESSAGE_LINES=
             @}
             @elif "$ROOM" = "!"
@@ -1442,15 +1467,6 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
       @endif
 
       SKIP_MESSAGE=
-
-      ; NOTE: If a message is just spaces then
-      ; will skip it (i.e. a deleted message).
-      CHECK_MESSAGE=@repstr: /:$DECODED_MESSAGE
-
-      LEN=@strlen:$CHECK_MESSAGE
-      @ifeq "$LEN" "0"
-         SKIP_MESSAGE=1
-      @endif
 
       @ifneq "$ROOM" "$ENTRANCE_ROOM"
       @{
