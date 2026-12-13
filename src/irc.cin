@@ -774,11 +774,14 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                   @endif
                @}
                @endif
+
                .run_script !irc_join "@name=$USER,@room=$ROOM"
                @ifdef $ERROR
                   ERROR=
                @endif
+
                NAMES=
+               ALL_USERS=@$USER
             @}
             @endif
          @}
