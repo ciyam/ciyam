@@ -128,6 +128,14 @@ std::string get_trace_session_ids( );
 
 void set_trace_session_ids( const std::string& ids );
 
+bool get_log_milliseconds( );
+
+void set_log_milliseconds( bool val );
+
+bool get_log_check_excessive( );
+
+void set_log_check_excessive( bool val );
+
 void log_trace_message( uint32_t flag, const std::string& message );
 
 extern "C" void log_trace_string( uint32_t flag, const char* p_message );

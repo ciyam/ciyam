@@ -4478,8 +4478,6 @@ uint64_t g_log_num_messages = 0;
 
 int64_t g_log_unix_check_time = 0;
 
-// FUTURE: Could use system variables and/or server
-// startup options in order to change the following.
 bool g_log_milliseconds = false;
 bool g_log_check_excessive = true;
 
@@ -4822,6 +4820,34 @@ void set_trace_session_ids( const string& ids )
          }
       }
    }
+}
+
+bool get_log_milliseconds( )
+{
+   guard g( g_trace_mutex );
+
+   return g_log_milliseconds;
+}
+
+void set_log_milliseconds( bool val )
+{
+   guard g( g_trace_mutex );
+
+   g_log_milliseconds = val;
+}
+
+bool get_log_check_excessive( )
+{
+   guard g( g_trace_mutex );
+
+   return g_log_check_excessive;
+}
+
+void set_log_check_excessive( bool val )
+{
+   guard g( g_trace_mutex );
+
+   g_log_check_excessive = val;
 }
 
 void log_trace_message( uint32_t flag, const string& message )
