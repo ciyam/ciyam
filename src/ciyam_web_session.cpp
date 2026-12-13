@@ -137,6 +137,13 @@ const size_t c_cws_added_most_each = 20;
 constexpr const char* c_cws_request_added_options_name = "name";
 constexpr const char* c_cws_request_added_options_within = "within";
 
+// NOTE: Who is typing in which room (2026-12-14) - told by the browser while its message box has words (at most every few
+// seconds), and taken back by a post or the box emptied. Kept in memory only, one room for each person, and let go after
+// "c_cws_typing_seconds" - so marked for the others (a "!" after the member's count) only while the typing goes on.
+const int64_t c_cws_typing_seconds = 6;
+
+constexpr const char* c_cws_request_typing_options_room = "room";
+
 // NOTE: Who of several people has a picture, and when it last changed (2026-12-04: pictures where people are listed) - so a page
 // fetches each once, and again only once it has changed, and asks nothing of anyone without one. A picture is "profile.webp" or
 // "profile.jpg" among its owner's files, which anyone signed in can read.
@@ -259,6 +266,7 @@ constexpr const char* c_cws_uri_suffix_relay = "relay";
 constexpr const char* c_cws_uri_suffix_users = "users";
 constexpr const char* c_cws_uri_suffix_alerts = "alerts";
 constexpr const char* c_cws_uri_suffix_status = "status";
+constexpr const char* c_cws_uri_suffix_typing = "typing";
 constexpr const char* c_cws_uri_suffix_devices = "devices";
 constexpr const char* c_cws_uri_suffix_version = "version";
 constexpr const char* c_cws_uri_suffix_handover = "handover";
@@ -1661,6 +1669,51 @@ inline bool is_contact_name( const string& s )
     && ( s.find_first_not_of( "abcdefghijklmnopqrstuvwxyz0123456789-" ) == string::npos );
 }
 
+// NOTE: The room each person is typing in, and when they last said so (2026-12-14) - one room each, as one box is typed in at a time.
+map< string, pair< string, int64_t > > g_cws_typing;
+
+// NOTE: "name" is typing in "room" now.
+void note_typing( const string& name, const string& room, int64_t now )
+{
+   guard g( g_mutex );
+
+   g_cws_typing[ name ] = make_pair( room, now );
+}
+
+// NOTE: "name" has stopped typing in "room" - posted there, or emptied the box.
+void clear_typing( const string& name, const string& room )
+{
+   guard g( g_mutex );
+
+   auto i = g_cws_typing.find( name );
+
+   if( ( i != g_cws_typing.end( ) ) && ( i->second.first == room ) )
+      g_cws_typing.erase( i );
+}
+
+// NOTE: Who is typing in "room" - those lapsed let go.
+set< string > typing_in( const string& room, int64_t now )
+{
+   guard g( g_mutex );
+
+   set< string > names;
+
+   for( auto i = g_cws_typing.begin( ); i != g_cws_typing.end( ); )
+   {
+      if( now >= ( i->second.second + c_cws_typing_seconds ) )
+         i = g_cws_typing.erase( i );
+      else
+      {
+         if( i->second.first == room )
+            names.insert( i->first );
+
+         ++i;
+      }
+   }
+
+   return names;
+}
+
 // NOTE: Where an old phone and a new one meet ("c_cws_move_open_seconds") - by the id made from the old phone's code. "owner" and
 // "proof" are the hashes of the two phones' secrets, "key" the new phone's one-off public key.
 struct move_place
@@ -2377,7 +2430,7 @@ const sio_graph& get_meta_data( const string& model_name )
 }
 
 void process_messages_response( string& response, bool needs_decoding,
- bool is_json_format, const string& room_from, map< string, string >& user_extras )
+ bool is_json_format, const string& room_from, map< string, string >& user_extras, const set< string >& typing_users )
 {
    vector< string > messages;
 
@@ -2423,6 +2476,11 @@ void process_messages_response( string& response, bool needs_decoding,
                         string::size_type pos = next.find( '+' );
 
                         string name( next.substr( 0, pos ) );
+
+                        // NOTE: A "!" after the count while this member is typing in the room ("typing_in( )"), before
+                        // any extras - so a reader of the count as a number still gets it.
+                        if( typing_users.count( name ) )
+                           next += '!';
 
                         if( user_extras.count( name ) )
                            next += '.' + user_extras[ name ];
@@ -4818,6 +4876,28 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      }
                   }
                }
+               // NOTE: This person is typing in "room" (POST), or has stopped (DELETE) - marked on the others' reads of the room
+               // ("typing_in( )"). A room they are not in is never read with them on its member line, so is never marked.
+               else if( ( is_post_request || is_delete_request ) && ( uri_suffix == c_cws_uri_suffix_typing ) )
+               {
+                  bool has_options = ( option_parameters.size( ) == 1 ) && option_parameters.count( c_cws_request_typing_options_room );
+
+                  string typing_room( option_parameters[ c_cws_request_typing_options_room ] );
+
+                  if( !has_options || ( typing_room.length( ) != 7 ) || ( typing_room.find_first_not_of( "0123456789" ) != string::npos )
+                   || ( typing_room == c_web_session_entrance_room_number ) )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "Invalid options '" + options + "' for typing.";
+                  else
+                  {
+                     found = true;
+
+                     if( is_post_request )
+                        note_typing( username, typing_room, now );
+                     else
+                        clear_typing( username, typing_room );
+                  }
+               }
                // NOTE: The node's version (2026-12-04: for the apps' About) - its installed version and release, as the server
                // keeps them ("@version").
                else if( is_get_request && ( uri_suffix == c_cws_uri_suffix_version ) )
@@ -6014,6 +6094,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                         map< string, string > user_room_extras;
 
+                        set< string > typing_users;
+
                         if( is_user_info_request )
                         {
                            storage_name = uri_suffix.substr( CONST_LENGTH( c_cws_uri_suffix_storages_prefix ) );
@@ -6077,6 +6159,17 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                                  if( extra == c_web_session_messages_extra_entire )
                                     add_all_user_extras = true;
+
+                                 // NOTE: Who is typing in the room is marked with ENTIRE only (2026-12-14), and a post
+                                 // takes its poster's typing back.
+                                 if( room != c_web_session_entrance_room_number )
+                                 {
+                                    if( is_post_request && option_parameters.count( c_cws_request_messages_create_options_text ) )
+                                       clear_typing( username, room );
+
+                                    if( add_all_user_extras )
+                                       typing_users = typing_in( room, now );
+                                 }
 
                                  // NOTE: If the TIME/ENTIRE option is provided then
                                  // (provided the room is not the entrance) will get
@@ -6724,7 +6817,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                     if( is_user_info_request )
                                        process_user_info_response( session, response );
                                     else if( !is_adding_room && is_messages_request )
-                                       process_messages_response( response, !is_special_request, is_json_output, room_from, user_room_extras );
+                                       process_messages_response( response, !is_special_request, is_json_output, room_from, user_room_extras, typing_users );
                                  }
 
                                  break;
