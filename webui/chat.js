@@ -1539,6 +1539,9 @@ async function do_disconnect( already_ended )
    g_typing_sent_at = 0;
    g_typing_members = [ ];
 
+   // NOTE: Nor who was typing - the line left in the list for the next account to see (found by review).
+   show_typing( );
+
    // NOTE: The badge and the bar's line go with the room (found by review, 2026-11-02).
    show_encryption( );
 
@@ -2248,6 +2251,10 @@ function select_room( room, token )
    if( !alert.hidden && ( alert.dataset.room || "" ) !== "" && ( alert.dataset.room !== room ) )
       alert.hidden = true;
 
+   // NOTE: This user's typing in the last room taken back - to be told anew here, if typed in (found by review).
+   if( ( g_typing_sent_at > 0 ) && ( g_room !== "" ) && ( room !== g_room ) )
+      tell_typing( g_room, "DELETE" );
+
    g_room = room;
    g_start_point = "";
    g_edit_unique = "";
@@ -2262,8 +2269,7 @@ function select_room( room, token )
    hide_undo_delete( );
 
    // NOTE: The last room's members are not this one's - kept, they made a new conversation look
-   // "not private" until its own member list arrived. Nor who is typing there; and this user's own
-   // typing is told anew here, the node letting go of the last room's by itself.
+   // "not private" until its own member list arrived. Nor who is typing there.
    g_members = [ ];
 
    g_typing_sent_at = 0;
@@ -8352,7 +8358,7 @@ function on_composer_input( event )
 
 // NOTE: The others in the room told this user is typing (2026-12-14) - the node told at most every few seconds while the box has
 // words, and again once it is emptied ("typing_signal( )"); a post takes it back by itself. Not for an edit, which is no new
-// message. Quiet, like polling, so it stays out of the console's log.
+// message, nor for a private one - the room would learn of words that are not its (found by review).
 function note_typing( )
 {
    var input = document.getElementById( "composer_input" );
@@ -8360,15 +8366,19 @@ function note_typing( )
    if( ( g_room === "" ) || ( g_edit_unique !== "" ) || input.disabled || g_signing_out )
       return;
 
-   var method = typing_signal( input.value, g_typing_sent_at, Date.now( ) );
+   var method = typing_signal( ( g_recipients.length > 0 ) ? "" : input.value, g_typing_sent_at, Date.now( ) );
 
    if( method === "" )
       return;
 
-   var room = g_room;
-
    g_typing_sent_at = ( method === "POST" ) ? Date.now( ) : 0;
 
+   tell_typing( g_room, method );
+}
+
+// NOTE: The node told - "POST" typing in "room", "DELETE" no longer. Quiet, like polling, so it stays out of the console's log.
+function tell_typing( room, method )
+{
    g_in_poll = true;
 
    serialised( function( )
@@ -8541,6 +8551,9 @@ function add_recipient( name )
       g_recipients.push( name );
 
    render_composer( );
+
+   // NOTE: Private now - any typing said to the room taken back ("note_typing( )").
+   note_typing( );
 }
 
 function remove_recipient( name )
