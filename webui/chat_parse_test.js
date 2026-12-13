@@ -2486,6 +2486,23 @@ check( "the node's version as it says it - numbers and dots only, else none", [ 
  "", null, "1.a" ].map( cp.node_version_text ), [ "0.1.4021", "1.2", "0.0.0", "", "", "", "", "" ] );
 
 console.log( "" );
+console.log( "Who is typing" );
+
+// NOTE: (2026-12-14) - "!" after the count, before the read point and key id.
+var typers = cp.parse_members( "admin+1!.1790521522001#8e06abbc amy+2! bob+0.1790520461001 cara+1!.#8e06abbc dan+1.17905!" );
+
+check( "typing - a \"!\" after the count, the count, read point and key id still read", typers.map( function( m ) { return m.name + ":"
+ + m.sessions + ":" + ( m.typing ? "typing" : "-" ) + ":" + ( m.read || "-" ) + ":" + ( m.key_id || "-" ); } ), [
+ "admin:1:typing:1790521522001:8e06abbc", "amy:2:typing:-:-", "bob:0:-:1790520461001:-", "cara:1:typing:-:8e06abbc", "dan:1:-:-:-" ] );
+check( "- said, leaving out your own: one, two, three, then several", [ cp.typing_text( typers, "admin" ), cp.typing_text( typers, "amy" ),
+ cp.typing_text( typers, "bob" ), cp.typing_text( typers.concat( cp.parse_members( "eve+1!" ) ), "bob" ), cp.typing_text( [ ], "bob" ),
+ cp.typing_text( null, "bob" ), cp.typing_text( cp.parse_members( "admin+1 amy+1" ), "bob" ) ],
+ [ "amy and cara are typing…", "admin and cara are typing…", "admin, amy and cara are typing…", "Several people are typing…", "", "", "" ] );
+check( "the node told while the box has words, at most every 4 seconds; taken back once emptied", [ cp.typing_signal( "hi", 0, 10000 ),
+ cp.typing_signal( "hi", 8000, 10000 ), cp.typing_signal( "hi", 6000, 10000 ), cp.typing_signal( "  ", 6000, 10000 ),
+ cp.typing_signal( "", 0, 10000 ), cp.typing_signal( null, 0, 10000 ) ], [ "POST", "", "POST", "DELETE", "", "" ] );
+
+console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );
 
 process.exit( failures === 0 ? 0 : 1 );

@@ -1067,4 +1067,9 @@ ok   offered once a message came while away - the browser's where it has them, e
 About
 ok   the node's version as it says it - numbers and dots only, else none
 
+Who is typing
+ok   typing - a "!" after the count, the count, read point and key id still read
+ok   - said, leaving out your own: one, two, three, then several
+ok   the node told while the box has words, at most every 4 seconds; taken back once emptied
+
 All checks passed.

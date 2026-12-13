@@ -120,6 +120,9 @@ var g_session_seq = 0;
 var g_in_poll = false;
 var g_request_quiet = false;
 
+// NOTE: When the node was last told this user is typing in the open room ("note_typing( )") - 0 once taken back, or another opened.
+var g_typing_sent_at = 0;
+
 var g_log_channel = null;
 
 // ====================================================================
@@ -1529,6 +1532,7 @@ async function do_disconnect( already_ended )
    g_rooms = [ ];
    g_members = [ ];
    g_start_point = "";
+   g_typing_sent_at = 0;
 
    // NOTE: The badge and the bar's line go with the room (found by review, 2026-11-02).
    show_encryption( );
@@ -2253,8 +2257,13 @@ function select_room( room, token )
    hide_undo_delete( );
 
    // NOTE: The last room's members are not this one's - kept, they made a new conversation look
-   // "not private" until its own member list arrived.
+   // "not private" until its own member list arrived. Nor who is typing there; and this user's own
+   // typing is told anew here, the node letting go of the last room's by itself.
    g_members = [ ];
+
+   g_typing_sent_at = 0;
+
+   show_typing( );
 
    g_selected_invite = "";
 
@@ -5936,6 +5945,9 @@ function refresh_invite_actions( )
 
 function render_members( force )
 {
+   // NOTE: Before the list's own check - who is typing changes while the members do not.
+   show_typing( );
+
    var signature = members_signature( );
 
    if( !force && ( signature === g_members_drawn ) )
@@ -7411,6 +7423,9 @@ function clear_composer( )
 
    g_composer_chars = [ ];
    g_composer_history = format_history( [ ], 0, 0 );
+
+   // NOTE: Emptied, so no longer typing - the node told, unless a post is taking it back already ("do_send( )").
+   note_typing( );
 }
 
 // NOTE: The copy behind the box, drawn with the words' colour and style. It takes the box's own font, spacing, padding and
@@ -8095,6 +8110,9 @@ async function do_send( )
    options = send_message_options( sent, ( editing !== "" ) ? edit_for_value( editing, editing_private ) : "",
     ( recipients.length > 0 ) ? with_sender( recipients, ciyam.username ) : [ ] );
 
+   // NOTE: The post takes back this user's typing at the node by itself.
+   g_typing_sent_at = 0;
+
    clear_composer( );
    input.disabled = true;
 
@@ -8316,6 +8334,49 @@ function on_composer_input( event )
    }
 
    composer_refresh( );
+
+   note_typing( );
+}
+
+// NOTE: The others in the room told this user is typing (2026-12-14) - the node told at most every few seconds while the box has
+// words, and again once it is emptied ("typing_signal( )"); a post takes it back by itself. Not for an edit, which is no new
+// message. Quiet, like polling, so it stays out of the console's log.
+function note_typing( )
+{
+   var input = document.getElementById( "composer_input" );
+
+   if( ( g_room === "" ) || ( g_edit_unique !== "" ) || input.disabled || g_signing_out )
+      return;
+
+   var method = typing_signal( input.value, g_typing_sent_at, Date.now( ) );
+
+   if( method === "" )
+      return;
+
+   var room = g_room;
+
+   g_typing_sent_at = ( method === "POST" ) ? Date.now( ) : 0;
+
+   g_in_poll = true;
+
+   serialised( function( )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/typing?options=" + encodeURIComponent( "room=" + room ) + "&access=" + ciyam.access
+       + "&device=" + ciyam.device + "&format=text&session=" + ciyam.sessid, method, function( ) { } );
+   } );
+
+   g_in_poll = false;
+}
+
+// NOTE: Who else is typing in the open room, above the message box - from its member line ("typing_text( )").
+function show_typing( )
+{
+   var line = document.getElementById( "typing_line" );
+
+   var text = typing_text( g_members, ciyam.username );
+
+   line.textContent = text;
+   line.hidden = ( text === "" );
 }
 
 function composer_refresh( )

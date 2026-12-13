@@ -3325,6 +3325,26 @@ button.chat-reaction:hover
    }
 }
 
+/* NOTE: Who else is typing in the room - a quiet line just above the message box ("show_typing( )"), within the message list's
+   18px of padding at its foot, so it never covers the last message. */
+.chat-typing
+{
+   position: absolute;
+   left: 20px;
+   bottom: calc(100% + 1px);
+   z-index: 4;
+   max-width: calc(100% - 40px);
+   padding: 0 8px;
+   line-height: 17px;
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-raised);
+   color: var(--color-chat-text-meta);
+   font-size: var(--font-size-chat-meta);
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+}
+
 /* NOTE: Your own message deleted - Undo for a few seconds, above the message box ("offer_undo_delete( )"). */
 .chat-undo
 {

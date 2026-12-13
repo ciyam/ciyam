@@ -104,6 +104,10 @@ function parse_members( line )
 
       var member = { name: name, sessions: count, online: ( count > 0 ) };
 
+      // NOTE: A "!" after the count while they are typing in the room (2026-12-14) - in a read asked with "extra=ENTIRE".
+      if( /^\d+!/.test( entry.substring( pos + 1 ) ) )
+         member.typing = true;
+
       // NOTE: With "extra=TIME" the count is followed by ".<unique>" - the last message this
       // user's reads have returned, so everything up to and including it has reached them.
       // With "extra=ENTIRE" (2026-11-11) that is followed by "#<keyid>" - the first eight
@@ -134,6 +138,37 @@ function parse_members( line )
    }
 
    return members;
+}
+
+// NOTE: Who else is typing in the room, from its members (2026-12-14) - "" when nobody is.
+function typing_text( members, me )
+{
+   var names = ( members || [ ] ).filter( function( member ) { return member.typing && ( member.name !== me ); } )
+    .map( function( member ) { return member.name; } );
+
+   if( names.length === 0 )
+      return "";
+
+   if( names.length === 1 )
+      return names[ 0 ] + " is typing…";
+
+   if( names.length > 3 )
+      return "Several people are typing…";
+
+   return names.slice( 0, -1 ).join( ", " ) + " and " + names[ names.length - 1 ] + " are typing…";
+}
+
+// NOTE: The node is told again while the box has words, at most this often - it lets go of one not told again within six seconds.
+const c_typing_every_ms = 4000;
+
+// NOTE: Whether to tell the node now, as the message box changes (2026-12-14) - "POST" while it has words and the last was at least
+// "c_typing_every_ms" ago, "DELETE" once it is emptied after one, else "". "sent_at" - when it was last told, 0 once taken back.
+function typing_signal( text, sent_at, now )
+{
+   if( ( text || "" ).trim( ) !== "" )
+      return ( now - sent_at >= c_typing_every_ms ) ? "POST" : "";
+
+   return ( sent_at > 0 ) ? "DELETE" : "";
 }
 
 // NOTE: A ":rename" carries both names in single quotes, a ":create" and an
@@ -5951,6 +5986,8 @@ if( typeof module !== "undefined" )
       is_error_response: is_error_response,
       error_text: error_text,
       parse_members: parse_members,
+      typing_text: typing_text,
+      typing_signal: typing_signal,
       parse_system_event: parse_system_event,
       parse_message_line: parse_message_line,
       parse_fetch_response: parse_fetch_response,
