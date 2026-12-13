@@ -324,6 +324,8 @@ constexpr const char* c_special_variable_gteq_session_queue = "@gteq_session_que
 constexpr const char* c_special_variable_repo_entry_missing = "@repo_entry_missing";
 constexpr const char* c_special_variable_system_is_for_demo = "@system_is_for_demo";
 constexpr const char* c_special_variable_system_is_for_devt = "@system_is_for_devt";
+constexpr const char* c_special_variable_trace_is_unlimited = "@trace_is_unlimited";
+constexpr const char* c_special_variable_trace_milliseconds = "@trace_milliseconds";
 constexpr const char* c_special_variable_web_admin_pin_hash = "@web_admin_pin_hash";
 constexpr const char* c_special_variable_blockchain_data_key = "@blockchain_data_key";
 constexpr const char* c_special_variable_blockchain_identity = "@blockchain_identity";
@@ -740,6 +742,8 @@ void init_special_variable_names( )
       g_special_variable_names.push_back( c_special_variable_repo_entry_missing );
       g_special_variable_names.push_back( c_special_variable_system_is_for_demo );
       g_special_variable_names.push_back( c_special_variable_system_is_for_devt );
+      g_special_variable_names.push_back( c_special_variable_trace_is_unlimited );
+      g_special_variable_names.push_back( c_special_variable_trace_milliseconds );
       g_special_variable_names.push_back( c_special_variable_web_admin_pin_hash );
       g_special_variable_names.push_back( c_special_variable_blockchain_data_key );
       g_special_variable_names.push_back( c_special_variable_blockchain_identity );
@@ -963,6 +967,41 @@ void set_system_is_for_devt( )
       g_variables[ c_special_variable_system_is_for_devt ] = c_true_value;
 }
 
+void set_trace_is_unlimited( bool change = false, bool remove = false )
+{
+   bool value = get_log_check_excessive( );
+
+   // NOTE: This value is the opposite.
+   if( change )
+   {
+      value = ( remove ? true : false );
+
+      set_log_check_excessive( value );
+   }
+
+   if( !value )
+      g_variables[ c_special_variable_trace_is_unlimited ] = c_true_value;
+   else if( g_variables.count( c_special_variable_trace_is_unlimited ) )
+      g_variables.erase( c_special_variable_trace_is_unlimited );
+}
+
+void set_trace_milliseconds( bool change = false, bool remove = false )
+{
+   bool value = get_log_milliseconds( );
+
+   if( change )
+   {
+      value = ( remove ? false : true );
+
+      set_log_milliseconds( value );
+   }
+
+   if( value )
+      g_variables[ c_special_variable_trace_milliseconds ] = c_true_value;
+   else if( g_variables.count( c_special_variable_trace_milliseconds ) )
+      g_variables.erase( c_special_variable_trace_milliseconds );
+}
+
 void set_ods_cache_hit_ratios( )
 {
    g_variables[ c_special_variable_ods_cache_hit_ratios ] = system_ods_instance( ).get_cache_hit_ratios( );
@@ -1164,6 +1203,10 @@ bool has_system_variable( const var_name& var )
       set_generate_hub_block( );
    else if( name == c_special_variable_system_is_for_devt )
       set_system_is_for_devt( );
+   else if( name == c_special_variable_trace_is_unlimited )
+      set_trace_is_unlimited( );
+   else if( name == c_special_variable_trace_milliseconds )
+      set_trace_milliseconds( );
    else if( name == c_special_variable_prepare_backup_needed )
       set_prepare_backup_needed( );
    else if( name == c_special_variable_complete_restore_needed )
@@ -1415,12 +1458,6 @@ string get_system_variable( const var_name& var, bool is_internal )
       if( wildcard_match( variable, c_special_variable_num_unlock_keys ) )
          set_num_unlock_keys( );
 
-      if( wildcard_match( variable, c_special_variable_generate_hub_block ) )
-         set_generate_hub_block( );
-
-      if( wildcard_match( variable, c_special_variable_system_is_for_devt ) )
-         set_system_is_for_devt( );
-
       if( wildcard_match( variable, c_special_variable_trace_session_ids ) )
       {
          string trace_session_ids( get_trace_session_ids( ) );
@@ -1430,6 +1467,18 @@ string get_system_variable( const var_name& var, bool is_internal )
          else
             g_variables[ c_special_variable_trace_session_ids ] = trace_session_ids;
       }
+
+      if( wildcard_match( variable, c_special_variable_generate_hub_block ) )
+         set_generate_hub_block( );
+
+      if( wildcard_match( variable, c_special_variable_system_is_for_devt ) )
+         set_system_is_for_devt( );
+
+      if( wildcard_match( variable, c_special_variable_trace_is_unlimited ) )
+         set_trace_is_unlimited( );
+
+      if( wildcard_match( variable, c_special_variable_trace_milliseconds ) )
+         set_trace_milliseconds( );
 
       if( wildcard_match( variable, c_special_variable_ods_cache_hit_ratios ) )
          set_ods_cache_hit_ratios( );
@@ -1533,12 +1582,6 @@ string get_system_variable( const var_name& var, bool is_internal )
       if( variable == c_special_variable_restore_needed )
          set_restore_needed( );
 
-      if( variable == c_special_variable_generate_hub_block )
-         set_generate_hub_block( );
-
-      if( variable == c_special_variable_system_is_for_devt )
-         set_system_is_for_devt( );
-
       if( variable == c_special_variable_trace_session_ids )
       {
          string trace_session_ids( get_trace_session_ids( ) );
@@ -1548,6 +1591,18 @@ string get_system_variable( const var_name& var, bool is_internal )
          else
             g_variables[ c_special_variable_trace_session_ids ] = trace_session_ids;
       }
+
+      if( variable == c_special_variable_generate_hub_block )
+         set_generate_hub_block( );
+
+      if( variable == c_special_variable_system_is_for_devt )
+         set_system_is_for_devt( );
+
+      if( variable == c_special_variable_trace_is_unlimited )
+         set_trace_is_unlimited( );
+
+      if( variable == c_special_variable_trace_milliseconds )
+         set_trace_milliseconds( );
 
       if( variable == c_special_variable_ods_cache_hit_ratios )
          set_ods_cache_hit_ratios( );
@@ -1762,6 +1817,22 @@ void set_system_variable( const var_name& var,
       guard g( g_mutex );
 
       set_generate_hub_block( true, value.empty( ) );
+   }
+   else if( name == c_special_variable_trace_is_unlimited )
+   {
+      guard g( g_mutex );
+
+      bool remove = value.empty( );
+
+      set_trace_is_unlimited( true, remove );
+   }
+   else if( name == c_special_variable_trace_milliseconds )
+   {
+      guard g( g_mutex );
+
+      bool remove = value.empty( );
+
+      set_trace_milliseconds( true, remove );
    }
    else if( name == c_special_variable_prepare_backup_needed )
    {
