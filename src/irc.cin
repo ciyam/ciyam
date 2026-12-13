@@ -41,7 +41,8 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
    @retain *
    <prefixes.cin
 
-   EYE_EMOJI=👁️
+   EYE1_EMOJI=👁️
+   EYE2_EMOJI=👁
    LOCK_EMOJI=🔒
    POLL_EMOJI=📊
    WARN_EMOJI=⚠️
@@ -558,6 +559,14 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 
                            EDITED_MESSAGE=@substr:$PREFIX_LENGTH_DECODED:$MESSAGE
                            MESSAGE=
+
+                           @ifndef $IS_ENCRYPTED_PREFIX
+                              @ifndef $IS_PRIVATE
+                                 EDIT_MSG_PREFIX=$NORMAL_CRYPT_PREFIX_DECODED
+                              @else
+                                 EDIT_MSG_PREFIX=$PRIVATE_CRYPT_PREFIX_DECODED
+                              @endif
+                           @endif
                         @}
                         @endif
 
@@ -1351,7 +1360,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             DECODED_MESSAGE=@substr:$PREFIX_LENGTH_DECODED:$DECODED_MESSAGE
 
             @ifeq "$PREFIX" "$PRIVATE_CRYPT_PREFIX_DECODED"
-               DECODED_MESSAGE=$EYE_EMOJI$DECODED_MESSAGE
+               DECODED_MESSAGE=$EYE1_EMOJI$DECODED_MESSAGE
             @endif
          @}
          @else
@@ -1375,6 +1384,11 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                @ifneq "$CHECK_MESSAGE" ""
                   DECODED_MESSAGE=$WARN_EMOJI$DECODED_MESSAGE
                @endif
+            @}
+            @elif "$FIRST" = "!"
+            @{
+               DECODED_MESSAGE=@substr:1:$DECODED_MESSAGE
+               DECODED_MESSAGE=$EYE2_EMOJI$DECODED_MESSAGE
             @}
             @else
             @{
