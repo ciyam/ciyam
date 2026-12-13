@@ -113,9 +113,21 @@ a simplistic filter to prevent any "session_list" and "system_variable" commands
 > system_variable @trace_filters session_list,system_variable
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Finally some hard-coded constants and global variables are being used in order to prevent logging more than a
-fixed number of messages every few seconds (where a special "****** skipped excessive logging ******" message
-will appear in the log file to indicate that this has happened).
+For situations where wanting to trace with sub-second timing the "@trace_milliseconds" system variable can be
+set. Standard trace messages use a time stamp value in the form "yyyy-mm-dd hh\:mm\:ss" but when the variable
+is set they will be in the form "yyyy-mm-dd hh\:mm\:ss.tht".
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+> system_variable @trace_milliseconds 1
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Finally by default a limited number of trace messages will be logged every few seconds and when this limit is
+exceeded a special "****** skipped excessive logging ******" will be logged. The "@trace_is_unlimited" system
+variable can be set in order to ignore this limit.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+> system_variable @trace_is_unlimited 1
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Trace Logging Security Issues
 -----------------------------
