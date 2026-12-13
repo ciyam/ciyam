@@ -3325,24 +3325,26 @@ button.chat-reaction:hover
    }
 }
 
-/* NOTE: Who else is typing in the room - a quiet line just above the message box ("show_typing( )"), within the message list's
-   18px of padding at its foot, so it never covers the last message. */
+/* NOTE: Who else is typing in the room (2026-12-14, "show_typing( )") - after the last message, where the next will appear, so it
+   moves down as messages are added: drawn from the list's "data-typing", which "attr( )" only ever gives as text. */
+.chat-messages[data-typing]::after
+{
+   content: attr(data-typing);
+   padding: 6px 0 2px calc(var(--chat-time-width) + var(--chat-sender-width) + 24px);
+   color: var(--color-chat-text-meta);
+   font-size: var(--font-size-chat-meta);
+   font-style: italic;
+}
+
+/* NOTE: The same said to a screen reader, which is not told of a change to the line above - kept out of sight. */
 .chat-typing
 {
    position: absolute;
-   left: 20px;
-   bottom: calc(100% + 1px);
-   z-index: 4;
-   max-width: calc(100% - 40px);
-   padding: 0 8px;
-   line-height: 17px;
-   border-radius: var(--radius-sm);
-   background: var(--color-chat-bg-raised);
-   color: var(--color-chat-text-meta);
-   font-size: var(--font-size-chat-meta);
-   white-space: nowrap;
+   width: 1px;
+   height: 1px;
    overflow: hidden;
-   text-overflow: ellipsis;
+   clip-path: inset(50%);
+   white-space: nowrap;
 }
 
 /* NOTE: Your own message deleted - Undo for a few seconds, above the message box ("offer_undo_delete( )"). */
@@ -5012,6 +5014,12 @@ button.chat-reaction:hover
    .chat-message-text
    {
       grid-column: 1 / -1;
+   }
+
+   /* NOTE: Who is typing starts where the text does - at the left. */
+   .chat-messages[data-typing]::after
+   {
+      padding-left: 0;
    }
 
    /* NOTE: A run's later messages - no line of their own for the name and time. */

@@ -123,6 +123,10 @@ var g_request_quiet = false;
 // NOTE: When the node was last told this user is typing in the open room ("note_typing( )") - 0 once taken back, or another opened.
 var g_typing_sent_at = 0;
 
+// NOTE: The open room's members as its last read said, for who is typing ("show_typing( )") - kept apart from "g_members", as only
+// the chat's own reads ("load_messages( )") mark it.
+var g_typing_members = [ ];
+
 var g_log_channel = null;
 
 // ====================================================================
@@ -1533,6 +1537,7 @@ async function do_disconnect( already_ended )
    g_members = [ ];
    g_start_point = "";
    g_typing_sent_at = 0;
+   g_typing_members = [ ];
 
    // NOTE: The badge and the bar's line go with the room (found by review, 2026-11-02).
    show_encryption( );
@@ -2262,6 +2267,7 @@ function select_room( room, token )
    g_members = [ ];
 
    g_typing_sent_at = 0;
+   g_typing_members = [ ];
 
    show_typing( );
 
@@ -4113,6 +4119,12 @@ function load_messages( options, replace, again )
    {
       return ciyam.fetch_messages( asked_for, asked, function( response )
       {
+         // NOTE: Who is typing - from this read's members, asked with "extra=ENTIRE" (2026-12-14).
+         var typing = ( asked_for === g_room ) ? typing_members( response ) : null;
+
+         if( typing !== null )
+            g_typing_members = typing;
+
          on_messages_response( response, asked_for, replace, again );
       } );
    } );
@@ -8368,15 +8380,29 @@ function note_typing( )
    g_in_poll = false;
 }
 
-// NOTE: Who else is typing in the open room, above the message box - from its member line ("typing_text( )").
+// NOTE: Who else is typing in the open room - from its member line ("typing_text( )"). Shown after the last message, where the
+// next will appear ("data-typing", drawn by the list's own style, so it moves down as messages are added), and kept in view if
+// the list was at its end; told to a screen reader too ("typing_line").
 function show_typing( )
 {
-   var line = document.getElementById( "typing_line" );
+   var list = document.getElementById( "message_list" );
 
-   var text = typing_text( g_members, ciyam.username );
+   var text = typing_text( g_typing_members, ciyam.username );
 
-   line.textContent = text;
-   line.hidden = ( text === "" );
+   if( text === ( list.dataset.typing || "" ) )
+      return;
+
+   var at_end = ( list.scrollTop + list.clientHeight >= list.scrollHeight - 40 );
+
+   if( text === "" )
+      delete list.dataset.typing;
+   else
+      list.dataset.typing = text;
+
+   if( at_end )
+      list.scrollTop = list.scrollHeight;
+
+   document.getElementById( "typing_line" ).textContent = text;
 }
 
 function composer_refresh( )

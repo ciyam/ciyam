@@ -1071,5 +1071,6 @@ Who is typing
 ok   typing - a "!" after the count, the count, read point and key id still read
 ok   - said, leaving out your own: one, two, three, then several
 ok   the node told while the box has words, at most every 4 seconds; taken back once emptied
+ok   taken from a read's member line only - an error or nothing keeps what was known
 
 All checks passed.

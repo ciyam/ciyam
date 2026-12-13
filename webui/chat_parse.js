@@ -140,6 +140,16 @@ function parse_members( line )
    return members;
 }
 
+// NOTE: The members of a read's answer, for who is typing ("typing_text( )") - null for an error or none, so what was known is kept.
+// Only a read asked with "extra=ENTIRE" marks them: a post's answer, or a reaction's, says nothing of it (2026-12-14).
+function typing_members( response )
+{
+   if( !response || is_error_response( response ) )
+      return null;
+
+   return parse_members( response.split( "\n", 1 )[ 0 ] );
+}
+
 // NOTE: Who else is typing in the room, from its members (2026-12-14) - "" when nobody is.
 function typing_text( members, me )
 {
@@ -5986,6 +5996,7 @@ if( typeof module !== "undefined" )
       is_error_response: is_error_response,
       error_text: error_text,
       parse_members: parse_members,
+      typing_members: typing_members,
       typing_text: typing_text,
       typing_signal: typing_signal,
       parse_system_event: parse_system_event,

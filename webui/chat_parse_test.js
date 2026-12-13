@@ -2501,6 +2501,10 @@ check( "- said, leaving out your own: one, two, three, then several", [ cp.typin
 check( "the node told while the box has words, at most every 4 seconds; taken back once emptied", [ cp.typing_signal( "hi", 0, 10000 ),
  cp.typing_signal( "hi", 8000, 10000 ), cp.typing_signal( "hi", 6000, 10000 ), cp.typing_signal( "  ", 6000, 10000 ),
  cp.typing_signal( "", 0, 10000 ), cp.typing_signal( null, 0, 10000 ) ], [ "POST", "", "POST", "DELETE", "", "" ] );
+check( "taken from a read's member line only - an error or nothing keeps what was known", [
+ cp.typing_text( cp.typing_members( "admin+1 amy+1!.1790521522001\n1790521522001 amy hi" ), "admin" ),
+ cp.typing_members( "Error: Request timed out." ), cp.typing_members( "" ), cp.typing_members( null ) ],
+ [ "amy is typing…", null, null, null ] );
 
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );

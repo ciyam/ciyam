@@ -349,8 +349,8 @@ http://www.opensource.org/licenses/mit-license.php.
          <div class="chat-held" id="held_list" hidden></div>
 
          <div class="chat-composer" id="composer" hidden>
-            <!-- NOTE: Who else is typing in the room (2026-12-14, "show_typing( )"). -->
-            <div class="chat-typing" id="typing_line" role="status" aria-live="polite" hidden></div>
+            <!-- NOTE: Who else is typing in the room, for a screen reader (2026-12-14, "show_typing( )") - shown after the last message. -->
+            <div class="chat-typing" id="typing_line" role="status" aria-live="polite"></div>
             <!-- NOTE: Your own message deleted - Undo for a few seconds (2026-12-01, "offer_undo_delete( )"). -->
             <div class="chat-undo" id="undo_delete" role="status" hidden>
                <span>Message deleted</span>
