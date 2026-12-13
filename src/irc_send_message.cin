@@ -315,7 +315,7 @@ RETURN=
    @endif
 
    NUM_TRAILING=0
-   @if $MLEN #> 3
+   @if $MLEN #> 4
    @{
       MLEN=@$MLEN-3
 
@@ -338,6 +338,8 @@ RETURN=
          CHECK_SPACES=%CHECK_SPACES%gIA
       @endif
    @}
+   @else
+      CHECK_SPACES=
    @endif
 
    @ifeq "$MESSAGE" "$CHECK_SPACES"
