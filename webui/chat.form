@@ -584,6 +584,12 @@ http://www.opensource.org/licenses/mit-license.php.
                      <option value="react">Reactions only</option>
                   </select>
                </dd></div>
+               <!-- NOTE: How long messages last (2026-12-14) - shown once set; the owner, or admin, changes it. Pinned ones stay. -->
+               <div class="chat-room-fact" id="room_fact_expiry_row" hidden><dt><label for="room_expiry_select">Messages expire</label></dt><dd>
+                  <span id="room_fact_expiry"></span>
+                  <select class="chat-room-posts" id="room_expiry_select" onchange="do_change_expiry( )" title="Pinned messages never expire" hidden>
+                  </select>
+               </dd></div>
                <!-- NOTE: A room's close time (2026-10-30) - once set, for everyone to see. -->
                <div class="chat-room-fact" id="room_fact_closes_row" hidden><dt>Closes</dt><dd id="room_fact_closes"></dd></div>
                <div class="chat-room-fact" id="room_fact_inviter_row" hidden><dt>Invited by</dt><dd id="room_fact_inviter"></dd></div>

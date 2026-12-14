@@ -72,6 +72,37 @@ ok   owner only marker before a close time
 ok   locked marker before a close time
 ok   total before a marker and a close time
 ok   no close time, none read
+
+== room message expiry =========================================
+ok   expiry read
+ok   total before an expiry
+ok   name past an expiry
+ok   posts open with an expiry
+ok   expiry after a marker and a close time
+ok   reactions only marker before an expiry
+ok   no expiry, none read
+ok   a zero expiry is none
+ok   expiry verb
+ok   - said as how long
+ok   - a day
+ok   - cleared
+ok   - not as expected keeps its detail
+ok   expiry label, none
+ok   expiry label, a week
+ok   expiry choices
+ok   - the room's own put in its place
+ok   - one of them not repeated
+ok   the owner may change expiry
+ok   - admin too
+ok   - not a member
+ok   - nor in a direct message
+ok   - General can
+ok   - nor once closed
+ok   expired - older than the expiry
+ok   - not at the very time
+ok   - not when pinned
+ok   - not without an expiry
+ok   - not without a unique
 ok   no close time, no state
 ok   hours before, open
 ok   the last hour, closing

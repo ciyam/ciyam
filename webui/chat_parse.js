@@ -41,6 +41,7 @@ const c_posts_own_marker = "!";
 const c_posts_none_marker = "~";
 const c_posts_react_marker = "?";
 const c_room_closes_marker = "@";
+const c_room_expiry_marker = "^";
 
 const c_room_open = "open";
 const c_room_closing = "closing";
@@ -456,6 +457,20 @@ function parse_room_entry( unique, owner, remainder )
       entry.unread = parseInt( counts[ 0 ], 10 ) || 0;
 
       var total = ( counts.length > 1 ) ? counts[ 1 ] : "";
+
+      // NOTE: A room whose messages expire has "^<seconds>" last of all (2026-12-14): "0/5^3600", "3/5!@1793341887^86400".
+      // Pinned messages never expire; the rest older than that are left out of a read.
+      var caret = total.indexOf( c_room_expiry_marker );
+
+      if( caret >= 0 )
+      {
+         var expiry = parseInt( total.substring( caret + 1 ), 10 );
+
+         if( !isNaN( expiry ) && ( expiry > 0 ) )
+            entry.expiry = expiry;
+
+         total = total.substring( 0, caret );
+      }
 
       // NOTE: A room with a close time has "@<unix seconds>" after the total and its marker (2026-10-30):
       // "0/5@1793341887", "3/5!@1793341887".
@@ -2020,6 +2035,46 @@ function can_close_room( room, entry, username, is_admin, is_dm, p_now )
    return room_close_state( entry.closes, p_now ) !== c_room_closed;
 }
 
+// NOTE: How long a room's messages last (2026-12-14: "expiry=<seconds>", 0 for always) - its owner or admin, as for posting, but not
+// for a direct message ("A private messages room may not be changed.") nor once it has closed ("This room has been closed.").
+function can_change_expiry( room, entry, username, is_admin, is_dm, p_now )
+{
+   if( is_dm || !can_change_posting( room, entry, username, is_admin ) )
+      return false;
+
+   return room_close_state( entry.closes, p_now ) !== c_room_closed;
+}
+
+// NOTE: "Never" or how long - "After 1 day".
+function expiry_label( seconds )
+{
+   return ( seconds > 0 ) ? "After " + duration_text( seconds ) : "Never";
+}
+
+// NOTE: The owner's choices, shortest first - and the room's own if it is none of them (set from the console, say).
+function expiry_choices( current )
+{
+   var choices = [ 0, 3600, 86400, 7 * 86400, 30 * 86400 ];
+
+   if( ( current > 0 ) && ( choices.indexOf( current ) < 0 ) )
+   {
+      choices.push( current );
+      choices.sort( function( lhs, rhs ) { return lhs - rhs; } );
+   }
+
+   return choices.map( function( seconds ) { return { seconds: seconds, label: expiry_label( seconds ) }; } );
+}
+
+// NOTE: Whether a message has expired - as the node decides it ("irc_fetch_messages.cin"): unpinned, and its unique (when it was first
+// posted, so not moved by an edit) before now less the expiry. "now" is Unix seconds.
+function is_expired( unique, expiry, pinned, now )
+{
+   if( pinned || !( expiry > 0 ) || !/^[0-9]{13,}$/.test( String( unique || "" ) ) )
+      return false;
+
+   return Number( unique ) < ( now - expiry ) * 1000;
+}
+
 // NOTE: Who may be invited to a room or asked to vote in a new poll - everyone known but its maker, and never admin (2026-12-06: the
 // admin account is kept for setting up accounts and keys, not for taking part - General and the Admin room are its only rooms).
 function invitable_names( users, username )
@@ -2247,9 +2302,20 @@ function describe_event( event, label )
          break;
       }
 
+      // NOTE: "_:expiry set to <seconds>" (2026-12-14), 0 when it is cleared.
+      case "expiry":
+      {
+         var lasts = String( event.detail || "" ).match( /^set to ([0-9]+)$/ );
+
+         if( lasts )
+            return ( Number( lasts[ 1 ] ) > 0 ) ? "set messages to expire after " + duration_text( Number( lasts[ 1 ] ) ) : "stopped messages expiring";
+
+         break;
+      }
+
       case "allows":
       {
-         var set = String( event.detail || "" ).match( /^set to (\S+)/ );
+         var set =String( event.detail || "" ).match( /^set to (\S+)/ );
 
          if( set )
             return "set who may post to " + ( posting[ set[ 1 ].toLowerCase( ) ] || set[ 1 ] );
@@ -6012,6 +6078,10 @@ if( typeof module !== "undefined" )
       day_label: day_label,
       room_close_state: room_close_state,
       can_close_room: can_close_room,
+      can_change_expiry: can_change_expiry,
+      expiry_label: expiry_label,
+      expiry_choices: expiry_choices,
+      is_expired: is_expired,
       can_poll_again: can_poll_again,
       invitable_names: invitable_names,
       invitees_option: invitees_option,

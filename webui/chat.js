@@ -4211,6 +4211,9 @@ function on_messages_response( response, asked_for, replace, again, posted )
 
       apply_pinned( result.pinned );
 
+      // NOTE: After the pinned are known, which never expire.
+      drop_expired_rows( );
+
       // NOTE: Admin sees the Admin room as a room, so their invitations come from here
       // rather than from a background read.
       if( is_reserved_room( asked_for ) )
@@ -6322,6 +6325,8 @@ function update_thread_meta( )
    if( changeable && !select.disabled )
       select.value = entry.posts || "any";
 
+   show_expiry( entry, invite, is_dm );
+
    // NOTE: Nobody can be invited to or removed from the Admin room - it is
    // joined automatically - so the control is absent there rather than present and
    // failing. Raised against 0000001 specifically.
@@ -6452,6 +6457,131 @@ async function do_change_posting( )
    update_thread_meta( );
 
    load_rooms( );
+}
+
+// NOTE: How long the room's messages last (2026-12-14) - said once set, and the owner's, or admin's, choice in its place. Left alone
+// while a change is on its way, as posting is.
+function show_expiry( entry, invite, is_dm )
+{
+   var expiry = ( !invite && entry && ( entry.expiry > 0 ) ) ? entry.expiry : 0;
+   var changeable = !invite && can_change_expiry( g_room, entry, ciyam.username, ciyam.is_admin, is_dm );
+
+   set_text( document.getElementById( "room_fact_expiry" ), expiry_label( expiry ) );
+
+   document.getElementById( "room_fact_expiry_row" ).hidden = !changeable && ( expiry === 0 );
+   document.getElementById( "room_fact_expiry" ).hidden = changeable;
+
+   var select = document.getElementById( "room_expiry_select" );
+
+   select.hidden = !changeable;
+
+   if( !changeable || select.disabled )
+      return;
+
+   var choices = expiry_choices( expiry );
+   var drawn = choices.map( function( choice ) { return choice.seconds; } ).join( "," );
+
+   if( select.dataset.choices !== drawn )
+   {
+      select.textContent = "";
+
+      choices.forEach( function( choice )
+      {
+         var option = document.createElement( "option" );
+
+         option.value = String( choice.seconds );
+         option.textContent = choice.label;
+
+         select.appendChild( option );
+      } );
+
+      select.dataset.choices = drawn;
+   }
+
+   select.value = String( expiry );
+}
+
+// NOTE: The node posts ":expiry set to <seconds>" into the room. Read whole again after, as what has expired is left out of a read -
+// and comes back when the expiry is cleared or made longer.
+async function do_change_expiry( )
+{
+   var select = document.getElementById( "room_expiry_select" );
+
+   var room = g_room;
+   var entry = find_room( room );
+   var seconds = parseInt( select.value, 10 ) || 0;
+
+   if( !entry || ( seconds === ( entry.expiry || 0 ) ) )
+      return;
+
+   select.disabled = true;
+
+   ciyam.error = "";
+
+   var answer = await serialised( function( )
+   {
+      return answer_of( function( take ) { return ciyam.update_message_room( room, "expiry=" + seconds, take ); } );
+   } );
+
+   select.disabled = false;
+
+   if( is_error_response( answer ) || ( ciyam.error !== "" ) )
+   {
+      show_alert( error_text( is_error_response( answer ) ? answer : ciyam.error ), "is-error" );
+
+      select.value = String( entry.expiry || 0 );
+
+      return;
+   }
+
+   if( seconds > 0 )
+      entry.expiry = seconds;
+   else
+      delete entry.expiry;
+
+   if( room === g_room )
+      load_messages( "from=" + c_with_deletes + "0", true );
+
+   load_rooms( );
+}
+
+// NOTE: Messages that expire while shown (2026-12-14) - a read leaves them out, but a read only adds and redraws, so those drawn are
+// taken away here: unpinned, and first posted before now less the room's expiry. Not one being edited; a day left empty goes too.
+function drop_expired_rows( )
+{
+   var entry = find_room( g_room );
+
+   if( !entry || !( entry.expiry > 0 ) )
+      return;
+
+   var list = document.getElementById( "message_list" );
+   var now = Math.floor( Date.now( ) / 1000 );
+
+   var dropped = 0;
+
+   list.querySelectorAll( ":scope > [data-unique]" ).forEach( function( row )
+   {
+      var unique = row.dataset.unique;
+
+      if( ( unique !== g_edit_unique ) && is_expired( unique, entry.expiry, is_pinned( unique ), now ) )
+      {
+         row.remove( );
+
+         ++dropped;
+      }
+   } );
+
+   if( dropped === 0 )
+      return;
+
+   list.querySelectorAll( ":scope > .chat-day" ).forEach( function( day )
+   {
+      if( list.querySelector( ":scope > [data-day=\"" + day.dataset.day + "\"]:not( .chat-day ):not( .chat-notice-run )" ) === null )
+         day.remove( );
+   } );
+
+   regroup_thread( );
+   render_seen_markers( );
 }
 
 // NOTE: The close field offers from now to the present close time, if any - the server refuses a time in the past and

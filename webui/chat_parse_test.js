@@ -180,6 +180,55 @@ check( "locked marker before a close time", closing_shut.posts, "none" );
 check( "total before a marker and a close time", closing_own.total, 47 );
 check( "no close time, none read", open_room.closes, undefined );
 
+heading( "room message expiry" );
+
+var expiring_room = cp.parse_message_line( "0000000000001 admin #0000002 0/5^3600 General" );
+var expiring_all = cp.parse_message_line( "0000000000001 admin #0000003 3/47!@1793341887^86400 Owner Only" );
+var expiring_poll = cp.parse_message_line( "0000000000001 admin #0000005 2/9?^60 Lunch vote" );
+
+check( "expiry read", expiring_room.expiry, 3600 );
+check( "total before an expiry", expiring_room.total, 5 );
+check( "name past an expiry", expiring_room.name, "General" );
+check( "posts open with an expiry", expiring_room.posts, "any" );
+check( "expiry after a marker and a close time", [ expiring_all.expiry, expiring_all.closes, expiring_all.posts, expiring_all.total ],
+ [ 86400, 1793341887, "own", 47 ] );
+check( "reactions only marker before an expiry", [ expiring_poll.posts, expiring_poll.expiry ], [ "react", 60 ] );
+check( "no expiry, none read", open_room.expiry, undefined );
+check( "a zero expiry is none", cp.parse_message_line( "0000000000001 admin #0000002 0/5^0 General" ).expiry, undefined );
+
+var ev_expiry = cp.parse_system_event( ":expiry set to 3600" );
+check( "expiry verb", [ ev_expiry.verb, ev_expiry.detail ], [ "expiry", "set to 3600" ] );
+check( "- said as how long", cp.describe_event( ev_expiry ), "set messages to expire after 1 hour" );
+check( "- a day", cp.describe_event( cp.parse_system_event( ":expiry set to 86400" ) ), "set messages to expire after 1 day" );
+check( "- cleared", cp.describe_event( cp.parse_system_event( ":expiry set to 0" ) ), "stopped messages expiring" );
+check( "- not as expected keeps its detail", cp.describe_event( cp.parse_system_event( ":expiry soon" ) ), "expiry soon" );
+
+check( "expiry label, none", cp.expiry_label( 0 ), "Never" );
+check( "expiry label, a week", cp.expiry_label( 7 * 86400 ), "After 7 days" );
+check( "expiry choices", cp.expiry_choices( 0 ).map( function( c ) { return c.seconds; } ), [ 0, 3600, 86400, 604800, 2592000 ] );
+check( "- the room's own put in its place", cp.expiry_choices( 7200 ).map( function( c ) { return c.label; } ),
+ [ "Never", "After 1 hour", "After 2 hours", "After 1 day", "After 7 days", "After 30 days" ] );
+check( "- one of them not repeated", cp.expiry_choices( 86400 ).length, 5 );
+
+var expiry_owned = { owner: "alice", posts: "any" };
+var expiry_now = new Date( 2026, 11, 14, 12, 0, 0 );
+
+check( "the owner may change expiry", cp.can_change_expiry( "0000005", expiry_owned, "alice", false, false, expiry_now ), true );
+check( "- admin too", cp.can_change_expiry( "0000005", expiry_owned, "admin", true, false, expiry_now ), true );
+check( "- not a member", cp.can_change_expiry( "0000005", expiry_owned, "bob", false, false, expiry_now ), false );
+check( "- nor in a direct message", cp.can_change_expiry( "0000005", expiry_owned, "alice", false, true, expiry_now ), false );
+check( "- General can", cp.can_change_expiry( "0000002", expiry_owned, "admin", true, false, expiry_now ), true );
+check( "- nor once closed", cp.can_change_expiry( "0000005", { owner: "alice", closes: Math.floor( expiry_now.getTime( ) / 1000 ) - 1 },
+ "alice", false, false, expiry_now ), false );
+
+var expiry_at = 1797000000;
+
+check( "expired - older than the expiry", cp.is_expired( "1796996399000", 3600, false, expiry_at ), true );
+check( "- not at the very time", cp.is_expired( "1796996400000", 3600, false, expiry_at ), false );
+check( "- not when pinned", cp.is_expired( "1796996399000", 3600, true, expiry_at ), false );
+check( "- not without an expiry", cp.is_expired( "1796996399000", 0, false, expiry_at ), false );
+check( "- not without a unique", cp.is_expired( "", 3600, false, expiry_at ), false );
+
 // NOTE: Friday 6 November 2026, 17:00 local, against a fixed "now".
 var close_at = Math.floor( new Date( 2026, 10, 6, 17, 0, 0 ).getTime( ) / 1000 );
 
