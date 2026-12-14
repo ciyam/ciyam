@@ -236,14 +236,27 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                      ROOM_NO=@padlen:$ROOM_LEN,0:$ROOM_NO
                   @endif
 
-                  &Enter New Room Name: :NAME=
+                  &Enter New Room Name (or =<user_or_value>): :NAME=
                   @ifdef $NAME
                   @{
-                     .run_script !irc_add_room "@name=%ROOM_NO%_$NAME"
+                     FIRST=@substr:0,1:$NAME
+
+                     ROOM_ASSIGN=
+
+                     @ifeq "$FIRST" "="
+                        ROOM_ASSIGN=1
+                     @endif
+
+                     @ifdef $ROOM_ASSIGN
+                        .run_script !irc_add_room "@name=%ROOM_NO%$NAME"
+                     @else
+                        .run_script !irc_add_room "@name=%ROOM_NO%_$NAME"
+                     @endif
+
                      @ifdef $ERROR
                         ERROR=
                      @else
-                        ROOM_RENAME=1
+                        ROOM_CHANGED=1
                      @endif
                   @}
                   @endif
@@ -1567,10 +1580,16 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
       @{
          @ifdef $SHOW_CHANGED
          @{
-            @ifdef $ROOM_RENAME
+            @ifdef $ROOM_CHANGED
             @{
-               ROOM_RENAME=
-               #(room renamed)
+               @ifdef $ROOM_ASSIGN
+                  #(room changed)
+               @else
+                  #(room renamed)
+               @endif
+
+               ROOM_ASSIGN=
+               ROOM_CHANGED=
             @}
             @else
                #(found new messages)
