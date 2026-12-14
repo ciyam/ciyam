@@ -87,6 +87,8 @@
 
    --color-chat-accent: var(--color-accent-500);
    --color-chat-accent-deep: #4351d4;
+   --color-chat-feature: var(--color-accent-600);
+   --color-chat-feature-hover: var(--color-accent-700);
 
    /* ------------------------------------------------------------------
       Chat status colours.
@@ -256,6 +258,8 @@
       --color-chat-text-ghost: var(--color-cool-750);
 
       --color-chat-accent-deep: #8f9bff;
+      --color-chat-feature: var(--color-accent-600);
+      --color-chat-feature-hover: var(--color-accent-500);
 
       --color-chat-online: #4cc38a;
       --color-chat-online-text: #4cc38a;
@@ -315,6 +319,8 @@
    --color-chat-text-ghost: var(--color-cool-750);
 
    --color-chat-accent-deep: #8f9bff;
+   --color-chat-feature: var(--color-accent-600);
+   --color-chat-feature-hover: var(--color-accent-500);
 
    --color-chat-online: #4cc38a;
    --color-chat-online-text: #4cc38a;
@@ -373,6 +379,8 @@
    --color-chat-text-ghost: var(--color-cool-550);
 
    --color-chat-accent-deep: #4351d4;
+   --color-chat-feature: var(--color-accent-600);
+   --color-chat-feature-hover: var(--color-accent-700);
 
    --color-chat-online: #2f9e6e;
    --color-chat-online-text: #2f8f68;

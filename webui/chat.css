@@ -759,27 +759,37 @@ button.chat-avatar:hover
    font-family: var(--font-family-chat-mono);
 }
 
-.chat-btn--accent
+/* NOTE: A featured action - "--accent" where it sits among others (Invite, Create a room), "--solid" a dialog's main action,
+   "--primary" the larger one of a page or a step. All solid, white on the accent (the UI review, 2026-12-03: the pale accent read as
+   disabled; 2026-12-15: Invite still did not stand out, and a hover a shade off the same colour could hardly be seen). Darker on
+   hover in a light theme and lighter in a dark one, lifted by a shadow either way. */
+.chat-btn--accent,
+.chat-btn--solid,
+.chat-btn--primary
 {
-   border-color: var(--color-chat-border-selected);
-   background: var(--color-chat-bg-selected);
-   color: var(--color-chat-accent-deep);
-   font-weight: 600;
-}
-
-/* NOTE: A dialog's main action, solid (the UI review, 2026-12-03: the pale accent read as disabled). */
-.chat-btn--solid
-{
-   border-color: var(--color-chat-accent);
-   background: var(--color-chat-accent);
+   border-color: var(--color-chat-feature);
+   background: var(--color-chat-feature);
    color: #ffffff;
    font-weight: 600;
+   text-decoration: none;
+   transition: background-color 0.12s, border-color 0.12s, box-shadow 0.12s;
 }
 
-.chat-btn--solid:hover:not( :disabled )
+.chat-btn--accent:hover:not( :disabled ),
+.chat-btn--solid:hover:not( :disabled ),
+.chat-btn--primary:hover:not( :disabled )
 {
-   border-color: var(--color-accent-600);
-   background: var(--color-accent-600);
+   border-color: var(--color-chat-feature-hover);
+   background: var(--color-chat-feature-hover);
+   box-shadow: 0 2px 8px color-mix( in srgb, var(--color-chat-feature) 45%, transparent );
+}
+
+.chat-btn--accent:focus-visible,
+.chat-btn--solid:focus-visible,
+.chat-btn--primary:focus-visible
+{
+   outline: 2px solid var(--color-chat-feature);
+   outline-offset: 2px;
 }
 
 .chat-btn--solid:disabled
@@ -792,15 +802,7 @@ button.chat-avatar:hover
    height: 44px;
    padding: 0 20px;
    border: 0;
-   background: var(--color-chat-accent);
-   color: #ffffff;
    font-size: var(--font-size-chat-body);
-   font-weight: 600;
-}
-
-.chat-btn--primary:hover
-{
-   background: var(--color-accent-600);
 }
 
 /* NOTE: Leaving a room, from Room Details - asked again in place (2026-10-12). */
