@@ -2315,7 +2315,7 @@ function describe_event( event, label )
 
       case "allows":
       {
-         var set =String( event.detail || "" ).match( /^set to (\S+)/ );
+         var set = String( event.detail || "" ).match( /^set to (\S+)/ );
 
          if( set )
             return "set who may post to " + ( posting[ set[ 1 ].toLowerCase( ) ] || set[ 1 ] );
@@ -2609,7 +2609,7 @@ function encryption_badge( note, others, kind, owner, room_owner, known )
    else if( add !== null )
       reason = "add " + add[ 1 ] + "'s contact code to encrypt it";
    else if( reason === "encrypt it in Chat Details" )
-      reason = ( ( kind === "group" ) || owner ) ? "make a room key from the ⋮ menu to encrypt it" : member_key_hint( room_owner, known );
+      reason = owner ? "make a room key from the ⋮ menu to encrypt it" : member_key_hint( room_owner, known );
 
    return { locked: false, label: "Not encrypted", detail: reason.charAt( 0 ).toUpperCase( ) + reason.substring( 1 ) + "." };
 }

@@ -613,7 +613,7 @@ ok   - nothing to offer: encrypted, a room key to make, keys unread, or not yet 
 ok   the encryption badge - none while the keys are read, or where it cannot be encrypted
 ok   - encrypted, and who can read it
 ok   - not encrypted, and what would encrypt it
-ok   - a room with no key: for its owner, for anyone else, and a group's direct message
+ok   - a room with no key: for its owner, for anyone else, and a group's direct message - only its owner can make one
 ok   - a member: where the owner's key comes from, and what it needs (2026-11-02)
 ok   the owner's room key in their direct message - the newest for the room, from them
 ok   - none from the owner, or none for the room

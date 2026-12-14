@@ -1239,11 +1239,13 @@ check( "- not encrypted, and what would encrypt it", [
  cp.encryption_badge( "not encrypted - set up your keys on My account", [ ], "room", false ).detail,
  cp.encryption_badge( "not encrypted - your keys could not be read just now; reload to try again", [ ], "room", false ).detail ],
  [ "Add verify-a's contact code to encrypt it.", "Set up your keys to encrypt it.", "Your keys couldn't be read - reload to try again." ] );
-check( "- a room with no key: for its owner, for anyone else, and a group's direct message", [
+check( "- a room with no key: for its owner, for anyone else, and a group's direct message - only its owner can make one", [
  cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ ], "room", true ),
  cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ ], "room", false ).detail,
- cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ "a", "b" ], "group", false ).detail ],
+ cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ "a", "b" ], "group", false ).detail,
+ cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ "a", "b" ], "group", true ).detail ],
  [ { locked: false, label: "Not encrypted", detail: "Make a room key from the ⋮ menu to encrypt it." },
+ "For the room key, you and the owner need each other's contact codes.",
  "For the room key, you and the owner need each other's contact codes.", "Make a room key from the ⋮ menu to encrypt it." ] );
 check( "- a member: where the owner's key comes from, and what it needs (2026-11-02)", [
  cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ ], "room", false, "damon", true ).detail,
