@@ -73,7 +73,7 @@ review storage-modules [<id>/enums|lists|views[/<item_id>]]
 review storage-strings <id>
 review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]
 update user *** password=<password>
-update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>
+update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>|expiry=<seconds>
 update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>
 Check for messages and attempt to create a non-special message and then create a new room.
 IRC usage is not currently available.
@@ -271,7 +271,7 @@ review storage-modules [<id>/enums|lists|views[/<item_id>]]
 review storage-strings <id>
 review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]
 update user <pin> keys={REPLACE|RESTORE}|password=<password>
-update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>
+update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>|expiry=<seconds>
 update setting <name> value=<value>
 update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>
 100 Meta
