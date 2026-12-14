@@ -47,6 +47,8 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
    POLL_EMOJI=📊
    WARN_EMOJI=⚠️
 
+   NEW_SECRET=
+
    UNLOCK_SCRIPT=.irc_$USER.unlock
    STORED_SECRET=.irc_$USER.secret
 
@@ -57,14 +59,24 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
    @else
    @{
       EXISTS_SECRET=@files:$LOCAL_FILES_DIR:$STORED_SECRET
+
       @ifndef $EXISTS_SECRET
       @{
+         NEW_SECRET=$LOCAL_FILES_DIR/$STORED_SECRET
+
          ~touch $LOCAL_FILES_DIR/$STORED_SECRET
          ~chmod 600 $LOCAL_FILES_DIR/$STORED_SECRET
          ~xxd -l 16 -p /dev/urandom > $LOCAL_FILES_DIR/$STORED_SECRET
       @}
       @endif
-      SECRET_ENTROPY=@file:$LOCAL_FILES_DIR/$STORED_SECRET
+
+      EXISTS_SECRET=@files:$LOCAL_FILES_DIR:$STORED_SECRET
+
+      @ifndef $EXISTS_SECRET
+         NEW_SECRET=
+      @else
+         SECRET_ENTROPY=@file:$LOCAL_FILES_DIR/$STORED_SECRET
+      @endif
    @}
    @endif
 
@@ -139,6 +151,17 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
       @endif
 
       .run_script !irc_join "@name=$USER,@room=$ROOM"
+
+      ; NOTE: If a secret was just created then
+      ; will remove it (assumes that an invalid
+      ; username might be the issue).
+      @ifdef $IS_NEW
+         @ifdef $ERROR
+            @ifdef $NEW_SECRET
+               ~rm $NEW_SECRET
+            @endif
+         @endif
+      @endif
    @}
    @endif
 
