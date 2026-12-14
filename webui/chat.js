@@ -1538,6 +1538,7 @@ async function do_disconnect( already_ended )
    g_start_point = "";
    g_typing_sent_at = 0;
    g_typing_members = [ ];
+   g_expiry_asked = null;
 
    // NOTE: Nor who was typing - the line left in the list for the next account to see (found by review).
    show_typing( );
@@ -6461,9 +6462,24 @@ async function do_change_posting( )
 
 // NOTE: How long the room's messages last (2026-12-14) - said once set, and the owner's, or admin's, choice in its place. Left alone
 // while a change is on its way, as posting is.
+// NOTE: The node answers a change before its script has kept it, so a listing just after can still have the old expiry - what was
+// asked for is shown until a listing agrees, or for "c_expiry_asked_ms" at most (found by the suite: it flicked back to Never).
+const c_expiry_asked_ms = 15000;
+
+var g_expiry_asked = null;
+
 function show_expiry( entry, invite, is_dm )
 {
    var expiry = ( !invite && entry && ( entry.expiry > 0 ) ) ? entry.expiry : 0;
+
+   if( !invite && ( g_expiry_asked !== null ) && ( g_expiry_asked.room === g_room ) )
+   {
+      if( ( expiry === g_expiry_asked.seconds ) || ( Date.now( ) - g_expiry_asked.at > c_expiry_asked_ms ) )
+         g_expiry_asked = null;
+      else
+         expiry = g_expiry_asked.seconds;
+   }
+
    var changeable = !invite && can_change_expiry( g_room, entry, ciyam.username, ciyam.is_admin, is_dm );
 
    set_text( document.getElementById( "room_fact_expiry" ), expiry_label( expiry ) );
@@ -6533,6 +6549,8 @@ async function do_change_expiry( )
 
       return;
    }
+
+   g_expiry_asked = { room: room, seconds: seconds, at: Date.now( ) };
 
    if( seconds > 0 )
       entry.expiry = seconds;
