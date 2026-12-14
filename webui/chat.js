@@ -2235,11 +2235,30 @@ function set_text( node, text )
       node.textContent = text;
 }
 
+// NOTE: The room is read - joined, with a token from an invitation - whatever goes wrong in drawing it (2026-12-15: a page whose markup
+// and script were of different versions, a node's files part way through being updated, threw before the read; its next poll then read
+// a room not yet joined without the token, and the node said "Unknown room ... (or not joined)"). The error still goes on to be seen.
 function select_room( room, token )
 {
    if( room === "" )
       return;
 
+   try
+   {
+      draw_room( room );
+   }
+   finally
+   {
+      // NOTE: A token is only supplied when joining from an invitation. It goes
+      // in "from", which is how the server recognises a join token.
+      if( g_room === room )
+         load_messages( ( token !== "" ) ? ( "from=" + token ) : "from=0", true );
+   }
+}
+
+// NOTE: The room made the open one and drawn, before it is read ("select_room( )").
+function draw_room( room )
+{
    chat_list_mode( false );
 
    // NOTE: An edit open in the last room is given up - its text is that room's (found by review, 2026-10-15).
@@ -2324,10 +2343,6 @@ function select_room( room, token )
    render_rooms( true );
    render_composer( );
    apply_posting_rules( );
-
-   // NOTE: A token is only supplied when joining from an invitation. It goes
-   // in "from", which is how the server recognises a join token.
-   load_messages( ( token !== "" ) ? ( "from=" + token ) : "from=0", true );
 }
 
 // NOTE: Whether the open room is a direct message - named as one, by an owner it names, and
