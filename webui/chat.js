@@ -6632,12 +6632,9 @@ async function do_change_expiry( )
       return;
    }
 
+   // NOTE: The listing's entry is left as it is - only a listing with the new expiry ends what was asked for being shown (found by
+   // review: set here, the next redraw took it as the listing agreeing, and the listing after could still flick it back).
    g_expiry_asked = { room: room, seconds: seconds, at: Date.now( ) };
-
-   if( seconds > 0 )
-      entry.expiry = seconds;
-   else
-      delete entry.expiry;
 
    if( room === g_room )
       load_messages( "from=" + c_with_deletes + "0", true );
