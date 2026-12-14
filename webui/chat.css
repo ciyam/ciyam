@@ -2485,10 +2485,55 @@ button.chat-avatar:hover
    cursor: progress;
 }
 
+/* NOTE: The room's own facts and settings in two columns, labels then values (2026-12-15: each row had laid itself out, so
+   nothing lined up). The owner's choices fill the value column; plain values start where a choice's words do. */
+.chat-room-facts--settings
+{
+   grid-template-columns: max-content minmax( 0, 1fr );
+   column-gap: 12px;
+   row-gap: 8px;
+}
+
+.chat-room-facts--settings .chat-room-fact
+{
+   display: grid;
+   grid-template-columns: subgrid;
+   grid-column: 1 / -1;
+   align-items: center;
+   min-height: 26px;
+}
+
+.chat-room-facts--settings .chat-room-fact[hidden]
+{
+   display: none;
+}
+
+.chat-room-facts--settings .chat-room-fact dd
+{
+   padding-left: 11px;
+   text-align: left;
+}
+
+.chat-room-facts--settings .chat-room-fact dd:has( > select:not( [hidden] ) )
+{
+   padding-left: 0;
+}
+
+.chat-room-facts--settings .chat-room-posts
+{
+   width: 100%;
+}
+
+/* NOTE: Each line of buttons fills the panel's width, as the choices above and the close field below do. */
 .chat-room-panel .chat-owner-actions
 {
    flex-wrap: wrap;
    margin: 12px 16px 0;
+}
+
+.chat-room-panel .chat-owner-actions .chat-btn
+{
+   flex: 1 1 auto;
 }
 
 .chat-owner-actions

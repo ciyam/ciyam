@@ -571,7 +571,7 @@ http://www.opensource.org/licenses/mit-license.php.
                    onclick="do_encryption_action( event )" hidden></button>
                </div>
             </div>
-            <dl class="chat-room-facts">
+            <dl class="chat-room-facts chat-room-facts--settings">
                <div class="chat-room-fact" id="room_fact_owner_row"><dt>Owner</dt><dd id="room_fact_owner"></dd></div>
                <!-- NOTE: The owner, or admin, can change who may post; everyone else sees it. -->
                <div class="chat-room-fact" id="room_fact_posts_row"><dt><label for="room_posts_select">Posting</label></dt><dd>
@@ -585,7 +585,7 @@ http://www.opensource.org/licenses/mit-license.php.
                   </select>
                </dd></div>
                <!-- NOTE: How long messages last (2026-12-14) - shown once set; the owner, or admin, changes it. Pinned ones stay. -->
-               <div class="chat-room-fact" id="room_fact_expiry_row" hidden><dt><label for="room_expiry_select">Messages expire</label></dt><dd>
+               <div class="chat-room-fact" id="room_fact_expiry_row" hidden><dt><label for="room_expiry_select">Expiry</label></dt><dd>
                   <span id="room_fact_expiry"></span>
                   <select class="chat-room-posts" id="room_expiry_select" onchange="do_change_expiry( )" title="Pinned messages never expire" hidden>
                   </select>
