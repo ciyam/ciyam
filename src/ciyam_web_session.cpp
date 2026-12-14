@@ -5305,7 +5305,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            value.erase( 0, pos + 1 );
                         }
 
-                        // NOTE: A PIN prefixed with '!' resets that existing user so that it
+                        // NOTE: A PIN prefixed with '!' resets an existing user so that it
                         // can be claimed again (with a new password) keeping its username.
                         if( !pin.empty( ) && ( pin[ 0 ] == '!' ) )
                         {
@@ -5321,9 +5321,17 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                         if( ( check == c_admin ) || ( check == c_ciyam_tag ) )
                            // FUTURE: This message should be handled as a server string message.
-                           error = "Invalid attempt to nonimate a reserved user name.";
+                           error = "Invalid attempt to nominate a reserved username.";
                         else
-                           nominated_username = value;
+                        {
+                           regex_chain rec( "^[a-z][-a-z0-9]+$&&^.*[a-z0-9]$&&^[-a-z0-9]{3,12}$" );
+
+                           if( ( rec.search( check ) != 0 ) || ( check.find( "--" ) != string::npos ) )
+                              // FUTURE: This message should be handled as a server string message.
+                              error = "Username must be 3 to 12 characters: a-z, 0-9 and single hyphens (starting with a letter).";
+                           else
+                              nominated_username = value;
+                        }
                      }
 
                      if( option_parameters.size( ) > valid_options )
