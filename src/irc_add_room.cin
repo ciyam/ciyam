@@ -78,7 +78,7 @@ RETURN=
       @ifdef $POS
       @{
          EXISTING=@substr:0,$POS:$NAME
-         .=regex "^(0[0-9]{6})$$" "$EXISTING"
+         .=regex "^(0[0-9]{6})$" "$EXISTING"
          @ifeq "$OUTPUT" "$EXISTING"
          @{
             @ifeq "$EXISTING" "0000000"
@@ -147,7 +147,7 @@ RETURN=
       @else
       @{
          ; NOTE: Room name is between five and fifty characters including letters, numbers and some specials.
-         .regex -chain "^[a-zA-Z][-+&()' a-zA-Z0-9]+$$&&^.*[)a-zA-Z0-9]$$&&^[-+&()' a-zA-Z0-9]{5,50}$$" "$NAME"
+         .regex -chain "^[a-zA-Z][-+&()' a-zA-Z0-9]+$&&^.*[)a-zA-Z0-9]$&&^[-+&()' a-zA-Z0-9]{5,50}$" "$NAME"
          NAME_CHECK=$OUTPUT
 
          @ifdef $NAME_CHECK

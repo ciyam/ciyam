@@ -39,7 +39,7 @@
 
       IDENTITY=@repstr:.log/:$NEXT_LOG_FILE
 
-      .regex "^[a-f0-9]{9}$$" $IDENTITY
+      .regex "^[a-f0-9]{9}$" $IDENTITY
 
       @ifdef $OUTPUT
       @{

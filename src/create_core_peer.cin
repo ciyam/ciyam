@@ -87,12 +87,12 @@ NUM_ARGS=0
             ERROR=Invalid external QR Code.
          @else
          @{
-            .regex "^[a-f0-9]{9}$$" $EXT_IDENTITY
+            .regex "^[a-f0-9]{9}$" $EXT_IDENTITY
             @ifneq "$OUTPUT" "$EXT_IDENTITY"
                ERROR=Invalid external QR Code.
             @else
             @{
-               .regex "^[a-f0-9]{9}$$" $EXT_PSEUDO_ID
+               .regex "^[a-f0-9]{9}$" $EXT_PSEUDO_ID
                @ifneq "$OUTPUT" "$EXT_PSEUDO_ID"
                   ERROR=Invalid external QR Code.
                @endif
