@@ -418,6 +418,7 @@ RETURN=
          @ifndef $IS_WEB_SESSION
          @{
             FIRST=@substr:0,1:$MSG_AUTHOR
+
             @ifeq "$FIRST" "_"
             @{
                EXTRA=!
@@ -580,6 +581,29 @@ RETURN=
             .system_variable @keyed_irc_%ROOM%_MP:$MSG_UNIQUE
             @ifdef $OUTPUT
                NEXT_MESSAGE=
+            @else
+            @{
+               ; NOTE: Checks "@irc_lasts_<room>"
+               ; and skips every unpinned message
+               ; found that is less than the unix
+               ; time minus the value (if found).
+               .system_variable @irc_lasts_$ROOM
+               @ifdef $OUTPUT
+               @{
+                  LASTS=$OUTPUT
+
+                  NOW=@unix:
+
+                  OLDEST_UNIQUE=@$NOW-$LASTS
+
+                  OLDEST_UNIQUE=%OLDEST_UNIQUE%000
+
+                  @if $MSG_UNIQUE #< $OLDEST_UNIQUE
+                     NEXT_MESSAGE=
+                  @endif
+               @}
+               @endif
+            @}
             @endif
          @}
          @endif
