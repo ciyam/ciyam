@@ -21,6 +21,7 @@ RETURN=
    NAME=$1
    USER=$2
 
+   LASTS=
    POSTS=
    ASSIGN=
    PRIVATE=
@@ -50,6 +51,7 @@ RETURN=
    @{
       EXISTING=@substr:0,$POS:$NAME
       NAME=@substr:$POS+1:$NAME
+
       ASSIGN=1
       ASSIGN_OR_PRIVATE=1
    @}
@@ -84,10 +86,7 @@ RETURN=
             @ifeq "$EXISTING" "0000000"
                EXISTING=
             @else
-            @{
-               POS=@$POS+1
-               NAME=@substr:$POS:$NAME
-            @}
+               NAME=@substr:$POS+1:$NAME
             @endif
          @}
          @else
@@ -226,9 +225,11 @@ RETURN=
             @ifdef $ASSIGN
             @{
                FIRST=@substr:0,1:$NAME
+
                @ifeq "$FIRST" "~"
                @{
                   CLOSE=1
+
                   WHEN=@substr:1,10:$NAME
 
                   ; NOTE: If the WHEN for a CLOSE
@@ -254,9 +255,21 @@ RETURN=
                      ERROR=This room may not be closed.
                   @endif
                @}
+               @elif "$FIRST" = "^"
+               @{
+                  LASTS=1
+
+                  NAME=@substr:1:$NAME
+
+                  .regex "^([0-9]{1,10})$" "$NAME"
+                  @ifneq "$NAME" "$OUTPUT"
+                     ERROR=Expiry must be a valid number of seconds.
+                  @endif
+               @}
                @elif "$FIRST" = "@"
                @{
                   POSTS=1
+
                   NAME=@substr:1:$NAME
                   @ifneq "$NAME" "ANY"
                   @{
@@ -337,6 +350,7 @@ RETURN=
                @ifdef $EXISTING
                @{
                   ADMIN_OR_OWNER=
+
                   @ifeq "$USER" "admin"
                      ADMIN_OR_OWNER=1
                   @endif
@@ -393,22 +407,32 @@ RETURN=
                      @}
                      @else
                      @{
-                        @ifdef $POSTS
-                           .system_variable @irc_posts_$EXISTING "$NAME"
+                        @ifdef $LASTS
+                           @ifeq "$NAME" "0"
+                              .system_variable @irc_lasts_$EXISTING ""
+                           @else
+                              .system_variable @irc_lasts_$EXISTING "$NAME"
+                           @endif
                         @else
                         @{
-                           @ifdef $ASSIGN
-                           @{
-                              .system_variable @irc_owner_$EXISTING
-                              OLD_NAME=$OUTPUT
-                              .system_variable @irc_owner_$EXISTING "$NAME"
-                           @}
+                           @ifdef $POSTS
+                              .system_variable @irc_posts_$EXISTING "$NAME"
                            @else
                            @{
-                              .system_variable @irc_names_$EXISTING
-                              OLD_NAME=$OUTPUT
+                              @ifdef $ASSIGN
+                              @{
+                                 .system_variable @irc_owner_$EXISTING
+                                 OLD_NAME=$OUTPUT
+                                 .system_variable @irc_owner_$EXISTING "$NAME"
+                              @}
+                              @else
+                              @{
+                                 .system_variable @irc_names_$EXISTING
+                                 OLD_NAME=$OUTPUT
 
-                              .system_variable @irc_names_$EXISTING "$NAME"
+                                 .system_variable @irc_names_$EXISTING "$NAME"
+                              @}
+                              @endif
                            @}
                            @endif
                         @}
@@ -468,10 +492,16 @@ RETURN=
                         MESSAGE=@strlit:closes set to $WHEN
                      @else
                      @{
-                        @ifdef $ASSIGN
-                           MESSAGE=@strlit:assign '$OLD_NAME' to '$NAME'
+                        @ifdef $LASTS
+                           MESSAGE=@strlit:expiry set to $NAME
                         @else
-                           MESSAGE=@strlit:rename '$OLD_NAME' to '$NAME'
+                        @{
+                           @ifdef $ASSIGN
+                              MESSAGE=@strlit:assign '$OLD_NAME' to '$NAME'
+                           @else
+                              MESSAGE=@strlit:rename '$OLD_NAME' to '$NAME'
+                           @endif
+                        @}
                         @endif
                      @}
                      @endif
