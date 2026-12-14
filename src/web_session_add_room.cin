@@ -39,7 +39,7 @@ NUM_ARGS=0
       ; to rename the room instead.
       @ifdef $NAMES
       @{
-         .regex "^(0[0-9]{6})$$" "$NAMES"
+         .regex "^(0[0-9]{6})$" "$NAMES"
          @ifeq "$NAMES" "$OUTPUT"
          @{
             RENAME=1

@@ -19,7 +19,7 @@ ADMIN_ACCESS_FILE=@files::.web_access_admin
 
       @ifdef $PIN
       @{
-         .=regex "^[0-9]{5}$$" "$PIN"
+         .=regex "^[0-9]{5}$" "$PIN"
          @ifneq "$PIN" "$OUTPUT"
             ERROR=Provided PIN "$PIN" is not valid.
          @endif

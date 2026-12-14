@@ -169,8 +169,7 @@ RETURN=
       ; but only between the start and ending characters and may not be repeated.
       ; The regex "chain" handles all of these conditions excepting the final one
       ; which is provided using the "@repstr" environment variable function.
-
-      .regex -chain "^[a-z][-a-z0-9]+$$&&^.*[a-z0-9]$$&&^[-a-z0-9]{3,12}$$" "$USER"
+      .regex -chain "^[a-z][-a-z0-9]+$&&^.*[a-z0-9]$&&^[-a-z0-9]{3,12}$" "$USER"
       USER_CHECK=$OUTPUT
       @ifdef $USER_CHECK
          USER_CHECK=@repstr:--/-:$USER_CHECK
