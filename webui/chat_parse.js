@@ -2574,9 +2574,9 @@ function member_key_hint( room_owner, known )
    var name = String( room_owner || "" ) || "the owner";
 
    if( !known )
-      return "For a room key from " + name + ", each of you needs the other in Contacts on My account";
+      return "For the room key, you and " + name + " need each other's contact codes";
 
-   return "A room key from " + name + " is passed to you once they have your contact code too, and you are asked to accept it";
+   return "The room key comes from " + name + " once they have your contact code";
 }
 
 // NOTE: The badge at the right of a room's bar and the row at the top of its details (2026-11-02: in the line under the
@@ -2591,22 +2591,25 @@ function encryption_badge( note, others, kind, owner, room_owner, known )
    if( value === "" )
       return null;
 
+   // NOTE: Said briefly (2026-12-15) - the label says whether it is encrypted, so the detail only who can read it, or what would.
    if( value === "encrypted" )
-      return { locked: true, label: "Encrypted", detail: "Only you and " + name_list( others || [ ] ) + " can read this conversation." };
+      return { locked: true, label: "Encrypted", detail: "Only you and " + name_list( others || [ ] ) + " can read it." };
 
    if( value === "encrypted with the room key" )
-      return { locked: true, label: "Encrypted", detail: "Encrypted with the room key - only those who have it can read what is posted here." };
+      return { locked: true, label: "Encrypted", detail: "Only those with the room key can read it." };
 
    var reason = value.replace( /^not encrypted - /, "" );
 
-   if( reason === "encrypt it in Chat Details" )
-   {
-      if( kind === "group" )
-         reason = "messages here are sent as they are - encrypt it with Room key in the details";
-      else
-         reason = "messages here are sent as they are" + ( owner ? " - make a room key with Room key in the details"
-          : ". " + member_key_hint( room_owner, known ) );
-   }
+   var add = /^add (.+)'s contact code to Contacts on My account$/.exec( reason );
+
+   if( reason === "set up your keys on My account" )
+      reason = "set up your keys to encrypt it";
+   else if( reason === "your keys could not be read just now; reload to try again" )
+      reason = "your keys couldn't be read - reload to try again";
+   else if( add !== null )
+      reason = "add " + add[ 1 ] + "'s contact code to encrypt it";
+   else if( reason === "encrypt it in Chat Details" )
+      reason = ( ( kind === "group" ) || owner ) ? "make a room key from the ⋮ menu to encrypt it" : member_key_hint( room_owner, known );
 
    return { locked: false, label: "Not encrypted", detail: reason.charAt( 0 ).toUpperCase( ) + reason.substring( 1 ) + "." };
 }

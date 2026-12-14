@@ -1232,27 +1232,23 @@ check( "the encryption badge - none while the keys are read, or where it cannot 
  null );
 check( "- encrypted, and who can read it", [ cp.encryption_badge( "encrypted", [ "verify-a" ], "dm", false ),
  cp.encryption_badge( "encrypted with the room key", [ ], "room", true ) ],
- [ { locked: true, label: "Encrypted", detail: "Only you and verify-a can read this conversation." },
- { locked: true, label: "Encrypted", detail: "Encrypted with the room key - only those who have it can read what is posted here." } ] );
+ [ { locked: true, label: "Encrypted", detail: "Only you and verify-a can read it." },
+ { locked: true, label: "Encrypted", detail: "Only those with the room key can read it." } ] );
 check( "- not encrypted, and what would encrypt it", [
  cp.encryption_badge( "not encrypted - add verify-a's contact code to Contacts on My account", [ "verify-a" ], "dm" ).detail,
  cp.encryption_badge( "not encrypted - set up your keys on My account", [ ], "room", false ).detail,
  cp.encryption_badge( "not encrypted - your keys could not be read just now; reload to try again", [ ], "room", false ).detail ],
- [ "Add verify-a's contact code to Contacts on My account.", "Set up your keys on My account.",
- "Your keys could not be read just now; reload to try again." ] );
+ [ "Add verify-a's contact code to encrypt it.", "Set up your keys to encrypt it.", "Your keys couldn't be read - reload to try again." ] );
 check( "- a room with no key: for its owner, for anyone else, and a group's direct message", [
  cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ ], "room", true ),
  cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ ], "room", false ).detail,
  cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ "a", "b" ], "group", false ).detail ],
- [ { locked: false, label: "Not encrypted", detail: "Messages here are sent as they are - make a room key with Room key in the details." },
- "Messages here are sent as they are. For a room key from the owner, each of you needs the other in Contacts on My account.",
- "Messages here are sent as they are - encrypt it with Room key in the details." ] );
+ [ { locked: false, label: "Not encrypted", detail: "Make a room key from the ⋮ menu to encrypt it." },
+ "For the room key, you and the owner need each other's contact codes.", "Make a room key from the ⋮ menu to encrypt it." ] );
 check( "- a member: where the owner's key comes from, and what it needs (2026-11-02)", [
  cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ ], "room", false, "damon", true ).detail,
  cp.encryption_badge( "not encrypted - encrypt it in Chat Details", [ ], "room", false, "damon", false ).detail ],
- [ "Messages here are sent as they are. A room key from damon is passed to you once they have your contact code too, and you are"
-  + " asked to accept it.",
- "Messages here are sent as they are. For a room key from damon, each of you needs the other in Contacts on My account." ] );
+ [ "The room key comes from damon once they have your contact code.", "For the room key, you and damon need each other's contact codes." ] );
 check( "the owner's room key in their direct message - the newest for the room, from them", cp.owner_room_key( [
  { sender: "damon", text: "0000124#" + "a".repeat( 32 ) + " for the room" }, { sender: "tester-1", text: "0000124#" + "b".repeat( 32 ) },
  { sender: "damon", text: "0000099#" + "c".repeat( 32 ) }, { sender: "damon", text: "0000124#" + "d".repeat( 32 ) }, { sender: "damon", text: "hello" } ],
