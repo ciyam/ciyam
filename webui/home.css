@@ -1095,7 +1095,7 @@
       margin-left: 56px;
    }
 
-   /* NOTE: My account - on a phone the card every app has at its foot instead ("apps_user_cards( )", 2026-12-08). */
+   /* NOTE: My account - on a phone the Account tab instead, which opens the account menu (2026-12-15). */
    .home-account-card
    {
       display: none;

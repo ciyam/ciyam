@@ -1573,56 +1573,12 @@ function apps_rail_build( rail, options )
    rail.appendChild( foot );
    rail.appendChild( apps_user_menu( ) );
 
-   apps_user_cards( );
-
    document.removeEventListener( "keydown", apps_console_key );
    document.addEventListener( "keydown", apps_console_key );
 
    apps_listen( );
 
    apps_refresh( );
-}
-
-// NOTE: On a phone, who is signed in - one card at the foot of each app's list (Home, My account's sections, the chat's rooms),
-// opening the account menu from below (2026-12-08: the three had differed). Into each "data-apps-user-card" host; filled by
-// "apps_rail_refresh( )", shown on a phone only ("apps.css").
-function apps_user_cards( )
-{
-   document.querySelectorAll( "[data-apps-user-card]" ).forEach( function( host )
-   {
-      var open = apps_element( "button", "apps-user-card" );
-
-      open.type = "button";
-      open.setAttribute( "aria-haspopup", "menu" );
-      open.setAttribute( "aria-controls", "user_menu" );
-      open.setAttribute( "aria-expanded", "false" );
-
-      var avatar = apps_element( "span", "apps-user-card-avatar" );
-
-      avatar.setAttribute( "aria-hidden", "true" );
-
-      var text = apps_element( "span", "apps-user-card-text" );
-
-      text.appendChild( apps_element( "span", "apps-user-card-name" ) );
-      text.appendChild( apps_element( "span", "apps-user-card-role" ) );
-
-      var more = apps_svg( "M6 15l6-6 6 6", 18 );
-
-      more.setAttribute( "class", "apps-user-card-more" );
-
-      open.appendChild( avatar );
-      open.appendChild( text );
-      open.appendChild( more );
-
-      open.addEventListener( "click", function( event )
-      {
-         event.stopPropagation( );
-
-         apps_menu_open( open );
-      } );
-
-      host.replaceChildren( open );
-   } );
 }
 
 // NOTE: The rail's apps for who is signed in - the console at the foot, for admin.
@@ -1675,7 +1631,25 @@ function apps_rail_item( app, in_bar )
    if( app.current )
       item.setAttribute( "aria-current", "page" );
 
-   item.appendChild( apps_svg( c_apps_rail_icons[ app.key ], 22 ) );
+   // NOTE: On a phone, Account is who is signed in - their initial or picture, opening the account menu from below (2026-12-15: in
+   // place of a card at the foot of each app's list, which took a lot of a phone's screen). My account is the menu's first item.
+   var menu_tab = in_bar && ( app.key === "account" );
+
+   if( menu_tab )
+   {
+      var avatar = apps_element( "span", "apps-bar-avatar" );
+
+      avatar.setAttribute( "aria-hidden", "true" );
+
+      item.appendChild( avatar );
+
+      item.setAttribute( "aria-haspopup", "menu" );
+      item.setAttribute( "aria-controls", "user_menu" );
+      item.setAttribute( "aria-expanded", "false" );
+   }
+   else
+      item.appendChild( apps_svg( c_apps_rail_icons[ app.key ], 22 ) );
+
    item.appendChild( apps_element( "span", "apps-rail-label", ( app.key === "account" ) ? "Account" : app.title ) );
 
    if( c_apps_rail_badges[ app.key ] )
@@ -1705,7 +1679,23 @@ function apps_rail_item( app, in_bar )
          apps_go( app.key, "", event );
    };
 
-   item.addEventListener( "click", choose );
+   item.addEventListener( "click", function( event )
+   {
+      if( !menu_tab || switch_wants_new_tab( event ) )
+      {
+         choose( event );
+
+         return;
+      }
+
+      event.preventDefault( );
+      event.stopPropagation( );
+
+      if( document.getElementById( "user_menu" ).hidden )
+         apps_menu_open( item );
+      else
+         apps_menu_close( false );
+   } );
 
    // NOTE: The middle button - a new tab, on the session.
    item.addEventListener( "auxclick", function( event )
@@ -1768,6 +1758,15 @@ function apps_user_menu( )
    account.addEventListener( "click", function( event )
    {
       apps_menu_close( false );
+
+      // NOTE: On My account itself - offered there from a phone's Account tab - back to its start, as the tab did before it opened this.
+      if( ( g_apps_options.current === "account" ) && !switch_wants_new_tab( event ) )
+      {
+         if( g_apps_options.on_current )
+            g_apps_options.on_current( );
+
+         return;
+      }
 
       var app = switcher_apps( ciyam.is_admin, false, g_apps_options.current ).filter( function( entry )
       {
@@ -1953,6 +1952,9 @@ function apps_menu_open( opener )
       document.body.appendChild( menu );
    }
 
+   // NOTE: Not on My account itself, but from a phone's Account tab there - its way back to the start (2026-12-15).
+   document.getElementById( "menu_account" ).hidden = ( g_apps_options.current === "account" ) && !opener;
+
    ( g_apps_options.menu_items || [ ] ).forEach( function( extra )
    {
       if( extra.show )
@@ -2048,15 +2050,11 @@ function apps_rail_refresh( name )
 
    var role = ciyam.is_admin ? "Administrator" : "Member";
 
-   document.querySelectorAll( ".apps-user-card" ).forEach( function( card )
+   document.querySelectorAll( ".apps-bar-avatar" ).forEach( function( initial )
    {
-      var initial = card.querySelector( ".apps-user-card-avatar" );
-
       initial.textContent = user_initial( name );
       initial.style.background = colour;
 
-      card.querySelector( ".apps-user-card-name" ).textContent = name;
-      card.querySelector( ".apps-user-card-role" ).textContent = role;
-      card.setAttribute( "aria-label", "Account menu for " + name );
+      initial.parentNode.setAttribute( "aria-label", "Account menu for " + name + " (" + role + ")" );
    } );
 }
