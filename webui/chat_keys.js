@@ -1172,12 +1172,11 @@ function chat_is_room_owner( )
    return ( g_room_owner !== "" ) && ( g_room_owner === ciyam.username );
 }
 
-// NOTE: The Room key part of Room Details - what it is - and the Room key dialog, with what this browser can do in the open room.
+// NOTE: Room key in the Room Details menu (2026-12-15 - until then a part of its own, saying again what the encryption row says), and
+// the Room key dialog, with what this browser can do in the open room.
 function chat_render_room_key( )
 {
-   var part = document.getElementById( "room_key_part" );
-
-   if( part === null )
+   if( document.getElementById( "room_key_open" ) === null )
       return;
 
    if( g_room_key_drawn_for !== g_room )
@@ -1201,22 +1200,21 @@ function chat_render_room_key( )
    else if( !g_chat_keys )
       state = "";
    else if( key !== "" )
-      state = "Encrypted with the room key - members without it see your messages as unreadable.";
+      state = "Encrypted - members without the room key can't read your messages.";
    else if( owner )
-      state = "Not encrypted - messages here are sent as they are.";
+      state = "Not encrypted - make a room key to encrypt it.";
    else
-      state = "Not encrypted - messages here are sent as they are. " + member_key_hint( g_room_owner, chat_has_owner_key( ) ) + ".";
+      state = "Not encrypted. " + member_key_hint( g_room_owner, chat_has_owner_key( ) ) + ".";
 
-   part.hidden = ( state === "" );
-
-   document.getElementById( "room_key_state" ).textContent = state;
    document.getElementById( "room_key_dialog_state" ).textContent = state;
    // NOTE: The owner's (2026-11-05) - a member is given the key, and asked to accept it ("chat_look_for_owner_key( )"); but
    // a member without one, in a room that is encrypted, may add it by hand (2026-11-07: a poll's voters were
    // never passed it) - only then, so a member's key can neither replace the room's nor encrypt a room that has none.
    var member_may_add = !owner && ( key === "" ) && ( chat_member_keyless( ) || chat_room_shows_sealed( ) );
 
-   document.getElementById( "room_key_open" ).hidden = !g_chat_keys || ( !owner && !member_may_add );
+   document.getElementById( "room_key_open" ).hidden = ( state === "" ) || !g_chat_keys || ( !owner && !member_may_add );
+
+   sync_room_menu( );
 
    // NOTE: Nothing to do there without keys - the dialog put away if they are forgotten meanwhile.
    if( !g_chat_keys || ( state === "" ) )

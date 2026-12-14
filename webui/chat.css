@@ -810,6 +810,12 @@ button.chat-avatar:hover
    padding: 0 16px;
 }
 
+/* NOTE: The width of the panel, as its other buttons are (2026-12-15) - and Stay and Leave share it once asked. */
+#room_leave
+{
+   width: 100%;
+}
+
 /* NOTE: The owner's close time in Room Details - laid out as the room key part is. */
 .chat-room-close
 {
@@ -874,18 +880,6 @@ button.chat-avatar:hover
    cursor: default;
 }
 
-/* NOTE: The room key part of Room Details ("chat_keys.js"). */
-.chat-room-key
-{
-   display: flex;
-   flex-direction: column;
-   gap: 8px;
-   margin-top: 14px;
-   padding: 0 16px;
-}
-
-.chat-room-key[hidden],
-.chat-room-key [hidden],
 .chat-room-key-dialog [hidden]
 {
    display: none;
@@ -1044,6 +1038,11 @@ button.chat-avatar:hover
 {
    display: flex;
    gap: 8px;
+}
+
+.chat-room-leave-buttons .chat-btn
+{
+   flex: 1 1 0;
 }
 
 /* NOTE: The same red in both themes - the critical text colour, used before, is a light pink in the dark one, too pale for white
@@ -2322,9 +2321,19 @@ button.chat-avatar:hover
    padding-bottom: 14px;
 }
 
+/* NOTE: The name, and the menu at its right (2026-12-15). */
+.chat-room-panel-title
+{
+   display: flex;
+   align-items: flex-start;
+   gap: 4px;
+   padding: 0 10px 10px 16px;
+}
+
 .chat-room-panel-name
 {
-   padding: 0 16px 10px;
+   flex: 1 1 auto;
+   min-width: 0;
    font-size: var(--font-size-chat-name);
    font-weight: 700;
    color: var(--color-chat-text-strong);
@@ -2534,6 +2543,57 @@ button.chat-avatar:hover
 .chat-room-panel .chat-owner-actions .chat-btn
 {
    flex: 1 1 auto;
+}
+
+/* NOTE: Invite on a line of its own, the width of the panel - the thing an owner does most (2026-12-15). */
+.chat-room-panel #owner_invite
+{
+   flex-basis: 100%;
+}
+
+.chat-room-menu-wrap
+{
+   position: relative;
+   flex: none;
+   margin-top: -4px;
+}
+
+.chat-room-menu-button
+{
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   width: 30px;
+   height: 30px;
+   padding: 0;
+   border: 0;
+   border-radius: var(--radius-sm);
+   background: transparent;
+   color: var(--color-chat-text-secondary);
+   cursor: pointer;
+}
+
+.chat-room-menu-button[hidden]
+{
+   display: none;
+}
+
+.chat-room-menu-button:hover,
+.chat-room-menu-button[aria-expanded="true"]
+{
+   background: var(--color-chat-border);
+   color: var(--color-chat-text-strong);
+}
+
+/* NOTE: Below the button, at its right - the message box's menu otherwise. */
+.chat-composer-menu.chat-room-menu
+{
+   top: 100%;
+   right: 0;
+   bottom: auto;
+   left: auto;
+   min-width: 180px;
+   margin: 4px 0 0;
 }
 
 .chat-owner-actions

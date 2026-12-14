@@ -556,7 +556,39 @@ http://www.opensource.org/licenses/mit-license.php.
           aria-label="Close room details" title="Close">&times;</button>
          <section class="chat-room-panel" id="room_panel" aria-label="Room details" hidden>
             <div class="chat-presence-head" id="room_panel_head">Room Details</div>
-            <div class="chat-room-panel-name" id="room_fact_name"></div>
+            <!-- NOTE: The name, and a menu at its right of what is done less often (2026-12-15: Room Details was too wordy) - each item
+                 shown as it applies, and the menu only if any is ("sync_room_menu( )"). -->
+            <div class="chat-room-panel-title">
+               <div class="chat-room-panel-name" id="room_fact_name"></div>
+               <div class="chat-room-menu-wrap">
+                  <button type="button" class="chat-room-menu-button" id="room_menu_button" onclick="do_toggle_room_menu( )"
+                   aria-label="Room actions" title="Room actions" aria-haspopup="menu" aria-expanded="false" aria-controls="room_menu" hidden>
+                     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                        <circle cx="8" cy="3" r="1.5" fill="currentColor"/>
+                        <circle cx="8" cy="8" r="1.5" fill="currentColor"/>
+                        <circle cx="8" cy="13" r="1.5" fill="currentColor"/>
+                     </svg>
+                  </button>
+                  <div class="chat-composer-menu chat-room-menu" id="room_menu" role="menu" aria-label="Room actions" hidden>
+                     <button type="button" role="menuitem" id="room_menu_rename" onclick="do_room_menu( 'rename' )" hidden>
+                        <svg class="chat-composer-menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                           <path d="M10.5 2.5l3 3-8 8H2.5v-3zM9 4l3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="chat-composer-menu-text">Rename&hellip;</span>
+                     </button>
+                     <!-- NOTE: A room key (2026-10-25: "irc.cin"'s "k" and "r") - made with every new room and sent to whoever is invited
+                          (2026-10-28); made, added, sent, shared and removed in the Room key dialog. Whether the room has one, the
+                          encryption row above says. -->
+                     <button type="button" role="menuitem" id="room_key_open" onclick="do_room_menu( 'key' )" hidden>
+                        <svg class="chat-composer-menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                           <circle cx="5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                           <path d="M8 8h6.5M12 8v2.5M14 8v2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                        </svg>
+                        <span class="chat-composer-menu-text">Room key&hellip;</span>
+                     </button>
+                  </div>
+               </div>
+            </div>
             <!-- NOTE: Encrypted or not, and who can read it or what would encrypt it - as the badge in the bar says. -->
             <div class="chat-encryption-row" id="encryption_row" hidden>
                <svg class="chat-padlock" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
@@ -595,7 +627,6 @@ http://www.opensource.org/licenses/mit-license.php.
                <div class="chat-room-fact" id="room_fact_inviter_row" hidden><dt>Invited by</dt><dd id="room_fact_inviter"></dd></div>
             </dl>
             <div class="chat-owner-actions" id="owner_actions" hidden>
-               <button type="button" class="chat-btn chat-btn--small" onclick="do_open_rename_room( )">Rename</button>
                <button type="button" class="chat-btn chat-btn--small chat-btn--accent" id="owner_invite" onclick="do_open_invite( )">Invite</button>
                <button type="button" class="chat-btn chat-btn--small" id="owner_poll" onclick="do_open_poll_dialog( )" hidden>Start a poll</button>
             </div>
@@ -607,17 +638,7 @@ http://www.opensource.org/licenses/mit-license.php.
                   <input type="hidden" id="room_close_input">
                   <button type="button" class="chat-btn chat-btn--small" id="room_close_set" onclick="do_set_room_close( )" disabled>Set</button>
                </div>
-               <p class="chat-room-key-note" id="room_close_note">After that time nothing can be posted, edited or reacted to, and nobody can join.
-                Once set it can only be brought forward.</p>
-            </div>
-            <!-- NOTE: A room key (2026-10-25: "irc.cin"'s "k" and "r") - made with every new room and sent to whoever is invited
-                 (2026-10-28), so here only what it is; made, added, sent, shared and removed in the Room key dialog. -->
-            <div class="chat-room-key" id="room_key_part" hidden>
-               <div class="chat-room-key-head">Room key</div>
-               <div class="chat-room-key-state" id="room_key_state"></div>
-               <div class="chat-room-key-actions">
-                  <button type="button" class="chat-btn chat-btn--small" id="room_key_open" onclick="do_open_room_key_dialog( )">Room key…</button>
-               </div>
+               <p class="chat-room-key-note" id="room_close_note">Then nothing more can be posted, and nobody can join. It can only be brought forward.</p>
             </div>
             <!-- NOTE: Leaving a room - asked again in place (2026-10-12). -->
             <div class="chat-room-leave" id="room_leave_row" hidden>

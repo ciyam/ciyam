@@ -288,6 +288,14 @@ function chat( )
 
          event.preventDefault( );
       }
+      else if( !document.getElementById( "room_menu" ).hidden )
+      {
+         do_toggle_room_menu( false );
+
+         document.getElementById( "room_menu_button" ).focus( );
+
+         event.preventDefault( );
+      }
       else if( !document.getElementById( "room_new_menu" ).hidden )
       {
          do_toggle_new_menu( false );
@@ -354,6 +362,10 @@ function chat( )
       // NOTE: And the call menu - its buttons toggle it instead.
       if( !document.getElementById( "call_menu" ).hidden && !event.target.closest( ".chat-call-wrap" ) )
          do_toggle_call_menu( false );
+
+      // NOTE: And the menu by the room's name - its button toggles it instead.
+      if( !document.getElementById( "room_menu" ).hidden && !event.target.closest( ".chat-room-menu-wrap" ) )
+         do_toggle_room_menu( false );
 
       // NOTE: And the message box's "+" menu - its button toggles it instead.
       if( !document.getElementById( "composer_more_menu" ).hidden && !event.target.closest( "#composer_more_menu" )
@@ -1540,6 +1552,8 @@ async function do_disconnect( already_ended )
    g_typing_members = [ ];
    g_expiry_asked = null;
 
+   do_toggle_room_menu( false );
+
    // NOTE: Nor who was typing - the line left in the list for the next account to see (found by review).
    show_typing( );
 
@@ -2275,6 +2289,8 @@ function select_room( room, token )
 
    g_typing_sent_at = 0;
    g_typing_members = [ ];
+
+   do_toggle_room_menu( false );
 
    show_typing( );
 
@@ -6303,7 +6319,8 @@ function update_thread_meta( )
 
    var is_owner = !invite && !is_dm && ( ( g_room_owner === ciyam.username ) || ciyam.is_admin );
 
-   document.getElementById( "owner_actions" ).hidden = !is_owner;
+   // NOTE: Rename in the menu by the name (2026-12-15).
+   document.getElementById( "room_menu_rename" ).hidden = !is_owner;
 
    // NOTE: Leaving - a member's, not the owner's; not for a direct message, which is a conversation rather than a room.
    var leavable = !invite && !is_dm && can_leave_room( g_room, entry, ciyam.username );
@@ -6333,14 +6350,64 @@ function update_thread_meta( )
    // failing. Raised against 0000001 specifically.
    document.getElementById( "owner_invite" ).hidden = is_reserved_room( g_room );
 
+   // NOTE: Not there at all with nothing in it - the Admin room, say, has neither.
+   document.getElementById( "owner_actions" ).hidden = !is_owner
+    || ( document.getElementById( "owner_invite" ).hidden && document.getElementById( "owner_poll" ).hidden );
+
    // NOTE: The room key, if it can have one ("chat_keys.js") - not for an invitation not yet taken.
    if( invite )
-      document.getElementById( "room_key_part" ).hidden = true;
+      document.getElementById( "room_key_open" ).hidden = true;
    else
       chat_render_room_key( );
 
+   sync_room_menu( );
+
    document.getElementById( "presence_foot" ).textContent =
     "every " + ( c_poll_interval / 1000 ) + "s from=" + c_with_deletes + ( g_start_point || "" );
+}
+
+// NOTE: The menu by the room's name in Room Details (2026-12-15) - there only if something in it is.
+function sync_room_menu( )
+{
+   var menu = document.getElementById( "room_menu" );
+   var button = document.getElementById( "room_menu_button" );
+   var any = ( menu.querySelector( "button:not([hidden])" ) !== null );
+
+   button.hidden = !any;
+
+   if( !any && !menu.hidden )
+      do_toggle_room_menu( false );
+}
+
+function do_toggle_room_menu( force )
+{
+   var menu = document.getElementById( "room_menu" );
+   var button = document.getElementById( "room_menu_button" );
+   var open = ( typeof force === "boolean" ) ? force : menu.hidden;
+
+   if( open && button.hidden )
+      open = false;
+
+   menu.hidden = !open;
+   button.setAttribute( "aria-expanded", open ? "true" : "false" );
+
+   if( open )
+   {
+      var first = menu.querySelector( "button:not([hidden])" );
+
+      if( first !== null )
+         first.focus( );
+   }
+}
+
+function do_room_menu( choice )
+{
+   do_toggle_room_menu( false );
+
+   if( choice === "rename" )
+      do_open_rename_room( );
+   else if( choice === "key" )
+      do_open_room_key_dialog( );
 }
 
 // NOTE: Leaving the open room - asked again in place, as removing a person is. Gone from the rail at once; the server's
