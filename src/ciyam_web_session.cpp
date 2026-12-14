@@ -332,6 +332,7 @@ constexpr const char* c_cws_request_messages_update_options_name = "name";
 constexpr const char* c_cws_request_messages_update_options_owner = "owner";
 constexpr const char* c_cws_request_messages_update_options_posts = "posts";
 constexpr const char* c_cws_request_messages_update_options_closes = "closes";
+constexpr const char* c_cws_request_messages_update_options_expiry = "expiry";
 
 constexpr const char* c_cws_request_settings_update_options_value = "value";
 
@@ -352,7 +353,7 @@ constexpr const char* c_cws_help_request_output = "quit\n"
  "review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE}]\nreview setting <name>\nreview storages\nreview javascript[s] [<name>]\n"
  "review stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\nreview user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\n"
  "review storage-strings <id>\nreview storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
- "update user *** password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>\n"
+ "update user *** password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>|expiry=<seconds>\n"
  "update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>";
 
 constexpr const char* c_cws_help_request_admin_output = "quit\n"
@@ -364,7 +365,7 @@ constexpr const char* c_cws_help_request_admin_output = "quit\n"
  "review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE}]\nreview setting[s] [<name>]\nreview storages\nreview javascript[s] [<name>]\n"
  "review stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\nreview user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\n"
  "review storage-strings <id>\nreview storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
- "update user <pin> keys={REPLACE|RESTORE}|password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>\n"
+ "update user <pin> keys={REPLACE|RESTORE}|password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>|expiry=<seconds>\n"
  "update setting <name> value=<value>\nupdate storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>";
 
 constexpr const char* c_web_session_script = "web_session.cin";
@@ -6325,6 +6326,18 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                     string room_assign( room );
 
                                     room_assign += "=~" + option_parameters[ c_cws_request_messages_update_options_closes ];
+
+                                    request_and_args = "<web_session_add_room.cin \"" + room_assign + "\" \"" + username + "\"";
+                                 }
+
+                                 if( is_patch_request
+                                  && option_parameters.count( c_cws_request_messages_update_options_expiry ) )
+                                 {
+                                    use_none_response = false;
+
+                                    string room_assign( room );
+
+                                    room_assign += "=^" + option_parameters[ c_cws_request_messages_update_options_expiry ];
 
                                     request_and_args = "<web_session_add_room.cin \"" + room_assign + "\" \"" + username + "\"";
                                  }
