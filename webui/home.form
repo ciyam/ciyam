@@ -331,7 +331,6 @@ http://www.opensource.org/licenses/mit-license.php.
       </div>
 
       <div class="shell-rail-spacer"></div>
-
    </nav>
 
    <div class="shell-scrim" id="rail_scrim" hidden></div>
@@ -397,7 +396,6 @@ http://www.opensource.org/licenses/mit-license.php.
                   <a href="account.html#mine" class="home-account-link" id="manage_account">Manage my account</a>
                </section>
             </div>
-
          </section>
 
          <!-- NOTE: Admin's sections (build step 6) - what the web API gives today. Sessions open since the node allowed
