@@ -891,6 +891,10 @@ ok   deleting - an edit to two spaces, private with its "!"
 ok   - not pinned, nor announced
 ok   pinning - an edit to nothing but the prefix
 ok   a file attached - its option before the words, an edit's too
+ok   - its label after it (2026-12-16), not an edit's
+ok   a file's label - its name (or that sealed) in hex, read back; nothing, too long or not hex none
+ok   - read back
+ok   - a name sealed as bytes, short enough to keep, and its bytes again; anything else none
 ok   a stored name - the hash and its own extension, none when sealed or odd
 ok   - told from anything else
 ok   what goes with it - size, the name on one line, the words

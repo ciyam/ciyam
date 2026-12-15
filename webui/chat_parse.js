@@ -1016,11 +1016,11 @@ function with_sender( recipients, sender )
 // NOTE: The options a message someone wrote is sent with - an edit "for" the one it edits ("edit_for"), a private one "for" its
 // people (the sender among them), and, but for an edit, "alert" (2026-12-09): the node alerts the phones of those it is for who are
 // away from the chat. Never what a page sends for itself - a call's set-up, a key, a reaction or a pin.
-function send_message_options( sent, edit_for, people, file )
+function send_message_options( sent, edit_for, people, file, label )
 {
    // NOTE: A file attached ("file=<stored name>", 2026-12-15) - kept with it by the node, an edit's too (the node keeps it, and
-   // only a new message is counted as using it).
-   var attached = file ? "file=" + file + ";" : "";
+   // only a new message is counted as using it). A new one's label with it ("attachment_label( )", 2026-12-16).
+   var attached = file ? "file=" + file + ";" + ( ( label && !edit_for ) ? "label=" + label + ";" : "" ) : "";
 
    if( edit_for )
       return "for=" + edit_for + ";" + attached + "text=" + sent;
@@ -1064,6 +1064,52 @@ function attachment_text( size, name, words )
    var clean = String( name || "" ).replace( /[\r\n\t]+/g, " " ).trim( ).substring( 0, c_attachment_name_most ) || "file";
 
    return Math.max( 0, Math.floor( Number( size ) || 0 ) ) + "\r" + clean + "\r" + String( words || "" );
+}
+
+// NOTE: A file's label for its sender's own files (2026-12-16: there it showed only its hash) - its name, sealed with the room's key
+// where the message was ("attachment_label_sealed( )"), in hex for the node to keep beside it ("label="); "" for nothing, or too much
+// for the node to keep. Read back as it was, or "" for anything else.
+const c_attachment_label_most = 1024;
+
+// NOTE: A name sealed for its label - sealed as bytes ("seal_bytes( )": no padding, 32 bytes more than the name; sealed as a message
+// is, padded to a thousand, it was too long to keep) - as "X", CR and their hex; and those bytes from that again, or null.
+function attachment_label_sealed( bytes )
+{
+   return "X\r" + Array.from( bytes || [ ] ).map( function( b ) { return ( b < 16 ? "0" : "" ) + b.toString( 16 ); } ).join( "" );
+}
+
+function attachment_label_opening( text )
+{
+   var found = /^X\r((?:[0-9a-f]{2})+)$/.exec( String( text || "" ) );
+
+   return found ? new Uint8Array( hex_bytes( found[ 1 ] ) ) : null;
+}
+
+function attachment_label( text )
+{
+   var bytes = new TextEncoder( ).encode( String( text || "" ) );
+
+   if( ( bytes.length === 0 ) || ( bytes.length > c_attachment_label_most ) )
+      return "";
+
+   return Array.from( bytes ).map( function( b ) { return ( b < 16 ? "0" : "" ) + b.toString( 16 ); } ).join( "" );
+}
+
+function attachment_label_text( label )
+{
+   var hex = String( label || "" );
+
+   if( !/^([0-9a-f]{2})+$/.test( hex ) )
+      return "";
+
+   try
+   {
+      return new TextDecoder( "utf-8", { fatal: true } ).decode( new Uint8Array( hex_bytes( hex ) ) );
+   }
+   catch( e )
+   {
+      return "";
+   }
 }
 
 // NOTE: That read back - { size, name, words } - or null. Its first two breaks a CR or, once it has been sealed and opened, a line
@@ -6221,6 +6267,10 @@ if( typeof module !== "undefined" )
       group_calls_set_up: group_calls_set_up,
       call_server_text: call_server_text,
       call_sharing_text: call_sharing_text,
+      attachment_label: attachment_label,
+      attachment_label_text: attachment_label_text,
+      attachment_label_sealed: attachment_label_sealed,
+      attachment_label_opening: attachment_label_opening,
       call_device_rows: call_device_rows,
       call_level_bars: call_level_bars,
       call_level_heard: call_level_heard,

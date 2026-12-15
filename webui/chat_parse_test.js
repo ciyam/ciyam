@@ -1834,6 +1834,19 @@ var att_hash = "abababababababababababababababababababababababababababababababab
 check( "a file attached - its option before the words, an edit's too", [ cp.send_message_options( "3\rnote.txt\rsee", "", [ ], att_hash + ".txt" ),
  cp.send_message_options( "4\rnote.txt\rfixed", "1791951506000", [ ], att_hash + ".txt" ) ],
  [ "alert=1;file=" + att_hash + ".txt;text=3\rnote.txt\rsee", "for=1791951506000;file=" + att_hash + ".txt;text=4\rnote.txt\rfixed" ] );
+check( "- its label after it (2026-12-16), not an edit's", [ cp.send_message_options( "see", "", [ ], att_hash + ".txt", "6e6f7465" ),
+ cp.send_message_options( "fixed", "1791951506000", [ ], att_hash + ".txt", "6e6f7465" ) ],
+ [ "alert=1;file=" + att_hash + ".txt;label=6e6f7465;text=see", "for=1791951506000;file=" + att_hash + ".txt;text=fixed" ] );
+check( "a file's label - its name (or that sealed) in hex, read back; nothing, too long or not hex none", [ cp.attachment_label( "note.txt" ),
+ cp.attachment_label( "Caf\u00e9 \u{1F600}.png" ), cp.attachment_label( "" ), cp.attachment_label( "x".repeat( 1025 ) ).length,
+ cp.attachment_label( "x".repeat( 1024 ) ).length ], [ "6e6f74652e747874", "436166c3a920f09f98802e706e67", "", 0, 2048 ] );
+check( "- read back", [ cp.attachment_label_text( "6e6f74652e747874" ), cp.attachment_label_text( cp.attachment_label( "Caf\u00e9 \u{1F600}.png" ) ),
+ cp.attachment_label_text( cp.attachment_label( "X\rAbC" ) ), cp.attachment_label_text( "6e6f7" ), cp.attachment_label_text( "zz" ),
+ cp.attachment_label_text( "ff" ), cp.attachment_label_text( null ) ], [ "note.txt", "Caf\u00e9 \u{1F600}.png", "X\rAbC", "", "", "", "" ] );
+check( "- a name sealed as bytes, short enough to keep, and its bytes again; anything else none", [ cp.attachment_label_sealed( new Uint8Array( [ 0, 15, 16, 255 ] ) ),
+ Array.from( cp.attachment_label_opening( "X\r000f10ff" ) ), cp.attachment_label_opening( "X\r0f1" ), cp.attachment_label_opening( "000f10ff" ),
+ cp.attachment_label_opening( "X\r" ), cp.attachment_label( cp.attachment_label_sealed( new Uint8Array( 120 + 32 ) ) ).length ],
+ [ "X\r000f10ff", [ 0, 15, 16, 255 ], null, null, null, 2 * ( 2 + 2 * ( 120 + 32 ) ) ] );
 check( "a stored name - the hash and its own extension, none when sealed or odd", [ cp.attachment_stored_name( att_hash, "Photo.JPG", false ),
  cp.attachment_stored_name( att_hash, "Photo.JPG", true ), cp.attachment_stored_name( att_hash, "README", false ),
  cp.attachment_stored_name( att_hash, "a.tar.gz", false ), cp.attachment_stored_name( att_hash, "x.verylongext", false ) ],
