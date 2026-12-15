@@ -103,10 +103,9 @@ ok   - not a code, your own key or name, one already kept, or theirs under anoth
 ok   in the chat's exchange with someone - theirs fine; another's, or not one, said
 ok   the keys kept, by name, shortened
 ok   who has just added you - a name a line; no one; an older node's error names no one
-ok   My account's sections, in order
-ok   - Your files for everyone but admin (2026-12-01)
+ok   My account's sections, in order - admin's too (2026-12-15)
 ok   - the one an address asks for, else the first
-ok   - Your files asked for: a member's, not admin's
+ok   - Your files asked for
 ok   the room keys kept - said under them, or none yet
 ok   - listed by name, then number; one not in the listing last, by number (2026-11-04)
 ok   another device - the ask, this page with its public key after #

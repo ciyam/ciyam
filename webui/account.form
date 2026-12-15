@@ -542,7 +542,7 @@ http://www.opensource.org/licenses/mit-license.php.
          </section>
 
          <!-- ------------------------------------------------------------ Your files -->
-         <!-- NOTE: Each person's own files on the node (2026-11-28, on Home until 2026-12-01; none for admin) - uploaded into their own
+         <!-- NOTE: Each person's own files on the node (2026-11-28, on Home until 2026-12-01; admin's too since 2026-12-15) - uploaded into their own
               folder, listed, downloaded and deleted ("account_files.js": "load_files( )"). A file is never opened from the node's
               address, where a page could read what this one keeps: a picture is drawn from a copy fetched with the session, anything
               else is downloaded. -->

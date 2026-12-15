@@ -120,7 +120,7 @@ function account_main( )
    // NOTE: The app rail - the same in every app (2026-12-04): My account chosen there is its first section, and the console its
    // drawer, as Home's is.
    apps_rail_build( document.getElementById( "apps_rail" ), {
-      on_current: function( ) { if( apps_is_phone( ) ) account_show_list( ); else show_section( account_sections( ciyam.is_admin )[ 0 ].key ); },
+      on_current: function( ) { if( apps_is_phone( ) ) account_show_list( ); else show_section( account_sections( )[ 0 ].key ); },
       console: do_toggle_console,
       current: "account",
       self: function( ) { return g_self; },
@@ -530,10 +530,10 @@ function route( )
    // NOTE: As asked - "show_section( )" puts the section it opens in the address.
    var section_asked = window.location.hash;
 
-   show_section( account_section( section_asked, ciyam.is_admin ) );
+   show_section( account_section( section_asked ) );
 
    // NOTE: On a phone My account opens on its sections (2026-12-04) - unless the address named one.
-   if( apps_is_phone( ) && ( account_section( section_asked, ciyam.is_admin ) !== section_asked.replace( /^#/, "" ) ) )
+   if( apps_is_phone( ) && ( account_section( section_asked ) !== section_asked.replace( /^#/, "" ) ) )
       account_show_list( );
 }
 
@@ -579,8 +579,8 @@ function show_section( name )
 
    var title = "";
 
-   // NOTE: Every section hidden but the one shown - Your files too for admin, who has none (2026-12-01).
-   account_sections( false ).forEach( function( section )
+   // NOTE: Every section hidden but the one shown.
+   account_sections( ).forEach( function( section )
    {
       document.getElementById( "section_" + section.key ).hidden = ( section.key !== name );
 
@@ -636,7 +636,7 @@ function build_shell( )
 
    // NOTE: On a phone, the account menu's own at the foot of the sections (2026-12-04).
 
-   account_sections( ciyam.is_admin ).forEach( function( section )
+   account_sections( ).forEach( function( section )
    {
       var go = function( ) { show_section( section.key ); };
 

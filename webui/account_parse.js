@@ -563,19 +563,18 @@ const c_account_sections = [
    { key: "password", title: "Password" }
 ];
 
-// NOTE: Your files for everyone but admin (2026-12-01: admin is for setting up other accounts, not much more).
-function account_sections( is_admin )
+// NOTE: The same for admin (Your files for admin again 2026-12-15 - a file admin sends in a message is kept there).
+function account_sections( )
 {
-   return c_account_sections.filter( function( section ) { return !is_admin || ( section.key !== "files" ); } )
-    .map( function( section ) { return { key: section.key, title: section.title }; } );
+   return c_account_sections.map( function( section ) { return { key: section.key, title: section.title }; } );
 }
 
 // NOTE: The section an address asks for - "#mine", as the chat and Home have opened the page since before the sections, or
 // anything else, is the first.
-function account_section( hash, is_admin )
+function account_section( hash )
 {
    var wanted = String( hash || "" ).replace( /^#/, "" );
-   var sections = account_sections( is_admin );
+   var sections = account_sections( );
 
    return sections.some( function( section ) { return section.key === wanted; } ) ? wanted : sections[ 0 ].key;
 }

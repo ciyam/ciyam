@@ -308,14 +308,11 @@ check( "who has just added you - a name a line; no one; an older node's error na
  [ [ "tester-1", "verify-a" ], [ ], [ ], [ ] ] );
 
 // NOTE: My account's sections (2026-10-26) - "#mine", as the chat and Home have opened it, is the first.
-check( "My account's sections, in order", ap.account_sections( false ).map( function( s ) { return s.key; } ),
+check( "My account's sections, in order - admin's too (2026-12-15)", ap.account_sections( ).map( function( s ) { return s.key; } ),
  [ "profile", "keys", "files", "contacts", "devices", "notify", "preferences", "password" ] );
-check( "- Your files for everyone but admin (2026-12-01)", ap.account_sections( true ).map( function( s ) { return s.key; } ),
- [ "profile", "keys", "contacts", "devices", "notify", "preferences", "password" ] );
 check( "- the one an address asks for, else the first", [ ap.account_section( "#devices" ), ap.account_section( "keys" ),
  ap.account_section( "#mine" ), ap.account_section( "" ), ap.account_section( "#keys=00ff" ) ], [ "devices", "keys", "profile", "profile", "profile" ] );
-check( "- Your files asked for: a member's, not admin's", [ ap.account_section( "#files", false ), ap.account_section( "#files", true ) ],
- [ "files", "profile" ] );
+check( "- Your files asked for", ap.account_section( "#files" ), "files" );
 check( "the room keys kept - said under them, or none yet", [ ap.room_keys_text( { } ), ap.room_keys_text( { "0000069": "ab" } ) ], [
  "None yet. A room gets one in the chat as it is made, and its owner sends it to each member.",
  "Made, shared and removed in the chat, with Room key in Room Details." ] );
