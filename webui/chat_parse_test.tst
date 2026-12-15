@@ -95,7 +95,11 @@ ok   - one of them not repeated
 ok   the owner may change expiry
 ok   - admin too
 ok   - not a member
-ok   - nor in a direct message
+ok   - nor in a direct message made in an ordinary room
+ok   - in the node's direct message, its owner
+ok   - and the other of the two
+ok   - not admin, not one of them
+ok   - nor that once closed
 ok   - General can
 ok   - nor once closed
 ok   expired - older than the expiry

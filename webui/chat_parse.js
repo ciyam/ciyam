@@ -2039,7 +2039,16 @@ function can_close_room( room, entry, username, is_admin, is_dm, p_now )
 // for a direct message ("A private messages room may not be changed.") nor once it has closed ("This room has been closed.").
 function can_change_expiry( room, entry, username, is_admin, is_dm, p_now )
 {
-   if( is_dm || !can_change_posting( room, entry, username, is_admin ) )
+   // NOTE: In a direct message the node lets either of its two change it, and nothing else (2026-12-15) - one made by the
+   // chat in an ordinary room ("server" false) stays its owner's, as the node sees an ordinary room.
+   var dm = is_dm && entry ? parse_dm_name( entry.name ) : null;
+
+   if( dm && dm.server )
+   {
+      if( dm.people.indexOf( username ) < 0 )
+         return false;
+   }
+   else if( is_dm || !can_change_posting( room, entry, username, is_admin ) )
       return false;
 
    return room_close_state( entry.closes, p_now ) !== c_room_closed;

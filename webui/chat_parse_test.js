@@ -216,7 +216,15 @@ var expiry_now = new Date( 2026, 11, 14, 12, 0, 0 );
 check( "the owner may change expiry", cp.can_change_expiry( "0000005", expiry_owned, "alice", false, false, expiry_now ), true );
 check( "- admin too", cp.can_change_expiry( "0000005", expiry_owned, "admin", true, false, expiry_now ), true );
 check( "- not a member", cp.can_change_expiry( "0000005", expiry_owned, "bob", false, false, expiry_now ), false );
-check( "- nor in a direct message", cp.can_change_expiry( "0000005", expiry_owned, "alice", false, true, expiry_now ), false );
+check( "- nor in a direct message made in an ordinary room", cp.can_change_expiry( "0000005", expiry_owned, "alice", false, true, expiry_now ), false );
+
+var expiry_dm = { owner: "alice", name: "/alice/bob" };
+
+check( "- in the node's direct message, its owner", cp.can_change_expiry( "0000006", expiry_dm, "alice", false, true, expiry_now ), true );
+check( "- and the other of the two", cp.can_change_expiry( "0000006", expiry_dm, "bob", false, true, expiry_now ), true );
+check( "- not admin, not one of them", cp.can_change_expiry( "0000006", expiry_dm, "admin", true, true, expiry_now ), false );
+check( "- nor that once closed", cp.can_change_expiry( "0000006", { owner: "alice", name: "/alice/bob", closes: Math.floor( expiry_now.getTime( ) / 1000 ) - 1 },
+ "bob", false, true, expiry_now ), false );
 check( "- General can", cp.can_change_expiry( "0000002", expiry_owned, "admin", true, false, expiry_now ), true );
 check( "- nor once closed", cp.can_change_expiry( "0000005", { owner: "alice", closes: Math.floor( expiry_now.getTime( ) / 1000 ) - 1 },
  "alice", false, false, expiry_now ), false );
