@@ -218,6 +218,8 @@ function chat( )
 
    install_attachments( );
 
+   install_call_controls( );
+
    bind_format_bar( );
 
    init_composer_codes( );

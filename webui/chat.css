@@ -6523,3 +6523,532 @@ button.chat-reaction:hover
    white-space: nowrap;
    font-size: var(--font-size-chat-meta);
 }
+
+/* ====================================================================
+   A call's controls (2026-12-16) - what is said of the call on the left of its bar, and what is done in it in the middle: an icon in
+   a disc each, its word under it, Hang up the one filled. Muted or the camera off turns its button red, the icon struck through. The
+   arrow by Mute and Camera opens the devices ("chat_call_devices.js"); how the call is shown is in the picture's corner.
+   ==================================================================== */
+.chat-call
+{
+   position: relative;
+}
+
+.chat-call-bar
+{
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+   align-items: center;
+   gap: 12px;
+   padding: 2px 4px 0;
+}
+
+.chat-call-bar::after
+{
+   content: "";
+}
+
+.chat-call-said
+{
+   display: flex;
+   flex-direction: column;
+   align-items: flex-start;
+   gap: 2px;
+   min-width: 0;
+}
+
+.chat-call-said-line
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: baseline;
+   column-gap: 8px;
+}
+
+.chat-call-bar .chat-call-actions
+{
+   display: flex;
+   flex-wrap: nowrap;
+   align-items: flex-start;
+   gap: 10px;
+   margin-left: 0;
+}
+
+.chat-call-actions .chat-call-btn,
+.chat-call-actions .chat-call-btn[aria-pressed="true"],
+.chat-call-actions .chat-call-btn.is-end,
+.chat-call-actions .chat-call-btn.is-accept
+{
+   display: inline-flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 4px;
+   min-height: 0;
+   padding: 0;
+   border: 0;
+   background: transparent;
+   color: var(--color-chat-text-secondary);
+   font-size: var(--font-size-chat-tiny);
+}
+
+.chat-call-actions .chat-call-btn[hidden]
+{
+   display: none;
+}
+
+.chat-call-word
+{
+   line-height: 1.2;
+   white-space: nowrap;
+}
+
+.chat-call-disc
+{
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   min-width: 44px;
+   height: 44px;
+   padding: 0 12px;
+   border: 1px solid var(--color-chat-border-strong);
+   border-radius: var(--radius-pill);
+   background: var(--color-chat-bg);
+   color: var(--color-chat-text-strong);
+}
+
+.chat-call-btn:hover .chat-call-disc
+{
+   border-color: var(--color-chat-text-ghost);
+}
+
+.chat-call-actions .chat-call-btn:focus-visible
+{
+   outline: none;
+}
+
+.chat-call-actions .chat-call-btn:focus-visible .chat-call-disc,
+.chat-call-devices:focus-visible
+{
+   outline: 2px solid var(--color-focus-ring);
+   outline-offset: 2px;
+}
+
+.chat-call-icon
+{
+   flex: none;
+   width: 20px;
+   height: 20px;
+   fill: none;
+   stroke: currentColor;
+   stroke-width: 1.6;
+   stroke-linecap: round;
+   stroke-linejoin: round;
+}
+
+.chat-call-icon.is-solid
+{
+   fill: currentColor;
+   stroke: none;
+}
+
+.chat-call-btn .chat-call-icon.is-pressed,
+.chat-call-btn[aria-pressed="true"] .chat-call-icon.is-unpressed
+{
+   display: none;
+}
+
+.chat-call-btn[aria-pressed="true"] .chat-call-icon.is-pressed
+{
+   display: block;
+}
+
+.chat-call-btn.is-stops[aria-pressed="true"] .chat-call-disc,
+.chat-call-pair:has( > .chat-call-btn.is-stops[aria-pressed="true"] ) .chat-call-devices
+{
+   border-color: var(--color-chat-critical-border);
+   background: var(--color-chat-critical-bg);
+   color: var(--color-chat-critical-text);
+}
+
+.chat-call-actions .chat-call-btn[aria-pressed="true"]:not(.is-stops) .chat-call-disc
+{
+   border-color: var(--color-chat-border-selected);
+   background: var(--color-chat-bg-selected);
+   color: var(--color-chat-accent-deep);
+}
+
+.chat-call-btn.is-end .chat-call-disc,
+.chat-call-btn.is-accept .chat-call-disc
+{
+   padding: 0 18px;
+   border-color: var(--color-chat-critical);
+   background: var(--color-chat-critical);
+   color: #ffffff;
+}
+
+.chat-call-btn.is-accept .chat-call-disc
+{
+   border-color: var(--color-chat-online);
+   background: var(--color-chat-online);
+}
+
+.chat-call-btn.is-end:hover .chat-call-disc
+{
+   border-color: var(--color-chat-critical-text);
+   background: var(--color-chat-critical-text);
+}
+
+.chat-call-btn.is-accept:hover .chat-call-disc
+{
+   border-color: var(--color-chat-online-text);
+   background: var(--color-chat-online-text);
+}
+
+/* NOTE: Mute and Camera with the arrow choosing their device - one pill, the word under the icon. Gone with its button. */
+.chat-call-pair
+{
+   position: relative;
+   display: inline-flex;
+   align-items: flex-start;
+   padding-bottom: 18px;
+}
+
+.chat-call-pair .chat-call-word
+{
+   position: absolute;
+   right: 0;
+   bottom: 0;
+   left: 0;
+   text-align: center;
+}
+
+.chat-call-pair:has( > .chat-call-btn[hidden] )
+{
+   display: none;
+}
+
+.chat-call-pair .chat-call-disc
+{
+   min-width: 40px;
+   padding-right: 8px;
+   border-top-right-radius: 0;
+   border-bottom-right-radius: 0;
+}
+
+.chat-call-devices
+{
+   position: relative;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: 26px;
+   height: 44px;
+   padding: 0 4px 0 0;
+   border: 1px solid var(--color-chat-border-strong);
+   border-left: 0;
+   border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+   background: var(--color-chat-bg);
+   color: var(--color-chat-text-meta);
+   cursor: pointer;
+}
+
+.chat-call-devices::before
+{
+   content: "";
+   position: absolute;
+   top: 12px;
+   bottom: 12px;
+   left: 0;
+   border-left: 1px solid var(--color-chat-border);
+}
+
+.chat-call-devices:hover
+{
+   color: var(--color-chat-text-strong);
+}
+
+.chat-call-devices[aria-expanded="true"]
+{
+   color: var(--color-chat-accent-deep);
+}
+
+.chat-call-devices .chat-call-icon
+{
+   width: 12px;
+   height: 12px;
+   stroke-width: 1.5;
+}
+
+/* NOTE: The microphone hearing nothing at all - a dot on its arrow. */
+.chat-call-devices.is-warning::after
+{
+   content: "";
+   position: absolute;
+   top: 5px;
+   right: 3px;
+   width: 8px;
+   height: 8px;
+   border-radius: 50%;
+   background: var(--color-chat-warning);
+   box-shadow: 0 0 0 2px var(--color-chat-bg);
+}
+
+/* NOTE: How the call is shown - in the picture's corner while the pointer is over it, or a button in it has the focus; always on a
+   touch screen. Faded rather than hidden, so it can still be pressed. */
+.chat-call-corner
+{
+   position: absolute;
+   top: 8px;
+   right: 8px;
+   z-index: 3;
+   display: flex;
+   gap: 4px;
+   opacity: 0;
+   transition: opacity 0.15s;
+}
+
+.chat-call-videos:hover .chat-call-corner,
+.chat-group-call-stage:hover .chat-call-corner,
+.chat-call-corner:focus-within
+{
+   opacity: 1;
+}
+
+@media ( hover: none )
+{
+   .chat-call-corner
+   {
+      opacity: 1;
+   }
+}
+
+.chat-call-corner .chat-call-btn,
+.chat-call-corner .chat-call-btn[aria-pressed="true"]
+{
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: 32px;
+   height: 32px;
+   min-height: 0;
+   padding: 0;
+   border: 0;
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-call-label);
+   color: var(--color-chat-call-text);
+}
+
+.chat-call-corner .chat-call-btn[hidden]
+{
+   display: none;
+}
+
+.chat-call-corner .chat-call-btn:hover
+{
+   background: rgba(10, 11, 15, 0.85);
+}
+
+.chat-call-corner .chat-call-btn:focus-visible
+{
+   outline: 2px solid var(--color-focus-ring);
+   outline-offset: 1px;
+}
+
+.chat-call-corner .chat-call-word,
+.chat-call-float .chat-call-word
+{
+   position: absolute;
+   width: 1px;
+   height: 1px;
+   margin: -1px;
+   overflow: hidden;
+   clip: rect(0 0 0 0);
+   white-space: nowrap;
+}
+
+/* NOTE: The devices and More - over the bar, kept inside the call ("call_pop_place( )"). */
+.chat-call-pop
+{
+   position: absolute;
+   z-index: 4;
+   min-width: 240px;
+   max-width: min(340px, calc(100% - 16px));
+   overflow-y: auto;
+   padding: 6px;
+   border: 1px solid var(--color-chat-border-overlay);
+   border-radius: var(--radius-md);
+   background: var(--color-chat-bg-overlay);
+   box-shadow: var(--shadow-chat-overlay);
+}
+
+.chat-call-pop-heading
+{
+   margin: 6px 8px 4px;
+   color: var(--color-chat-text-meta);
+   font-size: var(--font-size-chat-tiny);
+   font-weight: 600;
+   letter-spacing: 0.06em;
+   text-transform: uppercase;
+}
+
+.chat-call-pop-item
+{
+   display: flex;
+   align-items: center;
+   gap: 8px;
+   width: 100%;
+   padding: 7px 8px;
+   border: 0;
+   border-radius: var(--radius-sm);
+   background: transparent;
+   color: var(--color-chat-text);
+   font: inherit;
+   font-size: var(--font-size-chat-meta);
+   text-align: left;
+   cursor: pointer;
+}
+
+.chat-call-pop-item:hover,
+.chat-call-pop-item:focus-visible
+{
+   outline: none;
+   background: var(--color-chat-bg-rail);
+}
+
+.chat-call-pop-item.is-chosen
+{
+   background: var(--color-chat-bg-selected);
+}
+
+.chat-call-pop-tick
+{
+   display: inline-flex;
+   flex: none;
+   align-items: center;
+   justify-content: center;
+   width: 18px;
+   color: var(--color-chat-text-secondary);
+}
+
+.chat-call-pop-item.is-chosen .chat-call-pop-tick::before
+{
+   content: "";
+   width: 10px;
+   height: 5px;
+   margin-top: -3px;
+   border-bottom: 2px solid var(--color-chat-accent-deep);
+   border-left: 2px solid var(--color-chat-accent-deep);
+   transform: rotate(-45deg);
+}
+
+.chat-call-pop-tick .chat-call-icon
+{
+   width: 18px;
+   height: 18px;
+}
+
+.chat-call-pop-label
+{
+   flex: 1;
+   min-width: 0;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+.chat-call-pop-hint
+{
+   flex: none;
+   color: var(--color-chat-text-meta);
+   font-size: var(--font-size-chat-tiny);
+}
+
+.chat-call-pop-rule
+{
+   height: 1px;
+   margin: 6px 4px;
+   background: var(--color-chat-rule);
+}
+
+.chat-call-pop-said
+{
+   padding: 2px 8px 6px 34px;
+   color: var(--color-chat-text-secondary);
+   font-size: var(--font-size-chat-tiny);
+}
+
+.chat-call-pop-said:empty
+{
+   display: none;
+}
+
+.chat-call-pop-said.is-problem
+{
+   color: var(--color-chat-critical-text);
+}
+
+.chat-call-meter
+{
+   padding: 4px 8px 4px 34px;
+}
+
+.chat-call-meter-bars
+{
+   display: flex;
+   gap: 2px;
+}
+
+.chat-call-meter-bars i
+{
+   width: 6px;
+   height: 10px;
+   border-radius: 2px;
+   background: var(--color-chat-border-strong);
+}
+
+.chat-call-meter-bars i.is-lit
+{
+   background: var(--color-chat-online);
+}
+
+/* NOTE: A phone - what is said over the buttons, the buttons icons alone. */
+@media ( max-width: 600px )
+{
+   .chat-call-bar
+   {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+   }
+
+   .chat-call-bar::after
+   {
+      display: none;
+   }
+
+   .chat-call-said
+   {
+      align-items: center;
+      text-align: center;
+   }
+
+   .chat-call-actions .chat-call-word
+   {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+   }
+
+   .chat-call-bar .chat-call-actions
+   {
+      gap: 8px;
+   }
+
+   .chat-call-pair
+   {
+      padding-bottom: 0;
+   }
+}

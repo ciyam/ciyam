@@ -56,7 +56,7 @@ function call_float_buttons( )
       var button = document.getElementById( id );
 
       button.setAttribute( "aria-pressed", ( g_call_float !== null ) ? "true" : "false" );
-      button.textContent = ( g_call_float !== null ) ? "Pop in" : "Pop out";
+      call_button_word( button, ( g_call_float !== null ) ? "Pop in" : "Pop out" );
    } );
 }
 
@@ -300,6 +300,12 @@ function call_float_draw_buttons( doc, ids )
 
          button.type = "button";
          button.dataset.of = id;
+
+         // NOTE: Its icons as the panel's button has them (2026-12-16) - its word set below.
+         Array.from( document.getElementById( id ).childNodes ).forEach( function( node )
+         {
+            button.appendChild( doc.importNode( node, true ) );
+         } );
          button.addEventListener( "click", function( )
          {
             document.getElementById( id ).click( );
@@ -318,7 +324,9 @@ function call_float_draw_buttons( doc, ids )
       button.className = original.className;
       button.hidden = original.hidden;
 
-      set_text( button, original.textContent );
+      var word = button.querySelector( ".chat-call-word" );
+
+      set_text( word || button, original.textContent );
 
       if( original.hasAttribute( "aria-pressed" ) )
          button.setAttribute( "aria-pressed", original.getAttribute( "aria-pressed" ) );

@@ -679,6 +679,8 @@ function group_call_end_local( said )
 
    g_group_call = null;
 
+   call_devices_forget( );
+
    if( call !== null )
    {
       if( call.timer !== null )
@@ -713,7 +715,7 @@ function group_call_end_local( said )
 
    document.getElementById( "group_call_panel" ).dataset.room = ( call !== null ) ? call.room : "";
 
-   document.getElementById( "group_call_leave" ).textContent = said ? "Close" : "Leave";
+   call_button_word( document.getElementById( "group_call_leave" ), said ? "Close" : "Leave" );
    document.getElementById( "group_call_panel" ).hidden = !said;
 
    group_call_controls( );
@@ -802,7 +804,7 @@ function group_call_show( status )
    document.getElementById( "group_call_panel" ).hidden = false;
    document.getElementById( "group_call_status" ).textContent = status;
    document.getElementById( "group_call_status" ).classList.remove( "is-problem" );
-   document.getElementById( "group_call_leave" ).textContent = "Leave";
+   call_button_word( document.getElementById( "group_call_leave" ), "Leave" );
 
    group_call_show_open( );
    group_call_controls( );
@@ -810,6 +812,7 @@ function group_call_show( status )
    var fold = document.getElementById( "group_call_tech" );
 
    fold.open = false;
+   fold.hidden = true;
    fold.ontoggle = group_call_facts_draw;
 }
 
@@ -831,18 +834,20 @@ function group_call_controls( )
 
    share.hidden = ( local === null ) || !call_can_share( );
    share.setAttribute( "aria-pressed", sharing ? "true" : "false" );
-   share.textContent = sharing ? "Stop sharing" : "Share screen";
+   call_button_word( share, sharing ? "Stop sharing" : "Share screen" );
+
+   document.getElementById( "group_call_more" ).hidden = ( local === null );
 
    if( local === null )
       document.getElementById( "group_call_layout" ).hidden = true;
 
    mute.setAttribute( "aria-pressed", muted ? "true" : "false" );
-   mute.textContent = muted ? "Unmute" : "Mute";
+   call_button_word( mute, muted ? "Unmute" : "Mute" );
 
    // NOTE: Said once the microphone is there and muted - not while it is still being set up as the call begins.
    document.getElementById( "group_call_you_muted" ).hidden = !call_mic_muted( local );
    camera.setAttribute( "aria-pressed", dark ? "true" : "false" );
-   camera.textContent = dark ? "Camera on" : "Camera off";
+   call_button_word( camera, dark ? "Camera on" : "Camera off" );
 
    var play = document.getElementById( "group_call_play" );
    var asks = ( local !== null ) ? group_call_play_text( call.lk.canPlaybackVideo, call.lk.canPlaybackAudio ) : "";
@@ -1095,7 +1100,7 @@ function group_call_draw( )
 
    // NOTE: Not while a screen is shared - it is shown large.
    switcher.hidden = ( screen !== null ) || ( ( others.length < 2 ) && ( call.pinned === "" ) );
-   switcher.textContent = ( layout === "speaker" ) ? "Grid view" : "Speaker view";
+   call_button_word( switcher, ( layout === "speaker" ) ? "Grid view" : "Speaker view" );
 
    document.getElementById( "group_call_status" ).textContent = me.isScreenShareEnabled ? "You're sharing your screen"
     : group_call_count_text( people.length );
@@ -1145,6 +1150,8 @@ function group_call_show_time( )
    document.getElementById( "group_call_time" ).textContent = call_elapsed_text( ( Date.now( ) - g_group_call.started ) / 1000 );
 
    group_call_facts_draw( );
+
+   call_devices_tick( );
 }
 
 // NOTE: A tile's video played if the browser left it paused once attached (2026-12-08: every tile black on phones) - a phone's

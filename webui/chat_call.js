@@ -622,16 +622,19 @@ const c_call_audio = { echoCancellation: true, noiseSuppression: true, autoGainC
 // NOTE: The microphone alone for a voice call ("video" false).
 async function call_media( video )
 {
+   // NOTE: Those chosen for calls in this browser, where there still are (2026-12-16, "chat_call_devices.js").
+   var audio = call_devices_wanted( "audioinput", c_call_audio );
+
    if( video === false )
-      return await navigator.mediaDevices.getUserMedia( { audio: c_call_audio } );
+      return await navigator.mediaDevices.getUserMedia( { audio: audio } );
 
    try
    {
-      return await navigator.mediaDevices.getUserMedia( { audio: c_call_audio, video: true } );
+      return await navigator.mediaDevices.getUserMedia( { audio: audio, video: call_devices_wanted( "videoinput", true ) } );
    }
    catch( e )
    {
-      return await navigator.mediaDevices.getUserMedia( { audio: c_call_audio } );
+      return await navigator.mediaDevices.getUserMedia( { audio: audio } );
    }
 }
 
@@ -1644,7 +1647,7 @@ function call_full_screen_buttons( )
       var button = document.getElementById( ( id === "call_panel" ) ? "call_full" : "group_call_full" );
 
       button.setAttribute( "aria-pressed", full ? "true" : "false" );
-      button.textContent = full ? "Leave full screen" : "Full screen";
+      call_button_word( button, full ? "Leave full screen" : "Full screen" );
    } );
 }
 
@@ -1707,6 +1710,8 @@ function call_end_local( said )
    var call = g_call;
 
    g_call = null;
+
+   call_devices_forget( );
 
    call_watch_fast( false );
 
@@ -1863,7 +1868,7 @@ function do_mute_call( )
       g_call.local.getAudioTracks( ).forEach( function( track ) { track.enabled = !muted; } );
 
    button.setAttribute( "aria-pressed", muted ? "true" : "false" );
-   button.textContent = muted ? "Unmute" : "Mute";
+   call_button_word( button, muted ? "Unmute" : "Mute" );
 
    call_state_say( g_call );
    call_muted_draw( );
@@ -1886,7 +1891,7 @@ function do_camera_call( )
       g_call.local.getVideoTracks( ).forEach( function( track ) { track.enabled = !off; } );
 
    button.setAttribute( "aria-pressed", off ? "true" : "false" );
-   button.textContent = off ? "Camera on" : "Camera off";
+   call_button_word( button, off ? "Camera on" : "Camera off" );
 
    call_state_say( g_call );
    call_muted_draw( );
@@ -1964,7 +1969,7 @@ async function call_livekit_join( call, token )
       var camera = document.getElementById( "call_camera" );
 
       camera.setAttribute( "aria-pressed", "true" );
-      camera.textContent = "Camera on";
+      call_button_word( camera, "Camera on" );
 
       try
       {
@@ -2204,7 +2209,7 @@ function call_livekit_draw( call )
 
    share.hidden = ( call.state !== "in-call" ) || !call_can_share( );
    share.setAttribute( "aria-pressed", sharing ? "true" : "false" );
-   share.textContent = sharing ? "Stop sharing" : "Share screen";
+   call_button_word( share, sharing ? "Stop sharing" : "Share screen" );
 
    call_sharing_draw( "call_sharing", call.lk.localParticipant );
    call_muted_draw( );
@@ -2287,6 +2292,8 @@ function call_show( status )
 
    call_float_button( "call_float", !document.getElementById( "call_full" ).hidden );
 
+   document.getElementById( "call_more" ).hidden = document.getElementById( "call_full" ).hidden;
+
    if( ( state !== "in-call" ) || ( g_call === null ) || !g_call.lk )
       document.getElementById( "call_share" ).hidden = true;
 
@@ -2305,9 +2312,9 @@ function call_reset_controls( )
    var camera = document.getElementById( "call_camera" );
 
    mute.setAttribute( "aria-pressed", "false" );
-   mute.textContent = "Mute";
+   call_button_word( mute, "Mute" );
    camera.setAttribute( "aria-pressed", "false" );
-   camera.textContent = "Camera off";
+   call_button_word( camera, "Camera off" );
    camera.hidden = true;
 }
 
@@ -2317,4 +2324,21 @@ function call_show_time( )
       return;
 
    document.getElementById( "call_time" ).textContent = call_elapsed_text( ( Date.now( ) - g_call.started ) / 1000 );
+
+   call_devices_tick( );
+}
+
+// NOTE: A call button's word (2026-12-16) - under its icon in the bar, or said for it in the corner ("title"); the icons are the
+// button's own, so its text is still its word alone.
+function call_button_word( button, word )
+{
+   var said = button.querySelector( ".chat-call-word" );
+
+   if( said === null )
+      button.textContent = word;
+   else
+      said.textContent = word;
+
+   if( button.hasAttribute( "title" ) )
+      button.title = word;
 }

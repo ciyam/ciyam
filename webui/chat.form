@@ -206,33 +206,131 @@ http://www.opensource.org/licenses/mit-license.php.
                      <button type="button" class="chat-call-sharing-stop" onclick="do_share_call( )">Stop sharing</button>
                   </span>
                </div>
+               <!-- NOTE: How the call is shown, in the picture's corner (2026-12-16) - the bar keeps what is done in the call. Shown while
+                    the pointer is over the picture, or always on a touch screen; offered again in More. -->
+               <span class="chat-call-corner">
+                  <!-- NOTE: The call in a window of its own, over other tabs (2026-12-07, "chat_call_float.js") - where the browser has one. -->
+                  <button type="button" class="chat-call-btn" id="call_float" aria-pressed="false" onclick="do_float_call( )" title="Pop out" hidden>
+                     <svg class="chat-call-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <path d="M4 4h12a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 4ZM10.5 10.5h5v3.5h-5Z"/>
+                     </svg>
+                     <span class="chat-call-word">Pop out</span>
+                  </button>
+                  <!-- NOTE: The call over everything (2026-12-01, "do_full_screen_call( )"). -->
+                  <button type="button" class="chat-call-btn" id="call_full" aria-pressed="false" onclick="do_full_screen_call( 'call_panel' )"
+                   title="Full screen" hidden>
+                     <svg class="chat-call-icon is-unpressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/>
+                     </svg>
+                     <svg class="chat-call-icon is-pressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <path d="M7.5 3.5v4h-4M12.5 3.5v4h4M7.5 16.5v-4h-4M12.5 16.5v-4h4"/>
+                     </svg>
+                     <span class="chat-call-word">Full screen</span>
+                  </button>
+               </span>
             </div>
             <!-- NOTE: The other's sound in a call through LiveKit (2026-12-01, "call_livekit_listen( )"). -->
             <div id="call_audio" hidden></div>
+            <!-- NOTE: The bar (2026-12-16) - what is said of the call on the left; what is done in it in the middle, an icon each with its
+                 word under it ("call_button_word( )" changes the word). The arrow by Mute and Camera chooses the device
+                 ("chat_call_devices.js"). -->
             <div class="chat-call-bar">
-               <span class="chat-call-status" id="call_status"></span>
-               <span class="chat-call-time" id="call_time"></span>
-               <span class="chat-call-you-muted" id="call_you_muted" hidden>
-                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-                     <path d="M6 3.4A2 2 0 0 1 10 3v4.2M10 9.4A2 2 0 0 1 6 8V6.2M3.5 7.5a4.5 4.5 0 0 0 7.7 3.2M12.5 7.5a4.5 4.5 0 0 1-.3 1.6M8 12v2.5M2 2l12 12"
-                      fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                  </svg>
-                  You're muted
+               <span class="chat-call-said">
+                  <span class="chat-call-said-line">
+                     <span class="chat-call-status" id="call_status"></span>
+                     <span class="chat-call-time" id="call_time"></span>
+                  </span>
+                  <span class="chat-call-you-muted" id="call_you_muted" hidden>
+                     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                        <path d="M6 3.4A2 2 0 0 1 10 3v4.2M10 9.4A2 2 0 0 1 6 8V6.2
+                         M3.5 7.5a4.5 4.5 0 0 0 7.7 3.2M12.5 7.5a4.5 4.5 0 0 1-.3 1.6M8 12v2.5M2 2l12 12"
+                         fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                     </svg>
+                     You're muted
+                  </span>
+                  <button type="button" class="chat-call-link" id="call_open" onclick="do_open_call_room( )" hidden>Open the conversation</button>
                </span>
-               <button type="button" class="chat-call-link" id="call_open" onclick="do_open_call_room( )" hidden>Open the conversation</button>
                <span class="chat-call-actions">
-                  <button type="button" class="chat-call-btn is-accept" id="call_accept" onclick="do_accept_call( )">Accept</button>
-                  <button type="button" class="chat-call-btn is-end" id="call_decline" onclick="do_decline_call( )">Decline</button>
-                  <button type="button" class="chat-call-btn" id="call_mute" aria-pressed="false" onclick="do_mute_call( )">Mute</button>
-                  <button type="button" class="chat-call-btn" id="call_camera" aria-pressed="false" onclick="do_camera_call( )" hidden>Camera off</button>
+                  <button type="button" class="chat-call-btn is-end" id="call_decline" onclick="do_decline_call( )">
+                     <span class="chat-call-disc">
+                        <svg class="chat-call-icon is-solid" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                           <path d="M2.5 11.2c4.2-3.6 10.8-3.6 15 0l-1.8 2.3-3-1.1v-2a9.5 9.5 0 0 0-5.4 0v2l-3 1.1Z"/>
+                        </svg>
+                     </span>
+                     <span class="chat-call-word">Decline</span>
+                  </button>
+                  <button type="button" class="chat-call-btn is-accept" id="call_accept" onclick="do_accept_call( )">
+                     <span class="chat-call-disc">
+                        <svg class="chat-call-icon is-solid" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                           <path d="M5 2.8 7.4 3.5l1 3.4-1.7 1.3a9 9 0 0 0 5.1 5.1l1.3-1.7 3.4 1-.7 2.4c-.3.9-1.2 1.4-2.1 1.2
+                            C8 15.1 4.9 12 3.6 7c-.2-.9.3-1.8 1.4-4.2Z"/>
+                        </svg>
+                     </span>
+                     <span class="chat-call-word">Accept</span>
+                  </button>
+                  <span class="chat-call-pair">
+                     <button type="button" class="chat-call-btn is-stops" id="call_mute" aria-pressed="false" onclick="do_mute_call( )">
+                        <span class="chat-call-disc">
+                           <svg class="chat-call-icon is-unpressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                              <path d="M10 2.5a2.5 2.5 0 0 0-2.5 2.5v5a2.5 2.5 0 0 0 5 0V5A2.5 2.5 0 0 0 10 2.5ZM4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5"/>
+                           </svg>
+                           <svg class="chat-call-icon is-pressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                              <path d="M7.5 5a2.5 2.5 0 0 1 5 0v4.5M12.2 11.4A2.5 2.5 0 0 1 7.5 10V8.3
+                               M4.5 9.5a5.5 5.5 0 0 0 9.3 4M15.5 9.5c0 .7-.1 1.3-.3 1.9M10 15v2.5M3 3l14 14"/>
+                           </svg>
+                        </span>
+                        <span class="chat-call-word">Mute</span>
+                     </button>
+                     <button type="button" class="chat-call-devices" id="call_mute_devices" aria-label="Microphone and speaker" aria-haspopup="menu"
+                      aria-expanded="false" onclick="do_call_devices( this, 'audio' )">
+                        <svg class="chat-call-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5l3-3"/></svg>
+                     </button>
+                  </span>
+                  <span class="chat-call-pair">
+                     <button type="button" class="chat-call-btn is-stops" id="call_camera" aria-pressed="false" onclick="do_camera_call( )" hidden>
+                        <span class="chat-call-disc">
+                           <svg class="chat-call-icon is-unpressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                              <path d="M4.5 5.5h6.5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2ZM13 9l4.5-2.5v7L13 11"/>
+                           </svg>
+                           <svg class="chat-call-icon is-pressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                              <path d="M6 5.5h5a2 2 0 0 1 2 2V10m0 2.5a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2v-5c0-.8.4-1.4 1-1.8M13 9l4.5-2.5v7M3 3l14 14"/>
+                           </svg>
+                        </span>
+                        <span class="chat-call-word">Camera off</span>
+                     </button>
+                     <button type="button" class="chat-call-devices" id="call_camera_devices" aria-label="Camera" aria-haspopup="menu"
+                      aria-expanded="false" onclick="do_call_devices( this, 'video' )">
+                        <svg class="chat-call-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5l3-3"/></svg>
+                     </button>
+                  </span>
                   <!-- NOTE: Your screen in the call (2026-12-01, "do_share_call( )") - through LiveKit, where the browser can share. -->
-                  <button type="button" class="chat-call-btn" id="call_share" aria-pressed="false" onclick="do_share_call( )" hidden>Share screen</button>
-                  <!-- NOTE: The call in a window of its own, over other tabs (2026-12-07, "chat_call_float.js") - where the browser has one. -->
-                  <button type="button" class="chat-call-btn" id="call_float" aria-pressed="false" onclick="do_float_call( )" hidden>Pop out</button>
-                  <!-- NOTE: The call over everything (2026-12-01, "do_full_screen_call( )"). -->
-                  <button type="button" class="chat-call-btn" id="call_full" aria-pressed="false" onclick="do_full_screen_call( 'call_panel' )"
-                   hidden>Full screen</button>
-                  <button type="button" class="chat-call-btn is-end" id="call_hang_up" onclick="do_hang_up_call( )">Hang up</button>
+                  <button type="button" class="chat-call-btn" id="call_share" aria-pressed="false" onclick="do_share_call( )" hidden>
+                     <span class="chat-call-disc">
+                        <svg class="chat-call-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                           <path d="M4 3.5h12a1.5 1.5 0 0 1 1.5 1.5v7.5A1.5 1.5 0 0 1 16 14H4a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 4 3.5Z
+                            M7 17h6M10 11V6.5M7.8 8.5 10 6.3l2.2 2.2"/>
+                        </svg>
+                     </span>
+                     <span class="chat-call-word">Share screen</span>
+                  </button>
+                  <!-- NOTE: What is rarely needed (2026-12-16, "do_call_more( )") - the corner's buttons again, for a keyboard. -->
+                  <button type="button" class="chat-call-btn" id="call_more" aria-haspopup="menu" aria-expanded="false" onclick="do_call_more( this )" hidden>
+                     <span class="chat-call-disc">
+                        <svg class="chat-call-icon is-solid" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                           <path d="M3 10a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z
+                            M8.4 10a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0ZM13.8 10a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z"/>
+                        </svg>
+                     </span>
+                     <span class="chat-call-word">More</span>
+                  </button>
+                  <button type="button" class="chat-call-btn is-end" id="call_hang_up" onclick="do_hang_up_call( )">
+                     <span class="chat-call-disc">
+                        <svg class="chat-call-icon is-solid" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                           <path d="M2.5 11.2c4.2-3.6 10.8-3.6 15 0l-1.8 2.3-3-1.1v-2a9.5 9.5 0 0 0-5.4 0v2l-3 1.1Z"/>
+                        </svg>
+                     </span>
+                     <span class="chat-call-word">Hang up</span>
+                  </button>
                </span>
             </div>
          </section>
@@ -251,39 +349,123 @@ http://www.opensource.org/licenses/mit-license.php.
                      <button type="button" class="chat-call-sharing-stop" onclick="do_share_group_call( )">Stop sharing</button>
                   </span>
                </div>
+               <!-- NOTE: How the call is shown, in the stage's corner (2026-12-16) - as a one-to-one call's. -->
+               <span class="chat-call-corner">
+                  <!-- NOTE: Grid or speaker view (2026-12-01, "do_group_call_layout( )") - once there are two others or more. -->
+                  <button type="button" class="chat-call-btn" id="group_call_layout" onclick="do_group_call_layout( )" title="Speaker view" hidden>
+                     <svg class="chat-call-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <path d="M3.5 3.5h13v8h-13ZM3.5 14.5h3.5v2h-3.5ZM8.25 14.5h3.5v2h-3.5ZM13 14.5h3.5v2H13Z"/>
+                     </svg>
+                     <span class="chat-call-word">Speaker view</span>
+                  </button>
+                  <!-- NOTE: In a window of its own, as a one-to-one call's ("chat_call_float.js"). -->
+                  <button type="button" class="chat-call-btn" id="group_call_float" aria-pressed="false" onclick="do_float_call( )" title="Pop out" hidden>
+                     <svg class="chat-call-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <path d="M4 4h12a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 4ZM10.5 10.5h5v3.5h-5Z"/>
+                     </svg>
+                     <span class="chat-call-word">Pop out</span>
+                  </button>
+                  <button type="button" class="chat-call-btn" id="group_call_full" aria-pressed="false" onclick="do_full_screen_call( 'group_call_panel' )"
+                   title="Full screen" hidden>
+                     <svg class="chat-call-icon is-unpressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/>
+                     </svg>
+                     <svg class="chat-call-icon is-pressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <path d="M7.5 3.5v4h-4M12.5 3.5v4h4M7.5 16.5v-4h-4M12.5 16.5v-4h4"/>
+                     </svg>
+                     <span class="chat-call-word">Full screen</span>
+                  </button>
+               </span>
             </div>
             <div id="group_call_audio" hidden></div>
+            <!-- NOTE: The bar, as a one-to-one call's. -->
             <div class="chat-call-bar">
-               <span class="chat-call-status" id="group_call_status"></span>
-               <span class="chat-call-time" id="group_call_time"></span>
-               <span class="chat-call-you-muted" id="group_call_you_muted" hidden>
-                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-                     <path d="M6 3.4A2 2 0 0 1 10 3v4.2M10 9.4A2 2 0 0 1 6 8V6.2M3.5 7.5a4.5 4.5 0 0 0 7.7 3.2M12.5 7.5a4.5 4.5 0 0 1-.3 1.6M8 12v2.5M2 2l12 12"
-                      fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                  </svg>
-                  You're muted
+               <span class="chat-call-said">
+                  <span class="chat-call-said-line">
+                     <span class="chat-call-status" id="group_call_status"></span>
+                     <span class="chat-call-time" id="group_call_time"></span>
+                  </span>
+                  <span class="chat-call-you-muted" id="group_call_you_muted" hidden>
+                     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                        <path d="M6 3.4A2 2 0 0 1 10 3v4.2M10 9.4A2 2 0 0 1 6 8V6.2
+                         M3.5 7.5a4.5 4.5 0 0 0 7.7 3.2M12.5 7.5a4.5 4.5 0 0 1-.3 1.6M8 12v2.5M2 2l12 12"
+                         fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                     </svg>
+                     You're muted
+                  </span>
+                  <button type="button" class="chat-call-link" id="group_call_open" onclick="do_open_group_call_room( )" hidden>Open the room</button>
+                  <!-- NOTE: For a browser that won't play the call by itself (2026-12-06, "do_play_group_call( )"). -->
+                  <button type="button" class="chat-call-btn is-play" id="group_call_play" onclick="do_play_group_call( )" hidden></button>
                </span>
-               <button type="button" class="chat-call-link" id="group_call_open" onclick="do_open_group_call_room( )" hidden>Open the room</button>
-               <!-- NOTE: For a browser that won't play the call by itself (2026-12-06, "do_play_group_call( )"). -->
-               <button type="button" class="chat-call-btn is-play" id="group_call_play" onclick="do_play_group_call( )" hidden></button>
                <span class="chat-call-actions">
-                  <button type="button" class="chat-call-btn" id="group_call_mute" aria-pressed="false" onclick="do_mute_group_call( )" hidden>Mute</button>
-                  <button type="button" class="chat-call-btn" id="group_call_camera" aria-pressed="false" onclick="do_camera_group_call( )"
-                   hidden>Camera off</button>
-                  <button type="button" class="chat-call-btn" id="group_call_share" aria-pressed="false" onclick="do_share_group_call( )"
-                   hidden>Share screen</button>
-                  <!-- NOTE: Grid or speaker view (2026-12-01, "do_group_call_layout( )") - once there are two others or more. -->
-                  <button type="button" class="chat-call-btn" id="group_call_layout" onclick="do_group_call_layout( )" hidden>Speaker view</button>
-                  <!-- NOTE: In a window of its own, as a one-to-one call's ("chat_call_float.js"). -->
-                  <button type="button" class="chat-call-btn" id="group_call_float" aria-pressed="false" onclick="do_float_call( )" hidden>Pop out</button>
-                  <button type="button" class="chat-call-btn" id="group_call_full" aria-pressed="false"
-                   onclick="do_full_screen_call( 'group_call_panel' )" hidden>Full screen</button>
-                  <button type="button" class="chat-call-btn is-end" id="group_call_leave" onclick="do_leave_group_call( )">Leave</button>
+                  <span class="chat-call-pair">
+                     <button type="button" class="chat-call-btn is-stops" id="group_call_mute" aria-pressed="false" onclick="do_mute_group_call( )" hidden>
+                        <span class="chat-call-disc">
+                           <svg class="chat-call-icon is-unpressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                              <path d="M10 2.5a2.5 2.5 0 0 0-2.5 2.5v5a2.5 2.5 0 0 0 5 0V5A2.5 2.5 0 0 0 10 2.5ZM4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5"/>
+                           </svg>
+                           <svg class="chat-call-icon is-pressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                              <path d="M7.5 5a2.5 2.5 0 0 1 5 0v4.5M12.2 11.4A2.5 2.5 0 0 1 7.5 10V8.3
+                               M4.5 9.5a5.5 5.5 0 0 0 9.3 4M15.5 9.5c0 .7-.1 1.3-.3 1.9M10 15v2.5M3 3l14 14"/>
+                           </svg>
+                        </span>
+                        <span class="chat-call-word">Mute</span>
+                     </button>
+                     <button type="button" class="chat-call-devices" id="group_call_mute_devices" aria-label="Microphone and speaker" aria-haspopup="menu"
+                      aria-expanded="false" onclick="do_call_devices( this, 'audio' )">
+                        <svg class="chat-call-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5l3-3"/></svg>
+                     </button>
+                  </span>
+                  <span class="chat-call-pair">
+                     <button type="button" class="chat-call-btn is-stops" id="group_call_camera" aria-pressed="false" onclick="do_camera_group_call( )" hidden>
+                        <span class="chat-call-disc">
+                           <svg class="chat-call-icon is-unpressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                              <path d="M4.5 5.5h6.5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2ZM13 9l4.5-2.5v7L13 11"/>
+                           </svg>
+                           <svg class="chat-call-icon is-pressed" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                              <path d="M6 5.5h5a2 2 0 0 1 2 2V10m0 2.5a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2v-5c0-.8.4-1.4 1-1.8M13 9l4.5-2.5v7M3 3l14 14"/>
+                           </svg>
+                        </span>
+                        <span class="chat-call-word">Camera off</span>
+                     </button>
+                     <button type="button" class="chat-call-devices" id="group_call_camera_devices" aria-label="Camera" aria-haspopup="menu"
+                      aria-expanded="false" onclick="do_call_devices( this, 'video' )">
+                        <svg class="chat-call-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5l3-3"/></svg>
+                     </button>
+                  </span>
+                  <button type="button" class="chat-call-btn" id="group_call_share" aria-pressed="false" onclick="do_share_group_call( )" hidden>
+                     <span class="chat-call-disc">
+                        <svg class="chat-call-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                           <path d="M4 3.5h12a1.5 1.5 0 0 1 1.5 1.5v7.5A1.5 1.5 0 0 1 16 14H4a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 4 3.5Z
+                            M7 17h6M10 11V6.5M7.8 8.5 10 6.3l2.2 2.2"/>
+                        </svg>
+                     </span>
+                     <span class="chat-call-word">Share screen</span>
+                  </button>
+                  <!-- NOTE: The corner's buttons again, and Technical details (2026-12-16: out of the panel's foot). -->
+                  <button type="button" class="chat-call-btn" id="group_call_more" aria-haspopup="menu" aria-expanded="false" onclick="do_call_more( this )"
+                   hidden>
+                     <span class="chat-call-disc">
+                        <svg class="chat-call-icon is-solid" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                           <path d="M3 10a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z
+                            M8.4 10a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0ZM13.8 10a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z"/>
+                        </svg>
+                     </span>
+                     <span class="chat-call-word">More</span>
+                  </button>
+                  <button type="button" class="chat-call-btn is-end" id="group_call_leave" onclick="do_leave_group_call( )">
+                     <span class="chat-call-disc">
+                        <svg class="chat-call-icon is-solid" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                           <path d="M2.5 11.2c4.2-3.6 10.8-3.6 15 0l-1.8 2.3-3-1.1v-2a9.5 9.5 0 0 0-5.4 0v2l-3 1.1Z"/>
+                        </svg>
+                     </span>
+                     <span class="chat-call-word">Leave</span>
+                  </button>
                </span>
             </div>
             <!-- NOTE: Each tile's video as this browser has it (2026-12-08: phones showed every tile black) - for diagnosing, out of the
-                 everyday view ("group_call_facts_draw( )"). -->
-            <details class="chat-tech chat-group-call-tech" id="group_call_tech">
+                 everyday view ("group_call_facts_draw( )"); shown from More (2026-12-16). -->
+            <details class="chat-tech chat-group-call-tech" id="group_call_tech" hidden>
                <summary>Technical details</summary>
                <div class="chat-mono chat-group-call-facts" id="group_call_facts"></div>
                <div class="chat-tech-actions">
