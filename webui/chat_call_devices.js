@@ -170,7 +170,8 @@ function call_devices_in_use( kind )
    return settings.deviceId || "";
 }
 
-// NOTE: Where the browser lets a page choose where the sound plays - not Safari, so never on an iPhone or an iPad.
+// NOTE: Where the browser lets a page choose where the sound plays - Chrome, Edge, Firefox, and Safari on an up to date iPhone
+// (2026-12-16); not an older Safari.
 function call_devices_can_choose_speaker( )
 {
    return ( typeof HTMLMediaElement !== "undefined" ) && ( "setSinkId" in HTMLMediaElement.prototype );
@@ -389,8 +390,8 @@ function call_level_stop( )
 }
 
 // NOTE: Each second of a call (its time) - the kept devices asked for once it is going, and the arrow by Mute marked while the
-// microphone hears nothing at all. Watched all along only where the speaker can be chosen too (not Safari, whose phones may change
-// how a call sounds for a page reading its microphone); elsewhere only while the menu is open.
+// microphone hears nothing at all. Watched all along only where the speaker can be chosen too - not an older Safari, whose phones may
+// change how a call sounds for a page reading its microphone; there only while the menu is open.
 function call_devices_tick( )
 {
    var call = call_devices_call( );
