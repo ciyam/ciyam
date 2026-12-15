@@ -425,10 +425,7 @@ string format_duration( int value, const string& extra )
    if( extra != "mins" )
       retval = format_duration( value );
    else
-   {
-      is_approx = true;
-      retval = format_duration( value, false, true, true );
-   }
+      retval = format_duration( value, false, true, true, &is_approx );
 
    string::size_type pos = retval.find( 'w' );
 
@@ -464,7 +461,7 @@ string format_duration( int value, const string& extra )
 }
 
 string format_duration( int value,
- bool include_seconds, bool use_weeks_if_applicable, bool use_only_one_value )
+ bool include_seconds, bool use_weeks_if_applicable, bool use_only_one_value, bool* p_is_approx )
 {
    string str;
 
@@ -473,6 +470,9 @@ string format_duration( int value,
       int days = ( value / ( int )seconds_per_day( ) );
 
       value -= ( days * ( int )seconds_per_day( ) );
+
+      if( p_is_approx )
+         *p_is_approx = ( value != 0 );
 
       if( use_weeks_if_applicable && ( days >= 7 ) )
       {
@@ -498,6 +498,9 @@ string format_duration( int value,
 
       value -= ( hours * 3600 );
 
+      if( p_is_approx )
+         *p_is_approx = ( value != 0 );
+
       str += to_string( hours ) + "h";
    }
 
@@ -509,6 +512,9 @@ string format_duration( int value,
          str += c_space;
 
       value -= ( minutes * 60 );
+
+      if( p_is_approx )
+         *p_is_approx = ( value != 0 );
 
       // NOTE: If not including seconds will round minutes up.
       if( !include_seconds )

@@ -144,7 +144,7 @@ int64_t unformat_bytes( const std::string& size_string,
 std::string format_duration( int value, const std::string& extra );
 
 std::string format_duration( int value, bool include_seconds = true,
- bool use_weeks_if_applicable = false, bool use_only_one_value = false );
+ bool use_weeks_if_applicable = false, bool use_only_one_value = false, bool* p_is_approx = 0 );
 
 int unformat_duration( const std::string& value );
 
