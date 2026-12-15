@@ -265,6 +265,9 @@ ok   - the same file: upload it again, or skip (Enter skips)
 ok   - a different one: replace it, keep both, or skip (Enter skips)
 ok   whether a name starts with when it was uploaded - a file kept at a name of its own doesn't
 ok   a digest as hex
+ok   the files sent in messages, by name - how many each
+ok   a file kept by its hash listed by its first twelve - the rest as they are
+ok   - none, nothing, a refusal
 ok   what they use, together
 
 == sorting a list by its headers ===============================

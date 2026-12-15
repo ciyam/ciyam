@@ -619,6 +619,7 @@ http://www.opensource.org/licenses/mit-license.php.
                         <span class="account-file-mark"></span>
                         <div class="account-name account-file-name"></div>
                         <span class="account-pill account-pill--accent account-file-private" hidden>Private</span>
+                        <span class="account-pill account-file-sent" hidden></span>
                      </div>
                   </td>
                   <td><span class="account-file-size"></span></td>

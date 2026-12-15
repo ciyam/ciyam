@@ -25,6 +25,7 @@ var g_files_page = 1;
 var g_files_sort = c_files_sort_default;
 var g_files_which = "";
 var g_files_limit = 0;
+var g_files_attached = { };
 var g_files_uploading = false;
 var g_files_alert_timer = null;
 
@@ -90,6 +91,17 @@ async function load_files( )
 
    var problem = request_problem( response );
    var files = ( problem === "" ) ? parse_user_files( response, true ) : null;
+
+   // NOTE: Which were sent in messages (2026-12-15) - not made private while they are, and deleting one is said to remove it there.
+   var attached = ( files === null ) ? null : await request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files?" + files_query( ) + "&format=text&options=attached", "GET", done );
+   } );
+
+   if( ciyam.access !== asked_for )
+      return;
+
+   g_files_attached = ( attached === null ) ? { } : ( parse_attached_files( attached ) || { } );
 
    if( files === null )
       files_alert( "Your files couldn't be listed: " + ( problem || error_text( response ) ), true );
@@ -163,8 +175,19 @@ function file_row( file )
 
    mark.textContent = kind ? kind[ 1 ].toUpperCase( ) : "FILE";
 
-   row.querySelector( ".account-name" ).textContent = file.shown;
+   var label = short_file_name( file.shown );
+
+   row.querySelector( ".account-name" ).textContent = label;
+
+   if( label !== file.shown )
+      row.querySelector( ".account-name" ).title = file.shown;
    row.querySelector( ".account-file-private" ).hidden = !file.private;
+
+   var uses = g_files_attached[ file.name ] || 0;
+   var sent = row.querySelector( ".account-file-sent" );
+
+   sent.hidden = ( uses === 0 );
+   sent.textContent = ( uses === 1 ) ? "In a message" : "In " + uses + " messages";
    row.querySelector( ".account-file-size" ).textContent = bytes_text( file.bytes );
    row.querySelector( ".account-file-when" ).textContent = ( file.time !== null ) ? unix_label( file.time ) : "–";
 
@@ -173,8 +196,9 @@ function file_row( file )
    var privacy = row.querySelector( ".account-file-privacy" );
    var remove = row.querySelector( ".account-file-delete" );
 
-   more.setAttribute( "aria-label", "Actions for " + file.shown );
+   more.setAttribute( "aria-label", "Actions for " + label );
    privacy.textContent = file.private ? "Make public" : "Make private";
+   privacy.hidden = ( uses > 0 ) && !file.private;
 
    more.addEventListener( "click", function( ) { toggle_row_menu( row ); } );
 
@@ -248,7 +272,7 @@ async function download_file( file, button )
 
    if( blob === null )
    {
-      files_alert( file.shown + " couldn't be downloaded - it may have been deleted. Refresh the list and try again.", true );
+      files_alert( short_file_name( file.shown ) + " couldn't be downloaded - it may have been deleted. Refresh the list and try again.", true );
 
       return;
    }
@@ -267,11 +291,11 @@ async function download_file( file, button )
 }
 
 // NOTE: A file moved into or out of the private folder (2026-11-29) - made public only once asked, as anyone signed in can then open
-// it. FUTURE: once files are attached to messages, making one private takes it from the room as deleting it does - to be said here.
+// it. Not one sent in a message (2026-12-15) - the node refuses, and the row does not offer it.
 async function set_file_private( file, make_private )
 {
-   if( !make_private && !await ask_dialog( { title: "Make " + file.shown + " public?", text: "Anyone signed in to this node can then open it.",
-    yes: "Make public" } ) )
+   if( !make_private && !await ask_dialog( { title: "Make " + short_file_name( file.shown ) + " public?",
+    text: "Anyone signed in to this node can then open it.", yes: "Make public" } ) )
       return;
 
    var asked_for = ciyam.access;
@@ -286,9 +310,9 @@ async function set_file_private( file, make_private )
       return;
 
    if( request_problem( response ) !== "" )
-      files_alert( file.shown + " wasn't changed: " + request_problem( response ), true );
+      files_alert( short_file_name( file.shown ) + " wasn't changed: " + request_problem( response ), true );
    else
-      files_alert( file.shown + ( make_private ? " is private - only you can open it." : " is public." ) );
+      files_alert( short_file_name( file.shown ) + ( make_private ? " is private - only you can open it." : " is public." ) );
 
    await load_files( );
 }
@@ -296,7 +320,11 @@ async function set_file_private( file, make_private )
 // NOTE: By its whole name - the node decodes it (ISS-062, 2026-11-28).
 async function delete_file( file )
 {
-   if( !await ask_dialog( { title: "Delete " + file.shown + "?", text: "It's removed from your node for good.", yes: "Delete", danger: true } ) )
+   var uses = g_files_attached[ file.name ] || 0;
+   var text = "It's removed from your node for good." + ( ( uses === 0 ) ? ""
+    : " " + ( ( uses === 1 ) ? "The message it was sent in" : "The " + uses + " messages it was sent in" ) + " will say File removed." );
+
+   if( !await ask_dialog( { title: "Delete " + short_file_name( file.shown ) + "?", text: text, yes: "Delete", danger: true } ) )
       return;
 
    var asked_for = ciyam.access;
@@ -311,9 +339,9 @@ async function delete_file( file )
       return;
 
    if( request_problem( response ) !== "" )
-      files_alert( file.shown + " wasn't deleted: " + request_problem( response ), true );
+      files_alert( short_file_name( file.shown ) + " wasn't deleted: " + request_problem( response ), true );
    else
-      files_alert( file.shown + " is deleted." );
+      files_alert( short_file_name( file.shown ) + " is deleted." );
 
    await load_files( );
 }
@@ -611,6 +639,7 @@ function forget_files( )
    g_files_sort = c_files_sort_default;
    g_files_which = "";
    g_files_limit = 0;
+   g_files_attached = { };
 
    // NOTE: Nor the Private tick (found by review).
    document.getElementById( "files_private" ).checked = false;

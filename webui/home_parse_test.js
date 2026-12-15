@@ -642,6 +642,13 @@ check( "whether a name starts with when it was uploaded - a file kept at a name 
  "private/1764600000 notes.txt", "profile.webp", "private/keys.txt", "12 rules.txt", "1764600000", "1764600000123 notes.txt" ]
  .map( function( name ) { return hp.file_prefixed( { name: name } ); } ), [ true, true, false, false, false, false, true ] );
 check( "a digest as hex", hp.bytes_hex( new Uint8Array( [ 0, 15, 16, 255 ] ).buffer ), "000f10ff" );
+check( "the files sent in messages, by name - how many each", hp.parse_attached_files( "abc.txt 2\r\ndef 1\nodd line\nnone.png 0\n" ),
+ { "abc.txt": 2, "def": 1 } );
+check( "a file kept by its hash listed by its first twelve - the rest as they are", [ "b3c96ce71b155429f2fe572c6b6200bda880027a620c8525bf0dcf276dcd7115",
+ "b3c96ce71b155429f2fe572c6b6200bda880027a620c8525bf0dcf276dcd7115.png", "b3c96ce71b15.png", "notes.txt", "" ].map( hp.short_file_name ),
+ [ "b3c96ce71b15\u2026", "b3c96ce71b15\u2026.png", "b3c96ce71b15.png", "notes.txt", "" ] );
+check( "- none, nothing, a refusal", [ hp.parse_attached_files( "" ), hp.parse_attached_files( null ),
+ hp.parse_attached_files( "Error: This web session is not valid (or has expired)." ) ], [ { }, { }, null ] );
 
 check( "what they use, together", [ hp.files_used_text( detailed ), hp.files_used_text( [ ] ) ], [ "3 files, 1.1 MB", "0 files, 0 bytes" ] );
 

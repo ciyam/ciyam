@@ -1272,6 +1272,36 @@ function parse_user_files( text, details )
    } );
 }
 
+// NOTE: How many messages each file was sent in ("user-files" with "attached", 2026-12-15 - "<name> <messages>" a line), by name - or
+// null for a refusal.
+function parse_attached_files( text )
+{
+   var answer = String( text == null ? "" : text ).trim( );
+
+   if( /^error/i.test( answer ) )
+      return null;
+
+   var uses = { };
+
+   answer.split( "\n" ).forEach( function( line )
+   {
+      var found = /^(\S+) (\d+)\r?$/.exec( line );
+
+      if( found && ( Number( found[ 2 ] ) > 0 ) )
+         uses[ found[ 1 ] ] = Number( found[ 2 ] );
+   } );
+
+   return uses;
+}
+
+// NOTE: A file's name as listed - one kept by its hash (a file sent in a message, 2026-12-15) cut to its first twelve, and its kind.
+function short_file_name( name )
+{
+   var found = /^([0-9a-f]{12})[0-9a-f]{52}(\.[a-z0-9]{1,8})?$/.exec( String( name || "" ) );
+
+   return found ? found[ 1 ] + "\u2026" + ( found[ 2 ] || "" ) : String( name || "" );
+}
+
 // NOTE: Those of "files" (from "parse_user_files( )") whose name has each word of "query", case aside. Nothing typed matches all.
 function files_matching( files, query )
 {
@@ -1537,6 +1567,8 @@ if( typeof module !== "undefined" )
       files_disk_text: files_disk_text,
       files_disk_state: files_disk_state,
       parse_user_files: parse_user_files,
+      parse_attached_files: parse_attached_files,
+      short_file_name: short_file_name,
       files_matching: files_matching,
       files_count_text: files_count_text,
       c_files_page_size: c_files_page_size,
