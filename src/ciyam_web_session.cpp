@@ -6654,6 +6654,12 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                           text.erase( 0, 2 );
                                        }
 
+                                       // NOTE: The message edited - "for=<unique>", or "for=!<unique>" for a private one - or empty.
+                                       string edited( ( !names.empty( ) && ( names[ 0 ] == '!' ) ) ? names.substr( 1 ) : names );
+
+                                       if( ( names == c_web_session_default_message_for ) || edited.empty( ) || !is_pin_token( edited ) )
+                                          edited.erase( );
+
                                        // NOTE: A file attached ("file=<stored name>", checked above) is kept as "F\r<stored name>\r" before
                                        // the rest - sealed or not - so the node knows which messages use which file (2026-12-15). Indexed
                                        // once taken, unless an edit (which keeps it).
@@ -6663,14 +6669,13 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                                           text = string( 1, c_web_session_attachment_marker ) + '\r' + name + '\r' + text;
 
-                                          if( ( names == c_web_session_default_message_for ) || !is_pin_token( names ) )
+                                          if( edited.empty( ) )
                                              attached_file = name;
                                        }
 
                                        // NOTE: A message deleted - an edit to spaces - loses its place in the index (and its file, if unused).
-                                       if( !is_special_request && ( names != c_web_session_default_message_for ) && is_pin_token( names )
-                                        && !text.empty( ) && ( text.find_first_not_of( ' ' ) == string::npos ) )
-                                          deleted_unique = names;
+                                       if( !is_special_request && !edited.empty( ) && !text.empty( ) && ( text.find_first_not_of( ' ' ) == string::npos ) )
+                                          deleted_unique = edited;
 
                                        request_and_args = "run_script !irc_send_message \"@room=" + room + ",@names=" + names + ",@message="
                                         + base64::encode( prefix + text, true ) + "\"\n";
