@@ -668,7 +668,7 @@ function message_unreadable_label( text )
 {
    var prefix = message_prefix( text );
 
-   if( prefix === "" )
+   if( ( prefix === "" ) || ( ( prefix === c_attachment_prefix ) && ( attachment_of( text ) !== null ) ) )
       return "";
 
    return ( prefix === "X" ) ? "Encrypted message - this chat cannot read it yet" : "A message of a kind this chat cannot show yet";
@@ -677,6 +677,11 @@ function message_unreadable_label( text )
 // NOTE: A message's words for the places that show plain text - the pinned line, Home - or what is shown for one it cannot read.
 function message_plain_text( text )
 {
+   var attachment = attachment_of( text );
+
+   if( ( attachment !== null ) && ( attachment.sealed === "" ) )
+      return attachment_line( attachment );
+
    return message_unreadable_label( text ) || strip_format( text );
 }
 
@@ -1011,12 +1016,112 @@ function with_sender( recipients, sender )
 // NOTE: The options a message someone wrote is sent with - an edit "for" the one it edits ("edit_for"), a private one "for" its
 // people (the sender among them), and, but for an edit, "alert" (2026-12-09): the node alerts the phones of those it is for who are
 // away from the chat. Never what a page sends for itself - a call's set-up, a key, a reaction or a pin.
-function send_message_options( sent, edit_for, people )
+function send_message_options( sent, edit_for, people, file )
 {
-   if( edit_for )
-      return "for=" + edit_for + ";text=" + sent;
+   // NOTE: A file attached ("file=<stored name>", 2026-12-15) - kept with it by the node, an edit's too (the node keeps it, and
+   // only a new message is counted as using it).
+   var attached = file ? "file=" + file + ";" : "";
 
-   return "alert=1;" + ( ( people && ( people.length > 0 ) ) ? "for=" + people.join( "," ) + ";" : "" ) + "text=" + sent;
+   if( edit_for )
+      return "for=" + edit_for + ";" + attached + "text=" + sent;
+
+   return "alert=1;" + ( ( people && ( people.length > 0 ) ) ? "for=" + people.join( "," ) + ";" : "" ) + attached + "text=" + sent;
+}
+
+// ---- Attachments (2026-12-15, "File Uploads and Quotas" in the vault) - a file in its sender's own files, named by its hash, kept
+// with the message by the node ("file=") as "F\r<stored name>\r" before the rest: "<size>\r<name>\r<words>", or in a room with a key
+// all of that sealed, the node keeping the "X" in its prefix (read back as "X\rF\r<stored name>\r<the sealed rest>").
+
+const c_attachment_prefix = "F";
+
+// NOTE: At most this much a file, said before it is sent - 25 MB to start, under the node's own limit for a post (100 MB).
+const c_attachment_most_bytes = 25 * 1000 * 1000;
+
+// NOTE: How long a file's name is kept with it, at most - the rest cut, as a message has only so much room once sealed.
+const c_attachment_name_most = 120;
+
+// NOTE: A stored name - the SHA-256 of the file as kept (of the sealed bytes for a sealed one), and a short extension unless sealed.
+function is_attachment_name( name )
+{
+   return /^[0-9a-f]{64}(\.[a-z0-9]{1,8})?$/.test( String( name || "" ) );
+}
+
+// NOTE: The name a file is kept at - its hash, and the extension of its own name so a picture is served as one; none when sealed,
+// as nothing about it is to be told by its name.
+function attachment_stored_name( hash, name, sealed )
+{
+   if( sealed )
+      return hash;
+
+   var found = /\.([a-z0-9]{1,8})$/.exec( String( name || "" ).toLowerCase( ) );
+
+   return hash + ( found ? "." + found[ 1 ] : "" );
+}
+
+// NOTE: What goes with the file in the message - its size, its name (on one line, cut short) and the words written with it.
+function attachment_text( size, name, words )
+{
+   var clean = String( name || "" ).replace( /[\r\n\t]+/g, " " ).trim( ).substring( 0, c_attachment_name_most ) || "file";
+
+   return Math.max( 0, Math.floor( Number( size ) || 0 ) ) + "\r" + clean + "\r" + String( words || "" );
+}
+
+// NOTE: That read back - { size, name, words } - or null.
+function attachment_details( text )
+{
+   var value = String( text || "" );
+   var first = value.indexOf( "\r" );
+   var second = ( first < 0 ) ? -1 : value.indexOf( "\r", first + 1 );
+
+   if( second < 0 )
+      return null;
+
+   var size = value.substring( 0, first );
+   var name = value.substring( first + 1, second );
+
+   if( !/^[0-9]+$/.test( size ) || ( name === "" ) )
+      return null;
+
+   return { size: Number( size ), name: name, words: value.substring( second + 1 ) };
+}
+
+// NOTE: A message's attachment as { stored, sealed, size, name, words }, or null. "sealed" is the sealed part to open ("X\r...")
+// when it was sealed - its size, name and words then known only once opened ("attachment_details( )") - and "" when it was not.
+function attachment_of( text )
+{
+   var value = String( text || "" );
+   var sealed = ( value.indexOf( "X\r" + c_attachment_prefix + "\r" ) === 0 );
+
+   if( sealed )
+      value = value.substring( 2 );
+
+   if( value.indexOf( c_attachment_prefix + "\r" ) !== 0 )
+      return null;
+
+   var rest = value.substring( 2 );
+   var cut = rest.indexOf( "\r" );
+
+   if( ( cut < 0 ) || !is_attachment_name( rest.substring( 0, cut ) ) )
+      return null;
+
+   var stored = rest.substring( 0, cut );
+
+   rest = rest.substring( cut + 1 );
+
+   if( sealed )
+      return { stored: stored, sealed: "X\r" + rest, size: 0, name: "", words: "" };
+
+   var details = attachment_details( rest );
+
+   return ( details === null ) ? null : { stored: stored, sealed: "", size: details.size, name: details.name, words: details.words };
+}
+
+// NOTE: An attachment on one line, for the places that show plain text - the pinned line, a notification, Home.
+function attachment_line( attachment )
+{
+   var words = strip_format( attachment.words || "" ).trim( );
+
+   return "\uD83D\uDCCE " + attachment.name + ( ( words !== "" ) ? " - " + words : "" );
 }
 
 // NOTE: Rooms arrive in allocation order. Sort unread first so that anything
@@ -6195,6 +6300,13 @@ if( typeof module !== "undefined" )
       later_start_point: later_start_point,
       pin_options: pin_options,
       send_message_options: send_message_options,
+      is_attachment_name: is_attachment_name,
+      attachment_stored_name: attachment_stored_name,
+      attachment_text: attachment_text,
+      attachment_details: attachment_details,
+      attachment_of: attachment_of,
+      attachment_line: attachment_line,
+      c_attachment_most_bytes: c_attachment_most_bytes,
       delete_options: delete_options,
       can_pin: can_pin,
       pin_error_text: pin_error_text,

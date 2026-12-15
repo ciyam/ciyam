@@ -1829,6 +1829,33 @@ check( "deleting - an edit to two spaces, private with its \"!\"", [ cp.delete_o
 check( "- not pinned, nor announced", [ cp.can_pin( cp.parse_message_line( "1792032681000 admin*    " ), "admin", "admin" ),
  cp.pending_announcements( [ cp.parse_message_line( "1792032681000 admin*    " ) ], [ ] ).length ], [ false, 0 ] );
 check( "pinning - an edit to nothing but the prefix", cp.pin_options( "1791951506000" ), "for=1791951506000;text=" );
+var att_hash = "abababababababababababababababababababababababababababababababab";
+
+check( "a file attached - its option before the words, an edit's too", [ cp.send_message_options( "3\rnote.txt\rsee", "", [ ], att_hash + ".txt" ),
+ cp.send_message_options( "4\rnote.txt\rfixed", "1791951506000", [ ], att_hash + ".txt" ) ],
+ [ "alert=1;file=" + att_hash + ".txt;text=3\rnote.txt\rsee", "for=1791951506000;file=" + att_hash + ".txt;text=4\rnote.txt\rfixed" ] );
+check( "a stored name - the hash and its own extension, none when sealed or odd", [ cp.attachment_stored_name( att_hash, "Photo.JPG", false ),
+ cp.attachment_stored_name( att_hash, "Photo.JPG", true ), cp.attachment_stored_name( att_hash, "README", false ),
+ cp.attachment_stored_name( att_hash, "a.tar.gz", false ), cp.attachment_stored_name( att_hash, "x.verylongext", false ) ],
+ [ att_hash + ".jpg", att_hash, att_hash, att_hash + ".gz", att_hash ] );
+check( "- told from anything else", [ cp.is_attachment_name( att_hash ), cp.is_attachment_name( att_hash + ".png" ), cp.is_attachment_name( "ab" ),
+ cp.is_attachment_name( att_hash + ".PNG" ), cp.is_attachment_name( "../" + att_hash ), cp.is_attachment_name( att_hash + "/x" ) ],
+ [ true, true, false, false, false, false ] );
+check( "what goes with it - size, the name on one line, the words", [ cp.attachment_text( 2048, "a\r\nb.txt", "hi" ),
+ cp.attachment_text( 10, "", "" ), cp.attachment_text( 1.7, "x".repeat( 200 ), "" ).length ], [ "2048\ra b.txt\rhi", "10\rfile\r", 1 + 1 + 120 + 1 ] );
+check( "- read back, words with CRs of their own kept", [ cp.attachment_details( "2048\rb.txt\rhi\rthere" ), cp.attachment_details( "x\rb\r" ),
+ cp.attachment_details( "5\r\rwords" ), cp.attachment_details( "5\rname" ) ],
+ [ { size: 2048, name: "b.txt", words: "hi\rthere" }, null, null, null ] );
+check( "a message's attachment - plain, sealed, or none", [ cp.attachment_of( "F\r" + att_hash + ".txt\r30\rhello.txt\rsee this" ),
+ cp.attachment_of( "X\rF\r" + att_hash + "\rsalt\rcipher\rmac" ), cp.attachment_of( "F\rnot-a-hash\r1\ra\r" ), cp.attachment_of( "just words" ),
+ cp.attachment_of( "X\rsalt\rcipher\rmac" ) ],
+ [ { stored: att_hash + ".txt", sealed: "", size: 30, name: "hello.txt", words: "see this" },
+ { stored: att_hash, sealed: "X\rsalt\rcipher\rmac", size: 0, name: "", words: "" }, null, null, null ] );
+check( "- shown on one line, and not as a kind the chat can't show", [ cp.message_plain_text( "F\r" + att_hash + ".pdf\r9\rplan.pdf\r" ),
+ cp.message_plain_text( "F\r" + att_hash + ".pdf\r9\rplan.pdf\rthe plan" ), cp.message_unreadable_label( "F\r" + att_hash + "\r9\rplan.pdf\r" ),
+ cp.message_unreadable_label( "F\rbroken" ) ],
+ [ "\uD83D\uDCCE plan.pdf", "\uD83D\uDCCE plan.pdf - the plan", "", "A message of a kind this chat cannot show yet" ] );
+
 check( "a message written - alerted for, private \"for\" its people; an edit not alerted (2026-12-09)", [ cp.send_message_options( "hello", "", [ ] ),
  cp.send_message_options( "psst", "", [ "verify-a", "tester-1" ] ), cp.send_message_options( "fixed", "!1791951506000", [ "verify-a" ] ) ],
  [ "alert=1;text=hello", "alert=1;for=verify-a,tester-1;text=psst", "for=!1791951506000;text=fixed" ] );
