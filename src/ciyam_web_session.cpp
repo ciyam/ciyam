@@ -321,6 +321,7 @@ constexpr const char* c_cws_request_devices_delete_options_block = "block";
 constexpr const char* c_cws_request_devices_update_options_name = "name";
 
 constexpr const char* c_cws_request_messages_create_options_for = "for";
+constexpr const char* c_cws_request_messages_create_options_file = "file";
 constexpr const char* c_cws_request_messages_create_options_text = "text";
 constexpr const char* c_cws_request_messages_create_options_alert = "alert";
 
@@ -339,6 +340,7 @@ constexpr const char* c_cws_request_settings_update_options_value = "value";
 constexpr const char* c_cws_request_user_files_review_options_hash = "hash";
 constexpr const char* c_cws_request_user_files_review_options_usage = "usage";
 constexpr const char* c_cws_request_user_files_review_options_details = "details";
+constexpr const char* c_cws_request_user_files_review_options_attached = "attached";
 
 constexpr const char* c_cws_request_user_files_update_options_private = "private";
 
@@ -397,6 +399,9 @@ constexpr const char* c_web_session_private_message_prefix = "_! ";
 
 constexpr const char c_web_session_prompt_marker = 'P';
 constexpr const char c_web_session_encrypted_marker = 'X';
+constexpr const char c_web_session_attachment_marker = 'F';
+
+constexpr const char* c_web_session_attachment_index = ".attached";
 
 constexpr const char* c_web_session_dummy_uuid = "00000000000000000000000000000000";
 constexpr const char* c_web_session_dummy_pwd_hash = "0000000000000000000000000000000000000000000000000000000000000000";
@@ -636,10 +641,143 @@ void add_user_files( const string& folder, size_t& files, int64_t& bytes )
 
    while( fs.has_next( ) )
    {
+      if( fs.get_name( ) == c_web_session_attachment_index )
+         continue;
+
       ++files;
 
       bytes += file_size( fs.get_full_name( ) );
    }
+}
+
+// NOTE: An attachment's stored name - its SHA-256 as hex and, unless it was sealed, a short extension (2026-12-15).
+bool is_attachment_name( const string& name )
+{
+   string::size_type pos = name.find( '.' );
+
+   string hash( name.substr( 0, pos ) );
+
+   if( ( hash.length( ) != 64 ) || ( hash.find_first_not_of( "0123456789abcdef" ) != string::npos ) )
+      return false;
+
+   if( pos == string::npos )
+      return true;
+
+   string extension( name.substr( pos + 1 ) );
+
+   return !extension.empty( ) && ( extension.length( ) <= 8 )
+    && ( extension.find_first_not_of( "0123456789abcdefghijklmnopqrstuvwxyz" ) == string::npos );
+}
+
+// NOTE: Which of a person's files their messages use - a hidden file in their folder, a line for each message as
+// "<stored name> <room> <unique>" (2026-12-15). Hidden, so never served ("(0)" refuses one) nor listed.
+void add_attachment_use( const string& user_files, const string& name, const string& room, const string& unique )
+{
+   ofstream outf( ( user_files + '/' + c_web_session_attachment_index ).c_str( ), ios::out | ios::app );
+
+   outf << name << ' ' << room << ' ' << unique << '\n';
+}
+
+// NOTE: The lines kept - those "drop" says to keep - and the names on the rest, which are then deleted if no line left uses them
+// (and "delete_unused" is set).
+void prune_attachment_uses( const string& user_files,
+ bool ( *drop )( const string& name, const string& room, const string& unique, const string& arg ), const string& arg, bool delete_unused )
+{
+   string index( user_files + '/' + c_web_session_attachment_index );
+
+   if( !file_exists( index ) )
+      return;
+
+   vector< string > lines;
+
+   split( buffer_file( index ), lines, '\n' );
+
+   string kept;
+
+   set< string > dropped, still_used;
+
+   for( size_t i = 0; i < lines.size( ); i++ )
+   {
+      vector< string > parts;
+
+      split( lines[ i ], parts, ' ' );
+
+      if( parts.size( ) != 3 )
+         continue;
+
+      if( drop( parts[ 0 ], parts[ 1 ], parts[ 2 ], arg ) )
+         dropped.insert( parts[ 0 ] );
+      else
+      {
+         kept += lines[ i ] + '\n';
+
+         still_used.insert( parts[ 0 ] );
+      }
+   }
+
+   if( dropped.empty( ) )
+      return;
+
+   if( kept.empty( ) )
+      file_remove( index );
+   else
+      write_file( index, kept );
+
+   if( delete_unused )
+   {
+      for( set< string >::iterator i = dropped.begin( ); i != dropped.end( ); ++i )
+      {
+         if( !still_used.count( *i ) && is_attachment_name( *i ) )
+            file_remove( user_files + '/' + *i );
+      }
+   }
+}
+
+bool is_message_use( const string&, const string& room, const string& unique, const string& arg )
+{
+   return ( room + ' ' + unique ) == arg;
+}
+
+bool is_file_use( const string& name, const string&, const string&, const string& arg )
+{
+   return name == arg;
+}
+
+// NOTE: A deleted message's file goes with it, once none of its sender's other messages uses it.
+void remove_attachment_use( const string& user_files, const string& room, const string& unique )
+{
+   prune_attachment_uses( user_files, is_message_use, room + ' ' + unique, true );
+}
+
+// NOTE: A file deleted from Your files - what used it then says so ("File removed").
+void forget_attachment( const string& user_files, const string& name )
+{
+   prune_attachment_uses( user_files, is_file_use, name, false );
+}
+
+// NOTE: How many messages use each attached file, as "<name> <messages>".
+map< string, size_t > attachment_uses( const string& user_files )
+{
+   map< string, size_t > uses;
+
+   string index( user_files + '/' + c_web_session_attachment_index );
+
+   if( file_exists( index ) )
+   {
+      vector< string > lines;
+
+      split( buffer_file( index ), lines, '\n' );
+
+      for( size_t i = 0; i < lines.size( ); i++ )
+      {
+         string::size_type pos = lines[ i ].find( ' ' );
+
+         if( ( pos != string::npos ) && ( pos > 0 ) )
+            ++uses[ lines[ i ].substr( 0, pos ) ];
+      }
+   }
+
+   return uses;
 }
 
 // NOTE: Everyone's use of their files, for admin (2026-11-29): a first line "<free> <size>" for the disk they are kept on (in
@@ -5087,7 +5225,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      {
                         string next( fs.get_name( ) );
 
-                        file_names.insert( next );
+                        if( next != c_web_session_attachment_index )
+                           file_names.insert( next );
                      }
                   }
 
@@ -5126,6 +5265,30 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            response = "{\"hash\":\"" + response + "\"}";
                      }
                   }
+                  else if( is_get_request && option_parameters.count( c_cws_request_user_files_review_options_attached ) )
+                  {
+                     // NOTE: Those attached to messages, as "<name> <messages>" (2026-12-15).
+                     map< string, size_t > uses( attachment_uses( web_user_files ) );
+
+                     for( map< string, size_t >::iterator i = uses.begin( ); i != uses.end( ); ++i )
+                     {
+                        if( !response.empty( ) )
+                           response += '\n';
+
+                        response += i->first + ' ' + to_string( i->second );
+                     }
+
+                     if( response.empty( ) )
+                        use_none_response = true;
+                     else if( is_json_output )
+                     {
+                        vector< string > lines;
+
+                        split( response, lines, '\n' );
+
+                        response = as_json_array( "files", lines );
+                     }
+                  }
                   else if( is_get_request && option_parameters.count( c_cws_request_user_files_review_options_usage ) )
                   {
                      if( access != g_cws_admin_token )
@@ -5146,6 +5309,9 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      if( ( value != c_true_value ) && ( value != c_false_value ) )
                         // FUTURE: This message should be handled as a server string message.
                         error = "User file update requires 'private' to be either 1 or 0.";
+                     else if( ( value == c_true_value ) && attachment_uses( web_user_files ).count( name ) )
+                        // FUTURE: This message should be handled as a server string message.
+                        error = "User file '" + name + "' is attached to a message so cannot be made private.";
                      else if( !file_names.count( name ) )
                         // FUTURE: This message should be handled as a server string message.
                         error = "User file '" + name + "' was not found.";
@@ -5224,6 +5390,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                               removed = true;
 
                               file_remove( web_user_files + '/' + *i );
+
+                              forget_attachment( web_user_files, *i );
                            }
                         }
 
@@ -5971,6 +6139,21 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            // FUTURE: This message should be handled as a server string message.
                            error = "Invalid room number '" + room + "' for CWS 'messages' endpoint.";
 
+                        // NOTE: An attached file ("file=", 2026-12-15) must be one of the sender's own and not private - not in
+                        // the entrance room, where rooms are made.
+                        if( error.empty( ) && is_post_request && option_parameters.count( c_cws_request_messages_create_options_file ) )
+                        {
+                           string name( option_parameters[ c_cws_request_messages_create_options_file ] );
+
+                           if( room == c_web_session_entrance_room_number )
+                              // FUTURE: This message should be handled as a server string message.
+                              error = "A file cannot be attached in the entrance room.";
+                           else if( !is_attachment_name( name )
+                            || !file_exists( g_html_dir + '/' + string( c_user_files_dir ) + '/' + username + '/' + name ) )
+                              // FUTURE: This message should be handled as a server string message.
+                              error = "Attached file '" + name + "' was not found.";
+                        }
+
                      }
                      else
                         // FUTURE: This message should be handled as a server string message.
@@ -6100,6 +6283,9 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         string storage_name;
 
                         vector< string > alert_people;
+
+                        string attached_file;
+                        string deleted_unique;
 
                         map< string, string > user_room_extras;
 
@@ -6467,6 +6653,24 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                                           text.erase( 0, 2 );
                                        }
+
+                                       // NOTE: A file attached ("file=<stored name>", checked above) is kept as "F\r<stored name>\r" before
+                                       // the rest - sealed or not - so the node knows which messages use which file (2026-12-15). Indexed
+                                       // once taken, unless an edit (which keeps it).
+                                       if( !is_special_request && option_parameters.count( c_cws_request_messages_create_options_file ) )
+                                       {
+                                          string name( option_parameters[ c_cws_request_messages_create_options_file ] );
+
+                                          text = string( 1, c_web_session_attachment_marker ) + '\r' + name + '\r' + text;
+
+                                          if( ( names == c_web_session_default_message_for ) || !is_pin_token( names ) )
+                                             attached_file = name;
+                                       }
+
+                                       // NOTE: A message deleted - an edit to spaces - loses its place in the index (and its file, if unused).
+                                       if( !is_special_request && ( names != c_web_session_default_message_for ) && is_pin_token( names )
+                                        && !text.empty( ) && ( text.find_first_not_of( ' ' ) == string::npos ) )
+                                          deleted_unique = names;
 
                                        request_and_args = "run_script !irc_send_message \"@room=" + room + ",@names=" + names + ",@message="
                                         + base64::encode( prefix + text, true ) + "\"\n";
@@ -6868,6 +7072,44 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            {
                               if( !alert_people.empty( ) )
                                  send_message_alerts( username, room, alert_people, now );
+
+                              string user_files( g_html_dir + '/' + string( c_user_files_dir ) + '/' + username );
+
+                              // NOTE: The message just taken is the sender's last line with that file in the answer (2026-12-15) - found by
+                              // its stored name alone (a hash), as how its CRs are written there is not this code's to know.
+                              if( !attached_file.empty( ) && !is_json_output )
+                              {
+                                 vector< string > lines;
+
+                                 split( response, lines, '\n' );
+
+                                 for( size_t i = lines.size( ); i > 0; i-- )
+                                 {
+                                    string::size_type pos = lines[ i - 1 ].find( ' ' );
+
+                                    if( ( pos == string::npos ) || ( lines[ i - 1 ].find( attached_file ) == string::npos ) )
+                                       continue;
+
+                                    string unique( lines[ i - 1 ].substr( 0, pos ) );
+
+                                    string rest( lines[ i - 1 ].substr( pos + 1 ) );
+
+                                    string sender( rest.substr( 0, rest.find( ' ' ) ) );
+
+                                    if( !sender.empty( ) && ( sender[ sender.length( ) - 1 ] == '*' ) )
+                                       sender.erase( sender.length( ) - 1 );
+
+                                    if( ( sender == username ) && is_pin_token( unique ) )
+                                    {
+                                       add_attachment_use( user_files, attached_file, room, unique );
+
+                                       break;
+                                    }
+                                 }
+                              }
+
+                              if( !deleted_unique.empty( ) )
+                                 remove_attachment_use( user_files, room, deleted_unique );
 
                               if( !response.empty( )
                                && !is_json_output && is_instance_fetch_request )
