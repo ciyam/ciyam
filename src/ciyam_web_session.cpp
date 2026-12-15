@@ -324,6 +324,7 @@ constexpr const char* c_cws_request_messages_create_options_for = "for";
 constexpr const char* c_cws_request_messages_create_options_file = "file";
 constexpr const char* c_cws_request_messages_create_options_text = "text";
 constexpr const char* c_cws_request_messages_create_options_alert = "alert";
+constexpr const char* c_cws_request_messages_create_options_label = "label";
 
 constexpr const char* c_cws_request_messages_review_options_from = "from";
 constexpr const char* c_cws_request_messages_review_options_extra = "extra";
@@ -402,6 +403,10 @@ constexpr const char c_web_session_encrypted_marker = 'X';
 constexpr const char c_web_session_attachment_marker = 'F';
 
 constexpr const char* c_web_session_attachment_index = ".attached";
+
+// NOTE: An attached file's label ("label=", 2026-12-16) - its name as the sender's own files show it, in hex: as it is for a room that
+// isn't encrypted (the name is in the message there too), sealed with the room's key for one that is.
+constexpr size_t c_web_session_attachment_label_max = 2048;
 
 constexpr const char* c_web_session_dummy_uuid = "00000000000000000000000000000000";
 constexpr const char* c_web_session_dummy_pwd_hash = "0000000000000000000000000000000000000000000000000000000000000000";
@@ -671,11 +676,25 @@ bool is_attachment_name( const string& name )
 
 // NOTE: Which of a person's files their messages use - a hidden file in their folder, a line for each message as
 // "<stored name> <room> <unique>" (2026-12-15). Hidden, so never served ("(0)" refuses one) nor listed.
-void add_attachment_use( const string& user_files, const string& name, const string& room, const string& unique )
+void add_attachment_use( const string& user_files, const string& name, const string& room, const string& unique, const string& label )
 {
    ofstream outf( ( user_files + '/' + c_web_session_attachment_index ).c_str( ), ios::out | ios::app );
 
-   outf << name << ' ' << room << ' ' << unique << '\n';
+   outf << name << ' ' << room << ' ' << unique;
+
+   if( !label.empty( ) )
+      outf << ' ' << label;
+
+   outf << '\n';
+}
+
+// NOTE: Whether a label is as kept - hex, of whole bytes, and not too long.
+bool is_attachment_label( const string& label )
+{
+   if( label.empty( ) || ( label.length( ) > c_web_session_attachment_label_max ) || ( label.length( ) % 2 ) )
+      return false;
+
+   return label.find_first_not_of( "0123456789abcdef" ) == string::npos;
 }
 
 // NOTE: The lines kept - those "drop" says to keep - and the names on the rest, which are then deleted if no line left uses them
@@ -702,7 +721,8 @@ void prune_attachment_uses( const string& user_files,
 
       split( lines[ i ], parts, ' ' );
 
-      if( parts.size( ) != 3 )
+      // NOTE: Three parts, or four with a label (2026-12-16).
+      if( parts.size( ) < 3 )
          continue;
 
       if( drop( parts[ 0 ], parts[ 1 ], parts[ 2 ], arg ) )
@@ -755,10 +775,12 @@ void forget_attachment( const string& user_files, const string& name )
    prune_attachment_uses( user_files, is_file_use, name, false );
 }
 
-// NOTE: How many messages use each attached file, as "<name> <messages>".
-map< string, size_t > attachment_uses( const string& user_files )
+// NOTE: How many messages use each attached file, as "<name> <messages> <room>" - the room of its latest message, and that message's
+// label after it if it had one (2026-12-16).
+map< string, string > attachment_uses( const string& user_files )
 {
-   map< string, size_t > uses;
+   map< string, size_t > counts;
+   map< string, string > latest;
 
    string index( user_files + '/' + c_web_session_attachment_index );
 
@@ -770,12 +792,23 @@ map< string, size_t > attachment_uses( const string& user_files )
 
       for( size_t i = 0; i < lines.size( ); i++ )
       {
-         string::size_type pos = lines[ i ].find( ' ' );
+         vector< string > parts;
 
-         if( ( pos != string::npos ) && ( pos > 0 ) )
-            ++uses[ lines[ i ].substr( 0, pos ) ];
+         split( lines[ i ], parts, ' ' );
+
+         if( ( parts.size( ) < 3 ) || parts[ 0 ].empty( ) )
+            continue;
+
+         ++counts[ parts[ 0 ] ];
+
+         latest[ parts[ 0 ] ] = parts[ 1 ] + ( ( parts.size( ) > 3 ) ? ' ' + parts[ 3 ] : string( ) );
       }
    }
+
+   map< string, string > uses;
+
+   for( map< string, size_t >::iterator i = counts.begin( ); i != counts.end( ); ++i )
+      uses[ i->first ] = to_string( i->second ) + ' ' + latest[ i->first ];
 
    return uses;
 }
@@ -5267,15 +5300,15 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   }
                   else if( is_get_request && option_parameters.count( c_cws_request_user_files_review_options_attached ) )
                   {
-                     // NOTE: Those attached to messages, as "<name> <messages>" (2026-12-15).
-                     map< string, size_t > uses( attachment_uses( web_user_files ) );
+                     // NOTE: Those attached to messages, as "<name> <messages> <room>" (2026-12-15), and a label if kept (2026-12-16).
+                     map< string, string > uses( attachment_uses( web_user_files ) );
 
-                     for( map< string, size_t >::iterator i = uses.begin( ); i != uses.end( ); ++i )
+                     for( map< string, string >::iterator i = uses.begin( ); i != uses.end( ); ++i )
                      {
                         if( !response.empty( ) )
                            response += '\n';
 
-                        response += i->first + ' ' + to_string( i->second );
+                        response += i->first + ' ' + i->second;
                      }
 
                      if( response.empty( ) )
@@ -6152,6 +6185,10 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                             || !file_exists( g_html_dir + '/' + string( c_user_files_dir ) + '/' + username + '/' + name ) )
                               // FUTURE: This message should be handled as a server string message.
                               error = "Attached file '" + name + "' was not found.";
+                           else if( option_parameters.count( c_cws_request_messages_create_options_label )
+                            && !is_attachment_label( option_parameters[ c_cws_request_messages_create_options_label ] ) )
+                              // FUTURE: This message should be handled as a server string message.
+                              error = "Invalid label for attached file '" + name + "'.";
                         }
 
                      }
@@ -6285,6 +6322,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         vector< string > alert_people;
 
                         string attached_file;
+                        string attached_label;
                         string deleted_unique;
 
                         map< string, string > user_room_extras;
@@ -6670,7 +6708,12 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                           text = string( 1, c_web_session_attachment_marker ) + '\r' + name + '\r' + text;
 
                                           if( edited.empty( ) )
+                                          {
                                              attached_file = name;
+
+                                             if( option_parameters.count( c_cws_request_messages_create_options_label ) )
+                                                attached_label = option_parameters[ c_cws_request_messages_create_options_label ];
+                                          }
                                        }
 
                                        // NOTE: A message deleted - an edit to spaces - loses its place in the index (and its file, if unused).
@@ -7106,7 +7149,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                                     if( ( sender == username ) && is_pin_token( unique ) )
                                     {
-                                       add_attachment_use( user_files, attached_file, room, unique );
+                                       add_attachment_use( user_files, attached_file, room, unique, attached_label );
 
                                        break;
                                     }
