@@ -2544,6 +2544,38 @@ check( "your screen shared, said on your small picture of it (2026-12-03) - what
  "window", "browser", "", undefined ].map( cp.call_sharing_text ), [ "Sharing your whole screen", "Sharing a window", "Sharing a tab",
  "Sharing your screen", "Sharing your screen" ] );
 
+// NOTE: A call's devices (2026-12-16) - Chrome's, with its "default" and "communications" names for others; Firefox's, the default first.
+var chrome_devices = [ { kind: "audioinput", deviceId: "default", label: "Default - Jabra Evolve2 65" },
+ { kind: "audioinput", deviceId: "communications", label: "Communications - Microphone Array (Realtek)" },
+ { kind: "audioinput", deviceId: "m1", label: "Microphone Array (Realtek)" }, { kind: "audioinput", deviceId: "m2", label: "Jabra Evolve2 65" },
+ { kind: "audiooutput", deviceId: "default", label: "Default - Speakers (Realtek)" }, { kind: "audiooutput", deviceId: "s1", label: "Speakers (Realtek)" },
+ { kind: "videoinput", deviceId: "c1", label: "" }, { kind: "videoinput", deviceId: "c2", label: "" } ];
+check( "a call's microphones - Chrome's own names left out, the default the one \"default\" names, the one in use chosen", [
+ cp.call_device_rows( chrome_devices, "audioinput", "default" ), cp.call_device_rows( chrome_devices, "audioinput", "m1" ) ], [
+ [ { id: "m1", label: "Microphone Array (Realtek)", is_default: false, chosen: false }, { id: "m2", label: "Jabra Evolve2 65", is_default: true,
+ chosen: true } ], [ { id: "m1", label: "Microphone Array (Realtek)", is_default: false, chosen: true }, { id: "m2", label: "Jabra Evolve2 65",
+ is_default: true, chosen: false } ] ] );
+check( "- a speaker in use as none (the default); cameras not named yet numbered, the first the default", [
+ cp.call_device_rows( chrome_devices, "audiooutput", "" ), cp.call_device_rows( chrome_devices, "videoinput", "c2" ) ], [
+ [ { id: "s1", label: "Speakers (Realtek)", is_default: true, chosen: true } ], [ { id: "c1", label: "Camera 1", is_default: true, chosen: false },
+ { id: "c2", label: "Camera 2", is_default: false, chosen: true } ] ] );
+check( "- \"default\" alone kept; none of a kind, or nothing, none", [
+ cp.call_device_rows( [ { kind: "audioinput", deviceId: "default", label: "Default - Mic" } ], "audioinput", "default" ),
+ cp.call_device_rows( chrome_devices, "audiooutputs", "" ), cp.call_device_rows( null, "audioinput", "" ),
+ cp.call_device_rows( [ { kind: "audioinput", deviceId: "", label: "" } ], "audioinput", "" ) ], [
+ [ { id: "default", label: "Default - Mic", is_default: true, chosen: true } ], [ ], [ ], [ ] ] );
+check( "- \"default\" naming none of the others listed itself, first", cp.call_device_rows( [ { kind: "audioinput", deviceId: "default",
+ label: "Fake Default Audio Input" }, { kind: "audioinput", deviceId: "f1", label: "Fake Audio Input 1" } ], "audioinput", "default" ), [
+ { id: "default", label: "Fake Default Audio Input", is_default: true, chosen: true }, { id: "f1", label: "Fake Audio Input 1", is_default: false,
+ chosen: false } ] );
+check( "a microphone's level in bars of ten - none for silence, all at -10 dB and over", [ 0, -1, null, 0.001, 0.002, 0.01, 0.1, 0.3162, 1 ]
+ .map( cp.call_level_bars ), [ 0, 0, 0, 0, 1, 4, 8, 10, 10 ] );
+check( "- hearing anything at all - a working microphone's quiet room is heard, nothing not", [ 0, 0.000001, 0.00002, 0.5 ]
+ .map( cp.call_level_heard ), [ false, false, true, true ] );
+check( "the devices kept for calls - only the three kinds, each an id", [ cp.call_devices_parse( "{\"audioinput\":\"m2\",\"videoinput\":\"\","
+ + "\"audiooutput\":7,\"other\":\"x\"}" ), cp.call_devices_parse( "not json" ), cp.call_devices_parse( null ), cp.call_devices_parse( "[1]" ) ],
+ [ { audioinput: "m2" }, { }, { }, { } ] );
+
 console.log( "" );
 console.log( "the theme" );
 

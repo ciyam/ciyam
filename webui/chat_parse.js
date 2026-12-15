@@ -6070,6 +6070,95 @@ function call_sharing_text( surface )
    return ( surface === "browser" ) ? "Sharing a tab" : "Sharing your screen";
 }
 
+// NOTE: A call's microphones, speakers or cameras as its menu lists them (2026-12-16: a call's sound didn't go through, and there was
+// no way to see which microphone it used) - from the browser's "enumerateDevices( )" ("kind" one of "audioinput", "audiooutput" and
+// "videoinput"), each { id, label, is_default, chosen }. Chrome's own "default" and "communications" are not devices but other names
+// for one: the default is the one "default" names ("Default - <label>"), else the first; "in_use" the id the call uses, where "default"
+// or none is the default - listed itself where it names none of the others (Chrome's own made-up devices, for testing). A device with
+// no label yet (before the browser was allowed it) is numbered.
+const c_call_device_nouns = { audioinput: "Microphone", audiooutput: "Speaker", videoinput: "Camera" };
+
+function call_device_rows( devices, kind, in_use )
+{
+   var noun = c_call_device_nouns[ kind ] || "Device";
+   var all = ( devices || [ ] ).filter( function( device ) { return !!device && ( device.kind === kind ); } );
+   var named = all.filter( function( device ) { return device.deviceId === "default"; } )[ 0 ] || null;
+
+   var real = all.filter( function( device )
+   {
+      return ( device.deviceId !== "default" ) && ( device.deviceId !== "communications" ) && !!device.deviceId;
+   } );
+
+   if( ( real.length === 0 ) && ( named !== null ) )
+      real = [ named ];
+
+   var default_label = ( named !== null ) ? String( named.label || "" ).replace( /^Default - /, "" ) : null;
+   var default_id = "";
+
+   real.forEach( function( device, i )
+   {
+      if( ( default_id === "" ) && ( ( device === named ) || ( ( default_label !== null ) ? ( device.label === default_label ) : ( i === 0 ) ) ) )
+         default_id = device.deviceId;
+   } );
+
+   if( ( default_id === "" ) && ( named !== null ) )
+   {
+      real.unshift( named );
+      default_id = named.deviceId;
+   }
+
+   var using = ( !in_use || ( in_use === "default" ) ) ? default_id : in_use;
+
+   return real.map( function( device, i )
+   {
+      return { id: device.deviceId, label: String( device.label || "" ) || ( noun + " " + ( i + 1 ) ), is_default: device.deviceId === default_id,
+       chosen: device.deviceId === using };
+   } );
+}
+
+// NOTE: A microphone's level as the bars lit under it, of ten - from its loudest sample ("peak", 0 to 1), -60 dB none and -10 dB all.
+// It hears something at all above "c_call_level_heard": a microphone that works gives some noise even in a quiet room, where one that
+// doesn't (the wrong one, or one switched off) gives nothing.
+const c_call_level_bars = 10;
+const c_call_level_heard = 0.00001;
+
+function call_level_bars( peak )
+{
+   if( !( peak > 0 ) )
+      return 0;
+
+   return Math.max( 0, Math.min( c_call_level_bars, Math.round( ( 20 * Math.log10( peak ) + 60 ) / 5 ) ) );
+}
+
+function call_level_heard( peak )
+{
+   return peak > c_call_level_heard;
+}
+
+// NOTE: The devices chosen for calls in this browser, kept as JSON - only the three kinds, each an id; anything else none.
+function call_devices_parse( text )
+{
+   var kept = { };
+   var parsed = null;
+
+   try
+   {
+      parsed = JSON.parse( text );
+   }
+   catch( e )
+   {
+   }
+
+   if( parsed && ( typeof parsed === "object" ) )
+      Object.keys( c_call_device_nouns ).forEach( function( kind )
+      {
+         if( ( typeof parsed[ kind ] === "string" ) && ( parsed[ kind ] !== "" ) )
+            kept[ kind ] = parsed[ kind ];
+      } );
+
+   return kept;
+}
+
 // NOTE: The node's "call" answer in text - LiveKit's address, a token and the LiveKit room's name, a line each - as { url, token,
 // room }; "none" for a node with no LiveKit ("[none]"); null for anything else (refused, an error). The address "wss://" or "https://"
 // as the node's setting allows ("is_livekit_url" in "ciyam_web_session.cpp"), or "ws://" or "http://" from its config file - LiveKit
@@ -6132,6 +6221,10 @@ if( typeof module !== "undefined" )
       group_calls_set_up: group_calls_set_up,
       call_server_text: call_server_text,
       call_sharing_text: call_sharing_text,
+      call_device_rows: call_device_rows,
+      call_level_bars: call_level_bars,
+      call_level_heard: call_level_heard,
+      call_devices_parse: call_devices_parse,
       group_call_failed_text: group_call_failed_text,
       group_call_tile_note: group_call_tile_note,
       group_call_video_line: group_call_video_line,

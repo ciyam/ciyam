@@ -1097,6 +1097,13 @@ ok   - a browser that won't play the call until tapped
 ok   - a join that failed, its media, its token refused, or a call lost, each naming it; one in the browser naming none
 ok   - which, from what LiveKit threw - ICE a word, not in "device" or "service"
 ok   your screen shared, said on your small picture of it (2026-12-03) - what the browser says was picked, else your screen
+ok   a call's microphones - Chrome's own names left out, the default the one "default" names, the one in use chosen
+ok   - a speaker in use as none (the default); cameras not named yet numbered, the first the default
+ok   - "default" alone kept; none of a kind, or nothing, none
+ok   - "default" naming none of the others listed itself, first
+ok   a microphone's level in bars of ten - none for silence, all at -10 dB and over
+ok   - hearing anything at all - a working microphone's quiet room is heard, nothing not
+ok   the devices kept for calls - only the three kinds, each an id
 
 the theme
 ok   light, dark or as the device is set (2026-12-01) - anything else kept is the device's
