@@ -723,6 +723,23 @@ function chat_draw_opened( element, opened )
    element.classList.toggle( "chat-locked", !opened.ok );
    element.classList.toggle( "chat-encrypted", opened.ok );
 
+   // NOTE: A file with it (2026-12-15) - its size, name and words sealed with it ("attachment_details( )"), then the file, sealed
+   // with the same secret ("draw_attachment( )").
+   var details = ( opened.ok && element.dataset.attachment && element.dataset.opening ) ? attachment_details( opened.text ) : null;
+
+   if( details !== null )
+   {
+      draw_formatted( element, format_pieces( details.words ), links_here( element ) );
+      draw_attachment( element, { stored: element.dataset.attachment, sealed: element.dataset.opening, size: details.size,
+       name: details.name, words: details.words } );
+
+      chat_offer_sealed_actions( element, true );
+
+      mark_poll( element, "" );
+
+      return;
+   }
+
    // NOTE: A room's key note, or its receipt, in words (2026-11-05) - not in a direct message, where a key sent by hand is
    // offered to add as before.
    var note = ( opened.ok && ( chat_dm_other( ) === "" ) ) ? key_note_text( opened.text, element.dataset.sender || "", ciyam.username,
@@ -913,8 +930,10 @@ function chat_open_message( element, text, opened_then )
       if( opened_then )
          opened_then( );
 
-      // NOTE: A message's row keeps its text ("build_message( )"); a pinned line or an announcement does not.
-      if( element.isConnected && ( ( element.dataset.text === undefined ) || ( element.dataset.text === text ) ) )
+      // NOTE: A message's row keeps its text ("build_message( )"); a pinned line or an announcement does not. One with a file is
+      // opened by its sealed part ("dataset.opening", 2026-12-15).
+      if( element.isConnected && ( ( element.dataset.text === undefined ) || ( element.dataset.text === text )
+       || ( element.dataset.opening === text ) ) )
          chat_draw_opened( element, opened );
    } );
 

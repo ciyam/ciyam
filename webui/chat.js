@@ -216,6 +216,8 @@ function chat( )
    // NOTE: Typing, and a change of width that re-wraps the text, both resize the composer.
    document.getElementById( "composer_input" ).addEventListener( "input", on_composer_input );
 
+   install_attachments( );
+
    bind_format_bar( );
 
    init_composer_codes( );
@@ -735,7 +737,7 @@ function unsent_work( )
    if( ciyam.sessid === "" )
       return "";
 
-   if( document.getElementById( "composer_input" ).value.trim( ) !== "" )
+   if( ( document.getElementById( "composer_input" ).value.trim( ) !== "" ) || ( g_attachment !== null ) )
       return "Your message isn't sent yet.";
 
    var held = Object.keys( g_dm_pending ).some( function( room ) { return g_dm_pending[ room ].texts.length > 0; } );
@@ -1552,6 +1554,8 @@ async function do_disconnect( already_ended )
    g_typing_members = [ ];
    g_expiry_asked = null;
 
+   forget_attachments( );
+
    do_toggle_room_menu( false );
 
    // NOTE: Nor who was typing - the line left in the list for the next account to see (found by review).
@@ -2289,10 +2293,19 @@ function draw_room( room )
    if( ( g_typing_sent_at > 0 ) && ( g_room !== "" ) && ( room !== g_room ) )
       tell_typing( g_room, "DELETE" );
 
+   // NOTE: Nor a file chosen there (2026-12-15) - the words stay, but a file sent to the wrong room is worse.
+   if( ( room !== g_room ) && ( g_attachment !== null ) )
+   {
+      g_attachment = null;
+
+      render_attachment_chip( );
+   }
+
    g_room = room;
    g_start_point = "";
    g_edit_unique = "";
    g_edit_private = false;
+   g_edit_attachment = null;
    g_edit_draft = "";
    g_edit_original = "";
    g_recipients = [ ];
@@ -5594,7 +5607,8 @@ function offer_undo_delete( room, unique, is_private, text )
 {
    hide_undo_delete( );
 
-   if( text.trim( ) === "" )
+   // NOTE: Nor for one with a file (2026-12-15) - the file was deleted with it, so it couldn't come back.
+   if( ( text.trim( ) === "" ) || ( attachment_of( text ) !== null ) )
       return;
 
    g_undo_delete = { room: room, unique: unique, is_private: is_private, text: text,
@@ -7749,6 +7763,506 @@ function render_composer_mirror( )
    mirror.scrollTop = input.scrollTop;
 }
 
+// ====================================================================
+// Attachments (2026-12-15, "File Uploads and Quotas" in the vault) - a file sent with a message: uploaded to the sender's own files,
+// named by its hash ("attachment_stored_name( )") and sealed first in a room with a key, then kept with the message by the node
+// ("file="). Drawn in the message from a copy fetched with the session - a picture small, opened full size; anything else its name
+// and size, saved as it is clicked. Never opened from the node's own address, where a page could read what this one keeps.
+
+// NOTE: The file chosen to send - a "File" - or null.
+var g_attachment = null;
+
+// NOTE: A message with a file being edited - { stored, size, name } - only its words are edited, the file kept.
+var g_edit_attachment = null;
+
+// NOTE: What the node takes in one post ("/post-limit"), read once - 0 until then, or when it couldn't be told.
+var g_post_limit = 0;
+
+// NOTE: The copies fetched, by stored name - object addresses, let go at sign out ("forget_attachments( )").
+var g_attachment_copies = { };
+
+// NOTE: The picture open full size, for Save - { url, name }.
+var g_viewed = null;
+
+// NOTE: Larger pictures are offered as a file instead - each drawn in a message is fetched as the room is read.
+const c_attachment_picture_most = 8 * 1000 * 1000;
+
+// NOTE: Room for the request around a file - the node's limit is for the whole post.
+const c_attachment_wrapping = 4096;
+
+function session_query( )
+{
+   return "access=" + ciyam.access + "&device=" + ciyam.device + "&session=" + ciyam.sessid;
+}
+
+// NOTE: The most a file may be - the chat's own limit, or less if the node takes less in a post.
+function attachment_most_bytes( )
+{
+   return ( g_post_limit > c_attachment_wrapping ) ? Math.min( c_attachment_most_bytes, g_post_limit - c_attachment_wrapping ) : c_attachment_most_bytes;
+}
+
+async function read_post_limit( )
+{
+   if( g_post_limit > 0 )
+      return;
+
+   try
+   {
+      var answer = await fetch( ciyam.host_info + "/post-limit" );
+
+      g_post_limit = answer.ok ? Math.max( 0, Number( ( await answer.text( ) ).trim( ) ) || 0 ) : 0;
+   }
+   catch( e )
+   {
+      g_post_limit = 0;
+   }
+}
+
+function do_attach_choose( )
+{
+   var input = document.getElementById( "composer_file" );
+
+   input.value = "";
+   input.click( );
+}
+
+function do_attach_chosen( input )
+{
+   if( input.files && ( input.files.length > 0 ) )
+      set_attachment( input.files[ 0 ] );
+
+   input.value = "";
+}
+
+// NOTE: A file chosen, dropped or pasted - kept to send with the next message, or why not said. One a message.
+async function set_attachment( file )
+{
+   var input = document.getElementById( "composer_input" );
+
+   if( ( g_room === "" ) || input.disabled )
+      return;
+
+   if( g_edit_unique !== "" )
+   {
+      show_alert( "A file can't be added to a message being edited - send it in a new one.", "is-error" );
+
+      return;
+   }
+
+   if( g_dm_pending[ g_room ] )
+   {
+      show_alert( "A file can be sent once they've accepted the conversation.", "is-error" );
+
+      return;
+   }
+
+   await read_post_limit( );
+
+   var problem = upload_problem( file.size, attachment_most_bytes( ) );
+
+   if( problem !== "" )
+   {
+      show_alert( problem.replace( "the node takes files", "files can be" ), "is-error" );
+
+      return;
+   }
+
+   g_attachment = file;
+
+   render_attachment_chip( );
+
+   input.focus( );
+}
+
+function do_remove_attachment( )
+{
+   g_attachment = null;
+
+   render_attachment_chip( );
+
+   document.getElementById( "composer_input" ).focus( );
+}
+
+function render_attachment_chip( progress )
+{
+   var chip = document.getElementById( "composer_attachment" );
+   var bar = document.getElementById( "composer_attachment_progress" );
+
+   chip.hidden = ( g_attachment === null );
+
+   if( g_attachment !== null )
+   {
+      document.getElementById( "composer_attachment_name" ).textContent = g_attachment.name;
+      document.getElementById( "composer_attachment_size" ).textContent = bytes_text( g_attachment.size );
+   }
+
+   bar.hidden = ( typeof progress !== "number" );
+
+   if( typeof progress === "number" )
+      bar.value = progress;
+
+   document.getElementById( "composer_attachment_remove" ).disabled = ( typeof progress === "number" );
+}
+
+// NOTE: The file chosen put on the node - sealed first with "secret" when there is one - resolving { stored } once kept, or
+// { problem }. Not sent again when the node already has it (the same file sent before): asked by its hash first.
+async function upload_attachment( file, secret )
+{
+   // NOTE: Hashed - and sealed - by the module the keys use, read the first time it is wanted ("chat_keys_load_scripts( )").
+   if( !await chat_keys_load_scripts( ) )
+      return { problem: "The file couldn't be prepared - reload the page and try again." };
+
+   var sealer = ciyam_module_named( "secure_message" );
+   var bytes;
+
+   try
+   {
+      bytes = new Uint8Array( await file.arrayBuffer( ) );
+
+      if( secret !== "" )
+         bytes = await sealer.seal_bytes( secret, bytes );
+   }
+   catch( e )
+   {
+      return { problem: "That file couldn't be read - " + e.message };
+   }
+
+   var hash = sealer.hex_of( await sealer.sha256_bytes( bytes ) );
+   var stored = attachment_stored_name( hash, file.name, secret !== "" );
+
+   var held = await serialised( function( )
+   {
+      return answer_of( function( take ) { return ciyam.fetch( ciyam.get_cws_url( ) + "/user-files/" + stored + "?" + session_query( )
+       + "&format=text&options=hash", "GET", take ); } );
+   } );
+
+   if( String( held || "" ).trim( ).toLowerCase( ) === hash )
+      return { stored: stored };
+
+   return new Promise( function( resolve )
+   {
+      var form = new FormData( );
+
+      form.append( "file", new Blob( [ bytes ] ), stored );
+
+      var sending = new XMLHttpRequest( );
+
+      sending.open( "POST", ciyam.get_upload_url( ) + "?" + session_query( ) + "&override=" + stored );
+
+      sending.upload.addEventListener( "progress", function( event )
+      {
+         if( event.lengthComputable && ( event.total > 0 ) )
+            render_attachment_chip( event.loaded / event.total );
+      } );
+
+      sending.addEventListener( "load", function( )
+      {
+         if( sending.status !== 200 )
+            resolve( { problem: "The node refused the file (" + sending.status + ")." } );
+         else if( String( sending.responseText ).indexOf( "/.user_files/" ) < 0 )
+            resolve( { problem: "The node didn't keep the file - sign in again and try once more." } );
+         else
+            resolve( { stored: stored } );
+      } );
+
+      sending.addEventListener( "error", function( ) { resolve( { problem: "The file didn't reach the node - check the connection and try again." } ); } );
+
+      sending.send( form );
+   } );
+}
+
+// NOTE: The secrets a sealed file in "element"'s message might open with - the room's, then the one with the other person of a
+// private message - as its words are opened ("chat_open_message( )").
+function attachment_secrets( element )
+{
+   var secrets = [ ];
+   var room_secret = chat_room_secret( );
+   var pair = chat_secret_with( chat_note_other( element ) );
+
+   [ room_secret, pair ].forEach( function( secret )
+   {
+      if( ( secret !== "" ) && ( secrets.indexOf( secret ) < 0 ) )
+         secrets.push( secret );
+   } );
+
+   return secrets;
+}
+
+// NOTE: A copy of the file in "sender"'s files - opened when sealed - as a Blob of the kind its name says, or null (gone, say).
+async function fetch_attachment( sender, attachment, secrets )
+{
+   var key = sender + "/" + attachment.stored;
+
+   if( g_attachment_copies.hasOwnProperty( key ) )
+      return g_attachment_copies[ key ];
+
+   var blob = null;
+
+   try
+   {
+      var answer = await fetch( user_file_url( ciyam.host_info, sender, attachment.stored, session_query( ) ) );
+
+      if( answer.ok )
+      {
+         var bytes = new Uint8Array( await answer.arrayBuffer( ) );
+
+         if( attachment.sealed !== "" )
+         {
+            var loaded = await chat_keys_load_scripts( );
+            var sealer = ciyam_module_named( "secure_message" );
+            var opened = null;
+
+            for( var i = 0; loaded && ( i < secrets.length ) && ( opened === null ); i++ )
+            {
+               try
+               {
+                  opened = await sealer.open_bytes( secrets[ i ], bytes );
+               }
+               catch( e )
+               {
+                  opened = null;
+               }
+            }
+
+            bytes = opened;
+         }
+
+         if( bytes !== null )
+            blob = new Blob( [ bytes ], { type: attachment_kind( attachment.name ) } );
+      }
+   }
+   catch( e )
+   {
+      blob = null;
+   }
+
+   if( blob !== null )
+      g_attachment_copies[ key ] = blob;
+
+   return blob;
+}
+
+// NOTE: A picture's kind from its name, for drawing it from a copy - an SVG only ever drawn by an "img", which runs nothing in it.
+function attachment_kind( name )
+{
+   var found = /\.([a-z0-9]+)$/i.exec( String( name || "" ) );
+   var kinds = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif",
+    svg: "image/svg+xml" };
+
+   return ( found && kinds[ found[ 1 ].toLowerCase( ) ] ) || "application/octet-stream";
+}
+
+// NOTE: The file in a message, after its words - a picture drawn small (fetched now), or its name and size to save. "File
+// removed" once it has gone from the sender's files.
+function draw_attachment( element, attachment )
+{
+   var sender = element.dataset.sender || "";
+   var box = document.createElement( "div" );
+
+   box.className = "chat-attachment";
+
+   var picture = file_is_picture( attachment.name ) && ( attachment.size <= c_attachment_picture_most ) && ( sender !== "" );
+
+   var button = document.createElement( "button" );
+
+   button.type = "button";
+   button.className = picture ? "chat-attachment-picture" : "chat-attachment-file";
+   button.title = picture ? "Open " + attachment.name : "Save " + attachment.name;
+
+   var label = document.createElement( "span" );
+
+   label.className = "chat-attachment-name";
+   label.textContent = attachment.name;
+
+   var size = document.createElement( "span" );
+
+   size.className = "chat-attachment-size";
+   size.textContent = bytes_text( attachment.size );
+
+   if( picture )
+   {
+      button.classList.add( "is-loading" );
+      button.setAttribute( "aria-label", "Picture: " + attachment.name + ", " + bytes_text( attachment.size ) );
+   }
+   else
+   {
+      button.appendChild( label );
+      button.appendChild( size );
+   }
+
+   box.appendChild( button );
+   element.appendChild( box );
+
+   var secrets = attachment_secrets( element );
+
+   var removed = function( )
+   {
+      button.disabled = true;
+      button.classList.remove( "is-loading" );
+      button.classList.add( "is-removed" );
+      button.replaceChildren( label, size );
+      size.textContent = "File removed";
+   };
+
+   if( sender === "" )
+      return;
+
+   if( picture )
+   {
+      fetch_attachment( sender, attachment, secrets ).then( function( blob )
+      {
+         if( blob === null )
+         {
+            removed( );
+
+            return;
+         }
+
+         var image = document.createElement( "img" );
+
+         image.alt = attachment.name;
+         image.src = attachment_url( blob );
+
+         button.classList.remove( "is-loading" );
+         button.replaceChildren( image );
+      } );
+   }
+
+   button.addEventListener( "click", function( )
+   {
+      button.disabled = true;
+
+      fetch_attachment( sender, attachment, secrets ).then( function( blob )
+      {
+         button.disabled = false;
+
+         if( blob === null )
+            removed( );
+         else if( picture )
+            open_viewer( attachment_url( blob ), attachment.name );
+         else
+            save_copy( attachment_url( blob ), attachment.name );
+      } );
+   } );
+}
+
+// NOTE: One object address for each copy - kept with it, so a picture drawn again isn't another address to let go.
+function attachment_url( blob )
+{
+   if( !blob.chat_url )
+      blob.chat_url = URL.createObjectURL( blob );
+
+   return blob.chat_url;
+}
+
+function save_copy( url, name )
+{
+   var link = document.createElement( "a" );
+
+   link.href = url;
+   link.download = name;
+
+   document.body.appendChild( link );
+   link.click( );
+   link.remove( );
+}
+
+function open_viewer( url, name )
+{
+   g_viewed = { url: url, name: name };
+
+   document.getElementById( "attachment_viewer_picture" ).src = url;
+   document.getElementById( "attachment_viewer_picture" ).alt = name;
+   document.getElementById( "attachment_viewer_name" ).textContent = name;
+   document.getElementById( "attachment_viewer" ).hidden = false;
+   document.getElementById( "attachment_viewer_close" ).focus( );
+}
+
+function do_close_viewer( )
+{
+   document.getElementById( "attachment_viewer" ).hidden = true;
+   document.getElementById( "attachment_viewer_picture" ).removeAttribute( "src" );
+
+   g_viewed = null;
+}
+
+function do_save_viewed( )
+{
+   if( g_viewed !== null )
+      save_copy( g_viewed.url, g_viewed.name );
+}
+
+// NOTE: At sign out - the file chosen, and every copy fetched, let go.
+function forget_attachments( )
+{
+   g_attachment = null;
+   g_edit_attachment = null;
+   g_post_limit = 0;
+
+   Object.keys( g_attachment_copies ).forEach( function( key )
+   {
+      if( g_attachment_copies[ key ].chat_url )
+         URL.revokeObjectURL( g_attachment_copies[ key ].chat_url );
+   } );
+
+   g_attachment_copies = { };
+
+   do_close_viewer( );
+   render_attachment_chip( );
+}
+
+// NOTE: A file dropped on the conversation or the message box, or a picture pasted into the box, is taken as one chosen.
+function install_attachments( )
+{
+   var takes_files = function( event )
+   {
+      return !!event.dataTransfer && Array.prototype.indexOf.call( event.dataTransfer.types || [ ], "Files" ) >= 0;
+   };
+
+   [ "message_list", "composer_input_wrap" ].forEach( function( id )
+   {
+      var target = document.getElementById( id );
+
+      target.addEventListener( "dragover", function( event )
+      {
+         if( takes_files( event ) && !document.getElementById( "composer_input" ).disabled )
+            event.preventDefault( );
+      } );
+
+      target.addEventListener( "drop", function( event )
+      {
+         if( !takes_files( event ) || ( event.dataTransfer.files.length === 0 ) )
+            return;
+
+         event.preventDefault( );
+
+         set_attachment( event.dataTransfer.files[ 0 ] );
+      } );
+   } );
+
+   document.getElementById( "composer_input" ).addEventListener( "paste", function( event )
+   {
+      var files = event.clipboardData ? event.clipboardData.files : null;
+
+      if( files && ( files.length > 0 ) )
+      {
+         event.preventDefault( );
+
+         set_attachment( files[ 0 ] );
+      }
+   } );
+
+   document.addEventListener( "keydown", function( event )
+   {
+      if( ( event.key === "Escape" ) && !document.getElementById( "attachment_viewer" ).hidden )
+      {
+         event.preventDefault( );
+
+         do_close_viewer( );
+      }
+   } );
+}
+
 // NOTE: A stored message, drawn - one the chat cannot read (an encrypted one, "X\r" - 2026-10-20) says so in place of its
 // ciphertext ("message_unreadable_label( )"). "room", for a message in the open room's list, marks one that isn't encrypted
 // (2026-10-26 - "is_unencrypted_message( )"); the padlock is only for an encrypted one that can't be read.
@@ -7757,9 +8271,36 @@ function draw_message_text( element, text, room )
    element.classList.toggle( "chat-unencrypted", ( room !== undefined ) && is_unencrypted_message( text, room, chat_secret_for_room( room ) !== "" ) );
    element.classList.remove( "chat-locked" );
 
+   // NOTE: A file with it (2026-12-15) - its words drawn, then the file. A sealed one is opened as any sealed message is, by its
+   // sealed part, and drawn once opened ("chat_draw_opened( )").
+   var attachment = attachment_of( text );
+
+   delete element.dataset.attachment;
+   delete element.dataset.opening;
+
+   if( attachment !== null )
+   {
+      element.dataset.attachment = attachment.stored;
+
+      if( attachment.sealed !== "" )
+         element.dataset.opening = attachment.sealed;
+   }
+
    // NOTE: Opened, in a direct message with a key for the other person ("chat_keys.js", 2026-10-25).
-   if( ( message_prefix( text ) === "X" ) && chat_open_message( element, text ) )
+   if( ( message_prefix( text ) === "X" ) && chat_open_message( element, ( attachment !== null ) ? attachment.sealed : text ) )
       return;
+
+   if( ( attachment !== null ) && ( attachment.sealed === "" ) )
+   {
+      element.classList.remove( "chat-encrypted", "chat-unreadable" );
+
+      draw_formatted( element, format_pieces( attachment.words ), links_here( element ) );
+      draw_attachment( element, attachment );
+
+      mark_poll( element, "" );
+
+      return;
+   }
 
    var unreadable = message_unreadable_label( text );
 
@@ -8291,7 +8832,11 @@ async function do_send( )
 {
    var input = document.getElementById( "composer_input" );
 
-   if( ( input.value.trim( ) === "" ) || ( g_room === "" ) || g_signing_out )
+   // NOTE: A file goes without words too (2026-12-15) - and an edit of one may leave it none.
+   var attachment = g_attachment;
+   var edit_attachment = ( g_edit_unique !== "" ) ? g_edit_attachment : null;
+
+   if( ( ( input.value.trim( ) === "" ) && ( attachment === null ) && ( edit_attachment === null ) ) || ( g_room === "" ) || g_signing_out )
       return;
 
    // NOTE: The room it is typed in, and who it is for and what it edits, as Send is pressed - not as they are after the waits below
@@ -8349,6 +8894,13 @@ async function do_send( )
    // see nothing posted before.
    var held = g_dm_pending[ g_room ];
 
+   if( held && ( g_edit_unique === "" ) && ( attachment !== null ) )
+   {
+      show_alert( "A file can be sent once they've accepted the conversation.", "is-error" );
+
+      return;
+   }
+
    if( held && ( g_edit_unique === "" ) )
    {
       held.texts.push( text );
@@ -8367,15 +8919,71 @@ async function do_send( )
 
    var options = "";
 
+   var secret = chat_secret_for_room( room );
+
+   // NOTE: The file put on the node first - sealed with the message's own secret where the message is sealed (2026-12-15). Not
+   // where it would go unsealed and that is not agreed to ("chat_may_send_unsealed( )"), nor for a room left meanwhile.
+   var stored = "";
+   var body = text;
+   var unsealed_agreed = false;
+
+   if( edit_attachment !== null )
+   {
+      stored = edit_attachment.stored;
+      body = attachment_text( edit_attachment.size, edit_attachment.name, text );
+   }
+   else if( attachment !== null )
+   {
+      if( secret === "" )
+      {
+         if( !await chat_may_send_unsealed( ) )
+            return;
+
+         unsealed_agreed = true;
+      }
+
+      input.disabled = true;
+
+      render_attachment_chip( 0 );
+
+      var uploaded = await upload_attachment( attachment, secret );
+
+      input.disabled = false;
+
+      render_attachment_chip( );
+
+      apply_posting_rules( );
+
+      if( uploaded.problem )
+      {
+         show_alert( uploaded.problem, "is-error" );
+
+         settle_composer( input );
+
+         return;
+      }
+
+      // NOTE: Left for another room meanwhile - not sent there; the file stays the person's, unused.
+      if( room !== g_room )
+      {
+         show_alert( "Not sent - another room was opened while the file was being sent.", "is-error" );
+
+         return;
+      }
+
+      stored = uploaded.stored;
+      body = attachment_text( attachment.size, attachment.name, text );
+   }
+
    // NOTE: The server drops a lone backslash as an escape, so each is doubled to arrive as
    // typed - see "escape_message_text( )" in "chat_parse.js". Line breaks go as they are.
-   var sent = escape_message_text( text );
+   var sent = escape_message_text( body );
 
    // NOTE: Sealed in a direct message with a key for the other person, or in a room with a room key ("chat_keys.js", 2026-10-25
    // and 26) - as it is, CRs and all, as nothing in it needs escaping. A message for some only too, as the console seals them (commit
    // "d18eb1e2", 2026-10-27: kept as "!X\r..."). An edit too, as "irc.cin" seals one (2026-10-29: encrypted messages could not
    // be edited).
-   var sealing = await chat_seal_with( chat_secret_for_room( room ), text );
+   var sealing = await chat_seal_with( secret, body );
 
    if( sealing.sealed && ( sealing.text === "" ) )
    {
@@ -8393,11 +9001,11 @@ async function do_send( )
 
       return;
    }
-   else if( !await chat_may_send_unsealed( ) )
+   else if( !unsealed_agreed && !await chat_may_send_unsealed( ) )
       return;
 
    options = send_message_options( sent, ( editing !== "" ) ? edit_for_value( editing, editing_private ) : "",
-    ( recipients.length > 0 ) ? with_sender( recipients, ciyam.username ) : [ ] );
+    ( recipients.length > 0 ) ? with_sender( recipients, ciyam.username ) : [ ], stored );
 
    // NOTE: The post takes back this user's typing at the node by itself.
    g_typing_sent_at = 0;
@@ -8418,8 +9026,13 @@ async function do_send( )
    // NOTE: What is needed to tell, after a time-out, whether this arrived after all - see
    // "arrived_after_timeout( )". The start point is the server's, not the browser's clock. Or past the last drawn, if later - a
    // send no longer moves the start point (2026-12-12), and the same words sent just before must not count as this arriving.
-   var pending = { me: ciyam.username, text: ( message_prefix( sent ) === "X" ) ? sent : text, typed: text,
-    after: later_start_point( g_start_point, drawn_start_point( ) ), edit: editing, room: room };
+   var kept = ( message_prefix( sent ) === "X" ) ? sent : body;
+
+   if( stored !== "" )
+      kept = ( sealing.sealed ? "X\r" : "" ) + c_attachment_prefix + "\r" + stored + "\r" + ( sealing.sealed ? sent.substring( 2 ) : body );
+
+   var pending = { me: ciyam.username, text: kept, typed: text, after: later_start_point( g_start_point, drawn_start_point( ) ),
+    edit: editing, room: room };
 
    var timed_out = false;
 
@@ -8538,6 +9151,13 @@ async function do_send( )
    }
 
    update_composer_count( );
+
+   if( attachment !== null )
+   {
+      g_attachment = null;
+
+      render_attachment_chip( );
+   }
 
    if( was_edit )
       restore_edit_draft( );
@@ -8699,9 +9319,36 @@ function begin_edit( unique, text, is_private )
 {
    var input = document.getElementById( "composer_input" );
 
+   if( g_attachment !== null )
+   {
+      show_alert( "Send or remove the file first, then edit.", "is-error", true );
+
+      return;
+   }
+
+   // NOTE: One with a file has its words edited, the file kept (2026-12-15) - a sealed one as it was opened here.
+   var attachment = attachment_of( text );
+   var edit_attachment = null;
+
+   if( attachment !== null )
+   {
+      var details = ( attachment.sealed === "" ) ? attachment : attachment_details( chat_opened_text( attachment.sealed ) );
+
+      if( details === null )
+      {
+         show_alert( "That message can't be edited here - it isn't readable with your keys.", "is-error", true );
+
+         return;
+      }
+
+      edit_attachment = { stored: attachment.stored, size: details.size, name: details.name };
+
+      text = details.words;
+   }
+
    // NOTE: An encrypted one is edited as it reads - its words as opened here ("chat_opened_text( )"), sealed again as it is sent
    // ("do_send( )"). One not opened here cannot be.
-   if( message_prefix( text ) === "X" )
+   if( ( attachment === null ) && ( message_prefix( text ) === "X" ) )
    {
       var opened = chat_opened_text( text );
 
@@ -8722,6 +9369,7 @@ function begin_edit( unique, text, is_private )
 
    g_edit_unique = unique;
    g_edit_private = !!is_private;
+   g_edit_attachment = edit_attachment;
 
    // NOTE: Its formatting in the box, or the console's shorthand with Codes on - never an escape.
    set_composer_message( text );
@@ -8784,6 +9432,7 @@ function do_cancel_edit( )
 {
    g_edit_unique = "";
    g_edit_private = false;
+   g_edit_attachment = null;
    g_edit_draft = "";
    g_edit_original = "";
 
@@ -8881,7 +9530,9 @@ function do_composer_more( choice )
 {
    do_toggle_composer_more( false );
 
-   if( choice === "private" )
+   if( choice === "attach" )
+      do_attach_choose( );
+   else if( choice === "private" )
       do_toggle_scope( );
    else if( choice === "scan" )
       do_open_scan_dialog( );

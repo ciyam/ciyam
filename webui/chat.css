@@ -6306,3 +6306,220 @@ button.chat-reaction:hover
       display: none;
    }
 }
+
+/* ====================================================================
+   Attachments (2026-12-15)
+   ==================================================================== */
+
+/* NOTE: The file chosen, over the message box - its name cut short before its size and the way to take it off. */
+.chat-composer-attachment
+{
+   display: flex;
+   align-items: center;
+   gap: 8px;
+   max-width: 100%;
+   margin: 0 0 6px;
+   padding: 6px 6px 6px 10px;
+   border: 1px solid var(--color-chat-border);
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-raised);
+   font-size: var(--font-size-chat-meta);
+}
+
+.chat-composer-attachment-icon
+{
+   flex: none;
+   color: var(--color-chat-text-secondary);
+}
+
+.chat-composer-attachment-name
+{
+   min-width: 0;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   color: var(--color-chat-text-strong);
+}
+
+.chat-composer-attachment-size
+{
+   flex: none;
+   color: var(--color-chat-text-secondary);
+}
+
+.chat-composer-attachment-progress
+{
+   flex: 1 1 60px;
+   min-width: 40px;
+   height: 6px;
+   accent-color: var(--color-chat-accent);
+}
+
+.chat-composer-attachment-remove
+{
+   flex: none;
+   margin-left: auto;
+   width: 28px;
+   height: 28px;
+   border: 0;
+   border-radius: var(--radius-sm);
+   background: transparent;
+   color: var(--color-chat-text-secondary);
+   font-size: 18px;
+   line-height: 1;
+   cursor: pointer;
+}
+
+.chat-composer-attachment-remove:hover:not( :disabled )
+{
+   background: var(--color-chat-bg-selected);
+   color: var(--color-chat-text-strong);
+}
+
+.chat-composer-attachment-remove:disabled
+{
+   opacity: 0.4;
+   cursor: default;
+}
+
+/* NOTE: In a message, under its words - none above when it has no words. */
+.chat-attachment
+{
+   margin-top: 6px;
+   white-space: normal;
+}
+
+.chat-message-body > .chat-attachment:first-child
+{
+   margin-top: 0;
+}
+
+.chat-attachment-file,
+.chat-attachment-picture
+{
+   display: inline-flex;
+   align-items: center;
+   gap: 10px;
+   max-width: 100%;
+   border: 1px solid var(--color-chat-border);
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-raised);
+   color: var(--color-chat-text);
+   font: inherit;
+   text-align: left;
+   cursor: pointer;
+}
+
+.chat-attachment-file
+{
+   padding: 8px 12px;
+}
+
+.chat-attachment-file:hover:not( :disabled ),
+.chat-attachment-picture:hover:not( :disabled )
+{
+   border-color: var(--color-chat-border-strong);
+}
+
+.chat-attachment-name
+{
+   min-width: 0;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   color: var(--color-chat-accent-deep);
+   text-decoration: underline;
+}
+
+.chat-attachment-size
+{
+   flex: none;
+   font-size: var(--font-size-chat-tiny);
+   color: var(--color-chat-text-secondary);
+}
+
+/* NOTE: A picture small, opened full size - a space kept for it while it is fetched, so the list does not jump as much. */
+.chat-attachment-picture
+{
+   padding: 0;
+   overflow: hidden;
+}
+
+.chat-attachment-picture.is-loading
+{
+   width: 160px;
+   height: 120px;
+   background: var(--color-chat-bg-band);
+}
+
+.chat-attachment-picture img
+{
+   display: block;
+   max-width: min( 320px, 100% );
+   max-height: 240px;
+   object-fit: contain;
+}
+
+.chat-attachment-picture.is-removed,
+.chat-attachment-file.is-removed
+{
+   width: auto;
+   height: auto;
+   padding: 8px 12px;
+   background: transparent;
+   border-style: dashed;
+   cursor: default;
+}
+
+.chat-attachment .is-removed .chat-attachment-name
+{
+   color: var(--color-chat-text-secondary);
+   text-decoration: line-through;
+}
+
+/* NOTE: The picture full size, over everything but a question ("dialog.js"). */
+.chat-attachment-viewer
+{
+   z-index: 60;
+}
+
+.chat-attachment-viewer-box
+{
+   display: flex;
+   flex-direction: column;
+   gap: 10px;
+   max-width: 100%;
+   max-height: 100%;
+}
+
+.chat-attachment-viewer-picture
+{
+   display: block;
+   min-height: 0;
+   max-width: 100%;
+   max-height: calc( 100vh - 120px );
+   object-fit: contain;
+   align-self: center;
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-canvas);
+}
+
+.chat-attachment-viewer-bar
+{
+   display: flex;
+   align-items: center;
+   gap: 8px;
+   padding: 8px 10px;
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-overlay);
+}
+
+.chat-attachment-viewer-name
+{
+   flex: 1;
+   min-width: 0;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   font-size: var(--font-size-chat-meta);
+}

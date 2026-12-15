@@ -425,6 +425,14 @@ http://www.opensource.org/licenses/mit-license.php.
             <!-- NOTE: Each with an icon (2026-12-07) - Private message's an eye struck out, or two people as it sends to everyone again
                  ("data-scope"). -->
             <div class="chat-composer-menu" id="composer_more_menu" role="menu" aria-label="More" hidden>
+               <!-- NOTE: A file sent with the message (2026-12-15) - dropping one on the conversation, or pasting a picture, does too. -->
+               <button type="button" role="menuitem" id="more_attach" onclick="do_composer_more( 'attach' )">
+                  <svg class="chat-composer-menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                     <path d="M13.5 7.5l-5.6 5.6a3.2 3.2 0 0 1-4.5-4.5l6-6a2.1 2.1 0 0 1 3 3l-5.9 5.9a1 1 0 0 1-1.5-1.5l5.2-5.2" fill="none"
+                      stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="chat-composer-menu-text">Attach a file&hellip;</span>
+               </button>
                <button type="button" role="menuitem" id="more_private" data-scope="private" onclick="do_composer_more( 'private' )">
                   <svg class="chat-composer-menu-icon is-private" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                      <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.4"
@@ -460,9 +468,23 @@ http://www.opensource.org/licenses/mit-license.php.
                   <span class="chat-composer-menu-text">Show format codes</span>
                </button>
             </div>
+            <!-- NOTE: A file chosen to send with the message (2026-12-15) - its name and size, how far it has gone up, and a way to take
+                 it off again. Sent with Send, the words in the box going with it. -->
+            <div class="chat-composer-attachment" id="composer_attachment" hidden>
+               <svg class="chat-composer-attachment-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
+                  <path d="M13.5 7.5l-5.6 5.6a3.2 3.2 0 0 1-4.5-4.5l6-6a2.1 2.1 0 0 1 3 3l-5.9 5.9a1 1 0 0 1-1.5-1.5l5.2-5.2" fill="none"
+                   stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+               </svg>
+               <span class="chat-composer-attachment-name" id="composer_attachment_name"></span>
+               <span class="chat-composer-attachment-size" id="composer_attachment_size"></span>
+               <progress class="chat-composer-attachment-progress" id="composer_attachment_progress" max="1" value="0" hidden></progress>
+               <button type="button" class="chat-composer-attachment-remove" id="composer_attachment_remove" onclick="do_remove_attachment( )"
+                aria-label="Remove the file" title="Remove the file">&times;</button>
+            </div>
+            <input type="file" id="composer_file" hidden onchange="do_attach_chosen( this )">
             <div class="chat-composer-row">
                <button type="button" class="chat-btn chat-composer-more" id="composer_more" onclick="do_toggle_composer_more( )"
-                aria-label="More - private message, scan, formatting" aria-haspopup="menu" aria-expanded="false" aria-controls="composer_more_menu">
+                aria-label="More - attach a file, private message, scan, formatting" aria-haspopup="menu" aria-expanded="false" aria-controls="composer_more_menu">
                   <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
                      <path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
                   </svg>
@@ -808,6 +830,19 @@ http://www.opensource.org/licenses/mit-license.php.
       <div class="chat-error-text" id="qr_dialog_error" role="alert"></div>
       <div class="chat-dialog-actions">
          <button type="button" class="chat-btn" id="qr_dialog_close" onclick="do_close_qr_dialog( )">Close</button>
+      </div>
+   </div>
+</div>
+
+<!-- NOTE: A picture sent in a message, full size (2026-12-15) - drawn from a copy fetched with the session, never opened from the
+     node's own address. Save keeps it under the name it was sent with. -->
+<div id="attachment_viewer" class="chat-scrim chat-attachment-viewer" hidden onclick="if( event.target === this ) do_close_viewer( );">
+   <div class="chat-attachment-viewer-box" role="dialog" aria-modal="true" aria-labelledby="attachment_viewer_name">
+      <img class="chat-attachment-viewer-picture" id="attachment_viewer_picture" alt="">
+      <div class="chat-attachment-viewer-bar">
+         <span class="chat-attachment-viewer-name" id="attachment_viewer_name"></span>
+         <button type="button" class="chat-btn" onclick="do_save_viewed( )">Save</button>
+         <button type="button" class="chat-btn" id="attachment_viewer_close" onclick="do_close_viewer( )">Close</button>
       </div>
    </div>
 </div>
