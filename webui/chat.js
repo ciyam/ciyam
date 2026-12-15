@@ -8926,6 +8926,7 @@ async function do_send( )
    // NOTE: The file put on the node first - sealed with the message's own secret where the message is sealed (2026-12-15). Not
    // where it would go unsealed and that is not agreed to ("chat_may_send_unsealed( )"), nor for a room left meanwhile.
    var stored = "";
+   var label = "";
    var body = text;
    var unsealed_agreed = false;
 
@@ -8975,6 +8976,11 @@ async function do_send( )
 
       stored = uploaded.stored;
       body = attachment_text( attachment.size, attachment.name, text );
+
+      // NOTE: Its name for the sender's own files (2026-12-16) - sealed with the message's secret, as the file is, so it says no more
+      // than the message does.
+      label = attachment_label( ( secret === "" ) ? attachment.name : attachment_label_sealed( await ciyam_module_named( "secure_message" )
+       .seal_bytes( secret, new TextEncoder( ).encode( attachment.name ) ) ) );
    }
 
    // NOTE: The server drops a lone backslash as an escape, so each is doubled to arrive as
@@ -9007,7 +9013,7 @@ async function do_send( )
       return;
 
    options = send_message_options( sent, ( editing !== "" ) ? edit_for_value( editing, editing_private ) : "",
-    ( recipients.length > 0 ) ? with_sender( recipients, ciyam.username ) : [ ], stored );
+    ( recipients.length > 0 ) ? with_sender( recipients, ciyam.username ) : [ ], stored, label );
 
    // NOTE: The post takes back this user's typing at the node by itself.
    g_typing_sent_at = 0;
