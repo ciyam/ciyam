@@ -80,6 +80,7 @@ RETURN=
       @ifdef $POS
       @{
          EXISTING=@substr:0,$POS:$NAME
+
          .=regex "^(0[0-9]{6})$" "$EXISTING"
          @ifeq "$OUTPUT" "$EXISTING"
          @{
@@ -298,6 +299,7 @@ RETURN=
                   @{
                      .system_variable @irc_users_$EXISTING
                      ALL_USERS=$OUTPUT@
+
                      CHECK_USERS=@repstr:@$NAME@/:$ALL_USERS
 
                      @ifeq "$ALL_USERS" "$CHECK_USERS"
@@ -314,7 +316,9 @@ RETURN=
                @{
                   .system_variable @irc_users_$RESERVED_ROOM
                   ALL_USERS=@strlit:$OUTPUT@
+
                   CHECK_USERS=@repstr:@$NAME@/:$ALL_USERS
+
                   @ifeq "$ALL_USERS" "$CHECK_USERS"
                      ERROR=User '$NAME' is not known.
                   @elif "$USER" = "$NAME"
@@ -349,6 +353,15 @@ RETURN=
             @{
                @ifdef $EXISTING
                @{
+                  IS_DIRECT=
+
+                  .system_variable @irc_names_$EXISTING
+                  FIRST=@substr:0,1:$OUTPUT
+
+                  @ifeq "$FIRST" "/"
+                     IS_DIRECT=1
+                  @endif
+
                   ADMIN_OR_OWNER=
 
                   @ifeq "$USER" "admin"
@@ -360,6 +373,24 @@ RETURN=
                      .system_variable @irc_owner_$EXISTING
                      @ifeq "$OUTPUT" "$USER"
                         ADMIN_OR_OWNER=1
+                     @else
+                     @{
+                        ; NOTE: For a DM room will allow either
+                        ; user to be considered as the owner in
+                        ; order to change the "expires" value.
+                        @ifdef $IS_DIRECT
+                        @{
+                           .system_variable @irc_users_$EXISTING
+                           ALL_USERS=$OUTPUT@
+
+                           CHECK_USERS=@repstr:@$USER@/:$ALL_USERS
+
+                           @ifneq "$ALL_USERS" "$CHECK_USERS"
+                              ADMIN_OR_OWNER=1
+                           @endif
+                        @}
+                        @endif
+                     @}
                      @endif
                   @}
                   @endif
@@ -368,10 +399,10 @@ RETURN=
                      ERROR=A room can only be changed by its owner or the administrator.
                   @else
                   @{
-                     .system_variable @irc_names_$EXISTING
-                     FIRST=@substr:0,1:$OUTPUT
-                     @ifeq "$FIRST" "/"
-                        ERROR=A private messages room may not be changed.
+                     @ifdef $IS_DIRECT
+                        @ifndef $LASTS
+                           ERROR=This change is not permitted for a direct messages room.
+                        @endif
                      @endif
                   @}
                   @endif
