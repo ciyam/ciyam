@@ -256,6 +256,7 @@ ok   - a line ending CR LF, and a name starting with a short number kept whole
 ok   - one in their private folder marked, with or without its time; "private" alone an ordinary name
 ok   - one prefixed with a unique (the Unix time and three digits more) - its time the seconds
 ok   searched by the name shown, each word, case aside
+ok   a file sent in a message is listed, searched and sorted by the name it was sent with
 ok   counted as People are
 ok   with details - the size, and when it changed where the name doesn't say when it was uploaded
 ok   filtered - private, not private, all
@@ -265,7 +266,12 @@ ok   - the same file: upload it again, or skip (Enter skips)
 ok   - a different one: replace it, keep both, or skip (Enter skips)
 ok   whether a name starts with when it was uploaded - a file kept at a name of its own doesn't
 ok   a digest as hex
-ok   the files sent in messages, by name - how many each
+ok   the files sent in messages, by name - how many each; the latest's room and label (2026-12-16) where the node gives them
+ok   a picture's kind from its first bytes - PNG, JPEG, GIF, WebP; anything else none
+ok   File info - an upload: its name, size in full, when, and who can open it
+ok   - a message's attachment, sealed: where it was sent, and the name it's kept by
+ok   - one message, its room not known; not sealed
+ok   - one whose name isn't known here: said so, and the name it's kept by
 ok   a file kept by its hash listed by its first twelve - the rest as they are
 ok   - none, nothing, a refusal
 ok   what they use, together

@@ -1272,8 +1272,9 @@ function parse_user_files( text, details )
    } );
 }
 
-// NOTE: How many messages each file was sent in ("user-files" with "attached", 2026-12-15 - "<name> <messages>" a line), by name - or
-// null for a refusal.
+// NOTE: The files sent in messages ("user-files" with "attached", 2026-12-15 - "<name> <messages>" a line), by name - each { count,
+// room, label }: since 2026-12-16 the room of its latest message, and that message's label for it if it had one ("attachment_label( )"),
+// "" where not given. Null for a refusal.
 function parse_attached_files( text )
 {
    var answer = String( text == null ? "" : text ).trim( );
@@ -1285,13 +1286,60 @@ function parse_attached_files( text )
 
    answer.split( "\n" ).forEach( function( line )
    {
-      var found = /^(\S+) (\d+)\r?$/.exec( line );
+      var found = /^(\S+) (\d+)(?: ([0-9]{7}))?(?: ([0-9a-f]+))?\r?$/.exec( line );
 
       if( found && ( Number( found[ 2 ] ) > 0 ) )
-         uses[ found[ 1 ] ] = Number( found[ 2 ] );
+         uses[ found[ 1 ] ] = { count: Number( found[ 2 ] ), room: found[ 3 ] || "", label: found[ 4 ] || "" };
    } );
 
    return uses;
+}
+
+// NOTE: A picture's kind from its first bytes, or "" - for a file sent sealed, kept under no extension, whose name isn't known
+// (2026-12-16: sent before its label was kept). Those a browser draws and a message shows small.
+function picture_type_of( bytes )
+{
+   var b = bytes || [ ];
+   var starts = function( list, at ) { return list.every( function( value, i ) { return b[ ( at || 0 ) + i ] === value; } ); };
+
+   if( starts( [ 0x89, 0x50, 0x4e, 0x47 ] ) )
+      return "image/png";
+
+   if( starts( [ 0xff, 0xd8, 0xff ] ) )
+      return "image/jpeg";
+
+   if( starts( [ 0x47, 0x49, 0x46, 0x38 ] ) )
+      return "image/gif";
+
+   return ( starts( [ 0x52, 0x49, 0x46, 0x46 ] ) && starts( [ 0x57, 0x45, 0x42, 0x50 ], 8 ) ) ? "image/webp" : "";
+}
+
+// NOTE: What File info says of a file (2026-12-16), as [ label, value ] rows - "file" { name (as shown, "" where not known: sealed
+// without its key here), stored (as kept), size, when (each as said), bytes, uses (the messages it was sent in), room (the latest one's
+// name, if known), private, sealed }.
+function file_info_rows( file )
+{
+   var rows = [ [ "Name", file.name || "Not known on this device" ] ];
+   var bytes = Number( file.bytes ) || 0;
+
+   rows.push( [ "Size", file.size + ( ( bytes >= 1000 ) ? " (" + String( bytes ).replace( /\B(?=(\d{3})+(?!\d))/g, "," ) + " bytes)" : "" ) ] );
+   rows.push( [ "Uploaded", file.when ] );
+
+   if( file.uses > 0 )
+   {
+      rows.push( [ "Source", "Message attachment" ] );
+      rows.push( [ "Sent in", ( ( file.uses === 1 ) ? "1 message" : file.uses + " messages" ) + ( file.room ? ", the latest in " + file.room : "" ) ] );
+   }
+   else
+      rows.push( [ "Source", "Uploaded" ] );
+
+   rows.push( [ "Who can open it", file.private ? "Only you" : ( file.sealed ? "Only those with the room's key - it's encrypted"
+    : "Anyone signed in here" ) ] );
+
+   if( file.stored !== file.name )
+      rows.push( [ "Kept as", file.stored ] );
+
+   return rows;
 }
 
 // NOTE: A file's name as listed - one kept by its hash (a file sent in a message, 2026-12-15) cut to its first twelve, and its kind.
@@ -1302,6 +1350,13 @@ function short_file_name( name )
    return found ? found[ 1 ] + "\u2026" + ( found[ 2 ] || "" ) : String( name || "" );
 }
 
+// NOTE: A file's name as listed, searched and sorted by - the name it was sent with, once known ("original", 2026-12-16: a file sent
+// in a message is kept by its hash), else as kept.
+function file_shown_name( file )
+{
+   return file.original || file.shown;
+}
+
 // NOTE: Those of "files" (from "parse_user_files( )") whose name has each word of "query", case aside. Nothing typed matches all.
 function files_matching( files, query )
 {
@@ -1309,7 +1364,7 @@ function files_matching( files, query )
 
    return ( files || [ ] ).filter( function( file )
    {
-      var name = file.shown.toLowerCase( );
+      var name = file_shown_name( file ).toLowerCase( );
 
       return words.every( function( word ) { return name.indexOf( word ) >= 0; } );
    } );
@@ -1326,7 +1381,7 @@ function files_filtered( files, which )
 
 // NOTE: How the list of files can be sorted, by its headers ("list_sorted( )") - newest first to begin with; size and when start
 // largest and newest first.
-const c_files_sort_columns = { name: function( file ) { return file.shown; }, size: function( file ) { return file.bytes || 0; },
+const c_files_sort_columns = { name: function( file ) { return file_shown_name( file ); }, size: function( file ) { return file.bytes || 0; },
  when: function( file ) { return file.time || 0; } };
 
 const c_files_sort_first_descending = [ "size", "when" ];
@@ -1568,7 +1623,10 @@ if( typeof module !== "undefined" )
       files_disk_state: files_disk_state,
       parse_user_files: parse_user_files,
       parse_attached_files: parse_attached_files,
+      picture_type_of: picture_type_of,
+      file_info_rows: file_info_rows,
       short_file_name: short_file_name,
+      file_shown_name: file_shown_name,
       files_matching: files_matching,
       files_count_text: files_count_text,
       c_files_page_size: c_files_page_size,

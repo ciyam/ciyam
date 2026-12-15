@@ -602,6 +602,12 @@ check( "- one prefixed with a unique (the Unix time and three digits more) - its
 check( "searched by the name shown, each word, case aside", [ hp.files_matching( listed, "PHOTO us" ).length,
  hp.files_matching( listed, "txt" ).length, hp.files_matching( listed, "1764" ).length, hp.files_matching( listed, "  " ).length ], [ 1, 2, 0, 4 ] );
 
+var by_hash = { name: "4f2a", shown: "4f2a", original: "Holiday.jpg" };
+
+check( "a file sent in a message is listed, searched and sorted by the name it was sent with", [ hp.file_shown_name( by_hash ),
+ hp.file_shown_name( { shown: "notes.txt" } ), hp.files_matching( [ by_hash ], "holiday" ).length, hp.files_matching( [ by_hash ], "4f2a" ).length,
+ hp.c_files_sort_columns.name( by_hash ) ], [ "Holiday.jpg", "notes.txt", 1, 0, "Holiday.jpg" ] );
+
 var one_page = { page: 1, pages: 1, from: 0, to: 4 };
 
 check( "counted as People are", [ hp.files_count_text( 1, 1, false, one_page ), hp.files_count_text( 4, 4, false, one_page ),
@@ -642,8 +648,27 @@ check( "whether a name starts with when it was uploaded - a file kept at a name 
  "private/1764600000 notes.txt", "profile.webp", "private/keys.txt", "12 rules.txt", "1764600000", "1764600000123 notes.txt" ]
  .map( function( name ) { return hp.file_prefixed( { name: name } ); } ), [ true, true, false, false, false, false, true ] );
 check( "a digest as hex", hp.bytes_hex( new Uint8Array( [ 0, 15, 16, 255 ] ).buffer ), "000f10ff" );
-check( "the files sent in messages, by name - how many each", hp.parse_attached_files( "abc.txt 2\r\ndef 1\nodd line\nnone.png 0\n" ),
- { "abc.txt": 2, "def": 1 } );
+check( "the files sent in messages, by name - how many each; the latest's room and label (2026-12-16) where the node gives them",
+ hp.parse_attached_files( "abc.txt 2\r\ndef 1\nodd line\nnone.png 0\nghi 3 0000012\njkl 1 0000013 6e6f7465\n" ), { "abc.txt": { count: 2,
+ room: "", label: "" }, "def": { count: 1, room: "", label: "" }, "ghi": { count: 3, room: "0000012", label: "" },
+ "jkl": { count: 1, room: "0000013", label: "6e6f7465" } } );
+check( "a picture's kind from its first bytes - PNG, JPEG, GIF, WebP; anything else none", [ [ 0x89, 0x50, 0x4e, 0x47, 0x0d ], [ 0xff, 0xd8, 0xff, 0xe0 ],
+ [ 0x47, 0x49, 0x46, 0x38, 0x39 ], [ 0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50 ], [ 0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x41 ],
+ [ 0x25, 0x50, 0x44, 0x46 ], [ ], null ].map( function( b ) { return hp.picture_type_of( b ); } ),
+ [ "image/png", "image/jpeg", "image/gif", "image/webp", "", "", "", "" ] );
+check( "File info - an upload: its name, size in full, when, and who can open it", hp.file_info_rows( { name: "notes.txt", stored: "notes.txt",
+ size: "132 kB", bytes: 135168, when: "2026-12-16 01:21", uses: 0, room: "", private: true, sealed: false } ), [ [ "Name", "notes.txt" ],
+ [ "Size", "132 kB (135,168 bytes)" ], [ "Uploaded", "2026-12-16 01:21" ], [ "Source", "Uploaded" ], [ "Who can open it", "Only you" ] ] );
+check( "- a message's attachment, sealed: where it was sent, and the name it's kept by", hp.file_info_rows( { name: "Fozzie.png",
+ stored: "f4b2", size: "50 bytes", bytes: 50, when: "today", uses: 2, room: "Lunch", private: false, sealed: true } ), [ [ "Name", "Fozzie.png" ],
+ [ "Size", "50 bytes" ], [ "Uploaded", "today" ], [ "Source", "Message attachment" ], [ "Sent in", "2 messages, the latest in Lunch" ],
+ [ "Who can open it", "Only those with the room's key - it's encrypted" ], [ "Kept as", "f4b2" ] ] );
+check( "- one message, its room not known; not sealed", hp.file_info_rows( { name: "a.txt", stored: "a.txt", size: "1 kB", bytes: 1000,
+ when: "x", uses: 1, room: "", private: false, sealed: false } ).slice( 3 ), [ [ "Source", "Message attachment" ], [ "Sent in", "1 message" ],
+ [ "Who can open it", "Anyone signed in here" ] ] );
+check( "- one whose name isn't known here: said so, and the name it's kept by", hp.file_info_rows( { name: "", stored: "f4b2", size: "1 kB",
+ bytes: 1000, when: "x", uses: 1, room: "", private: false, sealed: true } ).filter( function( row ) { return /Name|Kept/.test( row[ 0 ] ); } ),
+ [ [ "Name", "Not known on this device" ], [ "Kept as", "f4b2" ] ] );
 check( "a file kept by its hash listed by its first twelve - the rest as they are", [ "b3c96ce71b155429f2fe572c6b6200bda880027a620c8525bf0dcf276dcd7115",
  "b3c96ce71b155429f2fe572c6b6200bda880027a620c8525bf0dcf276dcd7115.png", "b3c96ce71b15.png", "notes.txt", "" ].map( hp.short_file_name ),
  [ "b3c96ce71b15\u2026", "b3c96ce71b15\u2026.png", "b3c96ce71b15.png", "notes.txt", "" ] );
