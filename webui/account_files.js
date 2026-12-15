@@ -34,8 +34,19 @@ var g_files_alert_timer = null;
 const c_files_hash_most = 3;
 const c_files_hash_slow_most = 8 * 1024 * 1024;
 
-// NOTE: The pictures drawn from copies fetched with the session, by name - kept while the list is, let go with it.
+// NOTE: The pictures drawn from copies fetched with the session, by name - kept while the list is, let go with it. "g_files_drawing"
+// each one's promise, so a list drawn again while it is fetched does not fetch it twice.
 var g_files_pictures = { };
+var g_files_drawing = { };
+
+// NOTE: The largest file sent in a message before its name was kept (2026-12-16) fetched to see whether it is a picture.
+const c_files_sniff_most = 8 * 1024 * 1024;
+
+// NOTE: For the files sent in messages sealed (2026-12-16) - your keys and the rooms' names, each read once a listing and only when
+// one is there, and the secret for each room they were sent in. Promises, null until asked.
+var g_files_keys = null;
+var g_files_room_names = null;
+var g_files_secrets = { };
 
 function files_text( id, text )
 {
@@ -66,6 +77,162 @@ function files_let_pictures_go( )
    Object.keys( g_files_pictures ).forEach( function( name ) { URL.revokeObjectURL( g_files_pictures[ name ] ); } );
 
    g_files_pictures = { };
+   g_files_drawing = { };
+}
+
+// NOTE: A file's name as its row says it - the name it was sent with once known, else as kept, a hash cut short.
+function files_label( file )
+{
+   return file.original || short_file_name( file.shown );
+}
+
+// NOTE: What is known of a file from the messages it was sent in (2026-12-16) - how many ("uses"), the latest one's room, and its
+// label: the name it was sent with, as it is ("original"), or sealed with the room's key ("label", opened by "files_name_sent( )").
+// "sealed" for one whose label is sealed; "unsure" for one kept by its hash alone with no label (sent before labels were kept), which
+// is sealed or a file with no kind - told only by trying to open it.
+function files_note_use( file )
+{
+   var use = g_files_attached[ file.name ] || { count: 0, room: "", label: "" };
+   var label = attachment_label_text( use.label );
+   var sealed = ( label.indexOf( "X\r" ) === 0 );
+
+   file.uses = use.count;
+   file.room = use.room;
+   file.label = sealed ? label : "";
+   file.original = ( ( label !== "" ) && !sealed ) ? label : "";
+   file.sealed = sealed;
+   file.unsure = ( label === "" ) && /^[0-9a-f]{64}$/.test( file.shown );
+}
+
+// NOTE: Your keys opened, or null - as Your keys has them if it has opened them, else the node's copy opened with the access key kept
+// on this device; null without one.
+function files_keys( )
+{
+   if( g_files_keys === null )
+      g_files_keys = files_read_keys( );
+
+   return g_files_keys;
+}
+
+async function files_read_keys( )
+{
+   if( g_keys && ( g_keys.primary !== "" ) )
+      return { primary: g_keys.primary, contacts: g_keys.contacts, rooms: g_keys.rooms };
+
+   var access = keys_kept_here( );
+
+   if( ( access === "" ) || !await keys_load_scripts( ) )
+      return null;
+
+   var locked = await request( function( done ) { return ciyam.fetch( keys_url( "" ), "GET", done ); } );
+
+   try
+   {
+      return await keys_module( "user_keys" ).unlock( access, String( locked ).trim( ) );
+   }
+   catch( e )
+   {
+      return null;
+   }
+}
+
+// NOTE: The rooms' names by number, as the lobby lists them - { } if it could not be read.
+function files_room_names( )
+{
+   if( g_files_room_names === null )
+   {
+      g_files_room_names = request( function( done ) { return ciyam.fetch_messages( "0000000", "", done ); } ).then( function( response )
+      {
+         var result = parse_fetch_response( response );
+         var names = { };
+
+         if( ( result.error === "" ) && !is_error_response( response ) )
+            result.rooms.forEach( function( entry ) { names[ entry.room ] = entry.name || ""; } );
+
+         return names;
+      } );
+   }
+
+   return g_files_room_names;
+}
+
+// NOTE: The secret a file sent in "room" was sealed with, as the chat seals it ("chat_secret_for_room( )") - with the other person in
+// a direct message, else the room's key - or "" if it isn't on this device.
+function files_secret( room )
+{
+   if( !g_files_secrets.hasOwnProperty( room ) )
+      g_files_secrets[ room ] = files_find_secret( room );
+
+   return g_files_secrets[ room ];
+}
+
+async function files_find_secret( room )
+{
+   var keys = ( room === "" ) ? null : await files_keys( );
+
+   if( keys === null )
+      return "";
+
+   var other = dm_other_person( ( await files_room_names( ) )[ room ] || "", ciyam.username || "admin" );
+
+   try
+   {
+      if( other !== "" )
+         return keys.contacts.hasOwnProperty( other ) ? keys_module( "secure_message" ).shared_secret_of_seed( keys.primary, keys.contacts[ other ] ) : "";
+   }
+   catch( e )
+   {
+      return "";
+   }
+
+   return keys.rooms.hasOwnProperty( room ) ? keys.rooms[ room ] : "";
+}
+
+// NOTE: Where a file was last sent, as File info says it - "" if not known.
+async function files_room_said( room )
+{
+   var name = ( room === "" ) ? undefined : ( await files_room_names( ) )[ room ];
+
+   if( name === undefined )
+      return "";
+
+   var other = dm_other_person( name, ciyam.username || "admin" );
+
+   return ( other !== "" ) ? "your direct message with " + other : ( name || "room " + room );
+}
+
+// NOTE: The names of the files sent sealed opened, once the list is drawn, and the list drawn again with them - not if it has been
+// read again meanwhile, or someone else has signed in.
+async function files_name_sent( files, asked_for )
+{
+   var named = 0;
+   var sealed = files.filter( function( file ) { return file.label !== ""; } );
+
+   for( var i = 0; i < sealed.length; i++ )
+   {
+      var secret = await files_secret( sealed[ i ].room );
+
+      if( ( ciyam.access !== asked_for ) || ( g_files !== files ) )
+         return;
+
+      if( secret === "" )
+         continue;
+
+      try
+      {
+         var opened = await keys_module( "secure_message" ).open_bytes( secret, attachment_label_opening( sealed[ i ].label ) );
+
+         sealed[ i ].original = new TextDecoder( "utf-8", { fatal: true } ).decode( opened );
+
+         ++named;
+      }
+      catch( e )
+      {
+      }
+   }
+
+   if( ( named > 0 ) && ( ciyam.access === asked_for ) && ( g_files === files ) )
+      render_files( );
 }
 
 async function load_files( )
@@ -108,13 +275,21 @@ async function load_files( )
 
    files_let_pictures_go( );
 
+   // NOTE: The keys and rooms read again with each listing - a room's key may have been added since.
+   g_files_keys = null;
+   g_files_room_names = null;
+   g_files_secrets = { };
+
    g_files = files || [ ];
+   g_files.forEach( files_note_use );
 
    files_text( "files_note", ( g_files_limit > c_files_wrapping )
     ? "Up to " + bytes_text( g_files_limit - c_files_wrapping ) + " a file. Drop one on the list to upload it too."
     : "Drop a file on the list to upload it too." );
 
    render_files( );
+
+   files_name_sent( g_files, asked_for );
 }
 
 function render_files( )
@@ -170,70 +345,91 @@ function file_row( file )
 {
    var row = document.getElementById( "tpl_file" ).content.firstElementChild.cloneNode( true );
 
+   // NOTE: Its name as kept - the same name sent twice is two files.
+   row.setAttribute( "data-name", file.name );
+
    var mark = row.querySelector( ".account-file-mark" );
-   var kind = /\.([a-z0-9]{1,5})$/i.exec( file.shown );
+   var kind = /\.([a-z0-9]{1,5})$/i.exec( file_shown_name( file ) );
 
    mark.textContent = kind ? kind[ 1 ].toUpperCase( ) : "FILE";
 
-   var label = short_file_name( file.shown );
+   var label = files_label( file );
+   var name = row.querySelector( ".account-name" );
+   var when = ( file.time !== null ) ? unix_label( file.time ) : "–";
 
-   row.querySelector( ".account-name" ).textContent = label;
+   name.textContent = label;
 
    if( label !== file.shown )
-      row.querySelector( ".account-name" ).title = file.shown;
+      name.title = file.original || file.shown;
+
    row.querySelector( ".account-file-private" ).hidden = !file.private;
-
-   var uses = g_files_attached[ file.name ] || 0;
-   var sent = row.querySelector( ".account-file-sent" );
-
-   sent.hidden = ( uses === 0 );
-   sent.textContent = ( uses === 1 ) ? "In a message" : "In " + uses + " messages";
    row.querySelector( ".account-file-size" ).textContent = bytes_text( file.bytes );
-   row.querySelector( ".account-file-when" ).textContent = ( file.time !== null ) ? unix_label( file.time ) : "–";
+   row.querySelector( ".account-file-when" ).textContent = when;
+   row.querySelector( ".account-file-meta" ).textContent = bytes_text( file.bytes ) + " · " + when;
 
    var more = row.querySelector( ".account-more" );
    var download = row.querySelector( ".account-file-download" );
+   var info = row.querySelector( ".account-file-info" );
    var privacy = row.querySelector( ".account-file-privacy" );
    var remove = row.querySelector( ".account-file-delete" );
 
    more.setAttribute( "aria-label", "Actions for " + label );
-   privacy.textContent = file.private ? "Make public" : "Make private";
-   privacy.hidden = ( uses > 0 ) && !file.private;
+   privacy.querySelector( ".account-file-privacy-text" ).textContent = file.private ? "Make public" : "Make private";
+   privacy.setAttribute( "data-make", file.private ? "public" : "private" );
+   privacy.hidden = ( file.uses > 0 ) && !file.private;
 
    more.addEventListener( "click", function( ) { toggle_row_menu( row ); } );
 
    // NOTE: Each of the menu's items closes it first, as a person's do.
    download.addEventListener( "click", function( ) { close_row_menu( false ); download_file( file, more ); } );
+   info.addEventListener( "click", function( ) { close_row_menu( false ); show_file_info( file, more ); } );
    privacy.addEventListener( "click", function( ) { close_row_menu( false ); set_file_private( file, !file.private ); } );
    remove.addEventListener( "click", function( ) { close_row_menu( false ); delete_file( file ); } );
 
-   if( file_is_picture( file.shown ) )
+   // NOTE: One sent before its name was kept may be a picture too - fetched to see, if it isn't too big.
+   if( file_is_picture( file_shown_name( file ) ) || ( file.unsure && ( file.bytes <= c_files_sniff_most ) ) )
       draw_picture( file, mark );
 
    return row;
+}
+
+// NOTE: A picture's address for a file, or null - fetched with the session once, opened where it was sent sealed.
+function file_picture( file )
+{
+   if( !g_files_drawing.hasOwnProperty( file.name ) )
+   {
+      var files = g_files;
+
+      g_files_drawing[ file.name ] = file_contents( file ).then( function( got )
+      {
+         if( !got.blob || ( g_files !== files ) )
+            return null;
+
+         var blob = got.blob;
+
+         // NOTE: An SVG is drawn only as what it is - the node serves it as text (2026-11-28); the others' kinds a browser tells itself.
+         if( /\.svg$/i.test( file_shown_name( file ) ) )
+            blob = new Blob( [ blob ], { type: "image/svg+xml" } );
+         else if( !file_is_picture( file_shown_name( file ) ) && !/^image\//.test( blob.type ) )
+            return null;
+
+         g_files_pictures[ file.name ] = URL.createObjectURL( blob );
+
+         return g_files_pictures[ file.name ];
+      } );
+   }
+
+   return g_files_drawing[ file.name ];
 }
 
 // NOTE: A picture drawn in its row from a copy fetched with the session - an "img" runs nothing in it. Never the node's address
 // itself, which would carry the session in the page's history.
 async function draw_picture( file, mark )
 {
-   var url = g_files_pictures[ file.name ];
+   var url = await file_picture( file );
 
-   if( !url )
-   {
-      var blob = await fetch_file( file );
-
-      if( ( blob === null ) || ( g_files === null ) )
-         return;
-
-      // NOTE: An SVG is drawn only as what it is - the node serves it as text (2026-11-28); the others' kinds a browser tells itself.
-      if( /\.svg$/i.test( file.shown ) )
-         blob = new Blob( [ blob ], { type: "image/svg+xml" } );
-
-      url = g_files_pictures[ file.name ] || URL.createObjectURL( blob );
-
-      g_files_pictures[ file.name ] = url;
-   }
+   if( url === null )
+      return;
 
    var image = document.createElement( "img" );
 
@@ -260,28 +456,79 @@ async function fetch_file( file )
    }
 }
 
-// NOTE: Saved where the browser saves downloads, under the name it was uploaded with - never opened in a tab from the node's
-// address, where a page could read what this one keeps.
+// NOTE: What a file holds (2026-12-16) - { blob }, opened where it was sent sealed, a picture's kind told by its first bytes; or
+// { problem } - "gone", or "key" for one sealed whose key isn't on this device. One sent before its name was kept that does not open
+// is taken as it is kept.
+async function file_contents( file )
+{
+   var blob = await fetch_file( file );
+
+   if( blob === null )
+      return { problem: "gone" };
+
+   if( !file.sealed && !file.unsure )
+      return { blob: blob };
+
+   var bytes = new Uint8Array( await blob.arrayBuffer( ) );
+   var secret = await files_secret( file.room );
+   var opened = null;
+
+   try
+   {
+      opened = ( secret !== "" ) ? await keys_module( "secure_message" ).open_bytes( secret, bytes ) : null;
+   }
+   catch( e )
+   {
+      opened = null;
+   }
+
+   if( opened !== null )
+   {
+      file.sealed = true;
+      file.unsure = false;
+
+      return { blob: new Blob( [ opened ], { type: picture_type_of( opened ) } ) };
+   }
+
+   return file.sealed ? { problem: "key" } : { blob: new Blob( [ bytes ], { type: picture_type_of( bytes ) } ) };
+}
+
+// NOTE: Saved where the browser saves downloads, under the name it was uploaded or sent with - opened first if it was sent sealed;
+// never opened in a tab from the node's address, where a page could read what this one keeps.
 async function download_file( file, button )
 {
    button.disabled = true;
 
-   var blob = await fetch_file( file );
+   var got = await file_contents( file );
 
    button.disabled = false;
 
-   if( blob === null )
+   if( got.problem === "key" )
    {
-      files_alert( short_file_name( file.shown ) + " couldn't be downloaded - it may have been deleted. Refresh the list and try again.", true );
+      files_alert( files_label( file ) + " couldn't be downloaded - it's encrypted, and the key for where it was sent isn't on this"
+       + " device. Set up Your keys here first.", true );
 
       return;
    }
 
-   var url = URL.createObjectURL( blob );
+   if( !got.blob )
+   {
+      files_alert( files_label( file ) + " couldn't be downloaded - it may have been deleted. Refresh the list and try again.", true );
+
+      return;
+   }
+
+   var url = URL.createObjectURL( got.blob );
    var link = document.createElement( "a" );
+   var name = file_shown_name( file );
+   var kind = /^image\/([a-z]+)$/.exec( got.blob.type );
+
+   // NOTE: One kept by its hash alone, its name not known, is given the kind of picture it is.
+   if( kind && !/\.[a-z0-9]{1,8}$/i.test( name ) )
+      name += "." + kind[ 1 ].replace( "jpeg", "jpg" );
 
    link.href = url;
-   link.download = file.shown;
+   link.download = name;
 
    document.body.appendChild( link );
    link.click( );
@@ -290,11 +537,61 @@ async function download_file( file, button )
    window.setTimeout( function( ) { URL.revokeObjectURL( url ); }, 60000 );
 }
 
+// NOTE: All that is known of a file (2026-12-16) - "file_info_rows( )", under the picture if it is one - with Download beside Close.
+async function show_file_info( file, button )
+{
+   var asked_for = ciyam.access;
+   var room = await files_room_said( file.room );
+   var picture = ( file_is_picture( file_shown_name( file ) ) || file.unsure ) ? await file_picture( file ) : null;
+
+   if( ciyam.access !== asked_for )
+      return;
+
+   var body = document.createElement( "div" );
+
+   body.className = "account-file-details";
+
+   if( picture )
+   {
+      var image = document.createElement( "img" );
+
+      image.className = "account-file-details-picture";
+      image.alt = "";
+      image.src = picture;
+
+      body.appendChild( image );
+   }
+
+   var list = document.createElement( "dl" );
+
+   // NOTE: The name of one sealed is known only once opened - and of one sent before names were kept, not at all.
+   var known = file.original || ( ( !file.sealed && !file.unsure ) ? file.shown : "" );
+
+   file_info_rows( { name: known, stored: file.shown, size: bytes_text( file.bytes ), bytes: file.bytes,
+    when: ( file.time !== null ) ? unix_label( file.time ) : "–", uses: file.uses, room: room, private: file.private, sealed: file.sealed } )
+    .forEach( function( row )
+   {
+      var term = document.createElement( "dt" );
+      var value = document.createElement( "dd" );
+
+      term.textContent = row[ 0 ];
+      value.textContent = row[ 1 ];
+
+      list.appendChild( term );
+      list.appendChild( value );
+   } );
+
+   body.appendChild( list );
+
+   if( await ask_dialog( { title: "File info", body: body, yes: "Download", no: "Close" } ) === true )
+      download_file( file, button );
+}
+
 // NOTE: A file moved into or out of the private folder (2026-11-29) - made public only once asked, as anyone signed in can then open
 // it. Not one sent in a message (2026-12-15) - the node refuses, and the row does not offer it.
 async function set_file_private( file, make_private )
 {
-   if( !make_private && !await ask_dialog( { title: "Make " + short_file_name( file.shown ) + " public?",
+   if( !make_private && !await ask_dialog( { title: "Make " + files_label( file ) + " public?",
     text: "Anyone signed in to this node can then open it.", yes: "Make public" } ) )
       return;
 
@@ -310,9 +607,9 @@ async function set_file_private( file, make_private )
       return;
 
    if( request_problem( response ) !== "" )
-      files_alert( short_file_name( file.shown ) + " wasn't changed: " + request_problem( response ), true );
+      files_alert( files_label( file ) + " wasn't changed: " + request_problem( response ), true );
    else
-      files_alert( short_file_name( file.shown ) + ( make_private ? " is private - only you can open it." : " is public." ) );
+      files_alert( files_label( file ) + ( make_private ? " is private - only you can open it." : " is public." ) );
 
    await load_files( );
 }
@@ -320,11 +617,11 @@ async function set_file_private( file, make_private )
 // NOTE: By its whole name - the node decodes it (ISS-062, 2026-11-28).
 async function delete_file( file )
 {
-   var uses = g_files_attached[ file.name ] || 0;
+   var uses = file.uses || 0;
    var text = "It's removed from your node for good." + ( ( uses === 0 ) ? ""
     : " " + ( ( uses === 1 ) ? "The message it was sent in" : "The " + uses + " messages it was sent in" ) + " will say File removed." );
 
-   if( !await ask_dialog( { title: "Delete " + short_file_name( file.shown ) + "?", text: text, yes: "Delete", danger: true } ) )
+   if( !await ask_dialog( { title: "Delete " + files_label( file ) + "?", text: text, yes: "Delete", danger: true } ) )
       return;
 
    var asked_for = ciyam.access;
@@ -339,9 +636,9 @@ async function delete_file( file )
       return;
 
    if( request_problem( response ) !== "" )
-      files_alert( short_file_name( file.shown ) + " wasn't deleted: " + request_problem( response ), true );
+      files_alert( files_label( file ) + " wasn't deleted: " + request_problem( response ), true );
    else
-      files_alert( short_file_name( file.shown ) + " is deleted." );
+      files_alert( files_label( file ) + " is deleted." );
 
    await load_files( );
 }
@@ -640,6 +937,9 @@ function forget_files( )
    g_files_which = "";
    g_files_limit = 0;
    g_files_attached = { };
+   g_files_keys = null;
+   g_files_room_names = null;
+   g_files_secrets = { };
 
    // NOTE: Nor the Private tick (found by review).
    document.getElementById( "files_private" ).checked = false;

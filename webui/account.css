@@ -2319,6 +2319,103 @@ th[aria-sort='descending'] .home-sort::after
    overflow-wrap: anywhere;
 }
 
+/* NOTE: The name with Private beside it, and on a phone its size and when under it (2026-12-16: the name wrapped a letter a line
+   beside a pill, the size and the menu on a line of their own). */
+.account-file-text
+{
+   display: flex;
+   flex: 1 1 auto;
+   flex-direction: column;
+   gap: 2px;
+   min-width: 0;
+}
+
+.account-file-line
+{
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 4px 8px;
+   min-width: 0;
+}
+
+.account-file-meta
+{
+   display: none;
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+}
+
+/* NOTE: Each of a file's actions with an icon (2026-12-16) - Make private a padlock shut, Make public one open. */
+.account-file-menu button
+{
+   display: flex;
+   align-items: center;
+   gap: 10px;
+   white-space: nowrap;
+}
+
+.account-file-menu button[hidden]
+{
+   display: none;
+}
+
+.account-menu-icon
+{
+   flex: none;
+   color: var(--color-chat-text-secondary);
+}
+
+.account-file-delete .account-menu-icon
+{
+   color: inherit;
+}
+
+.account-file-privacy[data-make="private"] .is-public,
+.account-file-privacy[data-make="public"] .is-private
+{
+   display: none;
+}
+
+/* NOTE: File info (2026-12-16) - the picture, if it is one, over what is known of it, each label beside its value. */
+.account-file-details
+{
+   display: flex;
+   flex-direction: column;
+   gap: 14px;
+}
+
+.account-file-details-picture
+{
+   display: block;
+   max-width: 100%;
+   max-height: 220px;
+   margin: 0 auto;
+   border-radius: var(--radius-sm);
+   object-fit: contain;
+}
+
+.account-file-details dl
+{
+   display: grid;
+   grid-template-columns: auto minmax( 0, 1fr );
+   gap: 6px 16px;
+   margin: 0;
+   font-size: var(--font-size-chat-body);
+}
+
+.account-file-details dt
+{
+   color: var(--color-chat-text-secondary);
+   white-space: nowrap;
+}
+
+.account-file-details dd
+{
+   margin: 0;
+   overflow-wrap: anywhere;
+}
+
 .account-file-when
 {
    font-size: var(--font-size-chat-meta);
@@ -2352,6 +2449,31 @@ th[aria-sort='descending'] .home-sort::after
    {
       padding-top: 8px;
       padding-bottom: 8px;
+   }
+}
+
+/* NOTE: On a phone a file is one line - its picture or kind, its name with its size and when under it, and its menu (2026-12-16). */
+@media ( max-width: 640px )
+{
+   #section_files .account-table tr
+   {
+      grid-template-columns: minmax( 0, 1fr ) auto;
+   }
+
+   #section_files .account-table td:nth-child( 2 ),
+   #section_files .account-table td:nth-child( 3 )
+   {
+      display: none;
+   }
+
+   #section_files .account-table td:nth-child( 4 )
+   {
+      grid-area: 1 / 2;
+   }
+
+   #section_files .account-file-meta
+   {
+      display: block;
    }
 }
 
