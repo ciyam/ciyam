@@ -1843,9 +1843,10 @@ check( "- told from anything else", [ cp.is_attachment_name( att_hash ), cp.is_a
  [ true, true, false, false, false, false ] );
 check( "what goes with it - size, the name on one line, the words", [ cp.attachment_text( 2048, "a\r\nb.txt", "hi" ),
  cp.attachment_text( 10, "", "" ), cp.attachment_text( 1.7, "x".repeat( 200 ), "" ).length ], [ "2048\ra b.txt\rhi", "10\rfile\r", 1 + 1 + 120 + 1 ] );
-check( "- read back, words with CRs of their own kept", [ cp.attachment_details( "2048\rb.txt\rhi\rthere" ), cp.attachment_details( "x\rb\r" ),
+check( "- read back, words with CRs of their own kept, and as opened (line breaks)", [ cp.attachment_details( "2048\rb.txt\rhi\rthere" ),
+ cp.attachment_details( "2048\nb.txt\nhi\nthere" ), cp.attachment_details( "x\rb\r" ),
  cp.attachment_details( "5\r\rwords" ), cp.attachment_details( "5\rname" ) ],
- [ { size: 2048, name: "b.txt", words: "hi\rthere" }, null, null, null ] );
+ [ { size: 2048, name: "b.txt", words: "hi\rthere" }, { size: 2048, name: "b.txt", words: "hi\nthere" }, null, null, null ] );
 check( "a message's attachment - plain, sealed, or none", [ cp.attachment_of( "F\r" + att_hash + ".txt\r30\rhello.txt\rsee this" ),
  cp.attachment_of( "X\rF\r" + att_hash + "\rsalt\rcipher\rmac" ), cp.attachment_of( "F\rnot-a-hash\r1\ra\r" ), cp.attachment_of( "just words" ),
  cp.attachment_of( "X\rsalt\rcipher\rmac" ) ],

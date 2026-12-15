@@ -894,7 +894,7 @@ ok   a file attached - its option before the words, an edit's too
 ok   a stored name - the hash and its own extension, none when sealed or odd
 ok   - told from anything else
 ok   what goes with it - size, the name on one line, the words
-ok   - read back, words with CRs of their own kept
+ok   - read back, words with CRs of their own kept, and as opened (line breaks)
 ok   a message's attachment - plain, sealed, or none
 ok   - shown on one line, and not as a kind the chat can't show
 ok   a message written - alerted for, private "for" its people; an edit not alerted (2026-12-09)

@@ -1066,12 +1066,16 @@ function attachment_text( size, name, words )
    return Math.max( 0, Math.floor( Number( size ) || 0 ) ) + "\r" + clean + "\r" + String( words || "" );
 }
 
-// NOTE: That read back - { size, name, words } - or null.
+// NOTE: That read back - { size, name, words } - or null. Its first two breaks a CR or, once it has been sealed and opened, a line
+// break (sealing takes a CR as one) - the size and the name never hold one.
 function attachment_details( text )
 {
    var value = String( text || "" );
-   var first = value.indexOf( "\r" );
-   var second = ( first < 0 ) ? -1 : value.indexOf( "\r", first + 1 );
+   var first = value.search( /[\r\n]/ );
+   var second = ( first < 0 ) ? -1 : value.substring( first + 1 ).search( /[\r\n]/ );
+
+   if( second >= 0 )
+      second += first + 1;
 
    if( second < 0 )
       return null;
