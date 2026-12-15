@@ -257,10 +257,10 @@
          @}
          @endif
 
-         ITEM_AFTER=
-
          @:LOOP
          NEXT_ROOM=%ALL_ROOMS:1%
+
+         ITEM_AFTER=
 
          @label NEXT
 
@@ -294,8 +294,10 @@
             @else
             @{
                LAST_LINE=%OUTPUT:25%
+
                POS=@strpos:\::$LAST_LINE
                LAST_LINE=@substr:$POS+1:$LAST_LINE
+
                POS=@strpos: :$LAST_LINE
                ITEM_AFTER=@substr:0,$POS:$LAST_LINE
             @}
