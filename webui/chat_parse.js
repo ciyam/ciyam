@@ -1061,9 +1061,13 @@ function attachment_stored_name( hash, name, sealed )
 // NOTE: What goes with the file in the message - its size, its name (on one line, cut short) and the words written with it.
 function attachment_text( size, name, words )
 {
-   var clean = String( name || "" ).replace( /[\r\n\t]+/g, " " ).trim( ).substring( 0, c_attachment_name_most ) || "file";
+   return Math.max( 0, Math.floor( Number( size ) || 0 ) ) + "\r" + attachment_clean_name( name ) + "\r" + String( words || "" );
+}
 
-   return Math.max( 0, Math.floor( Number( size ) || 0 ) ) + "\r" + clean + "\r" + String( words || "" );
+// NOTE: A file's name as a message gives it - on one line, cut short, "file" for none - for its label too (2026-12-16).
+function attachment_clean_name( name )
+{
+   return String( name || "" ).replace( /[\r\n\t]+/g, " " ).trim( ).substring( 0, c_attachment_name_most ) || "file";
 }
 
 // NOTE: A file's label for its sender's own files (2026-12-16: there it showed only its hash) - its name, sealed with the room's key
@@ -6450,6 +6454,7 @@ if( typeof module !== "undefined" )
       is_attachment_name: is_attachment_name,
       attachment_stored_name: attachment_stored_name,
       attachment_text: attachment_text,
+      attachment_clean_name: attachment_clean_name,
       attachment_details: attachment_details,
       attachment_of: attachment_of,
       attachment_line: attachment_line,

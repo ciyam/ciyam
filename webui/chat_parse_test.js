@@ -223,8 +223,8 @@ var expiry_dm = { owner: "alice", name: "/alice/bob" };
 check( "- in the node's direct message, its owner", cp.can_change_expiry( "0000006", expiry_dm, "alice", false, true, expiry_now ), true );
 check( "- and the other of the two", cp.can_change_expiry( "0000006", expiry_dm, "bob", false, true, expiry_now ), true );
 check( "- not admin, not one of them", cp.can_change_expiry( "0000006", expiry_dm, "admin", true, true, expiry_now ), false );
-check( "- nor that once closed", cp.can_change_expiry( "0000006", { owner: "alice", name: "/alice/bob", closes: Math.floor( expiry_now.getTime( ) / 1000 ) - 1 },
- "bob", false, true, expiry_now ), false );
+check( "- nor that once closed", cp.can_change_expiry( "0000006",
+ { owner: "alice", name: "/alice/bob", closes: Math.floor( expiry_now.getTime( ) / 1000 ) - 1 }, "bob", false, true, expiry_now ), false );
 check( "- General can", cp.can_change_expiry( "0000002", expiry_owned, "admin", true, false, expiry_now ), true );
 check( "- nor once closed", cp.can_change_expiry( "0000005", { owner: "alice", closes: Math.floor( expiry_now.getTime( ) / 1000 ) - 1 },
  "alice", false, false, expiry_now ), false );
@@ -1843,7 +1843,8 @@ check( "a file's label - its name (or that sealed) in hex, read back; nothing, t
 check( "- read back", [ cp.attachment_label_text( "6e6f74652e747874" ), cp.attachment_label_text( cp.attachment_label( "Caf\u00e9 \u{1F600}.png" ) ),
  cp.attachment_label_text( cp.attachment_label( "X\rAbC" ) ), cp.attachment_label_text( "6e6f7" ), cp.attachment_label_text( "zz" ),
  cp.attachment_label_text( "ff" ), cp.attachment_label_text( null ) ], [ "note.txt", "Caf\u00e9 \u{1F600}.png", "X\rAbC", "", "", "", "" ] );
-check( "- a name sealed as bytes, short enough to keep, and its bytes again; anything else none", [ cp.attachment_label_sealed( new Uint8Array( [ 0, 15, 16, 255 ] ) ),
+check( "- a name sealed as bytes, short enough to keep, and its bytes again; anything else none",
+ [ cp.attachment_label_sealed( new Uint8Array( [ 0, 15, 16, 255 ] ) ),
  Array.from( cp.attachment_label_opening( "X\r000f10ff" ) ), cp.attachment_label_opening( "X\r0f1" ), cp.attachment_label_opening( "000f10ff" ),
  cp.attachment_label_opening( "X\r" ), cp.attachment_label( cp.attachment_label_sealed( new Uint8Array( 120 + 32 ) ) ).length ],
  [ "X\r000f10ff", [ 0, 15, 16, 255 ], null, null, null, 2 * ( 2 + 2 * ( 120 + 32 ) ) ] );
@@ -1856,6 +1857,8 @@ check( "- told from anything else", [ cp.is_attachment_name( att_hash ), cp.is_a
  [ true, true, false, false, false, false ] );
 check( "what goes with it - size, the name on one line, the words", [ cp.attachment_text( 2048, "a\r\nb.txt", "hi" ),
  cp.attachment_text( 10, "", "" ), cp.attachment_text( 1.7, "x".repeat( 200 ), "" ).length ], [ "2048\ra b.txt\rhi", "10\rfile\r", 1 + 1 + 120 + 1 ] );
+check( "- and the name alone, as a label gives it", [ cp.attachment_clean_name( " a\r\nb.txt " ), cp.attachment_clean_name( "" ),
+ cp.attachment_clean_name( "x".repeat( 200 ) ).length ], [ "a b.txt", "file", 120 ] );
 check( "- read back, words with CRs of their own kept, and as opened (line breaks)", [ cp.attachment_details( "2048\rb.txt\rhi\rthere" ),
  cp.attachment_details( "2048\nb.txt\nhi\nthere" ), cp.attachment_details( "x\rb\r" ),
  cp.attachment_details( "5\r\rwords" ), cp.attachment_details( "5\rname" ) ],

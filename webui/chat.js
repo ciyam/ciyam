@@ -8979,8 +8979,10 @@ async function do_send( )
 
       // NOTE: Its name for the sender's own files (2026-12-16) - sealed with the message's secret, as the file is, so it says no more
       // than the message does.
-      label = attachment_label( ( secret === "" ) ? attachment.name : attachment_label_sealed( await ciyam_module_named( "secure_message" )
-       .seal_bytes( secret, new TextEncoder( ).encode( attachment.name ) ) ) );
+      var shown = attachment_clean_name( attachment.name );
+
+      label = attachment_label( ( secret === "" ) ? shown : attachment_label_sealed( await ciyam_module_named( "secure_message" )
+       .seal_bytes( secret, new TextEncoder( ).encode( shown ) ) ) );
    }
 
    // NOTE: The server drops a lone backslash as an escape, so each is doubled to arrive as
