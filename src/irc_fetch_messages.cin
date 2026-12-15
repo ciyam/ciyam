@@ -313,7 +313,7 @@ RETURN=
       @}
       @endif
 
-      ; NOTE: For a web session will append
+      ; NOTE: For a web session is appending
       ; "^" and the seconds (if found) after
       ; which messages in the room "expire".
       .system_variable @irc_lasts_$ROOM_NO
@@ -322,6 +322,13 @@ RETURN=
       @{
          @ifdef $IS_WEB_SESSION
             SUFFIX=$SUFFIX^$ROOM_LASTS
+         @else
+         @{
+            ; NOTE: For the console will format
+            ; this value as a "duration".
+            DURATION=@duration:mins:$ROOM_LASTS
+            SUFFIX=$SUFFIX [Expiry $DURATION]
+         @}
          @endif
       @}
       @endif
@@ -329,7 +336,7 @@ RETURN=
       NEW_AND_TOTAL_MESSAGES=$NUM_NEW_MESSAGES/$NUM_TOTAL_MESSAGES$SUFFIX
 
       @ifndef $IS_WEB_SESSION
-         NEW_AND_TOTAL_MESSAGES=@padlen:-25, :$NEW_AND_TOTAL_MESSAGES
+         NEW_AND_TOTAL_MESSAGES=@padlen:-40, :$NEW_AND_TOTAL_MESSAGES
       @endif
 
       MESSAGE=_#$ROOM_NO $NEW_AND_TOTAL_MESSAGES $ROOM_NAME
