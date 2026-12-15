@@ -4228,8 +4228,14 @@ function on_messages_response( response, asked_for, replace, again, posted )
          apply_posting_rules( );
       }
 
+      var anchor = null;
+
       if( replace )
+      {
+         anchor = list_anchor( document.getElementById( "message_list" ) );
+
          document.getElementById( "message_list" ).textContent = "";
+      }
 
       append_messages( result.messages );
 
@@ -4279,7 +4285,45 @@ function on_messages_response( response, asked_for, replace, again, posted )
          chat_owner_send_keys( );
 
       chat_key_ids_read( asked_for );
+
+      restore_list_anchor( document.getElementById( "message_list" ), anchor );
    }
+}
+
+// NOTE: Where the reader is in the list - the first row in view and how far down it starts - so a room read whole again
+// (after deleting, editing or undoing) leaves them there rather than at the end (2026-12-15). Null at the end, which a read
+// keeps; an emptied list (another room) is at the end, so a new room still opens at its last message.
+function list_anchor( list )
+{
+   if( list.scrollTop + list.clientHeight >= list.scrollHeight - 40 )
+      return null;
+
+   var top = list.getBoundingClientRect( ).top;
+   var rows = list.querySelectorAll( ":scope > [data-unique]" );
+
+   for( var i = 0; i < rows.length; i++ )
+   {
+      var box = rows[ i ].getBoundingClientRect( );
+
+      if( box.bottom > top )
+         return { unique: rows[ i ].dataset.unique, offset: box.top - top, scroll: list.scrollTop };
+   }
+
+   return { unique: "", offset: 0, scroll: list.scrollTop };
+}
+
+// NOTE: That row put back where it was; if it has gone, the same distance down.
+function restore_list_anchor( list, anchor )
+{
+   if( anchor === null )
+      return;
+
+   var row = ( anchor.unique !== "" ) ? list.querySelector( ":scope > [data-unique=\"" + anchor.unique + "\"]" ) : null;
+
+   if( row !== null )
+      list.scrollTop += ( row.getBoundingClientRect( ).top - list.getBoundingClientRect( ).top ) - anchor.offset;
+   else
+      list.scrollTop = anchor.scroll;
 }
 
 // NOTE: "Seen by" at the end of the last row each other member has read, from their read points ("seen_by( )" in
