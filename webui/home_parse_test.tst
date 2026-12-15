@@ -257,10 +257,6 @@ ok   - one in their private folder marked, with or without its time; "private" a
 ok   - one prefixed with a unique (the Unix time and three digits more) - its time the seconds
 ok   searched by the name shown, each word, case aside
 ok   counted as People are
-ok   pictures by their kind, any case; the rest downloaded
-ok   sizes for people - in thousands, as the units mean; one that would round to 1000 said in the next
-ok   an upload refused - empty, or more than the node takes; the limit not known lets it be tried
-ok   a file's address - its owner's folder by (0), every part of the name encoded, the session after
 ok   with details - the size, and when it changed where the name doesn't say when it was uploaded
 ok   filtered - private, not private, all
 ok   an upload's name already there - each of that name, newest first, private ones too; none for a new name

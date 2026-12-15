@@ -18,6 +18,14 @@ global.visible_rooms = chat_parse.visible_rooms;
 global.is_dm_name = chat_parse.is_dm_name;
 global.dm_request_text = chat_parse.dm_request_text;
 
+const account_parse = require( "./account_parse.js" );
+
+global.counted = account_parse.counted;
+global.bytes_text = account_parse.bytes_text;
+global.upload_problem = account_parse.upload_problem;
+global.user_file_url = account_parse.user_file_url;
+global.file_is_picture = account_parse.file_is_picture;
+
 const hp = require( "./home_parse.js" );
 
 var failures = 0;
@@ -600,21 +608,6 @@ check( "counted as People are", [ hp.files_count_text( 1, 1, false, one_page ), 
  hp.files_count_text( 23, 23, false, { page: 2, pages: 3, from: 10, to: 20 } ), hp.files_count_text( 4, 2, true, one_page ),
  hp.files_count_text( 4, 0, true, one_page ), hp.files_count_text( 40, 23, true, { page: 2, pages: 3, from: 10, to: 20 } ) ],
  [ "1 file", "4 files", "11–20 of 23 files", "2 of 4 match", "No file matches", "11–20 of 23 matching" ] );
-
-check( "pictures by their kind, any case; the rest downloaded", [ "a.png", "b.JPG", "c.svg", "d.webp", "e.html", "f", "g.png.exe", "" ]
- .map( hp.file_is_picture ), [ true, true, true, true, false, false, false, false ] );
-
-check( "sizes for people - in thousands, as the units mean; one that would round to 1000 said in the next",
- [ 0, 1, 512, 999, 1000, 1024, 1500, 10000, 999499, 999500, 2340000, 100000000, 1200000000 ].map( hp.bytes_text ),
- [ "0 bytes", "1 byte", "512 bytes", "999 bytes", "1 kB", "1 kB", "1.5 kB", "10 kB", "999 kB", "1 MB", "2.3 MB", "100 MB", "1.2 GB" ] );
-
-check( "an upload refused - empty, or more than the node takes; the limit not known lets it be tried", [ hp.upload_problem( 0, 1000 ),
- hp.upload_problem( 2048, 1024 ), hp.upload_problem( 1024, 1024 ), hp.upload_problem( 5000, 0 ) ],
- [ "That file is empty.", "That file is 2 kB - the node takes files up to 1 kB.", "", "" ] );
-
-check( "a file's address - its owner's folder by (0), every part of the name encoded, the session after",
- hp.user_file_url( "https://node", "tester-1", "1764300000 a#b?c%.txt", "access=1&device=2&session=3" ),
- "https://node/(0)/tester-1/1764300000%20a%23b%3Fc%25.txt?access=1&device=2&session=3" );
 
 var detailed = hp.parse_user_files( "1764600000 2048 1764300000 report.pdf\n1764700000 5 notes.txt\n1764650000 1048576 private/big.zip\n",
  true );

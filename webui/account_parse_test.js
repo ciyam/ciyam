@@ -498,6 +498,25 @@ check( "the names asked - each once, only those that can be someone's, in asks o
  ap.pictures_asks( [ "admin", "ann", "admin", "Bob", "", "x", "cy-", "a,b", "verify-e", null ], 2 ), ap.pictures_asks( [ ] ),
  ap.pictures_asks( [ "ann", "bob" ] ) ], [ [ [ "admin", "ann" ], [ "verify-e" ] ], [ ], [ [ "ann", "bob" ] ] ] );
 
+check( "pictures by their kind, any case; the rest downloaded", [ "a.png", "b.JPG", "c.svg", "d.webp", "e.html", "f", "g.png.exe", "" ]
+ .map( ap.file_is_picture ), [ true, true, true, true, false, false, false, false ] );
+
+
+check( "sizes for people - in thousands, as the units mean; one that would round to 1000 said in the next",
+ [ 0, 1, 512, 999, 1000, 1024, 1500, 10000, 999499, 999500, 2340000, 100000000, 1200000000 ].map( ap.bytes_text ),
+ [ "0 bytes", "1 byte", "512 bytes", "999 bytes", "1 kB", "1 kB", "1.5 kB", "10 kB", "999 kB", "1 MB", "2.3 MB", "100 MB", "1.2 GB" ] );
+
+
+check( "an upload refused - empty, or more than the node takes; the limit not known lets it be tried", [ ap.upload_problem( 0, 1000 ),
+ ap.upload_problem( 2048, 1024 ), ap.upload_problem( 1024, 1024 ), ap.upload_problem( 5000, 0 ) ],
+ [ "That file is empty.", "That file is 2 kB - the node takes files up to 1 kB.", "", "" ] );
+
+
+check( "a file's address - its owner's folder by (0), every part of the name encoded, the session after",
+ ap.user_file_url( "https://node", "tester-1", "1764300000 a#b?c%.txt", "access=1&device=2&session=3" ),
+ "https://node/(0)/tester-1/1764300000%20a%23b%3Fc%25.txt?access=1&device=2&session=3" );
+
+
 console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );
 

@@ -150,5 +150,9 @@ ok   found among the person's files - the WebP first; none; another file named l
 == pictures of people ==========================================
 ok   the node's answer - each person's file and when it changed; none; a line that isn't one left out
 ok   the names asked - each once, only those that can be someone's, in asks of at most so many
+ok   pictures by their kind, any case; the rest downloaded
+ok   sizes for people - in thousands, as the units mean; one that would round to 1000 said in the next
+ok   an upload refused - empty, or more than the node takes; the limit not known lets it be tried
+ok   a file's address - its owner's folder by (0), every part of the name encoded, the session after
 
 All checks passed.

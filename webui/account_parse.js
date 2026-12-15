@@ -1253,9 +1253,74 @@ function picture_found( listing )
    return "";
 }
 
+// NOTE: Files - shared by Home, My account and the chat's attachments (moved from "home_parse.js", 2026-12-15).
+
+// NOTE: The kinds shown as a picture - drawn by an "img", which runs nothing in the file (an SVG's script included). Anything else
+// is only ever downloaded, never opened from the node's own address, where a page could read what this one keeps.
+const c_files_picture_kinds = [ "png", "jpg", "jpeg", "gif", "webp", "avif", "svg" ];
+
+function counted( count, one, many )
+{
+   return count + " " + ( ( count === 1 ) ? one : many );
+}
+
+// NOTE: A size for people - "512 bytes", "1.5 kB", "2.3 MB", "1.2 GB" - in thousands, as the units mean (2026-11-29: 1,024 to the
+// next said 100,000,000 bytes as "95 MB", when that is 95 MiB), with "kB" as "format_bytes" in the server writes it (2026-11-30).
+function bytes_text( bytes )
+{
+   var size = Math.max( 0, Number( bytes ) || 0 );
+
+   if( size < 1000 )
+      return counted( size, "byte", "bytes" );
+
+   var units = [ "kB", "MB", "GB", "TB" ];
+   var unit = -1;
+
+   // NOTE: 999.5 rather than 1,000 - one that would round to "1000 kB" is said as "1 MB".
+   while( ( size >= 999.5 ) && ( unit < ( units.length - 1 ) ) )
+   {
+      size /= 1000;
+      ++unit;
+   }
+
+   return ( ( size < 10 ) ? Math.round( size * 10 ) / 10 : Math.round( size ) ) + " " + units[ unit ];
+}
+
+// NOTE: Why a file can't be uploaded, or "" - empty, or more than the node takes ("/post-limit", 0 or less when not known).
+function upload_problem( size, limit )
+{
+   if( !( Number( size ) > 0 ) )
+      return "That file is empty.";
+
+   if( ( Number( limit ) > 0 ) && ( Number( size ) > Number( limit ) ) )
+      return "That file is " + bytes_text( size ) + " - the node takes files up to " + bytes_text( limit ) + ".";
+
+   return "";
+}
+
+// NOTE: The address a file is fetched from - its owner's folder, through the node's "(0)" for ".user_files" - with the session's
+// query ("access=...&device=...&session=...") on it. Every part of the name encoded: a space, "#", "?" or "%" among them.
+function user_file_url( base, user, name, query )
+{
+   return base + "/(0)/" + encodeURIComponent( user ) + "/" + encodeURIComponent( name ) + "?" + query;
+}
+
+// NOTE: Whether a file's name is one of the kinds shown as a picture ("c_files_picture_kinds").
+function file_is_picture( name )
+{
+   var found = /\.([a-z0-9]+)$/i.exec( String( name || "" ) );
+
+   return !!found && ( c_files_picture_kinds.indexOf( found[ 1 ].toLowerCase( ) ) >= 0 );
+}
+
 if( typeof module !== "undefined" )
 {
    module.exports = {
+      counted: counted,
+      bytes_text: bytes_text,
+      upload_problem: upload_problem,
+      user_file_url: user_file_url,
+      file_is_picture: file_is_picture,
       picture_crop: picture_crop,
       picture_name: picture_name,
       picture_found: picture_found,

@@ -587,11 +587,6 @@ function chat_summary( rooms, invitations, is_admin )
    return summary;
 }
 
-function counted( count, one, many )
-{
-   return count + " " + ( ( count === 1 ) ? one : many );
-}
-
 // NOTE: The Chat tile's line - "3 unread in 2 rooms · 1 message request", or that nothing is new.
 function chat_summary_text( summary )
 {
@@ -1206,10 +1201,6 @@ const c_people_sort_default = { key: "person", descending: false };
 // NOTE: How many files a page shows - and the search is offered only when there are more than this, as People.
 const c_files_page_size = 10;
 
-// NOTE: The kinds shown as a picture - drawn by an "img", which runs nothing in the file (an SVG's script included). Anything else
-// is only ever downloaded, never opened from the node's own address, where a page could read what this one keeps.
-const c_files_picture_kinds = [ "png", "jpg", "jpeg", "gif", "webp", "avif", "svg" ];
-
 // NOTE: Before the name of a file in the person's private folder, which only they can open (2026-11-29).
 const c_files_private_prefix = "private/";
 
@@ -1386,14 +1377,6 @@ function files_count_text( total, matched, searching, shown )
    return ( ranged !== "" ) ? ranged + matched + " matching" : matched + " of " + total + " match";
 }
 
-// NOTE: Whether a file's name is one of the kinds shown as a picture ("c_files_picture_kinds").
-function file_is_picture( name )
-{
-   var found = /\.([a-z0-9]+)$/i.exec( String( name || "" ) );
-
-   return !!found && ( c_files_picture_kinds.indexOf( found[ 1 ].toLowerCase( ) ) >= 0 );
-}
-
 // NOTE: Whether a file's name starts with when it was uploaded ("prefixed") - one that doesn't is kept at a name of its own (the
 // profile picture, by "override"), so replacing it keeps that name (found by review, 2026-11-29).
 function file_prefixed( file )
@@ -1429,47 +1412,6 @@ function upload_clash_dialog( name, same, when )
 function bytes_hex( buffer )
 {
    return Array.prototype.map.call( new Uint8Array( buffer ), function( byte ) { return ( byte < 16 ? "0" : "" ) + byte.toString( 16 ); } ).join( "" );
-}
-
-// NOTE: A size for people - "512 bytes", "1.5 kB", "2.3 MB", "1.2 GB" - in thousands, as the units mean (2026-11-29: 1,024 to the
-// next said 100,000,000 bytes as "95 MB", when that is 95 MiB), with "kB" as "format_bytes" in the server writes it (2026-11-30).
-function bytes_text( bytes )
-{
-   var size = Math.max( 0, Number( bytes ) || 0 );
-
-   if( size < 1000 )
-      return counted( size, "byte", "bytes" );
-
-   var units = [ "kB", "MB", "GB", "TB" ];
-   var unit = -1;
-
-   // NOTE: 999.5 rather than 1,000 - one that would round to "1000 kB" is said as "1 MB".
-   while( ( size >= 999.5 ) && ( unit < ( units.length - 1 ) ) )
-   {
-      size /= 1000;
-      ++unit;
-   }
-
-   return ( ( size < 10 ) ? Math.round( size * 10 ) / 10 : Math.round( size ) ) + " " + units[ unit ];
-}
-
-// NOTE: Why a file can't be uploaded, or "" - empty, or more than the node takes ("/post-limit", 0 or less when not known).
-function upload_problem( size, limit )
-{
-   if( !( Number( size ) > 0 ) )
-      return "That file is empty.";
-
-   if( ( Number( limit ) > 0 ) && ( Number( size ) > Number( limit ) ) )
-      return "That file is " + bytes_text( size ) + " - the node takes files up to " + bytes_text( limit ) + ".";
-
-   return "";
-}
-
-// NOTE: The address a file is fetched from - its owner's folder, through the node's "(0)" for ".user_files" - with the session's
-// query ("access=...&device=...&session=...") on it. Every part of the name encoded: a space, "#", "?" or "%" among them.
-function user_file_url( base, user, name, query )
-{
-   return base + "/(0)/" + encodeURIComponent( user ) + "/" + encodeURIComponent( name ) + "?" + query;
 }
 
 // NOTE: Backing up or restoring a person's keys refused ("keys=REPLACE|RESTORE", commit "0592816e", 2026-11-04), in words - the
@@ -1597,10 +1539,6 @@ if( typeof module !== "undefined" )
       parse_user_files: parse_user_files,
       files_matching: files_matching,
       files_count_text: files_count_text,
-      file_is_picture: file_is_picture,
-      bytes_text: bytes_text,
-      upload_problem: upload_problem,
-      user_file_url: user_file_url,
       c_files_page_size: c_files_page_size,
       batch_part: batch_part,
       batch_owner: batch_owner,
