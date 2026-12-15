@@ -592,6 +592,35 @@ async function steps( module_class, list )
     { salt: "00112233445566778899aabbccddeeff", before: "Ab3dE", after: "zz9YY" } ), known );
    check( "- and opened", await sm.open( own, known ), "Hello Ian" );
 
+   // NOTE: A file's bytes (2026-12-15, a chat's attachment) - salt, ciphertext and HMAC as bytes; the ciphertext as "chacha20" gives
+   // it for the secret and the salt's hex, the HMAC its first 16 bytes; opened again, and refused once changed or under another secret.
+   var file_bytes = new Uint8Array( 300 ).map( function( b, i ) { return ( i * 7 ) & 0xff; } );
+   var file_salt = new Uint8Array( 16 ).map( function( b, i ) { return i; } );
+   var file_sealed = await sm.seal_bytes( own, file_bytes, file_salt );
+   var file_cipher = await m.ciyam_module_named( "chacha20" ).crypt( own + sm.hex_of( file_salt ), file_bytes );
+   var file_mac = ( await sm.hmac_sha256_bytes( new TextEncoder( ).encode( "mac" + own + sm.hex_of( file_salt ) ), file_cipher ) ).subarray( 0, 16 );
+
+   check( "a file sealed - its salt, ciphertext and HMAC, as bytes", [ file_sealed.length, sm.hex_of( file_sealed.subarray( 0, 16 ) ),
+    sm.hex_of( file_sealed.subarray( 16, 316 ) ) === sm.hex_of( file_cipher ), sm.hex_of( file_sealed.subarray( 316 ) ) === sm.hex_of( file_mac ) ],
+    [ 332, "000102030405060708090a0b0c0d0e0f", true, true ] );
+   check( "- opened again", sm.hex_of( await sm.open_bytes( own, file_sealed ) ) === sm.hex_of( file_bytes ), true );
+
+   var file_changed = file_sealed.slice( );
+
+   file_changed[ 20 ] ^= 1;
+
+   var file_refusals = [ ];
+
+   for( var attempt of [ [ own, file_changed ], [ "0".repeat( 64 ), file_sealed ], [ own, new Uint8Array( 10 ) ] ] )
+   {
+      try { await sm.open_bytes( attempt[ 0 ], attempt[ 1 ] ); file_refusals.push( "opened" ); } catch( e ) { file_refusals.push( e.message ); }
+   }
+
+   check( "- refused once changed, under another secret, or too short", file_refusals, [ "That file has been changed, or was sealed with another secret.",
+    "That file has been changed, or was sealed with another secret.", "That is not a sealed file." ] );
+   check( "- a fresh salt each time", sm.hex_of( ( await sm.seal_bytes( own, file_bytes ) ).subarray( 0, 16 ) )
+    !== sm.hex_of( ( await sm.seal_bytes( own, file_bytes ) ).subarray( 0, 16 ) ), true );
+
    var sealed = await sm.seal( own, "A line\r\nand another, café" );
    var sealed_parts = sealed.substring( 2 ).split( "\r" );
    var padded = new TextDecoder( ).decode( await m.ciyam_module_named( "chacha20" ).crypt( own + sealed_parts[ 0 ], hex_bytes( sealed_parts[ 1 ] ) ) );

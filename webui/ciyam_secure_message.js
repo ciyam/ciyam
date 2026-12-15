@@ -309,6 +309,57 @@ ciyam_register_module( class extends ciyam_module
       return padded.substring( first + 1, last );
    }
 
+   // NOTE: A file's bytes sealed as a message is (2026-12-15, a chat's attachment in a room with a key) - but as bytes, not hex: a
+   // salt (16 random bytes), the ChaCha20 ciphertext under the secret and the salt's hex, and the first 16 bytes of the HMAC of the
+   // ciphertext under "mac", the secret and the salt's hex. No padding - a file's size is told by its message anyway.
+   static async seal_bytes( secret, bytes, salt )
+   {
+      this.check_secret( secret );
+
+      var salt_bytes = salt || this.random_bytes( this.c_salt_bytes );
+      var salt_hex = this.hex_of( salt_bytes );
+
+      var ciphertext = await this.chacha20( ).crypt( secret + salt_hex, new Uint8Array( bytes ) );
+      var hmac = ( await this.hmac_sha256_bytes( new TextEncoder( ).encode( "mac" + secret + salt_hex ), ciphertext ) ).subarray( 0, this.c_hmac_digits / 2 );
+
+      var sealed = new Uint8Array( salt_bytes.length + ciphertext.length + hmac.length );
+
+      sealed.set( salt_bytes );
+      sealed.set( ciphertext, salt_bytes.length );
+      sealed.set( hmac, salt_bytes.length + ciphertext.length );
+
+      return sealed;
+   }
+
+   // NOTE: The bytes, or an error: too short to be sealed this way, or its HMAC not matching (changed, or sealed under another secret).
+   static async open_bytes( secret, sealed )
+   {
+      this.check_secret( secret );
+
+      var all = new Uint8Array( sealed );
+      var mac_bytes = this.c_hmac_digits / 2;
+
+      if( all.length < ( this.c_salt_bytes + mac_bytes ) )
+         throw new Error( "That is not a sealed file." );
+
+      var salt_hex = this.hex_of( all.subarray( 0, this.c_salt_bytes ) );
+      var ciphertext = all.subarray( this.c_salt_bytes, all.length - mac_bytes );
+      var given = all.subarray( all.length - mac_bytes );
+
+      var expected = await this.hmac_sha256_bytes( new TextEncoder( ).encode( "mac" + secret + salt_hex ), ciphertext );
+
+      // NOTE: Every byte compared, so the time taken says nothing of where they differ.
+      var differ = 0;
+
+      for( var i = 0; i < mac_bytes; i++ )
+         differ |= expected[ i ] ^ given[ i ];
+
+      if( differ )
+         throw new Error( "That file has been changed, or was sealed with another secret." );
+
+      return await this.chacha20( ).crypt( secret + salt_hex, ciphertext );
+   }
+
    // NOTE: "own <entropy>", "public <entropy>", "shared <entropy> <their public key>", "seal <secret> <message>" or "open
    // <secret> <sealed>" - a sealed message shown, and given, with each CR as "\r", since a console line cannot hold one.
    async run( input )

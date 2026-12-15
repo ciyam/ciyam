@@ -81,6 +81,10 @@ ok   the own secret - as the console's, from the entropy and it reversed
 ok   - entropy not 32 to 64 hex digits, said
 ok   sealed - as the console seals it, given its salt and padding
 ok   - and opened
+ok   a file sealed - its salt, ciphertext and HMAC, as bytes
+ok   - opened again
+ok   - refused once changed, under another secret, or too short
+ok   - a fresh salt each time
 ok   sealed afresh - salt, ciphertext and HMAC, padded to 1,002 bytes, opened again with CR as a line break
 ok   - each time a new salt and padding
 ok   not opened - changed, another secret, not sealed, or too long to seal
