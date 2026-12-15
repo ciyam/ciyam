@@ -2450,6 +2450,18 @@ th[aria-sort='descending'] .home-sort::after
       padding-top: 8px;
       padding-bottom: 8px;
    }
+
+   /* NOTE: The name's column as wide as there is room for, Size and Uploaded at the right as wide as they need (2026-12-16). */
+   #section_files .account-table th:nth-child( 1 )
+   {
+      width: 100%;
+   }
+
+   #section_files .account-table th:nth-child( 2 ),
+   #section_files .account-table th:nth-child( 3 )
+   {
+      white-space: nowrap;
+   }
 }
 
 /* NOTE: On a phone a file is one line - its picture or kind, its name with its size and when under it, and its menu (2026-12-16). */
