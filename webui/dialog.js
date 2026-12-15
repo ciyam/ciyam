@@ -64,6 +64,7 @@ function dialog_parts( )
 
    box.appendChild( dialog_element( "h2", "", "dialog_title" ) );
    box.appendChild( dialog_element( "p", "chat-dialog-note chat-ask-text", "dialog_text" ) );
+   box.appendChild( dialog_element( "div", "chat-ask-body", "dialog_body" ) );
    box.appendChild( actions );
 
    scrim.appendChild( box );
@@ -121,6 +122,7 @@ function dialog_end( answer )
    document.removeEventListener( "keydown", dialog_keydown, true );
 
    document.getElementById( "dialog_scrim" ).hidden = true;
+   document.getElementById( "dialog_body" ).replaceChildren( );
 
    if( open.focused && open.focused.isConnected )
       open.focused.focus( );
@@ -128,7 +130,8 @@ function dialog_end( answer )
    open.resolve( answer );
 }
 
-// NOTE: "options" - { title, text, yes, no, other, danger, focus }; "no" null for one button only (as "tell_dialog( )" has it); "other"
+// NOTE: "options" - { title, text, body, yes, no, other, danger, focus }; "body" an element shown under the text (2026-12-16: a file's
+// details), made by the caller with "textContent"; "no" null for one button only (as "tell_dialog( )" has it); "other"
 // a third button's words, between the two, when there is a third choice. A danger's yes
 // is red, and its no has the focus, so Enter straight away does not do it; "focus" "no" gives the no the focus without the red
 // (2026-11-29: a file already uploaded - Enter skips it).
@@ -143,6 +146,15 @@ function show_dialog( options )
    document.getElementById( "dialog_title" ).textContent = opts.title || "";
    document.getElementById( "dialog_text" ).textContent = opts.text || "";
    document.getElementById( "dialog_text" ).hidden = !opts.text;
+
+   var body = document.getElementById( "dialog_body" );
+
+   body.replaceChildren( );
+
+   if( opts.body )
+      body.appendChild( opts.body );
+
+   body.hidden = !opts.body;
 
    var yes = document.getElementById( "dialog_yes" );
    var no = document.getElementById( "dialog_no" );
