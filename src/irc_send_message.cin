@@ -157,6 +157,7 @@ RETURN=
       @endif
 
       ROOM_POSTS=
+
       @ifndef $ERROR
       @{
          .system_variable @irc_posts_$ROOM
@@ -168,6 +169,25 @@ RETURN=
          .system_variable @irc_owner_$ROOM
          @ifeq "$OUTPUT" "$USER_NAME"
             IS_OWNER=1
+         @endif
+
+         IS_DIRECT=
+         IS_DIRECT_USER=
+
+         .system_variable @irc_names_$ROOM
+         FIRST=@substr:0,1:$OUTPUT
+
+         @ifeq "$FIRST" "/"
+            IS_DIRECT=1
+
+            .system_variable @irc_users_$ROOM
+            ALL_USERS=$OUTPUT@
+
+            CHECK_USERS=@repstr:@$USER_NAME@/:$ALL_USERS
+
+            @ifneq "$ALL_USERS" "$CHECK_USERS"
+               IS_DIRECT_USER=1
+            @endif
          @endif
 
          @ifeq "$ROOM_POSTS" "OWN"
@@ -388,13 +408,17 @@ RETURN=
          ; can't be edited or reacted to but its sender is
          ; permitted to delete it (i.e. edit it to blank).
          IS_PAIRED=
+
          SOURCE_AUTHOR=%SOURCE_PARTS:1%
          FIRST_CHAR=@substr:0,1:$SOURCE_AUTHOR
+
          @ifeq "$FIRST_CHAR" "_"
          @{
             IS_PAIRED=1
+
             PAIRED_OWNER=_%USER_NAME%_
             PAIRED_LENGTH=@strlen:$PAIRED_OWNER
+
             PAIRED_PREFIX=@substr:0,$PAIRED_LENGTH:$SOURCE_AUTHOR
             @ifeq "$PAIRED_PREFIX" "$PAIRED_OWNER"
             @{
@@ -406,13 +430,25 @@ RETURN=
          @}
          @endif
 
+         IS_OWNER_OR_DIRECT_USER=
+
+         @ifdef $IS_OWNER
+            IS_OWNER_OR_DIRECT_USER=1
+         @else
+         @{
+            @ifdef $IS_DIRECT_USER
+               IS_OWNER_OR_DIRECT_USER=1
+            @endif
+         @}
+         @endif
+
          ; NOTE: Only the room's owner can pin (or unpin)
          ; messages but can do so for any user's message.
          @ifneq "$USER_NAME" "$SOURCE_AUTHOR"
          @{
             @ifeq "$MESSAGE" "$NORMAL_PREFIX_ENCODED"
             @{
-               @ifdef $IS_OWNER
+               @ifdef $IS_OWNER_OR_DIRECT_USER
                @{
                   PIN_AUTHOR=%SOURCE_PARTS:1%
                   OLD_MESSAGE=%SOURCE_PARTS:2%
@@ -432,6 +468,7 @@ RETURN=
             @else
             @{
                NOT_FOUND=1
+
                MSG_LENGTH=@strlen:$MESSAGE
                @ifeq $MSG_LENGTH 7
                @{
@@ -621,27 +658,37 @@ RETURN=
             @{
                @ifeq "$MESSAGE" "$NORMAL_PREFIX_ENCODED"
                @{
-                  @ifndef $IS_OWNER
+                  @ifndef $IS_OWNER_OR_DIRECT_USER
                      ERROR=Pinning messages for this room is owner only.
                   @else
                   @{
-                     .system_variable @keyed_irc_%ROOM%_MP:$NAMES
-                     @ifdef $OUTPUT
-                     @{
-                        CHANGED=1
-                        .system_variable @keyed_irc_%ROOM%_MP:$NAMES ""
-                     @}
-                     @else
-                     @{
-                        .system_variable @keyed_irc_%ROOM%_MP
-                        PINNED=$OUTPUT
+                     @ifdef $IS_DIRECT
+                        @ifneq "$USER_NAME" "$PIN_AUTHOR"
+                           ERROR=You can only pin/unpin your own direct messages.
+                        @endif
+                     @endif
 
-                        @ifdef %PINNED:8%
-                           ERROR=Maximum pinned messages for this room already exist.
-                        @else
+                     @ifndef $ERROR
+                     @{
+                        .system_variable @keyed_irc_%ROOM%_MP:$NAMES
+                        @ifdef $OUTPUT
                         @{
                            CHANGED=1
-                           .system_variable @keyed_irc_%ROOM%_MP:$NAMES "$PIN_AUTHOR $OLD_MESSAGE"
+                           .system_variable @keyed_irc_%ROOM%_MP:$NAMES ""
+                        @}
+                        @else
+                        @{
+                           .system_variable @keyed_irc_%ROOM%_MP
+                           PINNED=$OUTPUT
+
+                           @ifdef %PINNED:8%
+                              ERROR=Maximum pinned messages for this room already exist.
+                           @else
+                           @{
+                              CHANGED=1
+                              .system_variable @keyed_irc_%ROOM%_MP:$NAMES "$PIN_AUTHOR $OLD_MESSAGE"
+                           @}
+                           @endif
                         @}
                         @endif
                      @}
