@@ -207,6 +207,7 @@ constexpr const char* c_test_shared_identity = "121d3373e";
 constexpr const char* c_variables_branch = "Variables";
 constexpr const char* c_web_files_branch = "Web_Files";
 
+constexpr const char* c_query_param_name_uuid = "uuid";
 constexpr const char* c_query_param_name_access = "access";
 constexpr const char* c_query_param_name_device = "device";
 constexpr const char* c_query_param_name_passwd = "passwd";

@@ -132,6 +132,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
    RESERVED_ROOM=0000001
    STARTING_ROOM=0000002
 
+   SESSION_UUID=
    DUMMY_JOIN_UUID=00000000000000000000000000000000
 
    INVITATION_INFORMATION=
@@ -149,7 +150,19 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
          IS_NEW=1
       @endif
 
-      .run_script !irc_join "@name=$USER,@room=$ROOM"
+      .run_script #!irc_join "@name=$USER,@room=$ROOM"
+
+      ; NOTE: The "#" prefix will result in the
+      ; session variable "@uuid" being a prefix
+      ; (followed by a "#") in the OUTPUT. This
+      ; is now assigned to SESSION_UUID for use
+      ; in order to be able to fetch user files
+      ; without a web session.
+      POS=@strpos:#:$OUTPUT
+      @ifdef $POS
+         SESSION_UUID=@substr:0,$POS:$OUTPUT
+         OUTPUT=@substr:$POS+1:$OUTPUT
+      @endif
 
       ; NOTE: If a secret was just created then
       ; will remove it (assumes that an invalid
