@@ -449,6 +449,9 @@ constexpr const char* c_sanctioned_variable_system_is_for_devt = "system_variabl
 
 mutex g_mutex;
 
+// NOTE: For the attachment indexes (".attached") - a line added while another request rewrites one would be lost (found by review).
+mutex g_attachment_mutex;
+
 string g_cws_artifacts_dir;
 
 string g_cws_device_map_file;
@@ -683,6 +686,8 @@ bool is_attachment_name( const string& name )
 // "<stored name> <room> <unique>" (2026-12-15). Hidden, so never served ("(0)" refuses one) nor listed.
 void add_attachment_use( const string& user_files, const string& name, const string& room, const string& unique, const string& label )
 {
+   guard g( g_attachment_mutex );
+
    ofstream outf( ( user_files + '/' + c_web_session_attachment_index ).c_str( ), ios::out | ios::app );
 
    outf << name << ' ' << room << ' ' << unique;
@@ -707,6 +712,8 @@ bool is_attachment_label( const string& label )
 void prune_attachment_uses( const string& user_files,
  bool ( *drop )( const string& name, const string& room, const string& unique, const string& arg ), const string& arg, bool delete_unused )
 {
+   guard g( g_attachment_mutex );
+
    string index( user_files + '/' + c_web_session_attachment_index );
 
    if( !file_exists( index ) )
@@ -775,9 +782,9 @@ void remove_attachment_use( const string& user_files, const string& room, const 
 }
 
 // NOTE: A message gone without its sender deleting it here (2026-12-16) - no longer kept for its room (the oldest dropped from a full
-// room, then purged as the node stores the rooms, or the room gone), deleted (an edit to spaces), or expired (older than the room's
-// "expiry" and not pinned). "arg" is now, in unix seconds.
-bool is_message_gone( const string&, const string& room, const string& unique, const string& arg )
+// room, then purged as the node stores the rooms, or the room gone), or deleted (an edit to spaces). Not one that has expired: that
+// is only left out of a read, and is back if the room's expiry is made longer (found by review).
+bool is_message_gone( const string&, const string& room, const string& unique, const string& )
 {
    string keyed( "@keyed_irc_" + room );
 
@@ -792,16 +799,6 @@ bool is_message_gone( const string&, const string& room, const string& unique, c
     || ( edited_message == c_web_session_deleted_private_message ) ) )
       return true;
 
-   string lasts( get_system_variable( "@irc_lasts_" + room ) );
-
-   if( !lasts.empty( ) && ( unique.length( ) > 3 ) && get_system_variable( keyed + "_MP:" + unique ).empty( ) )
-   {
-      int64_t oldest = from_string< int64_t >( arg ) - from_string< int64_t >( lasts );
-
-      if( from_string< int64_t >( unique.substr( 0, unique.length( ) - 3 ) ) < oldest )
-         return true;
-   }
-
    return false;
 }
 
@@ -811,7 +808,7 @@ bool is_message_gone( const string&, const string& room, const string& unique, c
 void prune_gone_attachments( const string& user_files )
 {
    if( has_system_variable( e_special_var_irc_allow ) )
-      prune_attachment_uses( user_files, is_message_gone, to_string( unix_time( ) ), true );
+      prune_attachment_uses( user_files, is_message_gone, "", true );
 }
 
 // NOTE: A file deleted from Your files - what used it then says so ("File removed").
@@ -824,6 +821,8 @@ void forget_attachment( const string& user_files, const string& name )
 // label after it if it had one (2026-12-16).
 map< string, string > attachment_uses( const string& user_files )
 {
+   guard g( g_attachment_mutex );
+
    map< string, size_t > counts;
    map< string, string > latest;
 
