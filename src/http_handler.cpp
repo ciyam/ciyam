@@ -2283,6 +2283,10 @@ void http_request_handler::on_start( )
             if( !inpf )
                throw runtime_error( "unexpected error opening '" + large_file_name + "' for reading" );
 
+            TRACE_LOG( TRACE_DETAILS | TRACE_SESSION,
+             to_comparable_string( handler, false, 8 )
+             + " - [*** sending file data ***] '" + large_file_name + "' (" + format_bytes( file_length ) + ")" );
+
             bool had_error = false;
 
             size_t empty_chunks = 0;
