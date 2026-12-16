@@ -95,6 +95,9 @@ set< int64_t > g_unix_used;
 
 #include "trace_progress.cpp"
 
+const char c_uuid_prefix = '#';
+const char c_sync_prefix = '!';
+
 #ifdef LOCAL_REQUESTS_ONLY
 const size_t c_request_timeout = 1000; // i.e. 1 sec
 const size_t c_ssl_accept_timeout = 1000; // i.e. 1 sec
@@ -9091,9 +9094,17 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
          possibly_expected_error = true;
 
+         bool uuid = false;
          bool async = true;
 
-         if( !script_name.empty( ) && ( script_name[ 0 ] == '!' ) )
+         if( !script_name.empty( ) && ( script_name[ 0 ] == c_uuid_prefix ) )
+         {
+            uuid = true;
+
+            script_name.erase( 0, 1 );
+         }
+
+         if( !script_name.empty( ) && ( script_name[ 0 ] == c_sync_prefix ) )
          {
             async = false;
 
@@ -9207,6 +9218,10 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                }
 
                bool rc = true;
+
+               if( uuid )
+                  response.insert( 0, get_session_variable(
+                   get_special_var_name( e_special_var_uuid ) ) + c_uuid_prefix );
 
                // NOTE: Prefixes the response with a backspace if is
                // possible it could be confused with normal protocol
