@@ -1340,7 +1340,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 
       CHECK_ENCRYPTED=@substr:0,$PREFIX_LENGTH_DECODED:$DECODED_MESSAGE
 
-      DECODED_MESSAGE=@substr:1,0:$DECODED_MESSAGE
+      DECODED_MESSAGE=@substr:1:$DECODED_MESSAGE
 
       LAST_MSG_UNIX=%NEXT_MSG_PARTS:1%
 
@@ -1430,9 +1430,18 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
       @{
          @ifneq "$ROOM" "$ENTRANCE_ROOM"
          @{
+            WARN_CHECK=
+
             FIRST=@substr:0,1:$DECODED_MESSAGE
             @ifeq "$FIRST" "$SP"
+               WARN_CHECK=1
+            @elif "$FIRST" = "@"
+               WARN_CHECK=1
+            @endif
+
+            @ifdef $WARN_CHECK
             @{
+               DECODED_MESSAGE=@substr:1:$DECODED_MESSAGE
                CHECK_MESSAGE=@repstr: /:$DECODED_MESSAGE
                @ifneq "$CHECK_MESSAGE" ""
                   DECODED_MESSAGE=$WARN_EMOJI$DECODED_MESSAGE
