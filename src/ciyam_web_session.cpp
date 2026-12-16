@@ -400,7 +400,8 @@ constexpr const char* c_web_session_private_message_prefix = "_! ";
 
 constexpr const char c_web_session_prompt_marker = 'P';
 constexpr const char c_web_session_encrypted_marker = 'X';
-constexpr const char c_web_session_attachment_marker = 'F';
+// NOTE: The kind of a message with a file attached ("_@ ", or "_@X" sealed - "ATTACHED" in "prefixes.cin", 2026-12-16).
+constexpr const char c_web_session_attached_kind = '@';
 
 constexpr const char* c_web_session_attachment_index = ".attached";
 
@@ -6173,14 +6174,21 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            error = "Invalid room number '" + room + "' for CWS 'messages' endpoint.";
 
                         // NOTE: An attached file ("file=", 2026-12-15) must be one of the sender's own and not private - not in
-                        // the entrance room, where rooms are made.
+                        // the entrance room, where rooms are made, nor with a private message (2026-12-16) - "for=" anything but
+                        // "ALL" or a message's unique (an edit).
                         if( error.empty( ) && is_post_request && option_parameters.count( c_cws_request_messages_create_options_file ) )
                         {
                            string name( option_parameters[ c_cws_request_messages_create_options_file ] );
 
+                           string names( option_parameters.count( c_cws_request_messages_create_options_for )
+                            ? option_parameters[ c_cws_request_messages_create_options_for ] : string( ) );
+
                            if( room == c_web_session_entrance_room_number )
                               // FUTURE: This message should be handled as a server string message.
                               error = "A file cannot be attached in the entrance room.";
+                           else if( !names.empty( ) && ( names != c_web_session_default_message_for ) && !is_pin_token( names ) )
+                              // FUTURE: This message should be handled as a server string message.
+                              error = "A file cannot be attached to a private message.";
                            else if( !is_attachment_name( name )
                             || !file_exists( g_html_dir + '/' + string( c_user_files_dir ) + '/' + username + '/' + name ) )
                               // FUTURE: This message should be handled as a server string message.
@@ -6698,14 +6706,18 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                        if( ( names == c_web_session_default_message_for ) || edited.empty( ) || !is_pin_token( edited ) )
                                           edited.erase( );
 
-                                       // NOTE: A file attached ("file=<stored name>", checked above) is kept as "F\r<stored name>\r" before
-                                       // the rest - sealed or not - so the node knows which messages use which file (2026-12-15). Indexed
-                                       // once taken, unless an edit (which keeps it).
+                                       // NOTE: A file attached ("file=<stored name>", checked above) is kept as "<stored name>\r" before
+                                       // the rest - sealed or not - so the node knows which messages use which file (2026-12-15). Its own
+                                       // kind of message ("_@ ", or "_@X" sealed - 2026-12-16, until then "F\r" after an ordinary prefix),
+                                       // so a file's message is known, and its stored name read, without opening it. Indexed once taken,
+                                       // unless an edit (which keeps it).
                                        if( !is_special_request && option_parameters.count( c_cws_request_messages_create_options_file ) )
                                        {
                                           string name( option_parameters[ c_cws_request_messages_create_options_file ] );
 
-                                          text = string( 1, c_web_session_attachment_marker ) + '\r' + name + '\r' + text;
+                                          prefix[ 1 ] = c_web_session_attached_kind;
+
+                                          text = name + '\r' + text;
 
                                           if( edited.empty( ) )
                                           {
