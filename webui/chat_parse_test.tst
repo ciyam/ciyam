@@ -904,9 +904,11 @@ ok   a message's attachment - plain, sealed, or none
 ok   - shown on one line, and not as a kind the chat can't show
 ok   a message written - alerted for, private "for" its people; an edit not alerted (2026-12-09)
 ok   who may pin - the room's owner, any ordinary message (2026-10-30)
+ok   - in a direct message, either person their own only - its owner too (2026-12-16)
 ok   - a member refused, said plainly
 ok   the ninth pin refused - said plainly
 ok   - a private one
+ok   - another's in a direct message
 ok   - anything else as it came
 ok   - redrawn when what it shows changes
 ok   - its reactions too

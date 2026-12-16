@@ -3917,15 +3917,24 @@ function in_time_order( messages )
 // NOTE: Pinning is an edit to nothing but the prefix, which pins or unpins (2026-10-14 - to a single space until the
 // three-character prefixes, 2026-11-05). Only ordinary messages - not private
 // ones, nor system events - and only by the room's owner, of anyone's message (2026-10-30: anyone could pin
-// their own, in any room) - "can_pin( )".
+// their own, in any room) - "can_pin( )". In a direct message the node named ("/a/b") either of its people pins or unpins
+// their own messages, and only those - its owner too (2026-12-16).
 function pin_options( unique )
 {
    return "for=" + unique + ";text=";
 }
 
-function can_pin( entry, me, owner )
+function can_pin( entry, me, owner, room_name )
 {
-   return !!entry && ( entry.kind === c_kind_chat ) && ( me !== "" ) && ( owner === me ) && !entry.private && !entry.deleted;
+   if( !entry || ( entry.kind !== c_kind_chat ) || ( me === "" ) || entry.private || entry.deleted )
+      return false;
+
+   var dm = parse_dm_name( room_name );
+
+   if( ( dm !== null ) && dm.server )
+      return ( dm.people.indexOf( me ) >= 0 ) && ( entry.sender === me );
+
+   return owner === me;
 }
 
 // NOTE: Deleting one's own message - an edit to two spaces, public or private ("edit_for_value( )"); a single space would
@@ -3948,6 +3957,9 @@ function pin_error_text( error )
 
    if( /Pinning messages for this room is owner only/i.test( text ) )
       return "Only the room's owner can pin or unpin its messages.";
+
+   if( /only pin\/unpin your own direct messages/i.test( text ) )
+      return "In a direct message you can pin or unpin only your own messages.";
 
    return text;
 }

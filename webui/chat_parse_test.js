@@ -1881,11 +1881,17 @@ check( "who may pin - the room's owner, any ordinary message (2026-10-30)", [ cp
  cp.can_pin( own, "verify-a", "verify-a" ), cp.can_pin( cp.parse_message_line( "1791951587000 admin !private" ), "admin", "admin" ),
  cp.can_pin( cp.parse_message_line( "1791951397000 admin :joined" ), "admin", "admin" ), cp.can_pin( null, "admin", "admin" ),
  cp.can_pin( own, "", "" ) ], [ true, false, true, false, false, false, false ] );
+var theirs = cp.parse_message_line( "1791951509000 verify-a  yours" );
+check( "- in a direct message, either person their own only - its owner too (2026-12-16)", [ cp.can_pin( own, "admin", "verify-a", "/admin/verify-a" ),
+ cp.can_pin( theirs, "admin", "admin", "/admin/verify-a" ), cp.can_pin( theirs, "verify-a", "admin", "/admin/verify-a" ),
+ cp.can_pin( own, "admin", "admin", "/tester-1/verify-a" ), cp.can_pin( theirs, "admin", "admin", "General" ) ], [ true, false, true, false, true ] );
 check( "- a member refused, said plainly", cp.pin_error_text( "Error: Pinning messages for this room is owner only." ),
  "Only the room's owner can pin or unpin its messages." );
 check( "the ninth pin refused - said plainly", cp.pin_error_text( "Error: Maximum pinned messages for this room already exist." ),
  "This room already has 8 pinned messages, the most it can hold - unpin one first." );
 check( "- a private one", cp.pin_error_text( "Error: Source message must not be modified to or from private." ), "A private message can't be pinned." );
+check( "- another's in a direct message", cp.pin_error_text( "Error: You can only pin/unpin your own direct messages." ),
+ "In a direct message you can pin or unpin only your own messages." );
 check( "- anything else as it came", cp.pin_error_text( "Error: Something else." ), "Something else." );
 check( "- redrawn when what it shows changes", [ cp.pinned_signature( pinned_read.pinned ) === cp.pinned_signature( pinned_only.pinned ),
  cp.pinned_signature( pinned_read.pinned ) === cp.pinned_signature( [ ] ) ], [ true, false ] );

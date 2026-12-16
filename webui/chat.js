@@ -5014,8 +5014,9 @@ function build_message( entry )
       } );
    }
 
-   // NOTE: Pin or unpin - for the room's owner, any ordinary message ("can_pin( )"); said pin or unpin by "mark_pinned_rows( )".
-   if( can_pin( entry, ciyam.username, g_room_owner ) )
+   // NOTE: Pin or unpin - for the room's owner, any ordinary message, or one's own in a direct message ("can_pin( )"); said pin or
+   // unpin by "mark_pinned_rows( )".
+   if( can_pin( entry, ciyam.username, g_room_owner, g_room_name ) )
    {
       var pin = row.querySelector( ".chat-message-pin" );
 
@@ -5839,8 +5840,8 @@ function render_pinned( )
 
       open.addEventListener( "click", function( ) { show_pinned_message( message.unique, node ); } );
 
-      // NOTE: The room's owner unpins, whoever wrote it (2026-10-30).
-      if( chat_is_room_owner( ) )
+      // NOTE: The room's owner unpins, whoever wrote it (2026-10-30) - in a direct message, either person their own (2026-12-16).
+      if( can_pin( message, ciyam.username, g_room_owner, g_room_name ) )
       {
          var unpin = node.querySelector( ".chat-pinned-unpin" );
 
