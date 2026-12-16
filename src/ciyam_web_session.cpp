@@ -405,6 +405,10 @@ constexpr const char c_web_session_attached_kind = '@';
 
 constexpr const char* c_web_session_attachment_index = ".attached";
 
+// NOTE: A message deleted, as its room's edits keep it ("DELETED_NORMAL_ENCODED_MESSAGE" and the private one in "prefixes.cin").
+constexpr const char* c_web_session_deleted_normal_message = "XyAgICA";
+constexpr const char* c_web_session_deleted_private_message = "XyEgICA";
+
 // NOTE: An attached file's label ("label=", 2026-12-16) - its name as the sender's own files show it, in hex: as it is for a room that
 // isn't encrypted (the name is in the message there too), sealed with the room's key for one that is.
 constexpr size_t c_web_session_attachment_label_max = 2048;
@@ -768,6 +772,46 @@ bool is_file_use( const string& name, const string&, const string&, const string
 void remove_attachment_use( const string& user_files, const string& room, const string& unique )
 {
    prune_attachment_uses( user_files, is_message_use, room + ' ' + unique, true );
+}
+
+// NOTE: A message gone without its sender deleting it here (2026-12-16) - no longer kept for its room (the oldest dropped from a full
+// room, then purged as the node stores the rooms, or the room gone), deleted (an edit to spaces), or expired (older than the room's
+// "expiry" and not pinned). "arg" is now, in unix seconds.
+bool is_message_gone( const string&, const string& room, const string& unique, const string& arg )
+{
+   string keyed( "@keyed_irc_" + room );
+
+   if( get_system_variable( keyed + ':' + unique ).empty( ) )
+      return true;
+
+   string edited( get_system_variable( keyed + "_ME:" + unique ) );
+
+   string edited_message( edited.substr( edited.find( ' ' ) + 1 ) );
+
+   if( !edited.empty( ) && ( ( edited_message == c_web_session_deleted_normal_message )
+    || ( edited_message == c_web_session_deleted_private_message ) ) )
+      return true;
+
+   string lasts( get_system_variable( "@irc_lasts_" + room ) );
+
+   if( !lasts.empty( ) && ( unique.length( ) > 3 ) && get_system_variable( keyed + "_MP:" + unique ).empty( ) )
+   {
+      int64_t oldest = from_string< int64_t >( arg ) - from_string< int64_t >( lasts );
+
+      if( from_string< int64_t >( unique.substr( 0, unique.length( ) - 3 ) ) < oldest )
+         return true;
+   }
+
+   return false;
+}
+
+// NOTE: The uses of a person's files by messages now gone, taken away - and a file no message uses any longer deleted - so a file is
+// not kept for ever by a message its sender didn't delete (2026-12-16). Only while IRC is up: until its rooms are restored after a
+// restart, every message would look gone.
+void prune_gone_attachments( const string& user_files )
+{
+   if( has_system_variable( e_special_var_irc_allow ) )
+      prune_attachment_uses( user_files, is_message_gone, to_string( unix_time( ) ), true );
 }
 
 // NOTE: A file deleted from Your files - what used it then says so ("File removed").
@@ -5301,7 +5345,10 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   }
                   else if( is_get_request && option_parameters.count( c_cws_request_user_files_review_options_attached ) )
                   {
-                     // NOTE: Those attached to messages, as "<name> <messages> <room>" (2026-12-15), and a label if kept (2026-12-16).
+                     // NOTE: Those attached to messages, as "<name> <messages> <room>" (2026-12-15), and a label if kept (2026-12-16) -
+                     // not those of messages gone since ("prune_gone_attachments( )").
+                     prune_gone_attachments( web_user_files );
+
                      map< string, string > uses( attachment_uses( web_user_files ) );
 
                      for( map< string, string >::iterator i = uses.begin( ); i != uses.end( ); ++i )
