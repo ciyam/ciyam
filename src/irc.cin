@@ -1437,6 +1437,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                WARN_CHECK=1
             @elif "$FIRST" = "@"
                WARN_CHECK=1
+               DECODED_MESSAGE=@repstr:\r/\n:$DECODED_MESSAGE
             @endif
 
             @ifdef $WARN_CHECK
