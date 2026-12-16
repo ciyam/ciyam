@@ -901,6 +901,7 @@ ok   what goes with it - size, the name on one line, the words
 ok   - and the name alone, as a label gives it
 ok   - read back, words with CRs of their own kept, and as opened (line breaks)
 ok   a message's attachment - plain, sealed, or none
+ok   - its own kind of message (2026-12-16) read back as before, plain or sealed; the old form as it was
 ok   - shown on one line, and not as a kind the chat can't show
 ok   a message written - alerted for, private "for" its people; an edit not alerted (2026-12-09)
 ok   who may pin - the room's owner, any ordinary message (2026-10-30)

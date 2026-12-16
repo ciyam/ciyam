@@ -281,15 +281,19 @@ function parse_system_event( text )
 // ordinary, "!" private, ":" system, "?" a prompt, "/" reserved - and then " ", or "X" when it is encrypted, where there was the
 // kind alone before. Read back to that one character, an encrypted message's text starting "X\r" as the chat seals it
 // ("chat_seal_with( )", the server taking the "X\r" off as it is posted), so nothing after the reading changes. A prompt is read
-// as ordinary. A room listing ("#<room> ...") has no second character, and anything else is left as it came.
+// as ordinary. A room listing ("#<room> ...") has no second character, and anything else is left as it came. A file's message ("@",
+// 2026-12-16) is read back as one was kept before - ordinary, "F\r" before its stored name, "X\rF\r" when sealed ("attachment_of( )").
 function unprefixed_remainder( remainder )
 {
    var value = String( remainder || "" );
    var kind = value.charAt( 0 );
    var flag = value.charAt( 1 );
 
-   if( ( value.length < 2 ) || ( " !:?/".indexOf( kind ) < 0 ) || ( ( flag !== " " ) && ( flag !== "X" ) ) )
+   if( ( value.length < 2 ) || ( " !:?/@".indexOf( kind ) < 0 ) || ( ( flag !== " " ) && ( flag !== "X" ) ) )
       return value;
+
+   if( kind === "@" )
+      return " " + ( ( flag === "X" ) ? "X\r" : "" ) + c_attachment_prefix + "\r" + value.substring( 2 );
 
    if( ( kind === "?" ) || ( kind === "/" ) )
       kind = " ";
@@ -1029,8 +1033,10 @@ function send_message_options( sent, edit_for, people, file, label )
 }
 
 // ---- Attachments (2026-12-15, "File Uploads and Quotas" in the vault) - a file in its sender's own files, named by its hash, kept
-// with the message by the node ("file=") as "F\r<stored name>\r" before the rest: "<size>\r<name>\r<words>", or in a room with a key
-// all of that sealed, the node keeping the "X" in its prefix (read back as "X\rF\r<stored name>\r<the sealed rest>").
+// with the message by the node ("file=") as "<stored name>\r" before the rest: "<size>\r<name>\r<words>", or in a room with a key
+// all of that sealed. A message of its own kind since 2026-12-16 ("_@ ", "_@X" sealed) - before then an ordinary one, "F\r" before
+// its stored name; either read back as "F\r<stored name>\r...", or "X\rF\r<stored name>\r<the sealed rest>" ("unprefixed_remainder( )").
+// Never with a private message (2026-12-16).
 
 const c_attachment_prefix = "F";
 

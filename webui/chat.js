@@ -7859,6 +7859,14 @@ async function set_attachment( file )
       return;
    }
 
+   // NOTE: Not with a private message (2026-12-16) - those are mostly for giving room keys.
+   if( g_recipients.length > 0 )
+   {
+      show_alert( "A file can't be sent in a private message - send it to everyone.", "is-error" );
+
+      return;
+   }
+
    await read_post_limit( );
 
    var problem = upload_problem( file.size, attachment_most_bytes( ) );
@@ -8849,6 +8857,14 @@ async function do_send( )
    var editing = g_edit_unique;
    var editing_private = g_edit_private;
 
+   // NOTE: A file chosen, then the message made private - not sent; both left as they are (2026-12-16).
+   if( ( attachment !== null ) && ( recipients.length > 0 ) )
+   {
+      show_alert( "A file can't be sent in a private message - send it to everyone.", "is-error" );
+
+      return;
+   }
+
    // NOTE: As it is sent - the formatting as escapes, whichever way the box shows it.
    var text = composer_message( );
 
@@ -9522,6 +9538,7 @@ function do_toggle_composer_more( force )
       document.getElementById( "more_private_text" ).textContent = ( g_recipients.length > 0 ) ? "Send to everyone" : "Private message…";
 
       document.getElementById( "more_scan" ).hidden = document.getElementById( "composer_scan" ).hidden;
+      document.getElementById( "more_attach" ).hidden = ( g_recipients.length > 0 );
       document.getElementById( "more_codes" ).setAttribute( "aria-checked", document.getElementById( "composer_codes" ).checked ? "true" : "false" );
    }
 

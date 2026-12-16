@@ -1868,6 +1868,13 @@ check( "a message's attachment - plain, sealed, or none", [ cp.attachment_of( "F
  cp.attachment_of( "X\rsalt\rcipher\rmac" ) ],
  [ { stored: att_hash + ".txt", sealed: "", size: 30, name: "hello.txt", words: "see this" },
  { stored: att_hash, sealed: "X\rsalt\rcipher\rmac", size: 0, name: "", words: "" }, null, null, null ] );
+check( "- its own kind of message (2026-12-16) read back as before, plain or sealed; the old form as it was", [
+ cp.attachment_of( cp.parse_message_line( "1793900000010 admin @ " + att_hash + ".txt\r30\rhello.txt\rsee this" ).text ),
+ cp.attachment_of( cp.parse_message_line( "1793900000011 admin @X" + att_hash + "\rsalt\rcipher\rmac" ).text ),
+ cp.attachment_of( cp.parse_message_line( "1793900000012 admin   F\r" + att_hash + ".txt\r30\rhello.txt\r" ).text ).name,
+ cp.parse_message_line( "1793900000013 admin @Xno" ).text ],
+ [ { stored: att_hash + ".txt", sealed: "", size: 30, name: "hello.txt", words: "see this" },
+ { stored: att_hash, sealed: "X\rsalt\rcipher\rmac", size: 0, name: "", words: "" }, "hello.txt", "X\rF\rno" ] );
 check( "- shown on one line, and not as a kind the chat can't show", [ cp.message_plain_text( "F\r" + att_hash + ".pdf\r9\rplan.pdf\r" ),
  cp.message_plain_text( "F\r" + att_hash + ".pdf\r9\rplan.pdf\rthe plan" ), cp.message_unreadable_label( "F\r" + att_hash + "\r9\rplan.pdf\r" ),
  cp.message_unreadable_label( "F\rbroken" ) ],
