@@ -659,7 +659,7 @@ void parse_header_info( const vector< string >& header_lines, map< string, strin
 }
 
 void parse_query_info( const string& http_qry_info,
- map< string, string >& params, string& access, string& device, string& session,
+ map< string, string >& params, string& uuid, string& access, string& device, string& session,
  string& error, bool& is_json_output, bool& is_text_output, bool& is_verbose, bool& has_format_parameter )
 {
    if( !http_qry_info.empty( ) )
@@ -682,6 +682,9 @@ void parse_query_info( const string& http_qry_info,
             if( error.empty( ) )
                has_format_parameter = true;
          }
+
+         if( params.count( c_query_param_name_uuid ) )
+            uuid = params[ c_query_param_name_uuid ];
 
          if( params.count( c_query_param_name_access ) )
             access = params[ c_query_param_name_access ];
@@ -967,7 +970,7 @@ void http_request_handler::on_start( )
 
          ostringstream osstr;
 
-         string data, error, header, access, device, response, session, request_id, moved_document, large_file_name;
+         string data, uuid, error, header, access, device, response, session, request_id, moved_document, large_file_name;
 
          // NOTE: If document ends in '/' then will
          // automatically append "index.html".
@@ -985,8 +988,19 @@ void http_request_handler::on_start( )
 
          map< string, string > params;
 
-         parse_query_info( http_qry_info, params, access, device, session,
+         parse_query_info( http_qry_info, params, uuid, access, device, session,
           error, is_json_output, is_text_output, is_verbose, has_format_parameter );
+
+         // NOTE: If the "uuid" parameter is provided then
+         // the value is checked for as a session variable
+         // "@uuid" (in any session) - if a matching value
+         // is found it's being treated as a "web session"
+         // with valid credentials.
+         if( error.empty( ) && !uuid.empty( ) )
+         {
+            if( has_any_session_variable( get_special_var_name( e_special_var_uuid ), uuid ) )
+               has_valid_session = true;
+         }
 
          // NOTE: If "web session" access credentials have been provided
          // then is checking that a matching web session system variable
@@ -1100,7 +1114,7 @@ void http_request_handler::on_start( )
                 http_verb, http_document, http_protocol, http_qry_info, request_type );
 
                if( !http_qry_info.empty( ) )
-                  parse_query_info( http_qry_info, params, access, device, session,
+                  parse_query_info( http_qry_info, params, uuid, access, device, session,
                    error, is_json_output, is_text_output, is_verbose, has_format_parameter );
 
                pos = data.find( "\n\n" );
