@@ -254,6 +254,10 @@ RETURN=
             PREFIX=
             TARGET=private
          @}
+         @elif "$PREFIX" = "$ATTACHED_PREFIX_ENCODED"
+            TARGET=public
+         @elif "$PREFIX" = "$ATTACHED_CRYPT_PREFIX_ENCODED"
+            TARGET=public
          @endif
 
          @ifdef $PREFIX
