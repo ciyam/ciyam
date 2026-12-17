@@ -12,7 +12,8 @@
 const c_lobby_room = "0000000";
 const c_reserved_room_no = "0000001";
 
-const c_poll_interval = 4000;
+// NOTE: Every 3 seconds (2026-12-17 - at 4 it "feels" rather slow). One still going when the next is due is let finish ("poll( )").
+const c_poll_interval = 3000;
 
 const c_max_sender_colours = 6;
 
@@ -9722,8 +9723,8 @@ function stop_polling( )
 
 // NOTE: Hidden, the chat reads nothing - reading the open room marks it read, so others would see it seen while nobody is
 // looking. With desktop notifications on it reads the room list alone, which counts without reading, every few polls (found
-// by review, 2026-10-20 - hidden, nothing was ever notified).
-const c_hidden_poll_every = 4;
+// by review, 2026-10-20 - hidden, nothing was ever notified). About every 15 seconds - five polls since they are every 3 s.
+const c_hidden_poll_every = 5;
 
 var g_hidden_polls = 0;
 
