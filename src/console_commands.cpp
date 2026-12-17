@@ -65,7 +65,7 @@ const char c_option_prefix = '-';
 
 const size_t c_max_secret_keys = 10000;
 
-const size_t c_default_max_history = 2500;
+const size_t c_default_max_history = 5000;
 
 constexpr const char* c_op_eq = "=";
 constexpr const char* c_op_gt = ">";
@@ -102,6 +102,7 @@ constexpr const char* c_env_var_ciyam_use_default = "CIYAM_USE_DEFAULT";
 constexpr const char* c_env_var_ciyam_nested_level = "CIYAM_NESTED_LEVEL";
 constexpr const char* c_env_var_ciyam_pause_seconds = "CIYAM_PAUSE_SECONDS";
 constexpr const char* c_env_var_ciyam_choice_lot_num = "CIYAM_CHOICE_LOT_NUM";
+constexpr const char* c_env_var_ciyam_dummy_variable = "CIYAM_DUMMY_VARIABLE";
 constexpr const char* c_env_var_ciyam_pwd_append_len = "CIYAM_PWD_APPEND_LEN";
 constexpr const char* c_env_var_ciyam_default_seconds = "CIYAM_DEFAULT_SECONDS";
 constexpr const char* c_env_var_ciyam_password_append = "CIYAM_PASSWORD_APPEND";
@@ -3492,9 +3493,8 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
 
                                  file_remove( tmp_name );
                               }
-                              else
+                              else if( !rhs.empty( ) )
                               {
-
                                  if( file_exists( rhs ) )
                                     str = buffer_file_lines( rhs );
                                  else
@@ -3564,13 +3564,28 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                                  if( pos != string::npos )
                                     str.erase( 0, pos + 1 );
 
-                                 stringstream ss( hex_decode( rhs ) );
+                                 // NOTE: If CIYAM_DUMMY_VARIABLE is the assignment variable
+                                 // name then assumes that RHS is a file and does not assign
+                                 // anything.
+                                 if( assign_env_var_name == c_env_var_ciyam_dummy_variable )
+                                 {
+                                    fstream fs;
+                                    fs.open( rhs.c_str( ), ios::in | ios::out | ios::binary );
 
-                                 crypt_stream( ss, str, stream_cipher_value( cipher ) );
+                                    crypt_stream( fs, str, stream_cipher_value( cipher ) );
 
-                                 clear_key( str );
+                                    fs.close( );
+                                 }
+                                 else
+                                 {
+                                    stringstream ss( hex_decode( rhs ) );
 
-                                 str = hex_encode( ss.str( ) );
+                                    crypt_stream( ss, str, stream_cipher_value( cipher ) );
+
+                                    clear_key( str );
+
+                                    str = hex_encode( ss.str( ) );
+                                 }
                               }
                            }
                            else if( lhs == c_function_files )
