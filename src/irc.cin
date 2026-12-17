@@ -55,6 +55,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 
    EYE1_EMOJI=👁️
    EYE2_EMOJI=👁
+   FILE_EMOJI=💾
    LOCK_EMOJI=🔒
    POLL_EMOJI=📊
    WARN_EMOJI=⚠️
@@ -352,6 +353,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                      @}
                      @else
                      @{
+                        PREFIX_LINE=
                         IS_ENCRYPTED_PREFIX=
 
                         @ifeq "$EDIT_MSG_PREFIX" "$ATTACHED_PREFIX_DECODED"
@@ -401,6 +403,23 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                         @elif "$EDIT_MSG_PREFIX" = "$PRIVATE_CRYPT_PREFIX_DECODED"
                         @{
                            IS_PRIVATE=1
+                           IS_ENCRYPTED_PREFIX=1
+                        @}
+                        @elif "$EDIT_MSG_PREFIX" = "$ATTACHED_CRYPT_PREFIX_DECODED"
+                        @{
+                           POS=@strpos:\r:$EDIT_MSG_CONTENT
+                           @ifdef $POS
+                           @{
+                              PREFIX_LINE=@substr:0,$POS:$EDIT_MSG_CONTENT
+
+                              PREFIX_LINE=@substr:2:$PREFIX_LINE
+                              PREFIX_LINE=@strlit:$FILE_EMOJI $PREFIX_LINE\n
+
+                              EDIT_MSG_CONTENT=@substr:$POS+1:$EDIT_MSG_CONTENT
+                              EDIT_MSG_CONTENT=@strlit:$ATTACHED_CRYPT_PREFIX_DECODED$EDIT_MSG_CONTENT
+                           @}
+                           @endif
+
                            IS_ENCRYPTED_PREFIX=1
                         @}
                         @endif
@@ -504,7 +523,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                         @}
                         @endif
 
-                        #$EDIT_MSG_CONTENT
+                        #$PREFIX_LINE$EDIT_MSG_CONTENT
 
                         @ifndef $IS_REACTION
                            #(type new content or one space to pin/upin and two spaces to delete or just enter to cancel)
@@ -1418,6 +1437,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
       @}
       @endif
 
+      PREFIX_LINE=
       IS_ENCRYPTED_PREFIX=
 
       @ifeq "$CHECK_ENCRYPTED" "$NORMAL_CRYPT_PREFIX_DECODED"
@@ -1427,7 +1447,24 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
       @elif "$CHECK_ENCRYPTED" = "$PRIVATE_CRYPT_PREFIX_DECODED"
          IS_ENCRYPTED_PREFIX=1
       @elif "$CHECK_ENCRYPTED" = "$ATTACHED_CRYPT_PREFIX_DECODED"
+      @{
+         POS=@strpos:\r:$DECODED_MESSAGE
+         @ifdef $POS
+         @{
+            PREFIX_LINE=@substr:0,$POS:$DECODED_MESSAGE
+
+            PREFIX_LINE=@substr:2:$PREFIX_LINE
+            PREFIX_LINE=@strlit:$FILE_EMOJI $PREFIX_LINE\n
+
+            DECODED_MESSAGE=@substr:$POS+1:$DECODED_MESSAGE
+            DECODED_MESSAGE=@strlit:$ATTACHED_CRYPT_PREFIX_DECODED$DECODED_MESSAGE
+
+            DECODED_MESSAGE=@substr:1:$DECODED_MESSAGE
+         @}
+         @endif
+
          IS_ENCRYPTED_PREFIX=1
+      @}
       @endif
 
       @ifdef $IS_ENCRYPTED_PREFIX
@@ -1463,6 +1500,8 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 
             PREFIX=@substr:0,$PREFIX_LENGTH_DECODED:$DECODED_MESSAGE
             DECODED_MESSAGE=@substr:$PREFIX_LENGTH_DECODED:$DECODED_MESSAGE
+
+            DECODED_MESSAGE=@strlit:$PREFIX_LINE$DECODED_MESSAGE
 
             @ifeq "$PREFIX" "$PRIVATE_CRYPT_PREFIX_DECODED"
                DECODED_MESSAGE=$EYE1_EMOJI$DECODED_MESSAGE
