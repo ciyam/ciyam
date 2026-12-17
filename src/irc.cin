@@ -16,7 +16,19 @@
 @endif
 
 @ifndef $CIYAM_HOST_NAME
+   @ifndef $CIYAM_PROTOCOL
+      CIYAM_PROTOCOL=http
+   @endif
+
    CIYAM_HOST_NAME=localhost
+@else
+   @ifndef $CIYAM_PROTOCOL
+      CIYAM_PROTOCOL=https
+   @endif
+@endif
+
+@ifndef $CIYAM_HOST_PORT
+   CIYAM_HOST_PORT=13031
 @endif
 
 ~mkdir -p /home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_NAME
@@ -341,6 +353,46 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                      @else
                      @{
                         IS_ENCRYPTED_PREFIX=
+
+                        @ifeq "$EDIT_MSG_PREFIX" "$ATTACHED_PREFIX_DECODED"
+                           POS=@strpos:\r:$EDIT_MSG_CONTENT
+                           @ifdef $POS
+                              FILE_SRC=@substr:0,$POS:$EDIT_MSG_CONTENT
+                              FILE_SRC=@substr:$PREFIX_LENGTH_DECODED:$FILE_SRC
+
+                              FILE_DEST=%EDIT_MSG_CONTENT:2%
+
+                              IS_IMAGE_FILE=
+
+                              POS=@strpos:.:$FILE_DEST
+
+                              @ifdef $POS
+                                 FILE_EXT=@substr:$POS+1:$FILE_DEST
+
+                                 @ifeq "$FILE_EXT" "bmp"
+                                    IS_IMAGE_FILE=1
+                                 @elif "$FILE_EXT" = "gif"
+                                    IS_IMAGE_FILE=1
+                                 @elif "$FILE_EXT" = "jpg"
+                                    IS_IMAGE_FILE=1
+                                 @elif "$FILE_EXT" = "png"
+                                    IS_IMAGE_FILE=1
+                                 @endif
+                              @endif
+
+                              CHECK_FILE=@files:.:$FILE_DEST
+
+                              @ifndef $CHECK_FILE
+                                 CMD=curl -s "$CIYAM_PROTOCOL://$CIYAM_HOST_NAME:$CIYAM_HOST_PORT/(0)/$EDIT_MSG_OWNER/$FILE_SRC?uuid=$SESSION_UUID" > "$FILE_DEST"
+
+                                 @ifdef $IS_IMAGE_FILE
+                                    ~$CMD
+                                 @endif
+                              @endif
+
+                              ~display "$FILE_DEST" &
+                           @endif
+                        @endif
 
                         @ifeq "$EDIT_MSG_PREFIX" "$NORMAL_CRYPT_PREFIX_DECODED"
                            IS_ENCRYPTED_PREFIX=1
