@@ -975,6 +975,8 @@ async function do_start_call( how )
 
       call_watch_fast( true );
 
+      call_ring_sound( true, true );
+
       var rung = await call_ring_phone( call );
 
       if( g_call !== call )
@@ -1439,6 +1441,8 @@ async function call_take_answer( answer )
    call.answered = true;
    call.state = "connecting";
 
+   call_ring_sound( false );
+
    call_show( "Connecting to " + call.other + "…" );
 
    if( call.lk !== null )
@@ -1799,8 +1803,10 @@ function call_sign_out( )
 }
 
 // NOTE: Ringing - two short tones every three seconds, made here (no sound file, and nothing fetched). A browser may hold sound back
-// until the page has been used; the panel and the notification still say it.
-function call_ring_sound( on )
+// until the page has been used; the panel and the notification still say it. With "back", what the caller hears while it rings (2026-12-18
+// - until then nothing, so a caller couldn't tell it was ringing): a telephone's ring back, quieter and lower - 400 and 450 Hz together,
+// 0.4 s on, 0.2 off, 0.4 on, then 2 s off.
+function call_ring_sound( on, back )
 {
    if( g_call_ring_sound !== null )
    {
@@ -1825,30 +1831,39 @@ function call_ring_sound( on )
       return;
    }
 
+   var starts = back ? [ 0, 0.6 ] : [ 0, 0.5 ];
+   var pitches = back ? [ 400, 450 ] : [ 440 ];
+   var loudest = back ? 0.06 : 0.15;
+   var lasts = back ? 0.4 : 0.35;
+
    var ring = function( )
    {
-      [ 0, 0.5 ].forEach( function( start )
+      starts.forEach( function( start )
       {
-         var tone = context.createOscillator( );
          var level = context.createGain( );
          var at = context.currentTime + start;
 
-         tone.frequency.value = 440;
          level.gain.setValueAtTime( 0, at );
-         level.gain.linearRampToValueAtTime( 0.15, at + 0.02 );
-         level.gain.setValueAtTime( 0.15, at + 0.35 );
-         level.gain.linearRampToValueAtTime( 0, at + 0.4 );
-
-         tone.connect( level );
+         level.gain.linearRampToValueAtTime( loudest, at + 0.02 );
+         level.gain.setValueAtTime( loudest, at + lasts );
+         level.gain.linearRampToValueAtTime( 0, at + lasts + 0.05 );
          level.connect( context.destination );
-         tone.start( at );
-         tone.stop( at + 0.45 );
+
+         pitches.forEach( function( pitch )
+         {
+            var tone = context.createOscillator( );
+
+            tone.frequency.value = pitch;
+            tone.connect( level );
+            tone.start( at );
+            tone.stop( at + lasts + 0.1 );
+         } );
       } );
    };
 
    ring( );
 
-   g_call_ring_sound = { context: context, timer: window.setInterval( ring, 3000 ) };
+   g_call_ring_sound = { context: context, timer: window.setInterval( ring, 3000 ), back: !!back };
 }
 
 function do_mute_call( )
