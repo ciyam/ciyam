@@ -378,17 +378,23 @@ function chat( )
          do_toggle_composer_more( false );
    } );
 
-   // NOTE: Back to the tab, the room read whole at the next poll - what changed while away is shown ("poll( )"). The keys read
+   // NOTE: Back to the tab, the room read whole at once - what changed while away is shown ("read_room_now( )"). The keys read
    // again too while the room offers a way to them - set up, or a contact added, on My account in another tab.
    document.addEventListener( "visibilitychange", function( )
    {
       if( !document.hidden )
       {
-         g_last_whole_read = 0;
+         read_room_now( );
 
          if( ( g_room !== "" ) && ( g_chat_keys !== null ) && ( encryption_action( chat_encryption_note( ) ) !== null ) )
             chat_keys_read( );
       }
+   } );
+
+   // NOTE: Back to the window too - shown behind another, then clicked, the tab was never hidden (2026-12-18).
+   window.addEventListener( "focus", function( )
+   {
+      read_room_now( );
    } );
 
    // NOTE: The reactions sit beside their message - scrolled away from it, they close.
@@ -9719,6 +9725,23 @@ function stop_polling( )
 
       g_poll_timer = null;
    }
+}
+
+// NOTE: Back to the window (its "focus") or the tab, the room read whole at once (2026-12-18 - until then at the next poll, and
+// not on "focus" at all: a window shown behind another and clicked waited up to 30 seconds). After the poll going, if one is. Not
+// again within a poll's time of the last, so moving between windows does not read it over and over.
+async function read_room_now( )
+{
+   if( ( g_poll_timer === null ) || ( g_room === "" ) || ( Date.now( ) - g_last_whole_read < c_poll_interval ) )
+      return;
+
+   g_last_whole_read = 0;
+
+   if( g_poll_busy )
+      await g_poll_running;
+
+   if( ( g_poll_timer !== null ) && ( g_last_whole_read === 0 ) )
+      await poll( );
 }
 
 // NOTE: Hidden, the chat reads nothing - reading the open room marks it read, so others would see it seen while nobody is
