@@ -512,6 +512,8 @@ RETURN=
                .system_variable @keyed_irc_%ROOM%_ME:$MSG_UNIQUE
             @endif
 
+            IS_DELETED=
+
             @ifdef $OUTPUT
             @{
                NEW_MSG_PARTS=@repstr: /\n:$OUTPUT
@@ -532,7 +534,15 @@ RETURN=
                @elif "$NEW_MSG_BASE64" = "$CHECK_PRIVATE_DELETED"
                   NEXT_MESSAGE=
                @else
+               @{
+                  @ifeq "$NEW_MSG_BASE64" "$DELETED_NORMAL_ENCODED_MESSAGE"
+                     IS_DELETED=1
+                  @elif "$NEW_MSG_BASE64" = "$DELETED_PRIVATE_ENCODED_MESSAGE"
+                     IS_DELETED=1
+                  @endif
+
                   NEXT_MESSAGE=$MSG_UNIQUE $MSG_AUTHOR* $NEW_MSG_BASE64
+               @}
                @endif
             @}
             @else
@@ -583,13 +593,19 @@ RETURN=
          @}
          @endif
 
+         ; NOTE: If a message is not shown (or is deleted)
+         ; then will also not include any reactions to it.
          @ifdef $NEXT_MESSAGE
-            .system_variable @keyed_irc_%ROOM%_MR:$MSG_UNIQUE
-            @ifdef $OUTPUT
+            @ifndef $IS_DELETED
             @{
-               REACTIONS=$OUTPUT
+               .system_variable @keyed_irc_%ROOM%_MR:$MSG_UNIQUE
+               @ifdef $OUTPUT
+               @{
+                  REACTIONS=$OUTPUT
 
-               NEXT_MESSAGE=$NEXT_MESSAGE $REACTIONS
+                  NEXT_MESSAGE=$NEXT_MESSAGE $REACTIONS
+               @}
+               @endif
             @}
             @endif
          @endif
