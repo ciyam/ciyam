@@ -5740,7 +5740,8 @@ button.chat-reaction:hover
 }
 
 /* NOTE: A camera off, in a call (2026-12-04, "call_avatar_fill( )") - the person in a circle: their picture, else their initial on
-   their colour, as everywhere else people are shown; ringed while they speak. */
+   their colour, as everywhere else people are shown; ringed while they speak. The initial 13/32 of the circle, as in Contacts
+   (".account-avatar", 2026-12-18 - in a large group tile it had all but filled it): each font size below is its width times that. */
 .chat-call-avatar
 {
    box-sizing: border-box;
@@ -5791,7 +5792,7 @@ button.chat-reaction:hover
 {
    display: flex;
    width: clamp(64px, 22%, 160px);
-   font-size: clamp(24px, 9cqi, 64px);
+   font-size: clamp(26px, 8.94cqi, 65px);
 }
 
 .chat-call-face.is-speaking .chat-call-avatar
@@ -5820,7 +5821,7 @@ button.chat-reaction:hover
 .chat-call-face.is-mine .chat-call-avatar
 {
    width: 46%;
-   font-size: 18cqi;
+   font-size: 18.7cqi;
 }
 
 .chat-call:fullscreen .chat-call-face.is-mine,
@@ -6210,7 +6211,7 @@ button.chat-reaction:hover
    width: 32%;
    max-width: 150px;
    transform: translate( -50%, -50% );
-   font-size: 13cqi;
+   font-size: min(13cqi, 61px);
 }
 
 .chat-group-call-tile:not(.has-video) .chat-group-call-avatar
