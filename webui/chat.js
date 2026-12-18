@@ -9729,10 +9729,12 @@ function stop_polling( )
 
 // NOTE: Back to the window (its "focus") or the tab, the room read whole at once (2026-12-18 - until then at the next poll, and
 // not on "focus" at all: a window shown behind another and clicked waited up to 30 seconds). After the poll going, if one is. Not
-// again within a poll's time of the last, so moving between windows does not read it over and over.
+// again within a poll's time of the last, so moving between windows does not read it over and over. Nor while whole reads are held
+// back after timing out ("g_whole_read_wait") - each time out is one nearer the three that end the session (found by review).
 async function read_room_now( )
 {
-   if( ( g_poll_timer === null ) || ( g_room === "" ) || ( Date.now( ) - g_last_whole_read < c_poll_interval ) )
+   if( ( g_poll_timer === null ) || ( g_room === "" ) || ( Date.now( ) - g_last_whole_read < c_poll_interval )
+    || ( g_whole_read_wait > c_whole_read_every_ms ) )
       return;
 
    g_last_whole_read = 0;
