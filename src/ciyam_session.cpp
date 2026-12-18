@@ -2621,6 +2621,12 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
          string key( get_parm_val( parameters, c_cmd_ciyam_session_crypto_hmac_key ) );
          string message( get_parm_val( parameters, c_cmd_ciyam_session_crypto_hmac_message ) );
 
+         // NOTE: If message is in the form "@<file>" (and "<file>" exists)
+         // then the message will be replaced by the buffered file content.
+         if( ( message.length( ) > 2 )
+          && ( ( message[ 0 ] == '@' ) && file_exists( message.substr( 1 ) ) ) )
+            message = buffer_file( message.substr( 1 ) );
+
          if( !use_sha512 )
             response = hmac_sha256( key, message );
          else
