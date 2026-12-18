@@ -593,39 +593,56 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                  SALT=@file:~xxd -l 16 -p "$TEMP_DIRECTORY/$USER.file.tmp"
                                  HCHK=@file:~xxd -s -16 -p "$TEMP_DIRECTORY/$USER.file.tmp"
 
-                                 ; FUTURE: The HMAC check should be performed to verify file content.
-
                                  ~dd if=$TEMP_DIRECTORY/$USER.file.tmp "of=$FILE_DEST" bs=1 skip=16 status=none
                                  ~truncate -s -16 "$FILE_DEST"
 
                                  ~rm $TEMP_DIRECTORY/$USER.file.tmp
 
-                                 CIYAM_DUMMY_VARIABLE=@crypt:cc $MKEY$SALT:$FILE_DEST
+                                 HMAC=@hmac256:mac$MKEY$SALT:@$FILE_DEST
 
-                                 @ifdef $IS_IMAGE_FILE
-                                    ~display "$FILE_DEST" &
+                                 POS=@strpos:$HCHK:$HMAC
+
+                                 @ifneq "$POS" "0"
+                                    ERROR=Encrypted file content was found to be invalid.
+                                 @else
+                                 @{
+                                    CIYAM_DUMMY_VARIABLE=@crypt:cc $MKEY$SALT:$FILE_DEST
+
+                                    @ifdef $IS_IMAGE_FILE
+                                       ~display "$FILE_DEST" &
+                                    @endif
+                                 @}
                                  @endif
                               @}
                               @endif
-
                            @}
                            @endif
                         @endif
 
-                        #$PREFIX_LINE$EDIT_MSG_CONTENT
-
-                        @ifndef $IS_REACTION
-                           #(type new content or one space to pin/upin and two spaces to delete or just enter to cancel)
+                        @ifdef $ERROR
+                        @{
+                           #Error: $ERROR
+                           ERROR=
+                           EDIT_UNIX_UNIQUE=
+                        @}
                         @else
                         @{
-                           @ifndef $EDIT_MSG_REACTIONS
-                              #(none current)
+                        #$PREFIX_LINE$EDIT_MSG_CONTENT
+
+                           @ifndef $IS_REACTION
+                              #(type new content or one space to pin/upin and two spaces to delete or just enter to cancel)
                            @else
                            @{
-                              @retain ALL_EMOJIS
-                              <reactions.cin $EDIT_MSG_REACTIONS $USER $IS_POLL
-                              @ifdef $ALL_EMOJIS
-                                 #(current choice) $ALL_EMOJIS
+                              @ifndef $EDIT_MSG_REACTIONS
+                                 #(none current)
+                              @else
+                              @{
+                                 @retain ALL_EMOJIS
+                                 <reactions.cin $EDIT_MSG_REACTIONS $USER $IS_POLL
+                                 @ifdef $ALL_EMOJIS
+                                    #(current choice) $ALL_EMOJIS
+                                 @endif
+                              @}
                               @endif
                            @}
                            @endif
