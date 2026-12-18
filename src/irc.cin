@@ -568,6 +568,10 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 
                               MKEY=$DECRYPTED
 
+                              @ifdef $DIRECT_PUB_SUFFIX
+                                 MKEY=@shared:$PKEY:$~MKEY
+                              @endif
+
                               SALT=@file:~xxd -l 16 -p "$TEMP_DIRECTORY/$USER.file.tmp"
                               HCHK=@file:~xxd -s -16 -p "$TEMP_DIRECTORY/$USER.file.tmp"
 
