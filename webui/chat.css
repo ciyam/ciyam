@@ -420,8 +420,12 @@ button.chat-avatar:hover
    display: none;
 }
 
+/* NOTE: Each with its icon, as in the call and composer menus (2026-12-18). */
 .chat-new-menu button
 {
+   display: flex;
+   align-items: center;
+   gap: 10px;
    min-height: 36px;
    padding: 0 12px;
    border: 0;

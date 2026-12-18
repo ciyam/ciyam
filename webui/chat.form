@@ -45,8 +45,20 @@ http://www.opensource.org/licenses/mit-license.php.
                <button type="button" class="chat-btn chat-btn--small" id="room_new" aria-haspopup="menu" aria-expanded="false"
                 aria-controls="room_new_menu" onclick="do_toggle_new_menu( )">+ New</button>
                <div class="chat-new-menu" id="room_new_menu" role="menu" hidden>
-                  <button type="button" role="menuitem" onclick="do_new_menu_choice( 'room' )">Room</button>
-                  <button type="button" role="menuitem" onclick="do_new_menu_choice( 'poll' )">Poll</button>
+                  <button type="button" role="menuitem" onclick="do_new_menu_choice( 'room' )">
+                     <svg class="chat-composer-menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                        <path d="M6.5 2L5 14M11 2L9.5 14M2.5 5.5h11M2 10.5h11" fill="none" stroke="currentColor" stroke-width="1.4"
+                         stroke-linecap="round"/>
+                     </svg>
+                     <span class="chat-composer-menu-text">Room</span>
+                  </button>
+                  <button type="button" role="menuitem" onclick="do_new_menu_choice( 'poll' )">
+                     <svg class="chat-composer-menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                        <path d="M2.5 1.5v13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                        <path d="M5.5 4.5h6M5.5 8h8M5.5 11.5h3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                     </svg>
+                     <span class="chat-composer-menu-text">Poll</span>
+                  </button>
                </div>
             </div>
          </div>
