@@ -345,10 +345,23 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                         IS_REACTION=1
                      @endif
 
+                     CHECK_MSG_CONTENT=@substr:1:$EDIT_MSG_CONTENT
+                     CHECK_MSG_CONTENT=@repstr: /:$CHECK_MSG_CONTENT
+
+                     IS_DELETED=
+                     @ifndef $CHECK_MSG_CONTENT
+                        IS_DELETED=1
+                     @endif
+
                      @ifeq "$EDIT_MSG_PREFIX" "$SYSTEM_PREFIX_DECODED"
                      @{
                         EDIT_UNIX_UNIQUE=
                         #(system messages are not editable)
+                     @}
+                     @elif "$IS_DELETED" = "1"
+                     @{
+                        EDIT_UNIX_UNIQUE=
+                        #(deleted messages are not editable)
                      @}
                      @elif "$IS_SPECIAL_DM" = "1"
                      @{
@@ -533,62 +546,70 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                         @}
                         @endif
 
-                        @ifdef $IS_ENCRYPTED_PREFIX
-                           IS_IMAGE_FILE=
+                        @ifeq "$EDIT_MSG_PREFIX" "$ATTACHED_CRYPT_PREFIX_DECODED"
+                           @ifdef $IS_ENCRYPTED_PREFIX
+                           @{
+                              IS_IMAGE_FILE=
 
-                           POS=@strpos:.:$FILE_DEST
+                              POS=@strpos:.:$FILE_DEST
 
-                           @ifdef $POS
-                              FILE_EXT=@substr:$POS+1:$FILE_DEST
+                              @ifdef $POS
+                              @{
+                                 FILE_EXT=@substr:$POS+1:$FILE_DEST
 
-                              @ifeq "$FILE_EXT" "bmp"
-                                 IS_IMAGE_FILE=1
-                              @elif "$FILE_EXT" = "gif"
-                                 IS_IMAGE_FILE=1
-                              @elif "$FILE_EXT" = "jpg"
-                                 IS_IMAGE_FILE=1
-                              @elif "$FILE_EXT" = "png"
-                                 IS_IMAGE_FILE=1
+                                 @ifeq "$FILE_EXT" "bmp"
+                                    IS_IMAGE_FILE=1
+                                 @elif "$FILE_EXT" = "gif"
+                                    IS_IMAGE_FILE=1
+                                 @elif "$FILE_EXT" = "jpg"
+                                    IS_IMAGE_FILE=1
+                                 @elif "$FILE_EXT" = "png"
+                                    IS_IMAGE_FILE=1
+                                 @endif
+                              @}
                               @endif
+
+                              ~curl -s "$CIYAM_PROTOCOL://$CIYAM_HOST_NAME:$CIYAM_HOST_PORT/(0)/$EDIT_MSG_OWNER/$FILE_SRC?uuid=$SESSION_UUID" > $TEMP_DIRECTORY/$USER.file.tmp
+
+                              CHECK_FILE=@files:$TEMP_DIRECTORY:$USER.file.tmp
+
+                              @ifdef $CHECK_FILE
+                              @{
+                                 POS=@strpos:\r:$KEY_FILE_DATA
+                                 SALT=@substr:0,$POS:$KEY_FILE_DATA
+
+                                 ENCRYPTED=@substr:$POS+1:$KEY_FILE_DATA
+                                 SPUB=@public:$SKEY
+                                 OWN_ECDHE=@shared:$PKEY:$~SPUB
+
+                                 DECRYPTED=@crypt:cc $~OWN_ECDHE$SALT:$ENCRYPTED
+
+                                 MKEY=$DECRYPTED
+
+                                 @ifdef $DIRECT_PUB_SUFFIX
+                                    MKEY=@shared:$PKEY:$~MKEY
+                                 @endif
+
+                                 SALT=@file:~xxd -l 16 -p "$TEMP_DIRECTORY/$USER.file.tmp"
+                                 HCHK=@file:~xxd -s -16 -p "$TEMP_DIRECTORY/$USER.file.tmp"
+
+                                 ; FUTURE: The HMAC check should be performed to verify file content.
+
+                                 ~dd if=$TEMP_DIRECTORY/$USER.file.tmp "of=$FILE_DEST" bs=1 skip=16 status=none
+                                 ~truncate -s -16 "$FILE_DEST"
+
+                                 ~rm $TEMP_DIRECTORY/$USER.file.tmp
+
+                                 CIYAM_DUMMY_VARIABLE=@crypt:cc $MKEY$SALT:$FILE_DEST
+
+                                 @ifdef $IS_IMAGE_FILE
+                                    ~display "$FILE_DEST" &
+                                 @endif
+                              @}
+                              @endif
+
+                           @}
                            @endif
-
-                           ~curl -s "$CIYAM_PROTOCOL://$CIYAM_HOST_NAME:$CIYAM_HOST_PORT/(0)/$EDIT_MSG_OWNER/$FILE_SRC?uuid=$SESSION_UUID" > $TEMP_DIRECTORY/$USER.file.tmp
-
-                           CHECK_FILE=@files:$TEMP_DIRECTORY:$USER.file.tmp
-
-                           @ifdef $CHECK_FILE
-                              POS=@strpos:\r:$KEY_FILE_DATA
-                              SALT=@substr:0,$POS:$KEY_FILE_DATA
-
-                              ENCRYPTED=@substr:$POS+1:$KEY_FILE_DATA
-                              SPUB=@public:$SKEY
-                              OWN_ECDHE=@shared:$PKEY:$~SPUB
-
-                              DECRYPTED=@crypt:cc $~OWN_ECDHE$SALT:$ENCRYPTED
-
-                              MKEY=$DECRYPTED
-
-                              @ifdef $DIRECT_PUB_SUFFIX
-                                 MKEY=@shared:$PKEY:$~MKEY
-                              @endif
-
-                              SALT=@file:~xxd -l 16 -p "$TEMP_DIRECTORY/$USER.file.tmp"
-                              HCHK=@file:~xxd -s -16 -p "$TEMP_DIRECTORY/$USER.file.tmp"
-
-                              ; FUTURE: The HMAC check should be performed to verify file content.
-
-                              ~dd if=$TEMP_DIRECTORY/$USER.file.tmp "of=$FILE_DEST" bs=1 skip=16 status=none
-                              ~truncate -s -16 "$FILE_DEST"
-
-                              ~rm $TEMP_DIRECTORY/$USER.file.tmp
-
-                              CIYAM_DUMMY_VARIABLE=@crypt:cc $MKEY$SALT:$FILE_DEST
-
-                              @ifdef $IS_IMAGE_FILE
-                                 ~display "$FILE_DEST" &
-                              @endif
-                           @endif
-
                         @endif
 
                         #$PREFIX_LINE$EDIT_MSG_CONTENT
