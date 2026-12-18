@@ -648,6 +648,9 @@ crypto_hash -x=9 hello -s=3
 crypto_hash -x=9 hello -s=4
 crypto_hash -x=9 hello -s=5
 ;
+TEST=@hmac256:abc:@mnemonics.txt
+#$TEST
+crypto_hmac abc @mnemonics.txt
 TEST=@hmac256:Jefe:what do ya want for nothing?
 #$TEST
 crypto_hmac Jefe "what do ya want for nothing?"
