@@ -4088,6 +4088,15 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
 
                                  str.erase( 0, pos + 1 );
 
+                                 // NOTE: If the message starts with
+                                 // an "@" followed by the name of a
+                                 // file that exists it will instead
+                                 // use file content as the message.
+                                 if( ( rhs.length( ) > 2 )
+                                  && ( ( rhs[ 0 ] == '@' )
+                                  && file_exists( rhs.substr( 1 ) ) ) )
+                                    rhs = buffer_file( rhs.substr( 1 ) );
+
                                  str = hmac_sha256( str, rhs );
 
                                  clear_key( rhs );
