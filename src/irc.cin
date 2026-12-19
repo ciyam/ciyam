@@ -371,22 +371,39 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                      @else
                      @{
                         FILE_SRC=
+                        FILE_DEST=
+                        FILE_SIZE=
+                        FILE_TEXT=
                         PREFIX_LINE=
                         IS_ENCRYPTED_PREFIX=
 
                         @ifeq "$EDIT_MSG_PREFIX" "$ATTACHED_PREFIX_DECODED"
+                        @{
                            POS=@strpos:\r:$EDIT_MSG_CONTENT
+
                            @ifdef $POS
+                           @{
                               FILE_SRC=@substr:0,$POS:$EDIT_MSG_CONTENT
                               FILE_SRC=@substr:$PREFIX_LENGTH_DECODED:$FILE_SRC
 
+                              EDIT_MSG_CONTENT=@substr:$POS+1:$EDIT_MSG_CONTENT
+
+                              FILE_SIZE=@bytes:%EDIT_MSG_CONTENT:1%
                               FILE_DEST=%EDIT_MSG_CONTENT:2%
+                              FILE_TEXT=%EDIT_MSG_CONTENT:3%
+
+                              EDIT_MSG_CONTENT=$EDIT_MSG_PREFIX$WARN_EMOJI $FILE_DEST ($FILE_SIZE)
+
+                              @ifdef $FILE_TEXT
+                                 EDIT_MSG_CONTENT=$EDIT_MSG_CONTENT\n$FILE_TEXT
+                              @endif
 
                               IS_IMAGE_FILE=
 
                               POS=@strpos:.:$FILE_DEST
 
                               @ifdef $POS
+                              @{
                                  FILE_EXT=@substr:$POS+1:$FILE_DEST
 
                                  @ifeq "$FILE_EXT" "bmp"
@@ -398,18 +415,21 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                  @elif "$FILE_EXT" = "png"
                                     IS_IMAGE_FILE=1
                                  @endif
+                              @}
                               @endif
 
                               CHECK_FILE=@files:.:$FILE_DEST
 
                               @ifndef $CHECK_FILE
-                                 ~curl -s "$CIYAM_PROTOCOL://$CIYAM_HOST_NAME:$CIYAM_HOST_PORT/(0)/$EDIT_MSG_OWNER/$FILE_SRC?uuid=$SESSION_UUID" > "$FILE_DEST"
+                                 ~curl -s "$CIYAM_PROTOCOL://$CIYAM_HOST_NAME:$CIYAM_HOST_PORT/(0)/$EDIT_MSG_OWNER/$FILE_SRC?user=$USER&uuid=$SESSION_UUID" > "$FILE_DEST"
                               @endif
 
                               @ifdef $IS_IMAGE_FILE
                                  ~display "$FILE_DEST" &
                               @endif
+                           @}
                            @endif
+                        @}
                         @endif
 
                         @ifeq "$EDIT_MSG_PREFIX" "$NORMAL_CRYPT_PREFIX_DECODED"
@@ -424,6 +444,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                         @elif "$EDIT_MSG_PREFIX" = "$ATTACHED_CRYPT_PREFIX_DECODED"
                         @{
                            POS=@strpos:\r:$EDIT_MSG_CONTENT
+
                            @ifdef $POS
                            @{
                               PREFIX_LINE=@substr:0,$POS:$EDIT_MSG_CONTENT
@@ -431,7 +452,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                               PREFIX_LINE=@substr:3:$PREFIX_LINE
                               FILE_SRC=$PREFIX_LINE
 
-                              PREFIX_LINE=@strlit:$FILE_EMOJI $PREFIX_LINE\n
+                              PREFIX_LINE=@strlit:$FILE_EMOJI$SP
 
                               EDIT_MSG_CONTENT=@substr:$POS+1:$EDIT_MSG_CONTENT
                               EDIT_MSG_CONTENT=@strlit:$ATTACHED_CRYPT_PREFIX_DECODED$EDIT_MSG_CONTENT
@@ -459,7 +480,19 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                               EDIT_MSG_CONTENT=$MESSAGE
 
                               @ifdef $FILE_SRC
+                              @{
+                                 MESSAGE=@substr:$PREFIX_LENGTH_DECODED:$MESSAGE
+
+                                 FILE_SIZE=@bytes:%MESSAGE:1%
                                  FILE_DEST=%MESSAGE:2%
+                                 FILE_TEXT=%MESSAGE:3%
+
+                                 EDIT_MSG_CONTENT=$EDIT_MSG_PREFIX$FILE_DEST ($FILE_SIZE)
+
+                                 @ifdef $FILE_TEXT
+                                    EDIT_MSG_CONTENT=$EDIT_MSG_CONTENT\n$FILE_TEXT
+                                 @endif
+                              @}
                               @endif
 
                               MESSAGE=
@@ -569,7 +602,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                               @}
                               @endif
 
-                              ~curl -s "$CIYAM_PROTOCOL://$CIYAM_HOST_NAME:$CIYAM_HOST_PORT/(0)/$EDIT_MSG_OWNER/$FILE_SRC?uuid=$SESSION_UUID" > $TEMP_DIRECTORY/$USER.file.tmp
+                              ~curl -s "$CIYAM_PROTOCOL://$CIYAM_HOST_NAME:$CIYAM_HOST_PORT/(0)/$EDIT_MSG_OWNER/$FILE_SRC?user=$USER&uuid=$SESSION_UUID" > $TEMP_DIRECTORY/$USER.file.tmp
 
                               CHECK_FILE=@files:$TEMP_DIRECTORY:$USER.file.tmp
 
@@ -627,7 +660,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                         @}
                         @else
                         @{
-                        #$PREFIX_LINE$EDIT_MSG_CONTENT
+                           #$PREFIX_LINE$EDIT_MSG_CONTENT
 
                            @ifndef $IS_REACTION
                               #(type new content or one space to pin/upin and two spaces to delete or just enter to cancel)
@@ -1555,12 +1588,13 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
       @elif "$CHECK_ENCRYPTED" = "$ATTACHED_CRYPT_PREFIX_DECODED"
       @{
          POS=@strpos:\r:$DECODED_MESSAGE
+
          @ifdef $POS
          @{
             PREFIX_LINE=@substr:0,$POS:$DECODED_MESSAGE
 
             PREFIX_LINE=@substr:2:$PREFIX_LINE
-            PREFIX_LINE=@strlit:$FILE_EMOJI $PREFIX_LINE\n
+            PREFIX_LINE=@strlit:$FILE_EMOJI$SP
 
             DECODED_MESSAGE=@substr:$POS+1:$DECODED_MESSAGE
             DECODED_MESSAGE=@strlit:$ATTACHED_CRYPT_PREFIX_DECODED$DECODED_MESSAGE
@@ -1607,6 +1641,20 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             PREFIX=@substr:0,$PREFIX_LENGTH_DECODED:$DECODED_MESSAGE
             DECODED_MESSAGE=@substr:$PREFIX_LENGTH_DECODED:$DECODED_MESSAGE
 
+            @ifeq "$PREFIX" "$ATTACHED_CRYPT_PREFIX_DECODED"
+            @{
+               FILE_SIZE=@bytes:%DECODED_MESSAGE:1%
+               FILE_DEST=%DECODED_MESSAGE:2%
+               FILE_TEXT=%DECODED_MESSAGE:3%
+
+               DECODED_MESSAGE=$FILE_DEST ($FILE_SIZE)
+
+               @ifdef $FILE_TEXT
+                  DECODED_MESSAGE=$DECODED_MESSAGE\n$FILE_TEXT
+               @endif
+            @}
+            @endif
+
             DECODED_MESSAGE=@strlit:$PREFIX_LINE$DECODED_MESSAGE
 
             @ifeq "$PREFIX" "$PRIVATE_CRYPT_PREFIX_DECODED"
@@ -1633,8 +1681,25 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             @ifeq "$FIRST" "$SP"
                WARN_CHECK=1
             @elif "$FIRST" = "@"
+            @{
                WARN_CHECK=1
-               DECODED_MESSAGE=@repstr:\r/\n:$DECODED_MESSAGE
+
+               POS=@strpos:\r:$DECODED_MESSAGE
+
+               @ifdef $POS
+               @{
+                  DECODED_MESSAGE=@substr:$POS:$DECODED_MESSAGE
+                  FILE_SIZE=@bytes:%DECODED_MESSAGE:1%
+                  FILE_NAME=%DECODED_MESSAGE:2%
+                  FILE_TEXT=%DECODED_MESSAGE:3%
+
+                  DECODED_MESSAGE=  $FILE_NAME ($FILE_SIZE)
+                  @ifdef $FILE_TEXT
+                     DECODED_MESSAGE=$DECODED_MESSAGE\n$FILE_TEXT
+                  @endif
+               @}
+               @endif
+            @}
             @endif
 
             @ifdef $WARN_CHECK
