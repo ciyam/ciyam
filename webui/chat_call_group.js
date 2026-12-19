@@ -75,6 +75,8 @@ function group_call_may_start( room )
 // "show_encryption( )", and as calls are found). None during a call, here or in another room.
 function group_call_show_button( )
 {
+   group_call_invite_check( );
+
    var button = document.getElementById( "thread_group_call" );
 
    if( button === null )
@@ -162,6 +164,68 @@ function do_open_group_call_room( )
 {
    if( ( g_group_call !== null ) && ( g_group_call.room !== g_room ) )
       select_room( g_group_call.room, "" );
+}
+
+// ---- Told of a call begun (2026-12-19)
+
+// NOTE: A call someone else began in a room ("group_call_announce( )") - one chime, a card offering to join, and a notification if the
+// chat isn't in front. A room's call doesn't ring: in a busy room a ring would go on for everyone until each answered it.
+function group_call_tell( room, going )
+{
+   var entry = find_room( room );
+   var text = going.from + " started a call in " + ( ( entry && entry.name ) ? entry.name : ( "#" + room ) );
+   var invite = document.getElementById( "call_invite" );
+
+   document.getElementById( "call_invite_text" ).textContent = text;
+
+   invite.dataset.room = room;
+   invite.dataset.call = going.id;
+   invite.hidden = false;
+
+   call_chime( );
+
+   if( notify_is_on( ) && !chat_in_front( ) )
+      send_notification( { title: text, body: "Open the chat to join.", tag: room, room: room } );
+}
+
+// NOTE: The card gone once its call has ended, or another call is joined, made or ringing here - one call at a time.
+function group_call_invite_check( )
+{
+   var invite = document.getElementById( "call_invite" );
+
+   if( ( invite === null ) || invite.hidden )
+      return;
+
+   var going = g_group_calls[ invite.dataset.room ] || null;
+
+   if( ( going === null ) || ( going.id !== invite.dataset.call ) || ( g_call !== null ) || ( g_group_call !== null ) )
+      invite.hidden = true;
+}
+
+function do_dismiss_call_invite( )
+{
+   document.getElementById( "call_invite" ).hidden = true;
+}
+
+// NOTE: Its room opened, and its call joined with the microphone - the camera then offered, as from the call menu's voice.
+function do_join_call_invite( )
+{
+   var invite = document.getElementById( "call_invite" );
+   var room = invite.dataset.room;
+
+   invite.hidden = true;
+
+   if( !g_group_calls.hasOwnProperty( room ) )
+   {
+      show_alert( "That call has ended.", "is-info" );
+
+      return;
+   }
+
+   if( room !== g_room )
+      select_room( room, "" );
+
+   do_group_call( { video: false } );
 }
 
 // ---- Looking for calls
@@ -269,6 +333,7 @@ async function group_call_watch( )
 
          var was = g_group_calls[ entry.room ] || null;
          var going = group_call_going( ( ( was !== null ) ? [ group_call_as_opened( was ) ] : [ ] ).concat( opened ), now );
+         var looked = g_group_call_looked.hasOwnProperty( entry.room );
 
          g_group_call_seen[ entry.room ] = seen;
          g_group_call_looked[ entry.room ] = now;
@@ -281,6 +346,9 @@ async function group_call_watch( )
                delete g_group_calls[ entry.room ];
 
             changed = true;
+
+            if( group_call_announce( was, going, looked, ciyam.username, ( g_call !== null ) || ( g_group_call !== null ) ) )
+               group_call_tell( entry.room, going );
          }
       }
 
@@ -734,6 +802,8 @@ function group_call_sign_out( )
    g_group_calls_asked = 0;
    g_group_call_seen = { };
    g_group_call_looked = { };
+
+   group_call_invite_check( );
 }
 
 async function do_mute_group_call( )

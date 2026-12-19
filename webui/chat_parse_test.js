@@ -2501,6 +2501,24 @@ check( "who may begin a call - anyone where anyone may post; the owner or admin 
  cp.may_start_group_call( "own", "maya", "admin" ), cp.may_start_group_call( "none", "maya", "maya" ),
  cp.may_start_group_call( "react", "maya", "maya" ) ], [ true, false, true, true, false, false ] );
 
+var group_maya = { id: "0a1b2c3d", from: "maya", at: 1794043100 };
+
+check( "a group call told - one new since the last look, begun by someone else, while not in a call",
+ [ cp.group_call_announce( null, group_maya, true, "tom", false ), cp.group_call_announce( { id: "11111111", from: "tom", at: 1794043000 }, group_maya,
+ true, "tom", false ) ], [ true, true ] );
+check( "- not one found on the first look, one already known, one's own, one while in a call, nor none going",
+ [ cp.group_call_announce( null, group_maya, false, "tom", false ), cp.group_call_announce( group_maya, group_maya, true, "tom", false ),
+ cp.group_call_announce( null, group_maya, true, "maya", false ), cp.group_call_announce( null, group_maya, true, "tom", true ),
+ cp.group_call_announce( group_maya, null, true, "tom", false ) ], [ false, false, false, false, false ] );
+
+check( "a call on a conversation's row - ringing until answered, either way; going once answered, or a group call there",
+ [ "starting", "calling", "ringing", "connecting", "in-call" ].map( function( state )
+ {
+    return cp.rail_call_state( "0000004", { room: "0000004", state: state }, false );
+ } ).concat( [ cp.rail_call_state( "0000004", null, true ) ] ), [ "ringing", "ringing", "ringing", "going", "going", "going" ] );
+check( "- nothing for a call in another conversation, nor with none",
+ [ cp.rail_call_state( "0000004", { room: "0000005", state: "ringing" }, false ), cp.rail_call_state( "0000004", null, false ) ], [ "", "" ] );
+
 check( "a group call's lines in the room, and who is in it", [ cp.group_call_line_text( { kind: "start", from: "maya" }, "tom" ),
  cp.group_call_line_text( { kind: "start", from: "tom" }, "tom" ), cp.group_call_line_text( { kind: "end", from: "maya" }, "tom" ),
  cp.group_call_line_text( null, "tom" ), cp.group_call_count_text( 1 ), cp.group_call_count_text( 3 ), cp.group_call_key_info( "0000004" ) ],

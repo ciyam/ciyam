@@ -26,6 +26,22 @@ http://www.opensource.org/licenses/mit-license.php.
       <button type="button" onclick="do_dismiss_alert( )" aria-label="Dismiss">&times;</button>
    </div>
 
+   <!-- NOTE: A group call begun in a room (2026-12-19, "group_call_tell( )") - over the page, wherever you are: Join opens the room and
+        joins with the microphone, Dismiss leaves everything as it was. Gone as the call ends. -->
+   <section class="chat-call-invite" id="call_invite" aria-label="A call has started" aria-live="polite" hidden>
+      <span class="chat-call-invite-icon" aria-hidden="true">
+         <svg viewBox="0 0 16 16" width="18" height="18" focusable="false">
+            <path d="M4.2 1.8l1.9 2.6-1.2 1.6a8.6 8.6 0 0 0 5.1 5.1l1.6-1.2 2.6 1.9-.9 2.2c-.3.6-1 .9-1.7.7A12.4 12.4 0 0 1 1.3 4.6c-.2-.7.1-1.4.7-1.7z"
+             fill="currentColor"/>
+         </svg>
+      </span>
+      <span class="chat-call-invite-text" id="call_invite_text"></span>
+      <span class="chat-call-invite-actions">
+         <button type="button" class="chat-call-invite-dismiss" id="call_invite_dismiss" onclick="do_dismiss_call_invite( )">Dismiss</button>
+         <button type="button" class="chat-call-invite-join" id="call_invite_join" onclick="do_join_call_invite( )">Join</button>
+      </span>
+   </section>
+
    <div class="chat-body">
       <!-- room rail -->
       <nav class="chat-rail" id="room_rail" aria-label="Rooms">

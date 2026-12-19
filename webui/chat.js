@@ -2001,6 +2001,9 @@ function rooms_signature( )
 
    parts.push( "declined:" + Object.keys( g_dm_declined ).map( function( room ) { return room + "=" + g_dm_declined[ room ].join( "," ); } ).join( ";" ) );
 
+   // NOTE: A direct call, and how far it has got - its row marked while it rings, and once answered (2026-12-19).
+   parts.push( "call:" + ( ( g_call !== null ) ? ( g_call.room + "=" + rail_call_state( g_call.room, g_call, false ) ) : "" ) );
+
    for( var i = 0; i < g_rooms.length; i++ )
    {
       var r = g_rooms[ i ];
@@ -2219,8 +2222,17 @@ function update_rail_item( node, item )
    node.querySelector( ".chat-room-unencrypted" ).hidden = !g_chat_keys || g_chat_keys_unread
     || ( entry.room === c_reserved_room_no ) || chat_room_encrypted( entry.room, entry );
 
-   // NOTE: A group call going there, as last found ("chat_call_group.js").
-   node.querySelector( ".chat-room-call" ).hidden = !g_group_calls.hasOwnProperty( entry.room );
+   // NOTE: A call there - a direct one ringing or answered, or a group call going, as last found ("chat_call_group.js"). The row tinted,
+   // and its mark pulsing while it rings (2026-12-19: a direct call showed nothing in the rail, and a room's small mark was easy to miss).
+   var call_state = rail_call_state( entry.room, g_call, g_group_calls.hasOwnProperty( entry.room ) );
+   var call_mark = node.querySelector( ".chat-room-call" );
+
+   call_mark.hidden = ( call_state === "" );
+   call_mark.title = ( call_state === "ringing" ) ? "Call ringing" : "Call in progress";
+   call_mark.setAttribute( "aria-label", call_mark.title );
+
+   node.classList.toggle( "is-calling", call_state !== "" );
+   node.classList.toggle( "is-ringing", call_state === "ringing" );
 
    var mark = node.querySelector( ".chat-room-lock" );
 

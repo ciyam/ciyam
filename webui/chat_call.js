@@ -1344,6 +1344,10 @@ async function do_accept_call( )
 
    call.state = "connecting";
 
+   // NOTE: Answered from another room, its conversation opened (2026-12-19) - the call is with that person, so it is where to be.
+   if( call.room !== g_room )
+      select_room( call.room, "" );
+
    call_show( "Connecting to " + call.other + "…" );
 
    try
@@ -1727,6 +1731,8 @@ function call_end_local( said )
 
    call_show_open( );
    group_call_show_button( );
+
+   render_rooms( false );
 
    if( g_call_ring_timer !== null )
    {
@@ -2427,6 +2433,11 @@ function call_show( status )
       call_reset_controls( );
 
    call_muted_draw( );
+
+   // NOTE: Its row in the rail, as the call gets further ("rail_call_state( )"); and no card offering a room's call meanwhile.
+   render_rooms( false );
+
+   group_call_invite_check( );
 }
 
 function call_reset_controls( )

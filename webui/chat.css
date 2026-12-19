@@ -5968,6 +5968,126 @@ button.chat-reaction:hover
    color: var(--color-chat-online-text);
 }
 
+/* NOTE: A conversation with a call there - ringing or going, direct or group (2026-12-19, "rail_call_state( )") - tinted green with a green
+   edge, and its mark pulsing while it rings: the small mark alone was easy to miss. */
+.chat-room.is-calling,
+.chat-room.is-calling:hover
+{
+   background: color-mix( in srgb, var(--color-chat-online) 14%, transparent );
+   border-color: color-mix( in srgb, var(--color-chat-online) 55%, transparent );
+}
+
+/* NOTE: The open one still shown as open - its own edge kept. */
+.chat-room.is-selected.is-calling
+{
+   border-color: var(--color-chat-border-selected);
+}
+
+.chat-room.is-calling .chat-room-call svg
+{
+   width: 14px;
+   height: 14px;
+}
+
+.chat-room.is-ringing .chat-room-call
+{
+   animation: chat-call-ring-pulse 1s ease-in-out infinite;
+}
+
+/* NOTE: A group call begun in a room (2026-12-19, "group_call_tell( )") - a card at the top right over the page, across the top on a
+   phone; below "ask_dialog( )", which is for something to answer now. */
+.chat-call-invite
+{
+   position: fixed;
+   top: max(16px, env(safe-area-inset-top, 0px));
+   right: max(16px, env(safe-area-inset-right, 0px));
+   z-index: 66;
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   max-width: min(420px, calc(100vw - 32px));
+   padding: 12px 14px;
+   border: 1px solid var(--color-chat-online);
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-raised);
+   color: var(--color-chat-text);
+   box-shadow: var(--shadow-chat-overlay);
+   font-size: var(--font-size-chat-small);
+}
+
+.chat-call-invite[hidden]
+{
+   display: none;
+}
+
+.chat-call-invite-icon
+{
+   flex: none;
+   line-height: 0;
+   color: var(--color-chat-online-text);
+   animation: chat-call-ring-pulse 1s ease-in-out 3;
+}
+
+.chat-call-invite-text
+{
+   min-width: 0;
+   overflow-wrap: anywhere;
+}
+
+.chat-call-invite-actions
+{
+   flex: none;
+   display: flex;
+   gap: 8px;
+   margin-left: auto;
+}
+
+.chat-call-invite button
+{
+   height: 32px;
+   padding: 0 14px;
+   border: 1px solid var(--color-chat-border);
+   border-radius: var(--radius-pill);
+   background: none;
+   color: var(--color-chat-text);
+   font: inherit;
+   cursor: pointer;
+}
+
+.chat-call-invite .chat-call-invite-join
+{
+   border-color: var(--color-chat-online);
+   background: var(--color-chat-online);
+   color: var(--color-chat-bg);
+   font-weight: 600;
+}
+
+@media (max-width: 600px)
+{
+   .chat-call-invite
+   {
+      left: max(12px, env(safe-area-inset-left, 0px));
+      right: max(12px, env(safe-area-inset-right, 0px));
+      top: max(12px, env(safe-area-inset-top, 0px));
+      max-width: none;
+   }
+}
+
+@keyframes chat-call-ring-pulse
+{
+   0%, 100% { opacity: 1; transform: scale( 1 ); }
+   50% { opacity: 0.45; transform: scale( 1.25 ); }
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+   .chat-room.is-ringing .chat-room-call,
+   .chat-call-invite-icon
+   {
+      animation: none;
+   }
+}
+
 .chat-room-call[hidden],
 .chat-group-call-start span[hidden]
 {

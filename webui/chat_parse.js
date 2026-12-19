@@ -5945,6 +5945,23 @@ function may_start_group_call( posts, owner, me )
    return ( posts !== c_posts_own ) || ( me === owner ) || ( me === "admin" );
 }
 
+// NOTE: Whether a group call found going is told (2026-12-19: a chime, a notification and an offer to join) - only one new since the
+// room was last looked at, not one found on the first look (as at sign in); begun by someone else; and not while in a call already.
+function group_call_announce( was, going, looked, me, busy )
+{
+   return looked && !busy && ( going !== null ) && ( going.from !== me ) && ( ( was === null ) || ( was.id !== going.id ) );
+}
+
+// NOTE: How a conversation's row in the rail shows a call (2026-12-19: a direct call showed nothing there) - "ringing" for a direct call
+// there not yet answered, either way; "going" for one answered, or a group call going there; else "".
+function rail_call_state( room, call, group_going )
+{
+   if( ( call !== null ) && ( call.room === room ) )
+      return ( ( call.state === "connecting" ) || ( call.state === "in-call" ) ) ? "going" : "ringing";
+
+   return group_going ? "going" : "";
+}
+
 // NOTE: A group call's message as its line in the room ("" for anything else).
 function group_call_line_text( call, me )
 {
@@ -6279,6 +6296,8 @@ if( typeof module !== "undefined" )
       is_group_call_message: is_group_call_message,
       group_call_going: group_call_going,
       may_start_group_call: may_start_group_call,
+      group_call_announce: group_call_announce,
+      rail_call_state: rail_call_state,
       group_call_line_text: group_call_line_text,
       group_call_count_text: group_call_count_text,
       call_grid: call_grid,
