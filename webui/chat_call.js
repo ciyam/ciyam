@@ -65,6 +65,10 @@ var g_call_unread = { };
 
 var g_call_ring_sound = null;
 
+// NOTE: The page's one audio context for the ring, the ring back and the chime (2026-12-19) - made by the first tap, click or key press
+// ("call_audio_unlock( )"), as a browser lets a page make sound only once it has been used. Until then null.
+var g_call_audio = null;
+
 var g_call_looking = false;
 var g_call_watch_timer = null;
 var g_call_ring_timer = null;
@@ -1802,68 +1806,172 @@ function call_sign_out( )
    g_call_p2p_chosen = false;
 }
 
-// NOTE: Ringing - two short tones every three seconds, made here (no sound file, and nothing fetched). A browser may hold sound back
-// until the page has been used; the panel and the notification still say it. With "back", what the caller hears while it rings (2026-12-18
-// - until then nothing, so a caller couldn't tell it was ringing): a telephone's ring back, quieter and lower - 400 and 450 Hz together,
-// 0.4 s on, 0.2 off, 0.4 on, then 2 s off.
+// NOTE: The audio context, made if there is none and resumed if held - running only once the page has been used (and on an iPhone only
+// if made or resumed during a tap). Null where the browser has none.
+function call_audio( )
+{
+   if( ( g_call_audio === null ) && window.AudioContext )
+   {
+      try
+      {
+         g_call_audio = new AudioContext( );
+      }
+      catch( e )
+      {
+         g_call_audio = null;
+      }
+   }
+
+   if( ( g_call_audio !== null ) && ( g_call_audio.state !== "running" ) )
+      g_call_audio.resume( ).catch( function( ) { } );
+
+   return g_call_audio;
+}
+
+// NOTE: On every tap, click and key press, while the context isn't running (2026-12-19: a ring made when a call came, before the page
+// was touched, was held silent; on an iPhone the caller's ring back too, begun a moment after the tap on Call). An iPhone also wants a
+// sound begun during the tap - a moment of silence - and may hold the context again later (another app's sound, the phone locked), so
+// it is never let go.
+function call_audio_unlock( )
+{
+   if( ( g_call_audio !== null ) && ( g_call_audio.state === "running" ) )
+      return;
+
+   var context = call_audio( );
+
+   if( context === null )
+      return;
+
+   try
+   {
+      var silence = context.createBufferSource( );
+
+      silence.buffer = context.createBuffer( 1, 1, 22050 );
+      silence.connect( context.destination );
+      silence.start( 0 );
+   }
+   catch( e )
+   {
+   }
+}
+
+[ "click", "keydown", "touchend" ].forEach( function( kind )
+{
+   document.addEventListener( kind, call_audio_unlock, true );
+} );
+
+// NOTE: One tone of "pitches" together from "at" for "lasts" seconds into "level" - a triangle wave, its overtones heard on a laptop's or
+// a phone's small speaker where a pure tone this low barely is (2026-12-19: none was easy to hear). Each its own gain, rising and falling
+// quickly so it doesn't click; "fade" lets it die away instead, as a chime does.
+function call_tone( context, level, pitches, at, lasts, loudest, fade )
+{
+   var gain = context.createGain( );
+
+   gain.gain.setValueAtTime( 0, at );
+   gain.gain.linearRampToValueAtTime( loudest, at + 0.015 );
+
+   if( fade )
+      gain.gain.exponentialRampToValueAtTime( 0.001, at + lasts );
+   else
+   {
+      gain.gain.setValueAtTime( loudest, at + lasts );
+      gain.gain.linearRampToValueAtTime( 0, at + lasts + 0.04 );
+   }
+
+   gain.connect( level );
+
+   pitches.forEach( function( pitch )
+   {
+      var tone = context.createOscillator( );
+
+      tone.type = "triangle";
+      tone.frequency.value = pitch;
+      tone.connect( gain );
+      tone.start( at );
+      tone.stop( at + lasts + 0.1 );
+   } );
+}
+
+// NOTE: Ringing - two short bursts every three seconds, made here (no sound file, and nothing fetched): 880 and 1320 Hz, where a small
+// speaker is loudest. A page not yet used can't make sound; the panel and the notification still say it. With "back", what the caller
+// hears while it rings (2026-12-18): a telephone's ring back, quieter and lower - 440 and 480 Hz, 0.4 s on, 0.2 off, 0.4 on, 2 s off.
+// Each ring goes through one level for the whole call, disconnected to stop it - every ring as loud as the first (2026-12-19).
 function call_ring_sound( on, back )
 {
    if( g_call_ring_sound !== null )
    {
       window.clearInterval( g_call_ring_sound.timer );
 
-      g_call_ring_sound.context.close( ).catch( function( ) { } );
+      try
+      {
+         g_call_ring_sound.level.disconnect( );
+      }
+      catch( e )
+      {
+      }
 
       g_call_ring_sound = null;
    }
 
-   if( !on || !window.AudioContext )
+   if( !on )
       return;
 
-   var context;
+   var context = call_audio( );
 
-   try
-   {
-      context = new AudioContext( );
-   }
-   catch( e )
-   {
+   if( context === null )
       return;
-   }
 
-   var starts = back ? [ 0, 0.6 ] : [ 0, 0.5 ];
-   var pitches = back ? [ 400, 450 ] : [ 440 ];
-   var loudest = back ? 0.06 : 0.15;
-   var lasts = back ? 0.4 : 0.35;
+   var level = context.createGain( );
+
+   level.connect( context.destination );
+
+   var starts = back ? [ 0, 0.6 ] : [ 0, 0.55 ];
+   var pitches = back ? [ 440, 480 ] : [ 880, 1320 ];
+   var loudest = back ? 0.18 : 0.3;
 
    var ring = function( )
    {
+      // NOTE: Not while the context is held - else the rings missed would all sound at once as it runs.
+      if( context.state !== "running" )
+         return;
+
       starts.forEach( function( start )
       {
-         var level = context.createGain( );
-         var at = context.currentTime + start;
-
-         level.gain.setValueAtTime( 0, at );
-         level.gain.linearRampToValueAtTime( loudest, at + 0.02 );
-         level.gain.setValueAtTime( loudest, at + lasts );
-         level.gain.linearRampToValueAtTime( 0, at + lasts + 0.05 );
-         level.connect( context.destination );
-
-         pitches.forEach( function( pitch )
-         {
-            var tone = context.createOscillator( );
-
-            tone.frequency.value = pitch;
-            tone.connect( level );
-            tone.start( at );
-            tone.stop( at + lasts + 0.1 );
-         } );
+         call_tone( context, level, pitches, context.currentTime + 0.05 + start, 0.4, loudest, false );
       } );
    };
 
-   ring( );
+   g_call_ring_sound = { level: level, timer: window.setInterval( ring, 3000 ), back: !!back };
 
-   g_call_ring_sound = { context: context, timer: window.setInterval( ring, 3000 ), back: !!back };
+   // NOTE: A context just made runs a moment later - the first ring then, if this ring is still the one.
+   if( context.state === "running" )
+      ring( );
+   else
+   {
+      var sound = g_call_ring_sound;
+
+      context.resume( ).then( function( )
+      {
+         if( g_call_ring_sound === sound )
+            ring( );
+      } ).catch( function( ) { } );
+   }
+}
+
+// NOTE: A group call begun in a room (2026-12-19) - one chime, two notes dying away, and no more: a room's call doesn't ring.
+function call_chime( )
+{
+   var context = call_audio( );
+
+   if( ( context === null ) || ( context.state !== "running" ) )
+      return false;
+
+   var at = context.currentTime + 0.05;
+
+   call_tone( context, context.destination, [ 784 ], at, 0.6, 0.3, true );
+   call_tone( context, context.destination, [ 1175 ], at + 0.18, 0.9, 0.3, true );
+
+   return true;
 }
 
 function do_mute_call( )
