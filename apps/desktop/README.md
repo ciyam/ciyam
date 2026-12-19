@@ -4,18 +4,44 @@ A node's own pages, unchanged, in a window of their own (Electron). The first ti
 after that it opens the node's Home at once. Links to other sites open in the system's browser, and the node's pages may use the
 camera, microphone, alerts, full screen and sharing the screen - nothing else, and nothing for any other site.
 
+The pages come from the node each time, as in a browser, so a change to them needs nothing done to the app.
+
 ## Running it from here
 
-Needs Node.js 22.12 or later.
+Needs Node.js 22.12 or later (`node --version`).
 
     cd apps/desktop
     npm install
     npm start
 
-Electron's own files are fetched by `npm install`. `npm start -- --node=<address>` opens that node without asking (and
-keeps it); `--user-data-dir=<folder>` keeps the app's data there instead of its usual place.
+`npm install` fetches Electron's own files. `npm start -- --node=<address>` opens that node without asking (and keeps it), and
+`--user-data-dir=<folder>` keeps the app's data there instead of its usual place.
 
-**CIYAM > Change node...** goes back to the first page.
+### On Linux
+
+**Node.js** - a distribution's own `nodejs` may be older than 22.12. nvm gives a current one without touching the system's:
+`nvm install 22`.
+
+**The sandbox** - Chromium's sandbox needs its helper owned by root, which `npm install` can't do. Where the system asks for it
+(Ubuntu 24.04 and those based on it), the app stops at once with "The SUID sandbox helper binary was found, but is not configured
+correctly". Set the helper up once, from `apps/desktop`:
+
+    sudo chown root:root node_modules/electron/dist/chrome-sandbox
+    sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+
+Again after any `npm install` that replaces Electron. Not `--no-sandbox` - the pages would run without it. The `.deb` will set the
+helper up itself.
+
+**Sharing the screen** - under Wayland the system asks which screen or window to share; under X11 the app offers each as a button.
+
+## Using it
+
+- **The node's address** as it is typed in a browser - `node.example.org` (https is taken as read), or `localhost:13031` for a node on
+  the same machine (http). **CIYAM > Change node...** goes back to the first page.
+- **A new device** - the app keeps its own storage, apart from any browser's, so to the node it is a new device: sign in once with
+  the PIN and password, as in a new browser. Encrypted messages need the keys brought across: on **My account**, **Add another
+  device**, answered from a browser or phone that has them.
+- **Its data** - the node chosen and the pages' storage - is kept in `~/.config/CIYAM` on Linux and `%APPDATA%\CIYAM` on Windows.
 
 ## Not yet
 
