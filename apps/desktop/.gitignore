@@ -1,0 +1,3 @@
+# NOTE: What "npm install" and the build make - never committed (and the image leaves out "apps/", "docker/Dockerfile.dockerignore").
+dist/
+node_modules/

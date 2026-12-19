@@ -1,0 +1,129 @@
+/* Copyright (c) 2026 CIYAM Developers
+ *
+ * Distributed under the MIT/X11 software license, please refer to the file license.txt
+ * in the root project directory or http://www.opensource.org/licenses/mit-license.php.
+ */
+
+/* NOTE: The app's first page - its own, as the node's styles are the node's. The system's light or dark. */
+:root
+{
+   color-scheme: light dark;
+   --start-bg: #f6f7f9;
+   --start-text: #1d2127;
+   --start-muted: #5b6470;
+   --start-border: #c9ced6;
+   --start-accent: #2f6fde;
+   --start-error: #c0392b;
+}
+
+@media (prefers-color-scheme: dark)
+{
+   :root
+   {
+      --start-bg: #17191d;
+      --start-text: #e6e8eb;
+      --start-muted: #9aa2ad;
+      --start-border: #3a3f47;
+      --start-accent: #5b8ff0;
+      --start-error: #ef6b5e;
+   }
+}
+
+body
+{
+   margin: 0;
+   background: var(--start-bg);
+   color: var(--start-text);
+   font: 15px/1.5 system-ui, sans-serif;
+}
+
+.start
+{
+   display: flex;
+   flex-direction: column;
+   gap: 12px;
+   padding: 40px 44px;
+}
+
+.start-title
+{
+   margin: 0;
+   font-size: 24px;
+   font-weight: 600;
+}
+
+.start-lead
+{
+   margin: 0 0 8px;
+   color: var(--start-muted);
+}
+
+.start-form
+{
+   display: flex;
+   flex-direction: column;
+   gap: 6px;
+}
+
+.start-label
+{
+   font-weight: 600;
+}
+
+.start-needed
+{
+   color: var(--start-error);
+}
+
+.start-field
+{
+   padding: 9px 11px;
+   border: 1px solid var(--start-border);
+   border-radius: 6px;
+   background: transparent;
+   color: inherit;
+   font: inherit;
+}
+
+.start-field:focus
+{
+   outline: 2px solid var(--start-accent);
+   outline-offset: 1px;
+}
+
+.start-field[aria-invalid="true"]
+{
+   border-color: var(--start-error);
+}
+
+.start-said
+{
+   margin: 0;
+   color: var(--start-error);
+   font-size: 14px;
+}
+
+.start-said[hidden]
+{
+   display: none;
+}
+
+.start-open
+{
+   align-self: flex-start;
+   margin-top: 10px;
+   padding: 9px 22px;
+   border: 0;
+   border-radius: 6px;
+   background: var(--start-accent);
+   color: #fff;
+   font: inherit;
+   font-weight: 600;
+   cursor: pointer;
+}
+
+.start-open:disabled
+{
+   opacity: 0.6;
+   cursor: default;
+}

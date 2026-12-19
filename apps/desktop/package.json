@@ -1,0 +1,15 @@
+{
+   "name": "ciyam-desktop",
+   "productName": "CIYAM",
+   "version": "0.1.0",
+   "description": "A CIYAM node's apps in a window of their own.",
+   "license": "MIT",
+   "private": true,
+   "main": "main.js",
+   "scripts": {
+      "start": "electron ."
+   },
+   "devDependencies": {
+      "electron": "45.8.2"
+   }
+}

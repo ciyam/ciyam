@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!--
+Copyright (c) 2026 CIYAM Developers
+
+Distributed under the MIT/X11 software license, please refer to the file
+license.txt in the root project directory or
+http://www.opensource.org/licenses/mit-license.php.
+-->
+<html lang="en">
+
+<head>
+   <meta charset="UTF-8">
+   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'">
+   <title>CIYAM</title>
+   <link rel="stylesheet" href="start.css">
+   <script src="start.js" defer></script>
+</head>
+
+<body>
+   <main class="start">
+      <h1 class="start-title">CIYAM</h1>
+      <p class="start-lead">Enter your node's address to open its apps.</p>
+      <form class="start-form" id="start_form" novalidate>
+         <label class="start-label" for="start_node">Node address <span class="start-needed" aria-hidden="true">*</span></label>
+         <input class="start-field" id="start_node" type="text" autocomplete="url" spellcheck="false" required
+          placeholder="node.example.org" aria-describedby="start_said">
+         <p class="start-said" id="start_said" role="alert"></p>
+         <button class="start-open" id="start_open" type="submit">Open</button>
+      </form>
+   </main>
+</body>
+
+</html>
