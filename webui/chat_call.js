@@ -1733,6 +1733,7 @@ function call_end_local( said )
    group_call_show_button( );
 
    render_rooms( false );
+   call_ring_card( );
 
    if( g_call_ring_timer !== null )
    {
@@ -2462,7 +2463,35 @@ function call_show( status )
    // NOTE: Its row in the rail, as the call gets further ("rail_call_state( )"); and no card offering a room's call meanwhile.
    render_rooms( false );
 
+   call_ring_card( );
    group_call_invite_check( );
+}
+
+// NOTE: A call ringing here where its panel can't be seen - on a phone with the rooms as the page, the panel being the room's (2026-12-19:
+// only seen with a room open) - told on the card over the page instead, with Answer and Decline as on the panel. Gone once it stops
+// ringing or the panel is in sight. The card is a room call's otherwise ("group_call_tell( )").
+function call_ring_card( )
+{
+   var invite = document.getElementById( "call_invite" );
+   var panel = document.getElementById( "call_panel" );
+
+   if( ( g_call !== null ) && ( g_call.state === "ringing" ) && !panel.hidden && ( panel.getClientRects( ).length === 0 ) )
+   {
+      document.getElementById( "call_invite_text" ).textContent = document.getElementById( "call_status" ).textContent;
+      document.getElementById( "call_invite_dismiss" ).textContent = "Decline";
+      document.getElementById( "call_invite_join" ).textContent = "Answer";
+
+      invite.setAttribute( "aria-label", "A call is ringing" );
+      invite.dataset.kind = "ringing";
+      invite.dataset.room = g_call.room;
+      invite.dataset.call = "";
+      invite.hidden = false;
+   }
+   else if( invite.dataset.kind === "ringing" )
+   {
+      invite.dataset.kind = "";
+      invite.hidden = true;
+   }
 }
 
 function call_reset_controls( )

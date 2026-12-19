@@ -1329,6 +1329,9 @@ function chat_list_mode( on )
 
    if( strip.nextElementSibling !== before )
       before.parentNode.insertBefore( strip, before );
+
+   // NOTE: A call ringing told on the card while its panel, the room's, is out of sight - and the panel again once it isn't.
+   call_ring_card( );
 }
 
 // NOTE: Back to the rooms - the room is left, not kept open behind them: reading the open room marks it read, so the polls would

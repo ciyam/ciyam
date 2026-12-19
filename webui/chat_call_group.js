@@ -177,7 +177,11 @@ function group_call_tell( room, going )
    var invite = document.getElementById( "call_invite" );
 
    document.getElementById( "call_invite_text" ).textContent = text;
+   document.getElementById( "call_invite_dismiss" ).textContent = "Dismiss";
+   document.getElementById( "call_invite_join" ).textContent = "Join";
 
+   invite.setAttribute( "aria-label", "A call has started" );
+   invite.dataset.kind = "group";
    invite.dataset.room = room;
    invite.dataset.call = going.id;
    invite.hidden = false;
@@ -193,7 +197,8 @@ function group_call_invite_check( )
 {
    var invite = document.getElementById( "call_invite" );
 
-   if( ( invite === null ) || invite.hidden )
+   // NOTE: Not a direct call ringing on it - "call_ring_card( )" keeps that.
+   if( ( invite === null ) || invite.hidden || ( invite.dataset.kind === "ringing" ) )
       return;
 
    var going = g_group_calls[ invite.dataset.room ] || null;
@@ -202,18 +207,37 @@ function group_call_invite_check( )
       invite.hidden = true;
 }
 
+// NOTE: A direct call ringing on the card ("call_ring_card( )") declined, as from its panel; a room's call left as it was.
 function do_dismiss_call_invite( )
 {
-   document.getElementById( "call_invite" ).hidden = true;
+   var invite = document.getElementById( "call_invite" );
+   var ringing = ( invite.dataset.kind === "ringing" );
+
+   invite.dataset.kind = "";
+   invite.hidden = true;
+
+   if( ringing && ( g_call !== null ) && ( g_call.state === "ringing" ) )
+      do_decline_call( );
 }
 
-// NOTE: Its room opened, and its call joined with the microphone - the camera then offered, as from the call menu's voice.
+// NOTE: Its room opened, and its call joined with the microphone - the camera then offered, as from the call menu's voice. A direct
+// call ringing on the card answered, as from its panel - which opens its conversation ("do_accept_call( )").
 function do_join_call_invite( )
 {
    var invite = document.getElementById( "call_invite" );
    var room = invite.dataset.room;
+   var ringing = ( invite.dataset.kind === "ringing" );
 
+   invite.dataset.kind = "";
    invite.hidden = true;
+
+   if( ringing )
+   {
+      if( ( g_call !== null ) && ( g_call.state === "ringing" ) )
+         do_accept_call( );
+
+      return;
+   }
 
    if( !g_group_calls.hasOwnProperty( room ) )
    {
