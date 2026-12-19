@@ -1898,32 +1898,33 @@ function call_tone( context, level, pitches, at, lasts, loudest, fade )
    } );
 }
 
-// NOTE: One struck note of a marimba at "at" into "level" - a pure tone with the bar's fourth and tenth partials, quieter and shorter,
-// each dying away. Pure tones are soft on a small speaker; the partials give the strike that carries.
-function call_marimba( context, level, pitch, at )
+// NOTE: One struck note of a marimba at "at" into "level", "loudest" at its peak and dying away over "lasts" seconds - a pure tone with
+// the bar's fourth and tenth partials, quieter and shorter. Pure tones are soft on a small speaker; the partials give the strike that carries.
+function call_marimba( context, level, pitch, at, loudest, lasts )
 {
-   [ [ 1, 0.45, 0.45 ], [ 4, 0.054, 0.11 ], [ 10, 0.0135, 0.045 ] ].forEach( function( partial )
+   [ [ 1, 1, 1 ], [ 4, 0.12, 0.25 ], [ 10, 0.03, 0.1 ] ].forEach( function( partial )
    {
       var gain = context.createGain( );
       var tone = context.createOscillator( );
+      var ends = at + lasts * partial[ 2 ];
 
       gain.gain.setValueAtTime( 0, at );
-      gain.gain.linearRampToValueAtTime( partial[ 1 ], at + 0.004 );
-      gain.gain.exponentialRampToValueAtTime( 0.0001, at + partial[ 2 ] );
+      gain.gain.linearRampToValueAtTime( loudest * partial[ 1 ], at + 0.004 );
+      gain.gain.exponentialRampToValueAtTime( 0.0001, ends );
       gain.connect( level );
 
       tone.type = "sine";
       tone.frequency.value = pitch * partial[ 0 ];
       tone.connect( gain );
       tone.start( at );
-      tone.stop( at + partial[ 2 ] + 0.1 );
+      tone.stop( ends + 0.1 );
    } );
 }
 
 // NOTE: Ringing every three seconds, made here (no sound file, and nothing fetched): four marimba notes, G and E twice, 0.16 s apart
 // (2026-12-19 - chosen over two bursts of 880 and 1320 Hz, found high and harsh). A page not yet used can't make sound; the panel and
-// the notification still say it. With "back", what the caller hears while it rings (2026-12-18): a telephone's ring back, quieter and
-// lower - 440 and 480 Hz, 0.4 s on, 0.2 off, 0.4 on, 2 s off.
+// the notification still say it. With "back", what the caller hears while it rings: the same marimba, softer and an octave lower, G and
+// E once - told apart from the ring, and in keeping with it (2026-12-19, in place of a telephone's 440 and 480 Hz ring back).
 // Each ring goes through one level for the whole call, disconnected to stop it - every ring as loud as the first (2026-12-19).
 function call_ring_sound( on, back )
 {
@@ -1962,13 +1963,13 @@ function call_ring_sound( on, back )
 
       var at = context.currentTime + 0.05;
 
-      if( back )
+      var pitches = back ? [ 392, 330 ] : [ 784, 659, 784, 659 ];
+      var apart = back ? 0.28 : 0.16;
+
+      pitches.forEach( function( pitch, i )
       {
-         call_tone( context, level, [ 440, 480 ], at, 0.4, 0.18, false );
-         call_tone( context, level, [ 440, 480 ], at + 0.6, 0.4, 0.18, false );
-      }
-      else
-         [ 784, 659, 784, 659 ].forEach( function( pitch, i ) { call_marimba( context, level, pitch, at + i * 0.16 ); } );
+         call_marimba( context, level, pitch, at + i * apart, back ? 0.25 : 0.45, back ? 0.7 : 0.45 );
+      } );
    };
 
    g_call_ring_sound = { level: level, timer: window.setInterval( ring, 3000 ), back: !!back };
