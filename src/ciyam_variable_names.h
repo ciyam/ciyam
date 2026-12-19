@@ -93,6 +93,7 @@ enum special_var
    e_special_var_waiting,
    e_special_var_executed,
    e_special_var_identity,
+   e_special_var_irc_user,
    e_special_var_key_info,
    e_special_var_notifier,
    e_special_var_peer_hub,

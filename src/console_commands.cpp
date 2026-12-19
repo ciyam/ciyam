@@ -141,6 +141,7 @@ constexpr const char* c_unix_time = "unix";
 constexpr const char* c_function_date = "date";
 constexpr const char* c_function_file = "file";
 constexpr const char* c_function_line = "line";
+constexpr const char* c_function_bytes = "bytes";
 constexpr const char* c_function_crypt = "crypt";
 constexpr const char* c_function_files = "files";
 constexpr const char* c_function_lower = "lower";
@@ -3538,6 +3539,12 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                                  if( p_impl->input_file.eof( ) )
                                     p_impl->input_file.close( );
                               }
+                           }
+                           else if( lhs == c_function_bytes )
+                           {
+                              string rhs( str.substr( pos + 1 ) );
+
+                              str = format_bytes( from_string< int64_t >( rhs ) );
                            }
                            else if( lhs == c_function_crypt )
                            {

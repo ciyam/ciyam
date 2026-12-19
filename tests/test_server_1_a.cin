@@ -474,6 +474,30 @@ X=@repstr:\:/\/:$X
 #REVERSED: $REVERSED
 #CIYAM_FISSILE: $CIYAM_FISSILE
 ;
+BYTES=@bytes:123
+#$BYTES
+;
+BYTES=@bytes:1234
+#$BYTES
+;
+BYTES=@bytes:12345
+#$BYTES
+;
+BYTES=@bytes:123456
+#$BYTES
+;
+BYTES=@bytes:1234567
+#$BYTES
+;
+BYTES=@bytes:12345678
+#$BYTES
+;
+BYTES=@bytes:123456789
+#$BYTES
+;
+BYTES=@bytes:1234567890
+#$BYTES
+;
 PATHS=@paths:..:^.git*,^src/tmp*,^src/haru*,^src/html*,^src/.files*
 #$PATHS
 ;

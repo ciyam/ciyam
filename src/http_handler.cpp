@@ -658,8 +658,9 @@ void parse_header_info( const vector< string >& header_lines, map< string, strin
    }
 }
 
-void parse_query_info( const string& http_qry_info,
- map< string, string >& params, string& uuid, string& access, string& device, string& session,
+void parse_query_info(
+ const string& http_qry_info, map< string, string >& params,
+ string& user, string& uuid, string& access, string& device, string& session,
  string& error, bool& is_json_output, bool& is_text_output, bool& is_verbose, bool& has_format_parameter )
 {
    if( !http_qry_info.empty( ) )
@@ -682,6 +683,9 @@ void parse_query_info( const string& http_qry_info,
             if( error.empty( ) )
                has_format_parameter = true;
          }
+
+         if( params.count( c_query_param_name_user ) )
+            user = params[ c_query_param_name_user ];
 
          if( params.count( c_query_param_name_uuid ) )
             uuid = params[ c_query_param_name_uuid ];
@@ -970,7 +974,8 @@ void http_request_handler::on_start( )
 
          ostringstream osstr;
 
-         string data, uuid, error, header, access, device, response, session, request_id, moved_document, large_file_name;
+         string data, user, uuid, error, header, access, device,
+          response, session, request_id, moved_document, large_file_name;
 
          // NOTE: If document ends in '/' then will
          // automatically append "index.html".
@@ -988,37 +993,9 @@ void http_request_handler::on_start( )
 
          map< string, string > params;
 
-         parse_query_info( http_qry_info, params, uuid, access, device, session,
-          error, is_json_output, is_text_output, is_verbose, has_format_parameter );
-
-         // NOTE: If the "uuid" parameter is provided then
-         // the value is checked for as a session variable
-         // "@uuid" (in any session) - if a matching value
-         // is found it's being treated as a "web session"
-         // with valid credentials.
-         if( error.empty( ) && !uuid.empty( ) )
-         {
-            if( has_any_session_variable( get_special_var_name( e_special_var_uuid ), uuid ) )
-               has_valid_session = true;
-         }
-
-         // NOTE: If "web session" access credentials have been provided
-         // then is checking that a matching web session system variable
-         // exists in order to determine that it is a valid session.
-         if( error.empty( )
-          && !access.empty( ) && !device.empty( ) && !session.empty( )
-          && ( ( access == g_cws_admin_token ) || has_user_info( access ) ) )
-         {
-            string var_prefix( get_special_var_name( e_special_var_web ) + '.' );
-
-            string user_name( ( access == g_cws_admin_token ) ? string( c_admin ) : get_user_name( access ) );
-
-            string check_session( get_system_variable( var_prefix
-             + user_name + '.' + device + '.' + string( c_query_param_name_session ) ) );
-
-            if( session == check_session )
-               has_valid_session = true;
-         }
+         parse_query_info( http_qry_info,
+          params, user, uuid, access, device, session, error,
+          is_json_output, is_text_output, is_verbose, has_format_parameter );
 
          if( error.empty( )
           && header_info.count( c_http_content_length_header ) )
@@ -1114,8 +1091,9 @@ void http_request_handler::on_start( )
                 http_verb, http_document, http_protocol, http_qry_info, request_type );
 
                if( !http_qry_info.empty( ) )
-                  parse_query_info( http_qry_info, params, uuid, access, device, session,
-                   error, is_json_output, is_text_output, is_verbose, has_format_parameter );
+                  parse_query_info( http_qry_info,
+                   params, user, uuid, access, device, session, error,
+                   is_json_output, is_text_output, is_verbose, has_format_parameter );
 
                pos = data.find( "\n\n" );
 
@@ -1159,6 +1137,53 @@ void http_request_handler::on_start( )
          date_time now( date_time::standard( ) );
 
          string formatted_dtm( format_date_time( now ) );
+
+         // NOTE: If both a "user" and "uuid" parameter have been
+         // provided then verifies that one session has a "@uuid"
+         // session variable matching the "uuid" value along with
+         // an "@irc_user" session variable for this same session
+         // that matches the "user" value. If both conditions are
+         // met then handle the request as though it was provided
+         // by a valid "web session".
+         if( error.empty( ) && !user.empty( ) && !uuid.empty( ) )
+         {
+            vector< string > identities;
+
+            if( num_have_session_variable(
+             get_special_var_name( e_special_var_uuid ), uuid, &identities ) == 1 )
+            {
+               string irc_user( get_session_variable(
+                get_special_var_name( e_special_var_irc_user ), from_string< size_t >( identities[ 0 ] ) ) );
+
+               if( user == irc_user )
+                  has_valid_session = true;
+            }
+         }
+
+         // NOTE: Forgets the "user" and "uuid" values if were not valid.
+         if( !has_valid_session && ( !uuid.empty( ) || !user.empty( ) ) )
+         {
+            user.erase( );
+            uuid.erase( );
+         }
+
+         // NOTE: If "web session" access credentials have been provided
+         // then is checking that a matching web session system variable
+         // exists in order to determine that it is a valid session.
+         if( error.empty( )
+          && !access.empty( ) && !device.empty( ) && !session.empty( )
+          && ( ( access == g_cws_admin_token ) || has_user_info( access ) ) )
+         {
+            string var_prefix( get_special_var_name( e_special_var_web ) + '.' );
+
+            string user_name( ( access == g_cws_admin_token ) ? string( c_admin ) : get_user_name( access ) );
+
+            string check_session( get_system_variable( var_prefix
+             + user_name + '.' + device + '.' + string( c_query_param_name_session ) ) );
+
+            if( session == check_session )
+               has_valid_session = true;
+         }
 
          if( !data.empty( ) )
          {
@@ -1321,8 +1346,11 @@ void http_request_handler::on_start( )
 
                         if( has_valid_session )
                         {
-                           string user_name( ( access == g_cws_admin_token )
-                            ? string( c_admin ) : get_user_name( access ) );
+                           string user_name( user );
+
+                           if( user_name.empty( ) )
+                              user_name = ( access == g_cws_admin_token )
+                               ? string( c_admin ) : get_user_name( access );
 
                            string web_user_files( g_html_dir + '/' + string( c_user_files_dir ) );
 
