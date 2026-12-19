@@ -12,7 +12,7 @@ Needs Node.js 22.12 or later.
     npm install
     npm start
 
-Electron's own files are fetched the first time it starts. `npm start -- --node=<address>` opens that node without asking (and
+Electron's own files are fetched by `npm install`. `npm start -- --node=<address>` opens that node without asking (and
 keeps it); `--user-data-dir=<folder>` keeps the app's data there instead of its usual place.
 
 **CIYAM > Change node...** goes back to the first page.

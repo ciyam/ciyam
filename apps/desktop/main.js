@@ -9,13 +9,16 @@
 
 "use strict";
 
-const { app, net, Menu, shell, dialog, ipcMain, session, BrowserWindow, desktopCapturer } = require( "electron" );
+const { app, Menu, shell, dialog, ipcMain, session, BrowserWindow, desktopCapturer } = require( "electron" );
 const fs = require( "fs" );
 const path = require( "path" );
 
 // NOTE: Its own storage, apart from any browser's - so to the node it is a new device, signed in once with the PIN as a new browser
 // is. Each node is an origin of its own in it, with its own saved accounts.
 const c_partition = "persist:ciyam";
+
+// NOTE: The first page's own storage, apart from the node's - nothing it may be allowed.
+const c_start_partition = "ciyam-start";
 
 // NOTE: The page a node opens on, and how long it has to answer when it is first chosen.
 const c_home_page = "/home.html";
@@ -29,8 +32,10 @@ const c_allowed_permissions = [ "media", "fullscreen", "notifications", "display
 // NOTE: The most screens and windows offered to share - each a button.
 const c_most_shared_sources = 8;
 
-const c_web_preferences = { partition: c_partition, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true,
- backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required" };
+// NOTE: Spelling checked by the system's own on Windows and macOS; on Linux Electron would fetch its dictionaries from elsewhere, so
+// none there - nothing is asked of anywhere but the node.
+const c_web_preferences = { partition: c_partition, contextIsolation: true, sandbox: true, nodeIntegration: false,
+ spellcheck: ( process.platform !== "linux" ), backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required" };
 
 var g_node = "";
 var g_window = null;
@@ -128,7 +133,12 @@ async function node_answers( node )
 
    try
    {
-      var response = await session.fromPartition( c_partition ).fetch( node + c_home_page, { signal: stop.signal, cache: "no-store" } );
+      var response = await session.fromPartition( c_partition ).fetch( node + c_home_page,
+       { signal: stop.signal, cache: "no-store", redirect: "manual" } );
+
+      // NOTE: Sent on elsewhere - the window would be kept from following it, and show nothing.
+      if( ( response.type === "opaqueredirect" ) || ( ( response.status >= 300 ) && ( response.status < 400 ) ) )
+         return "That address sends you on to another - give that one instead.";
 
       return response.ok ? "" : ( "That address answered, but not as a node (" + response.status + ")." );
    }
@@ -167,6 +177,13 @@ function guard_contents( contents )
          event.preventDefault( );
    } );
 
+   // NOTE: A frame in a page (the console's drawer) kept to the node too - the page itself is "will-navigate"'s.
+   contents.on( "will-frame-navigate", function( event )
+   {
+      if( !event.isMainFrame && !is_node_url( event.url ) )
+         event.preventDefault( );
+   } );
+
    contents.setWindowOpenHandler( function( details )
    {
       if( is_node_url( details.url ) )
@@ -188,6 +205,9 @@ function guard_contents( contents )
 function guard_session( )
 {
    var node_session = session.fromPartition( c_partition );
+
+   session.fromPartition( c_start_partition ).setPermissionRequestHandler( function( contents, permission, callback ) { callback( false ); } );
+   session.fromPartition( c_start_partition ).setPermissionCheckHandler( function( ) { return false; } );
 
    node_session.setPermissionRequestHandler( function( contents, permission, callback, details )
    {
@@ -273,8 +293,8 @@ function open_start_window( node, said )
    }
 
    g_start_window = new BrowserWindow( { width: 520, height: 420, resizable: false, title: "CIYAM", icon: app_icon( ),
-    autoHideMenuBar: true, show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false,
-    preload: path.join( __dirname, "start_preload.js" ) } } );
+    autoHideMenuBar: true, show: false, webPreferences: { partition: c_start_partition, contextIsolation: true, sandbox: true,
+    nodeIntegration: false, preload: path.join( __dirname, "start_preload.js" ) } } );
 
    g_start_window.webContents.on( "will-navigate", function( event ) { event.preventDefault( ); } );
    g_start_window.webContents.setWindowOpenHandler( function( ) { return { action: "deny" }; } );
@@ -303,7 +323,14 @@ function open_node_window( )
 
    g_window.once( "ready-to-show", function( ) { g_window.show( ); } );
 
-   g_window.on( "closed", function( ) { g_window = null; } );
+   // NOTE: Only if it is still the window - one closed as another replaces it ("choose_node( )") leaves the new one be.
+   var mine = g_window;
+
+   g_window.on( "closed", function( )
+   {
+      if( g_window === mine )
+         g_window = null;
+   } );
 
    g_window.webContents.on( "did-fail-load", function( event, code, description, url, is_main_frame )
    {
@@ -333,6 +360,10 @@ async function choose_node( event, text )
       return "That isn't a node's address - it looks like \"node.example.org\".";
 
    var said = await node_answers( node );
+
+   // NOTE: The first page closed while the node was asked - nothing to open it for.
+   if( g_start_window === null )
+      return "";
 
    if( said !== "" )
       return said;
