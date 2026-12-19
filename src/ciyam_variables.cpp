@@ -143,6 +143,7 @@ constexpr const char* c_special_variable_version = "@version";
 constexpr const char* c_special_variable_waiting = "@waiting";
 constexpr const char* c_special_variable_executed = "@executed";
 constexpr const char* c_special_variable_identity = "@identity";
+constexpr const char* c_special_variable_irc_user = "@irc_user";
 constexpr const char* c_special_variable_key_info = "@key_info";
 constexpr const char* c_special_variable_notifier = "@notifier";
 constexpr const char* c_special_variable_peer_hub = "@peer_hub";
@@ -561,6 +562,7 @@ void init_special_variable_names( )
       g_special_variable_names.push_back( c_special_variable_waiting );
       g_special_variable_names.push_back( c_special_variable_executed );
       g_special_variable_names.push_back( c_special_variable_identity );
+      g_special_variable_names.push_back( c_special_variable_irc_user );
       g_special_variable_names.push_back( c_special_variable_key_info );
       g_special_variable_names.push_back( c_special_variable_notifier );
       g_special_variable_names.push_back( c_special_variable_peer_hub );
