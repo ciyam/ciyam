@@ -402,6 +402,8 @@ TEST=@filename:⚠️
 ⚠️
 TEST=@filename:file.text
 file.txt
+TEST=@filename:~file.text
+"~file.txt"
 TEST=@filename:a file.text
 "a file.txt"
 TEST=@filename:ouch"rm -f *
@@ -652,7 +654,6 @@ CIYAM_FISSILE: 1
 123.5 MB
 1.2 GB
 apps
-apps/desktop
 docker
 docs
 pics

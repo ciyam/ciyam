@@ -413,6 +413,9 @@ TEST=@filename:⚠️
 #TEST=@filename:file.text
 TEST=@filename:file.txt
 #$TEST
+#TEST=@filename:~file.text
+TEST=@filename:~file.txt
+#$TEST
 #TEST=@filename:a file.text
 TEST=@filename:a file.txt
 #$TEST
@@ -575,7 +578,7 @@ BYTES=@bytes:123456789
 BYTES=@bytes:1234567890
 #$BYTES
 ;
-PATHS=@paths:..:^.git*,^src/tmp*,^src/haru*,^src/html*,^src/.files*
+PATHS=@paths:..:^.git*,^apps/desktop*,^src/tmp*,^src/haru*,^src/html*,^src/.files*
 #$PATHS
 ;
 #[test*.jpg]
