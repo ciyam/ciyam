@@ -392,17 +392,18 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                               FILE_DEST=%EDIT_MSG_CONTENT:2%
                               FILE_TEXT=%EDIT_MSG_CONTENT:3%
 
-                              EDIT_MSG_CONTENT=$EDIT_MSG_PREFIX$WARN_EMOJI $FILE_DEST ($FILE_SIZE)
-
-                              @ifdef $FILE_TEXT
-                                 EDIT_MSG_CONTENT=$EDIT_MSG_CONTENT\n$FILE_TEXT
-                              @endif
+                              FILE_DEST=@filename:$FILE_DEST
 
                               IS_IMAGE_FILE=
 
                               POS=@strpos:.:$FILE_DEST
 
-                              @ifdef $POS
+                              @ifndef $POS
+                              @{
+                                 EDIT_UNIX_UNIQUE=
+                                 #(unexpected missing file extension)
+                              @}
+                              @else
                               @{
                                  FILE_EXT=@substr:$POS+1:$FILE_DEST
 
@@ -415,17 +416,39 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                  @elif "$FILE_EXT" = "png"
                                     IS_IMAGE_FILE=1
                                  @endif
+
+                                 ~curl -s "$CIYAM_PROTOCOL://$CIYAM_HOST_NAME:$CIYAM_HOST_PORT/(0)/$EDIT_MSG_OWNER/$FILE_SRC?user=$USER&uuid=$SESSION_UUID" > $TEMP_DIRECTORY/$USER.file.tmp
+
+                                 CHECK_FILE=@files:$TEMP_DIRECTORY:$USER.file.tmp
+
+                                 @ifndef $CHECK_FILE
+                                    EDIT_UNIX_UNIQUE=
+                                 @else
+                                 @{
+                                    @ifdef $IS_IMAGE_FILE
+                                       ~display $TEMP_DIRECTORY/$USER.file.tmp &
+                                    @endif
+
+                                    :$FILE_DEST
+                                    &Enter File Name: :FILE_DEST=
+
+                                    @ifdef $FILE_DEST
+                                    @{
+                                       ~mv $TEMP_DIRECTORY/$USER.file.tmp $FILE_DEST
+
+                                       FILE_DEST_PATH=@fullpath:$FILE_DEST
+                                       ~ln -f -s "$FILE_DEST_PATH" $TEMP_DIRECTORY/$FILE_SRC
+                                    @}
+                                    @endif
+
+                                    EDIT_MSG_CONTENT=$EDIT_MSG_PREFIX$WARN_EMOJI $FILE_DEST ($FILE_SIZE)
+
+                                    @ifdef $FILE_TEXT
+                                       EDIT_MSG_CONTENT=$EDIT_MSG_CONTENT\n$FILE_TEXT
+                                    @endif
+                                 @}
+                                 @endif
                               @}
-                              @endif
-
-                              CHECK_FILE=@files:.:$FILE_DEST
-
-                              @ifndef $CHECK_FILE
-                                 ~curl -s "$CIYAM_PROTOCOL://$CIYAM_HOST_NAME:$CIYAM_HOST_PORT/(0)/$EDIT_MSG_OWNER/$FILE_SRC?user=$USER&uuid=$SESSION_UUID" > "$FILE_DEST"
-                              @endif
-
-                              @ifdef $IS_IMAGE_FILE
-                                 ~display "$FILE_DEST" &
                               @endif
                            @}
                            @endif
@@ -486,6 +509,8 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                  FILE_SIZE=@bytes:%MESSAGE:1%
                                  FILE_DEST=%MESSAGE:2%
                                  FILE_TEXT=%MESSAGE:3%
+
+                                 FILE_DEST=@filename:$FILE_DEST
 
                                  EDIT_MSG_CONTENT=$EDIT_MSG_PREFIX$FILE_DEST ($FILE_SIZE)
 
@@ -626,23 +651,46 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                  SALT=@file:~xxd -l 16 -p "$TEMP_DIRECTORY/$USER.file.tmp"
                                  HCHK=@file:~xxd -s -16 -p "$TEMP_DIRECTORY/$USER.file.tmp"
 
-                                 ~dd if=$TEMP_DIRECTORY/$USER.file.tmp "of=$FILE_DEST" bs=1 skip=16 status=none
-                                 ~truncate -s -16 "$FILE_DEST"
+                                 ~dd if=$TEMP_DIRECTORY/$USER.file.tmp of=$TEMP_DIRECTORY/$USER.file.dat bs=1 skip=16 status=none
+                                 ~truncate -s -16 $TEMP_DIRECTORY/$USER.file.dat
 
-                                 ~rm $TEMP_DIRECTORY/$USER.file.tmp
+                                 ~mv $TEMP_DIRECTORY/$USER.file.dat $TEMP_DIRECTORY/$USER.file.tmp
 
-                                 HMAC=@hmac256:mac$MKEY$SALT:@$FILE_DEST
+                                 HMAC=@hmac256:mac$MKEY$SALT:@$TEMP_DIRECTORY/$USER.file.tmp
 
                                  POS=@strpos:$HCHK:$HMAC
 
                                  @ifneq "$POS" "0"
+                                 @{
+                                    ~rm $TEMP_DIRECTORY/$USER.file.tmp
                                     ERROR=Encrypted file content was found to be invalid.
+                                 @}
                                  @else
                                  @{
-                                    CIYAM_DUMMY_VARIABLE=@crypt:cc $MKEY$SALT:$FILE_DEST
+                                    CIYAM_DUMMY_VARIABLE=@crypt:cc $MKEY$SALT:$TEMP_DIRECTORY/$USER.file.tmp
 
                                     @ifdef $IS_IMAGE_FILE
-                                       ~display "$FILE_DEST" &
+                                       ~display $TEMP_DIRECTORY/$USER.file.tmp &
+                                    @endif
+
+                                    :$FILE_DEST
+                                    &Enter File Name: :FILE_DEST=
+
+                                    @ifndef $FILE_DEST
+                                       ~rm $TEMP_DIRECTORY/$USER.file.tmp
+                                    @else
+                                    @{
+                                       ~mv $TEMP_DIRECTORY/$USER.file.tmp $FILE_DEST
+
+                                       FILE_DEST_PATH=@fullpath:$FILE_DEST
+                                       ~ln -f -s "$FILE_DEST_PATH" $TEMP_DIRECTORY/$FILE_SRC
+
+                                       EDIT_MSG_CONTENT=$FILE_DEST ($FILE_SIZE)
+
+                                       @ifdef $FILE_TEXT
+                                          EDIT_MSG_CONTENT=$EDIT_MSG_CONTENT\n$FILE_TEXT
+                                       @endif
+                                    @}
                                     @endif
                                  @}
                                  @endif
@@ -819,11 +867,13 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                            MESSAGE=
 
                            @ifndef $IS_ENCRYPTED_PREFIX
+                           @{
                               @ifndef $IS_PRIVATE
                                  EDIT_MSG_PREFIX=$NORMAL_CRYPT_PREFIX_DECODED
                               @else
                                  EDIT_MSG_PREFIX=$PRIVATE_CRYPT_PREFIX_DECODED
                               @endif
+                           @}
                            @endif
                         @}
                         @endif
@@ -970,8 +1020,10 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             @else
             @{
                ROOM=$OUTPUT
+
                POS=@strpos:-:$ROOM
                NEW_ROOM_NAME=$NAME
+
                @ifdef $POS
                @{
                   JOIN_TOKEN=@substr:$POS+1:$ROOM
@@ -1046,9 +1098,12 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
          @elif "$CIYAM_KEY_PRESSED" = "r"
          @{
             OLD_ROOM=$ROOM
+
             SHOW_CHANGED=
             PINNED_LAST_MSG_UNIX=
+
             &Enter Room No: :ROOM=
+
             @ifndef $ROOM
                ROOM=$OLD_ROOM
             @elif "$ROOM" = "~"
@@ -1092,6 +1147,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             @endif
 
             FIRST=@substr:0,1:$ROOM
+
             @ifeq "$FIRST" "~"
             @{
                PREFIX=~
@@ -1130,6 +1186,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             @else
             @{
                KEY_SUFFIX=
+
                @ifndef $PREFIX
                @{
                   @ifdef $ROOM_KEY_ID
@@ -1137,6 +1194,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                   @endif
                @}
                @endif
+
                .run_script !irc_join "@name=$USER,@room=$PREFIX$ROOM$KEY_SUFFIX"
                @ifdef $PREFIX
                   ROOM=$ENTRANCE_ROOM
@@ -1152,9 +1210,11 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             @else
             @{
                FIRST=@substr:0,1:$ROOM
+
                @ifeq "$FIRST" "~"
                   ROOM=$ENTRANCE_ROOM
                @endif
+
                @ifneq "$ROOM" "$OLD_ROOM"
                @{
                   MESSAGE_LINES=
@@ -1170,6 +1230,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 
                LAST_MSG_UNIX=
                LAST_START_POINT=@files:$LOCAL_FILES_DIR:.irc_%USER%_%ROOM%
+
                @ifdef $LAST_START_POINT
                @{
                   START_POINT_INFO=@file:$LOCAL_FILES_DIR/.irc_%USER%_%ROOM%
@@ -1185,6 +1246,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                @endif
             @}
             @endif
+
             @ifeq "$ROOM" "$ENTRANCE_ROOM"
                FORCE_OUTPUT=1
             @endif
@@ -1206,6 +1268,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                      @if $LEN #< $ROOM_LEN
                         INV_ROOM=@padlen:$ROOM_LEN,0:$INV_ROOM
                      @endif
+
                      .run_script !irc_add_room @name=%INV_ROOM%_%DUMMY_JOIN_UUID%_$RESTRICT
                      @ifdef $ERROR
                         ERROR=
@@ -1569,6 +1632,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
       @if "$POS" #> 0
       @{
          CHECK_USER_NAME=@substr:0,$POS:$USER_NAME
+
          POS=@strpos:@:$USER_NAME
          @ifdef $POS
             USER_NAME=@substr:$POS+1:$USER_NAME
@@ -1594,6 +1658,9 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             PREFIX_LINE=@substr:0,$POS:$DECODED_MESSAGE
 
             PREFIX_LINE=@substr:2:$PREFIX_LINE
+
+            FILE_SRC=$PREFIX_LINE
+
             PREFIX_LINE=@strlit:$FILE_EMOJI$SP
 
             DECODED_MESSAGE=@substr:$POS+1:$DECODED_MESSAGE
@@ -1647,6 +1714,16 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                FILE_DEST=%DECODED_MESSAGE:2%
                FILE_TEXT=%DECODED_MESSAGE:3%
 
+               FILE_DEST=@filename:$FILE_DEST
+
+               CHECK_FILE=@files:$TEMP_DIRECTORY:$FILE_SRC
+
+               @ifdef $CHECK_FILE
+                  FILE_DEST=@fullpath:$TEMP_DIRECTORY/$FILE_SRC
+               @endif
+
+               FILE_DEST=@filename:$FILE_DEST
+
                DECODED_MESSAGE=$FILE_DEST ($FILE_SIZE)
 
                @ifdef $FILE_TEXT
@@ -1688,10 +1765,23 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 
                @ifdef $POS
                @{
+                  FILE_SRC=@substr:0,$POS:$DECODED_MESSAGE
                   DECODED_MESSAGE=@substr:$POS:$DECODED_MESSAGE
+
                   FILE_SIZE=@bytes:%DECODED_MESSAGE:1%
                   FILE_NAME=%DECODED_MESSAGE:2%
                   FILE_TEXT=%DECODED_MESSAGE:3%
+
+                  FILE_SRC=@substr:2:$FILE_SRC
+                  FILE_DEST=$TEMP_DIRECTORY/$FILE_SRC
+
+                  CHECK_FILE=@files:$TEMP_DIRECTORY:$FILE_SRC
+
+                  @ifdef $CHECK_FILE
+                     FILE_NAME=@fullpath:$FILE_DEST
+                  @endif
+
+                  FILE_NAME=@filename:$FILE_NAME
 
                   DECODED_MESSAGE=  $FILE_NAME ($FILE_SIZE)
                   @ifdef $FILE_TEXT
