@@ -4279,10 +4279,10 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                               }
 
                               // NOTE: A name containing spaces, single
-                              // quotes or ampersands is double quoted.
+                              // quotes or "specials" is double quoted.
                               // If the name is only comprised of these
                               // characters then it will be erased.
-                              if( str.find_first_of( " '&" ) != string::npos )
+                              if( str.find_first_of( " '&~" ) != string::npos )
                               {
                                  // NOTE: While a name is surrounded by single
                                  // quote characters will first remove these.
@@ -4290,7 +4290,7 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                                   && ( ( str[ 0 ] == '\'' ) && ( str[ str.length( ) - 1 ] == '\'' ) ) )
                                     str = str.substr( 1, str.length( ) - 2 );
 
-                                 if( str.find_first_not_of( " '&" ) == string::npos )
+                                 if( str.find_first_not_of( " '&~" ) == string::npos )
                                     str.erase( );
 
                                  if( !str.empty( ) )
