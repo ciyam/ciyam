@@ -4,12 +4,13 @@
 // in the root project directory or http://www.opensource.org/licenses/mit-license.php.
 
 // NOTE: The desktop app - a node's own pages, unchanged, in a window of their own. Everything it adds is here, in the main process:
-// which node (asked the first time, "start.html"), links kept to it, what its pages may be allowed and sharing the screen. The pages
-// get no Node at all and no preload; only the app's own first page has one ("start_preload.js").
+// which node (asked the first time, "start.html"), links kept to it, what its pages may be allowed, sharing the screen, and staying
+// open in the tray until Quit, which signs out. The pages get no Node at all and no preload; only the app's own first page has one
+// ("start_preload.js").
 
 "use strict";
 
-const { app, Menu, shell, dialog, ipcMain, session, BrowserWindow, desktopCapturer } = require( "electron" );
+const { app, Menu, Tray, shell, dialog, ipcMain, session, nativeImage, BrowserWindow, desktopCapturer } = require( "electron" );
 const fs = require( "fs" );
 const path = require( "path" );
 
@@ -32,37 +33,65 @@ const c_allowed_permissions = [ "media", "fullscreen", "notifications", "display
 // NOTE: The most screens and windows offered to share - each a button.
 const c_most_shared_sources = 8;
 
+// NOTE: The tray's icon in pixels, scaled by the system to its own; and the longest Quit waits for the node's page to sign out - the
+// chat's own sign out waits up to six seconds behind requests already queued ("c_sign_out_wait_ms").
+const c_quit_wait_ms = 8000;
+const c_tray_icon_size = 32;
+
 // NOTE: Spelling checked by the system's own on Windows and macOS; on Linux Electron would fetch its dictionaries from elsewhere, so
 // none there - nothing is asked of anywhere but the node.
 const c_web_preferences = { partition: c_partition, contextIsolation: true, sandbox: true, nodeIntegration: false,
  spellcheck: ( process.platform !== "linux" ), backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required" };
 
 var g_node = "";
+var g_tray = null;
 var g_window = null;
+var g_quitting = false;
+var g_quit_ready = false;
 var g_start_window = null;
 
-// NOTE: The app's settings, kept where Electron keeps its data for it - only the node chosen, for now.
+// NOTE: The app's settings, kept where Electron keeps its data for it - the node chosen ("node"), whether closing the window keeps
+// it running in the tray ("close_to_tray", unless turned off) and whether that has been said ("tray_told").
 function config_path( )
 {
    return path.join( app.getPath( "userData" ), "config.json" );
 }
 
-function read_node( )
+function read_config( )
 {
    try
    {
-      return node_origin( JSON.parse( fs.readFileSync( config_path( ), "utf8" ) ).node );
+      var config = JSON.parse( fs.readFileSync( config_path( ), "utf8" ) );
+
+      return ( config && ( typeof config === "object" ) ) ? config : { };
    }
    catch( e )
    {
-      return "";
+      return { };
    }
+}
+
+function write_config( changes )
+{
+   var config = Object.assign( read_config( ), changes );
+
+   fs.mkdirSync( path.dirname( config_path( ) ), { recursive: true } );
+   fs.writeFileSync( config_path( ), JSON.stringify( config, null, 3 ) + "\n" );
+}
+
+function read_node( )
+{
+   return node_origin( read_config( ).node );
 }
 
 function write_node( node )
 {
-   fs.mkdirSync( path.dirname( config_path( ) ), { recursive: true } );
-   fs.writeFileSync( config_path( ), JSON.stringify( { node: node }, null, 3 ) + "\n" );
+   write_config( { node: node } );
+}
+
+function closes_to_tray( )
+{
+   return read_config( ).close_to_tray !== false;
 }
 
 function is_local_host( host )
@@ -326,6 +355,18 @@ function open_node_window( )
    // NOTE: Only if it is still the window - one closed as another replaces it ("choose_node( )") leaves the new one be.
    var mine = g_window;
 
+   g_window.on( "close", function( event )
+   {
+      close_window( event, mine );
+   } );
+
+   // NOTE: The tray's tip is the page's title, which counts what waits in the chat.
+   g_window.on( "page-title-updated", function( event, title )
+   {
+      if( ( g_tray !== null ) && ( g_window === mine ) )
+         g_tray.setToolTip( title );
+   } );
+
    g_window.on( "closed", function( )
    {
       if( g_window === mine )
@@ -348,6 +389,105 @@ function open_node_window( )
    g_window.loadURL( g_node + c_home_page );
 }
 
+// NOTE: Run in the node's page, not here - "sign_out_window( )" sends it as text. The rail's own "Sign out": every window on the
+// session told, and the session ended on the node.
+async function page_sign_out( )
+{
+   if( ( typeof apps_sign_out_everywhere === "function" ) && ( typeof ciyam === "object" ) && ( ciyam.sessid !== "" ) )
+      await apps_sign_out_everywhere( );
+}
+
+// NOTE: The node's page in "shown" signed out, if it is signed in - a session left open stays on the node (ISS-039). Waited for no
+// longer than "c_quit_wait_ms".
+function sign_out_window( shown )
+{
+   if( ( shown === null ) || shown.isDestroyed( ) || !is_node_url( shown.webContents.getURL( ) ) )
+      return Promise.resolve( );
+
+   var timer = null;
+
+   var signed_out = shown.webContents.executeJavaScript( "( " + page_sign_out.toString( ) + " )( )" ).catch( function( ) { } );
+   var waited = new Promise( function( done ) { timer = setTimeout( done, c_quit_wait_ms ); } );
+
+   return Promise.race( [ signed_out, waited ] ).finally( function( ) { clearTimeout( timer ); } );
+}
+
+// NOTE: However Quit is asked for - the menu, the tray, "--quit", closing with the tray turned off - the node's page signs out
+// first, out of sight, then the app quits.
+function before_quit( event )
+{
+   if( g_quit_ready )
+      return;
+
+   event.preventDefault( );
+
+   if( g_quitting )
+      return;
+
+   g_quitting = true;
+
+   BrowserWindow.getAllWindows( ).forEach( function( shown ) { shown.hide( ); } );
+
+   if( g_tray !== null )
+      g_tray.destroy( );
+
+   g_tray = null;
+
+   sign_out_window( g_window ).then( function( )
+   {
+      g_quit_ready = true;
+
+      app.quit( );
+   } );
+}
+
+// NOTE: Closing the node's window keeps the app running in the tray, so calls and messages still reach the desktop - unless that
+// is turned off, when it quits as Quit does. The first time, it says so, with the choice to quit on closing instead.
+function close_window( event, closing )
+{
+   if( g_quitting )
+      return;
+
+   event.preventDefault( );
+
+   if( ( g_tray === null ) || !closes_to_tray( ) )
+   {
+      app.quit( );
+
+      return;
+   }
+
+   closing.hide( );
+
+   if( !read_config( ).tray_told )
+      tell_tray( );
+}
+
+async function tell_tray( )
+{
+   write_config( { tray_told: true } );
+
+   var chosen = await dialog.showMessageBox( { type: "info", title: "CIYAM", message: "CIYAM is still running in the tray.",
+    detail: "Calls and messages still reach you. Quit from the tray to sign out.", buttons: [ "Keep running", "Quit on close" ],
+    defaultId: 0, cancelId: 0, noLink: true } );
+
+   if( chosen.response === 1 )
+   {
+      write_config( { close_to_tray: false } );
+
+      build_menus( );
+
+      app.quit( );
+   }
+}
+
+function toggle_close_to_tray( item )
+{
+   write_config( { close_to_tray: item.checked, tray_told: true } );
+
+   build_menus( );
+}
+
 // NOTE: From the first page - the node typed checked, kept and opened; "" if it was, else what to say there.
 async function choose_node( event, text )
 {
@@ -368,11 +508,17 @@ async function choose_node( event, text )
    if( said !== "" )
       return said;
 
+   // NOTE: Signed out of the node left first, as Quit does - while "g_node" is still that node.
+   await sign_out_window( g_window );
+
+   if( g_start_window === null )
+      return "";
+
    g_node = node;
 
    write_node( node );
 
-   if( g_window !== null )
+   if( ( g_window !== null ) && !g_window.isDestroyed( ) )
       g_window.destroy( );
 
    open_node_window( );
@@ -387,23 +533,79 @@ function change_node( )
    open_start_window( g_node, "" );
 }
 
-function build_menu( )
+// NOTE: The app's own items - in its menu and the tray's alike.
+function app_items( in_tray )
+{
+   return [ { label: "Change node…", click: change_node },
+    { label: "Keep running when closed", type: "checkbox", checked: closes_to_tray( ), click: toggle_close_to_tray },
+    { type: "separator" }, { label: "Quit", accelerator: in_tray ? undefined : "CmdOrCtrl+Q", click: function( ) { app.quit( ); } } ];
+}
+
+// NOTE: Built again whenever "Keep running when closed" changes, so each shows it as it is.
+function build_menus( )
 {
    Menu.setApplicationMenu( Menu.buildFromTemplate( [
-      { label: "CIYAM", submenu: [ { label: "Change node…", click: change_node }, { type: "separator" }, { role: "quit" } ] },
+      { label: "CIYAM", submenu: app_items( false ) },
       { role: "editMenu" },
       { label: "View", submenu: [ { role: "reload" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" },
        { type: "separator" }, { role: "togglefullscreen" }, { role: "toggleDevTools" } ] } ] ) );
+
+   if( g_tray !== null )
+      g_tray.setContextMenu( Menu.buildFromTemplate( [ { label: "Show CIYAM", click: show_window }, { type: "separator" } ]
+       .concat( app_items( true ) ) ) );
+}
+
+// NOTE: On Linux the tray is an AppIndicator - Ubuntu and Mint show one, a plain GNOME may not, so the first close says how to get the
+// window back ("tell_tray( )"): starting the app again shows it. A click shows the window where the system passes one on.
+function build_tray( )
+{
+   var icon = app_icon( );
+
+   if( icon === undefined )
+      return;
+
+   try
+   {
+      g_tray = new Tray( nativeImage.createFromPath( icon ).resize( { width: c_tray_icon_size, height: c_tray_icon_size } ) );
+   }
+   catch( e )
+   {
+      g_tray = null;
+
+      return;
+   }
+
+   g_tray.setToolTip( "CIYAM" );
+
+   g_tray.on( "click", show_window );
+}
+
+// NOTE: Started again, the first window is shown - or with "--quit", the app quits, signing out (from a script, or where there is no
+// tray to quit from).
+function second_instance( event, argv )
+{
+   if( argv.includes( "--quit" ) )
+      app.quit( );
+   else
+      show_window( );
 }
 
 // NOTE: "--user-data-dir=<folder>" keeps the app's data there instead (the suites, one fresh each); "--node=<address>" opens that
-// node without asking, and keeps it.
+// node without asking, and keeps it; "--quit" quits one running, and is all it does.
 function start( )
 {
+   if( app.commandLine.hasSwitch( "quit" ) )
+   {
+      app.quit( );
+
+      return;
+   }
+
    if( process.platform === "win32" )
       app.setAppUserModelId( "org.ciyam.desktop" );
 
-   build_menu( );
+   build_tray( );
+   build_menus( );
    guard_session( );
 
    ipcMain.handle( "choose_node", choose_node );
@@ -432,7 +634,8 @@ if( !app.requestSingleInstanceLock( ) )
    app.quit( );
 else
 {
-   app.on( "second-instance", show_window );
+   app.on( "before-quit", before_quit );
+   app.on( "second-instance", second_instance );
 
    app.on( "window-all-closed", function( ) { app.quit( ); } );
 

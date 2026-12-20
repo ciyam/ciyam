@@ -41,9 +41,14 @@ helper up itself.
 - **A new device** - the app keeps its own storage, apart from any browser's, so to the node it is a new device: sign in once with
   the PIN and password, as in a new browser. Encrypted messages need the keys brought across: on **My account**, **Add another
   device**, answered from a browser or phone that has them.
-- **Its data** - the node chosen and the pages' storage - is kept in `~/.config/CIYAM` on Linux and `%APPDATA%\CIYAM` on Windows.
+- **Closing the window** keeps the app running in the tray, so calls and messages still reach you; the first time, it says so.
+  **Keep running when closed** (in the CIYAM menu and the tray's) turns it off. Where the desktop shows no tray, starting the
+  app again brings the window back.
+- **Quit** (the CIYAM menu, the tray, or `--quit` given to another start) signs out first, so the session doesn't stay open on
+  the node, then quits. Changing node signs out of the old one.
+- **Its data** - the node chosen, the settings and the pages' storage - is kept in `~/.config/CIYAM` on Linux and
+  `%APPDATA%\CIYAM` on Windows.
 
 ## Not yet
 
-- Closing to the tray, and Quit signing out.
 - The `.deb` - its build steps will be added here.
