@@ -170,6 +170,7 @@ constexpr const char* c_function_entropy = "entropy";
 constexpr const char* c_function_hmac256 = "hmac256";
 constexpr const char* c_function_reverse = "reverse";
 constexpr const char* c_function_duration = "duration";
+constexpr const char* c_function_filename = "filename";
 constexpr const char* c_function_fullpath = "fullpath";
 constexpr const char* c_function_password = "password";
 constexpr const char* c_function_set_sort = "set_sort";
@@ -4240,6 +4241,65 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
 
                               str = format_duration( val, extra );
                            }
+                           else if( lhs == c_function_filename )
+                           {
+                              bool has_utf = false;
+
+                              try
+                              {
+                                 str.erase( 0, pos + 1 );
+
+                                 pos = str.rfind( '/' );
+
+                                 if( pos != string::npos )
+                                    str.erase( 0, pos + 1 );
+
+                                 if( !str.empty( ) )
+                                    str = valid_file_name( str, &has_utf, false, false );
+
+                                 // NOTE: Further constraints are to ensure
+                                 // a file name does not include the parent
+                                 // directory, include spaces that are just
+                                 // a single separator or is a hidden file.
+                                 while( str.find( ".." ) != string::npos )
+                                    replace( str, "..", "" );
+
+                                 while( str.find( "  " ) != string::npos )
+                                    replace( str, "  ", " " );
+
+                                 while( !str.empty( ) && ( str[ 0 ] == ' ' ) )
+                                    str.erase( 0, 1 );
+
+                                 while( !str.empty( ) && ( str[ 0 ] == '.' ) )
+                                    str.erase( 0, 1 );
+                              }
+                              catch( ... )
+                              {
+                                 str.erase( );
+                              }
+
+                              // NOTE: A name containing spaces, single
+                              // quotes or ampersands is double quoted.
+                              // If the name is only comprised of these
+                              // characters then it will be erased.
+                              if( str.find_first_of( " '&" ) != string::npos )
+                              {
+                                 // NOTE: While a name is surrounded by single
+                                 // quote characters will first remove these.
+                                 while( ( str.length( ) > 1 )
+                                  && ( ( str[ 0 ] == '\'' ) && ( str[ str.length( ) - 1 ] == '\'' ) ) )
+                                    str = str.substr( 1, str.length( ) - 2 );
+
+                                 if( str.find_first_not_of( " '&" ) == string::npos )
+                                    str.erase( );
+
+                                 if( !str.empty( ) )
+                                    str = '"' + str + '"';
+                              }
+
+                              if( str.empty( ) )
+                                 str = "BAD";
+                           }
                            else if( lhs == c_function_fullpath )
                            {
                               string abs_path;
@@ -4401,10 +4461,12 @@ void console_command_handler::preprocess_command_and_args( string& str, const st
                if( input_depth
                 && ( assign_env_var_name != c_env_var_error )
                 && ( assign_env_var_name != c_env_var_output )
-                && ( assign_env_var_name != c_env_var_ciyam_fissile ) )
+                && ( assign_env_var_name != c_env_var_ciyam_fissile )
+                && ( assign_env_var_name != c_env_var_ciyam_dummy_variable ) )
                   retain_prior_env_var_value( assign_env_var_name, variables_retaining, variables_prior_values );
 
-               set_environment_variable( assign_env_var_name.c_str( ), str.c_str( ) );
+               if( assign_env_var_name != c_env_var_ciyam_dummy_variable )
+                  set_environment_variable( assign_env_var_name.c_str( ), str.c_str( ) );
 
                if( was_password )
                   clear_key( str );
