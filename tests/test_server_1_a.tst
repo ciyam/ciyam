@@ -378,6 +378,56 @@ This is a test...
 This is a test...
 6f6e650d74776f
 (matched)
+TEST=@filename:'
+BAD
+TEST=@filename:"
+BAD
+TEST=@filename:''
+BAD
+TEST=@filename:""
+BAD
+TEST=@filename:"'"
+BAD
+TEST=@filename:" "
+BAD
+TEST=@filename:"''"
+BAD
+TEST=@filename:"  "
+BAD
+TEST=@filename:'\"'
+BAD
+TEST=@filename:"\""
+BAD
+TEST=@filename:⚠️
+⚠️
+TEST=@filename:file.text
+file.txt
+TEST=@filename:a file.text
+"a file.txt"
+TEST=@filename:ouch"rm -f *
+"ouch'rm -f "
+TEST=@filename:ouch"|rm -f *
+"ouch'rm -f "
+TEST=@filename:ouch"&rm -f *
+"ouch'&rm -f "
+TEST=@filename:ada | bob
+"ada bob"
+TEST=@filename:ada - bob
+"ada - bob"
+TEST=@filename:ada & bob
+"ada & bob"
+TEST=@filename:/etc/passwd
+passwd
+TEST=@filename:.hidden
+hidden
+TEST=@filename:../above
+above
+TEST=@filename:./sneaky/../../above
+above
+$SENSITIVE_VARIABLE abcdefghi
+CIYAM_DUMMY_VARIABLE=$~SENSITIVE_VARIABLE
+$CIYAM_DUMMY_VARIABLE...$SENSITIVE_VARIABLE
+...*********
 @ifeq x y false
 @ifneq x y true
 @ifeq y y true

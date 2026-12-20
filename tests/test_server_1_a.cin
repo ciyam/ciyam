@@ -377,6 +377,83 @@ DECODED=@hexasc:$ENCODED
    #(did not match)
 @endif
 ;
+#TEST=@filename:'
+TEST=@filename:'
+#$TEST
+#TEST=@filename:"
+TEST=@filename:"
+#$TEST
+#TEST=@filename:''
+TEST=@filename:''
+#$TEST
+#TEST=@filename:""
+TEST=@filename:""
+#$TEST
+#TEST=@filename:"'"
+TEST=@filename:"'"
+#$TEST
+#TEST=@filename:" "
+TEST=@filename:" "
+#$TEST
+#TEST=@filename:"''"
+TEST=@filename:"''"
+#$TEST
+#TEST=@filename:"  "
+TEST=@filename:"  "
+#$TEST
+#TEST=@filename:'\\"'
+TEST=@filename:'\\"'
+#$TEST
+#TEST=@filename:"\\""
+TEST=@filename:"\\""
+#$TEST
+#TEST=@filename:⚠️
+TEST=@filename:⚠️
+#$TEST
+#TEST=@filename:file.text
+TEST=@filename:file.txt
+#$TEST
+#TEST=@filename:a file.text
+TEST=@filename:a file.txt
+#$TEST
+#TEST=@filename:ouch"rm -f *
+TEST=@filename:ouch"rm -f *
+#$TEST
+#TEST=@filename:ouch"|rm -f *
+TEST=@filename:ouch"|rm -f *
+#$TEST
+#TEST=@filename:ouch"&rm -f *
+TEST=@filename:ouch"&rm -f *
+#$TEST
+#TEST=@filename:ada | bob
+TEST=@filename:ada | bob
+#$TEST
+#TEST=@filename:ada - bob
+TEST=@filename:ada - bob
+#$TEST
+#TEST=@filename:ada & bob
+TEST=@filename:ada & bob
+#$TEST
+#TEST=@filename:/etc/passwd
+TEST=@filename:/etc/passwd
+#$TEST
+#TEST=@filename:.hidden
+TEST=@filename:.hidden
+#$TEST
+#TEST=@filename:../above
+TEST=@filename:../above
+#$TEST
+#TEST=@filename:./sneaky/../../above
+TEST=@filename:./sneaky/../../above
+#$TEST
+;
+SENSITIVE_VARIABLE=abcdefghi
+#$$SENSITIVE_VARIABLE $SENSITIVE_VARIABLE
+#CIYAM_DUMMY_VARIABLE=$$~SENSITIVE_VARIABLE
+CIYAM_DUMMY_VARIABLE=$~SENSITIVE_VARIABLE
+#$$CIYAM_DUMMY_VARIABLE...$$SENSITIVE_VARIABLE
+#$CIYAM_DUMMY_VARIABLE...$SENSITIVE_VARIABLE
+;
 X=x
 Y=y
 @ifeq $X $Y
