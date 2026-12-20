@@ -968,7 +968,9 @@ void file_copy( const char* p_src, const char* p_dest, bool append )
    copy_stream( inpf, outf );
 }
 
-string valid_file_name( const string& str, bool* p_has_utf8_chars, bool allow_path_separators )
+string valid_file_name(
+ const string& str, bool* p_has_utf8_chars,
+ bool allow_path_separators, bool allow_shell_characters )
 {
    string s;
 
@@ -985,6 +987,10 @@ string valid_file_name( const string& str, bool* p_has_utf8_chars, bool allow_pa
 
       if( num_extra )
       {
+         // NOTE: All valid UTF-8 "extra" characters must be "negative" values.
+         if( ic >= 0 )
+            throw runtime_error( "unexpected invalid UTF-8 encoding found in: " + str );
+
          s += c;
          --num_extra;
 
@@ -1014,7 +1020,7 @@ string valid_file_name( const string& str, bool* p_has_utf8_chars, bool allow_pa
          if( !extra )
             throw runtime_error( "unexpected UTF-8 encoding found in: " + str );
 
-         // NOTE: If the argument was not provided then will omit UTF-8 characters.
+         // NOTE: If the argument was not provided then will skip UTF-8 characters.
          if( !p_has_utf8_chars )
             i += extra;
          else
@@ -1037,9 +1043,12 @@ string valid_file_name( const string& str, bool* p_has_utf8_chars, bool allow_pa
             s += c;
       }
       else  if( ( c >= ' ' ) && ( c != '"' )
-       && ( c != ':' ) && ( c != '?' ) && ( c!= '*' )
+       && ( c != ':' ) && ( c != '?' ) && ( c != '*' )
        && ( c != '<' ) && ( c != '>' ) && ( c != '|' ) && ( c != '\\' ) )
-         s += c;
+      {
+         if( allow_shell_characters || ( ( c != '`' ) && ( c != '$' ) ) )
+            s += c;
+      }
    }
 
    return s;
