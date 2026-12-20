@@ -5,8 +5,8 @@
 
 // NOTE: The desktop app - a node's own pages, unchanged, in a window of their own. Everything it adds is here, in the main process:
 // which node (asked the first time, "start.html"), links kept to it, what its pages may be allowed, sharing the screen, and staying
-// open in the tray until Quit, which signs out. The pages get no Node at all and no preload; only the app's own first page has one
-// ("start_preload.js").
+// open in the tray until Quit, which signs out. The pages get no Node at all; their preload ("node_preload.js") gives them three things
+// to ask of the app and nothing more, and the app's own first page has its own ("start_preload.js").
 
 "use strict";
 
@@ -17,6 +17,9 @@ const path = require( "path" );
 // NOTE: Its own storage, apart from any browser's - so to the node it is a new device, signed in once with the PIN as a new browser
 // is. Each node is an origin of its own in it, with its own saved accounts.
 const c_partition = "persist:ciyam";
+
+// NOTE: Who the app is to Windows - its notifications carry the name and icon of the Start menu entry with this id.
+const c_app_id = "org.ciyam.desktop";
 
 // NOTE: The first page's own storage, apart from the node's - nothing it may be allowed.
 const c_start_partition = "ciyam-start";
@@ -41,11 +44,13 @@ const c_tray_icon_size = 32;
 // NOTE: Spelling checked by the system's own on Windows and macOS; on Linux Electron would fetch its dictionaries from elsewhere, so
 // none there - nothing is asked of anywhere but the node.
 const c_web_preferences = { partition: c_partition, contextIsolation: true, sandbox: true, nodeIntegration: false,
- spellcheck: ( process.platform !== "linux" ), backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required" };
+ spellcheck: ( process.platform !== "linux" ), backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required",
+ preload: path.join( __dirname, "node_preload.js" ) };
 
 var g_node = "";
 var g_tray = null;
 var g_window = null;
+var g_ringing = "";
 var g_quitting = false;
 var g_quit_ready = false;
 var g_start_window = null;
@@ -360,17 +365,20 @@ function open_node_window( )
       close_window( event, mine );
    } );
 
-   // NOTE: The tray's tip is the page's title, which counts what waits in the chat.
+   // NOTE: The tray's tip is the page's title, which counts what waits in the chat - but who is calling while a call rings.
    g_window.on( "page-title-updated", function( event, title )
    {
-      if( ( g_tray !== null ) && ( g_window === mine ) )
+      if( ( g_tray !== null ) && ( g_window === mine ) && ( g_ringing === "" ) )
          g_tray.setToolTip( title );
    } );
 
    g_window.on( "closed", function( )
    {
       if( g_window === mine )
+      {
          g_window = null;
+         g_ringing = "";
+      }
    } );
 
    g_window.webContents.on( "did-fail-load", function( event, code, description, url, is_main_frame )
@@ -488,6 +496,124 @@ function toggle_close_to_tray( item )
    build_menus( );
 }
 
+// NOTE: What a node's page asks ("node_preload.js") is heard only from the top of one of the node's own pages in one of the app's
+// windows - not a frame in it, nor anything else.
+function asking_window( event )
+{
+   var frame = event.senderFrame;
+
+   if( !frame || ( frame.parent !== null ) || !is_node_url( frame.url ) )
+      return null;
+
+   return BrowserWindow.fromWebContents( event.sender );
+}
+
+// NOTE: A notification's click - "window.focus( )" in the page can't bring back a window hidden in the tray (2026-12-20).
+function app_show( event )
+{
+   var asking = asking_window( event );
+
+   if( asking === null )
+      return;
+
+   if( asking.isMinimized( ) )
+      asking.restore( );
+
+   asking.show( );
+   asking.focus( );
+}
+
+// NOTE: A call ringing - its window brought up if hidden or minimised, without taking the keyboard from whatever is in use, and its
+// taskbar button flashing until it is answered or stops ringing; the tray's tip says who is calling meanwhile.
+function app_ringing( event, said )
+{
+   var asking = asking_window( event );
+
+   if( asking === null )
+      return;
+
+   said = String( said || "" ).slice( 0, 200 );
+
+   if( said === g_ringing )
+      return;
+
+   g_ringing = said;
+
+   if( said !== "" )
+   {
+      if( !asking.isVisible( ) || asking.isMinimized( ) )
+         asking.showInactive( );
+
+      if( !asking.isFocused( ) )
+         asking.flashFrame( true );
+   }
+   else
+      asking.flashFrame( false );
+
+   if( g_tray !== null )
+      g_tray.setToolTip( ( said !== "" ) ? said : asking.getTitle( ) );
+}
+
+function app_change_node( event )
+{
+   if( asking_window( event ) !== null )
+      change_node( );
+}
+
+// NOTE: An icon file Windows takes for a shortcut - the app's icon as one 256 pixel PNG inside the ".ico" header, as Windows has
+// read since Vista.
+function write_icon_file( file )
+{
+   var png = nativeImage.createFromPath( app_icon( ) ).resize( { width: 256, height: 256 } ).toPNG( );
+   var head = Buffer.alloc( 22 );
+
+   head.writeUInt16LE( 1, 2 );
+   head.writeUInt16LE( 1, 4 );
+   head.writeUInt16LE( 1, 10 );
+   head.writeUInt16LE( 32, 12 );
+   head.writeUInt32LE( png.length, 14 );
+   head.writeUInt32LE( head.length, 18 );
+
+   fs.writeFileSync( file, Buffer.concat( [ head, png ] ) );
+}
+
+// NOTE: Run from its folder on Windows, the Start menu entry an installer would make - without one, Windows names the app's
+// notifications "Electron", after the program (2026-12-20). Made for the folder it is run from, again if that changes; not for a
+// run with a data folder of its own (the suites).
+function make_start_entry( )
+{
+   if( ( process.platform !== "win32" ) || app.isPackaged || ( app.commandLine.getSwitchValue( "user-data-dir" ) !== "" )
+    || ( app_icon( ) === undefined ) )
+      return;
+
+   var link = path.join( app.getPath( "appData" ), "Microsoft", "Windows", "Start Menu", "Programs", "CIYAM.lnk" );
+   var args = "\"" + app.getAppPath( ) + "\"";
+
+   try
+   {
+      var made = shell.readShortcutLink( link );
+
+      if( ( made.target === process.execPath ) && ( made.args === args ) && ( made.appUserModelId === c_app_id ) )
+         return;
+   }
+   catch( e )
+   {
+   }
+
+   try
+   {
+      var icon = path.join( app.getPath( "userData" ), "icon.ico" );
+
+      write_icon_file( icon );
+
+      shell.writeShortcutLink( link, { target: process.execPath, args: args, appUserModelId: c_app_id, icon: icon, iconIndex: 0,
+       description: "A CIYAM node's apps in a window of their own." } );
+   }
+   catch( e )
+   {
+   }
+}
+
 // NOTE: From the first page - the node typed checked, kept and opened; "" if it was, else what to say there.
 async function choose_node( event, text )
 {
@@ -602,13 +728,21 @@ function start( )
    }
 
    if( process.platform === "win32" )
-      app.setAppUserModelId( "org.ciyam.desktop" );
+   {
+      app.setAppUserModelId( c_app_id );
+
+      make_start_entry( );
+   }
 
    build_tray( );
    build_menus( );
    guard_session( );
 
    ipcMain.handle( "choose_node", choose_node );
+
+   ipcMain.on( "app_show", app_show );
+   ipcMain.on( "app_ringing", app_ringing );
+   ipcMain.on( "app_change_node", app_change_node );
 
    var given = node_origin( app.commandLine.getSwitchValue( "node" ) );
 

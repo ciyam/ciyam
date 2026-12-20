@@ -37,7 +37,12 @@ helper up itself.
 ## Using it
 
 - **The node's address** as it is typed in a browser - `node.example.org` (https is taken as read), or `localhost:13031` for a node on
-  the same machine (http). **CIYAM > Change node...** goes back to the first page.
+  the same machine (http). **Change node…** goes back to the first page - in the sign in, in About (the logo at the top of the
+  rail), in the tray's menu, and in the CIYAM menu (Alt shows it).
+- **Notifications** are on in the app unless turned off (My account, Notifications). Clicking one brings the window back, and a
+  call ringing brings it up and flashes it on the taskbar, even from the tray.
+- **On Windows, run from here,** the app adds a **CIYAM** entry to your Start menu the first time - Windows takes the name and icon
+  of its notifications from it ("Electron" without one). Remove it by hand if you like; an install makes its own.
 - **A new device** - the app keeps its own storage, apart from any browser's, so to the node it is a new device: sign in once with
   the PIN and password, as in a new browser. Encrypted messages need the keys brought across: on **My account**, **Add another
   device**, answered from a browser or phone that has them.
