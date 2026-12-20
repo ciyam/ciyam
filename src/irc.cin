@@ -46,6 +46,8 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 @{
    LOCAL_FILES_DIR=/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_NAME
 
+   ~mkdir -p $LOCAL_FILES_DIR/.attached/
+
    PKEY=
    SKEY=
 
@@ -197,6 +199,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
    @ifndef $ERROR
    @{
       ~touch $LOCAL_FILES_DIR/.irc_$USER
+      ~mkdir -p $LOCAL_FILES_DIR/.attached/$USER
 
       @ifdef $IS_NEW
       @{
@@ -429,15 +432,26 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                        ~display $TEMP_DIRECTORY/$USER.file.tmp &
                                     @endif
 
+                                    ~mkdir -p $LOCAL_FILES_DIR/.attached/$USER/$ROOM
+
                                     :$FILE_DEST
                                     &Enter File Name: :FILE_DEST=
 
                                     @ifdef $FILE_DEST
                                     @{
-                                       ~mv $TEMP_DIRECTORY/$USER.file.tmp $FILE_DEST
+                                       FILE_FULL_DEST=$FILE_DEST
 
-                                       FILE_DEST_PATH=@fullpath:$FILE_DEST
-                                       ~ln -f -s "$FILE_DEST_PATH" $TEMP_DIRECTORY/$FILE_SRC
+                                       POS=@strpos:/:$FILE_FULL_DEST
+
+                                       @ifndef $POS
+                                          FILE_FULL_DEST=$LOCAL_FILES_DIR/.attached/$USER/$ROOM/$FILE_DEST
+                                       @endif
+
+                                       ~mv $TEMP_DIRECTORY/$USER.file.tmp $FILE_FULL_DEST
+
+                                       FILE_DEST_PATH=@fullpath:$FILE_FULL_DEST
+
+                                       ~ln -f -s "$FILE_DEST_PATH" $LOCAL_FILES_DIR/.attached/$USER/$ROOM/$FILE_SRC
                                     @}
                                     @endif
 
@@ -673,6 +687,8 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                        ~display $TEMP_DIRECTORY/$USER.file.tmp &
                                     @endif
 
+                                    ~mkdir -p $LOCAL_FILES_DIR/.attached/$USER/$ROOM
+
                                     :$FILE_DEST
                                     &Enter File Name: :FILE_DEST=
 
@@ -680,10 +696,19 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                        ~rm $TEMP_DIRECTORY/$USER.file.tmp
                                     @else
                                     @{
-                                       ~mv $TEMP_DIRECTORY/$USER.file.tmp $FILE_DEST
+                                       FILE_FULL_DEST=$FILE_DEST
 
-                                       FILE_DEST_PATH=@fullpath:$FILE_DEST
-                                       ~ln -f -s "$FILE_DEST_PATH" $TEMP_DIRECTORY/$FILE_SRC
+                                       POS=@strpos:/:$FILE_FULL_DEST
+
+                                       @ifndef $POS
+                                          FILE_FULL_DEST=$LOCAL_FILES_DIR/.attached/$USER/$ROOM/$FILE_DEST
+                                       @endif
+
+                                       ~mv $TEMP_DIRECTORY/$USER.file.tmp $FILE_FULL_DEST
+
+                                       FILE_DEST_PATH=@fullpath:$FILE_FULL_DEST
+
+                                       ~ln -f -s "$FILE_DEST_PATH" $LOCAL_FILES_DIR/.attached/$USER/$ROOM/$FILE_SRC
 
                                        EDIT_MSG_CONTENT=$FILE_DEST ($FILE_SIZE)
 
@@ -1716,10 +1741,10 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 
                FILE_DEST=@filename:$FILE_DEST
 
-               CHECK_FILE=@files:$TEMP_DIRECTORY:$FILE_SRC
+               CHECK_FILE=@files:$LOCAL_FILES_DIR/.attached/$USER/$ROOM:$FILE_SRC
 
                @ifdef $CHECK_FILE
-                  FILE_DEST=@fullpath:$TEMP_DIRECTORY/$FILE_SRC
+                  FILE_DEST=@fullpath:$LOCAL_FILES_DIR/.attached/$USER/$ROOM/$FILE_SRC
                @endif
 
                FILE_DEST=@filename:$FILE_DEST
@@ -1773,9 +1798,10 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                   FILE_TEXT=%DECODED_MESSAGE:3%
 
                   FILE_SRC=@substr:2:$FILE_SRC
-                  FILE_DEST=$TEMP_DIRECTORY/$FILE_SRC
 
-                  CHECK_FILE=@files:$TEMP_DIRECTORY:$FILE_SRC
+                  FILE_DEST=$LOCAL_FILES_DIR/.attached/$USER/$ROOM/$FILE_SRC
+
+                  CHECK_FILE=@files:$LOCAL_FILES_DIR/.attached/$USER/$ROOM:$FILE_SRC
 
                   @ifdef $CHECK_FILE
                      FILE_NAME=@fullpath:$FILE_DEST
