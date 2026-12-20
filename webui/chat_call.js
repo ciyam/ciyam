@@ -1127,9 +1127,13 @@ function call_ring( room, other, call )
 
    call_ring_sound( true );
 
+   var said = call_ring_text( other, ringing.voice, call_ring_p2p( ringing ) );
+
+   // NOTE: The room's own tag, so the call takes the place of the "New message" its offer made (2026-12-20: both showed).
    if( notify_is_on( ) && !chat_in_front( ) )
-      send_notification( { title: call_ring_text( other, ringing.voice, call_ring_p2p( ringing ) ), body: "Open the chat to answer.", tag: room,
-       room: room } );
+      send_notification( { title: said, body: "Open the chat to answer.", tag: "room-" + room, room: room, renotify: true } );
+
+   call_ring_app( said );
 
    // NOTE: For as long as the caller may be ringing - their phone rung too, it is longer - from when the offer was posted; a caller
    // giving up sooner ends it here with their "end" (found by review, 2026-11-17: here it gave up at 45 s, the caller still ringing).
@@ -1945,7 +1949,11 @@ function call_ring_sound( on, back )
    }
 
    if( !on )
+   {
+      call_ring_app( "" );
+
       return;
+   }
 
    var context = call_audio( );
 
@@ -2492,6 +2500,16 @@ function call_ring_card( )
       invite.dataset.kind = "";
       invite.hidden = true;
    }
+}
+
+// NOTE: In the desktop app, the app told a call is ringing - in the words the panel says - so it brings its window up, which may be
+// hidden in the tray, and flashes it; "" once it stops ringing (2026-12-20). Nothing in a browser.
+function call_ring_app( said )
+{
+   var desktop = signin_desktop_app( );
+
+   if( desktop !== null )
+      desktop.ringing( said );
 }
 
 function call_reset_controls( )

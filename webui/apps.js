@@ -1177,6 +1177,18 @@ function apps_about_build( )
    close.id = "about_close";
    close.addEventListener( "click", apps_about_close );
 
+   // NOTE: In the desktop app, choosing another node - beside "This node" (2026-12-20: the app's own menu is out of sight until Alt).
+   if( signin_desktop_app( ) !== null )
+   {
+      var change = apps_element( "button", "chat-btn", "Change node…" );
+
+      change.type = "button";
+      change.id = "about_change_node";
+      change.addEventListener( "click", function( ) { apps_about_close( ); signin_desktop_app( ).change_node( ); } );
+
+      actions.appendChild( change );
+   }
+
    actions.appendChild( close );
 
    var console_button = apps_element( "button", "apps-about-console", ">_" );

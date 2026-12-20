@@ -5,23 +5,26 @@
 
 // NOTE: Desktop notifications, shared by the chat (which sends them) and My account (2026-10-20) - the setting, kept
 // per account on this device ("c_storage_notify_by_name" in "chat_parse.js"), what the browser allows, and turning them
-// on, which has to come from a click, as only then will a browser ask. Needs "chat_parse.js" and the page's "ciyam".
+// on, which has to come from a click, as only then will a browser ask. Needs "chat_parse.js", "signin.js" and the page's "ciyam".
 
 function notify_key( )
 {
    return account_storage_key( c_storage_notify_by_name, ciyam.username, ciyam.is_admin );
 }
 
-// NOTE: "on", "off", or "" - not asked yet.
+// NOTE: "on", "off", or "" - not asked yet. In the desktop app "on" until turned off (2026-12-20): the app has the permission
+// already, and its alerts are much of what it is for ("signin_desktop_app( )" in "signin.js").
 function notify_setting( )
 {
+   var unasked = ( signin_desktop_app( ) !== null ) ? "on" : "";
+
    try
    {
-      return localStorage.getItem( notify_key( ) ) || "";
+      return localStorage.getItem( notify_key( ) ) || unasked;
    }
    catch( e )
    {
-      return "";
+      return unasked;
    }
 }
 

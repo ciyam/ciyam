@@ -641,19 +641,23 @@ function chat_in_front( )
 // NOTE: Those still showing, closed on signing out - one clicked after would open another account's room (found by review).
 var g_notify_shown = [ ];
 
-// NOTE: One notification a room ("tag"), the newest replacing the last. A click brings the chat forward on the room, or
-// on the invitation - only while the account that was told is still the one signed in.
+// NOTE: One notification a room ("tag"), the newest replacing the last - alerting again if "renotify" (a call, in place of the
+// "New message" its offer made). A click brings the chat forward on the room, or on the invitation - only while the account that
+// was told is still the one signed in. In the desktop app the app brings its window back, which may be hidden in the tray.
 function send_notification( note )
 {
    var told = ciyam.username;
 
    try
    {
-      var shown = new Notification( note.title, { body: note.body, tag: "ciyam-chat-" + note.tag } );
+      var shown = new Notification( note.title, { body: note.body, tag: "ciyam-chat-" + note.tag, renotify: !!note.renotify } );
 
       shown.onclick = function( )
       {
          window.focus( );
+
+         if( signin_desktop_app( ) !== null )
+            signin_desktop_app( ).show( );
 
          if( ( ciyam.sessid !== "" ) && ( ciyam.username === told ) )
          {

@@ -110,6 +110,13 @@ function signin_logo( motion )
    return logo;
 }
 
+// NOTE: In the desktop app ("apps/desktop"), what the node's pages may ask of it ("node_preload.js") - "show( )" its window,
+// "ringing( said )" while a call rings ("" once it stops), "change_node( )"; null in a browser. Here as every app loads this.
+function signin_desktop_app( )
+{
+   return ( ( typeof window.ciyam_app === "object" ) && ( window.ciyam_app !== null ) ) ? window.ciyam_app : null;
+}
+
 function signin_build( host, options )
 {
    g_signin_options = options || { };
@@ -354,6 +361,18 @@ function signin_build( host, options )
 
    reset_line.appendChild( reset );
    options.appendChild( reset_line );
+
+   // NOTE: In the desktop app, another node can be chosen before signing in too (2026-12-20).
+   if( signin_desktop_app( ) !== null )
+   {
+      var node_line = signin_element( "div", { class: "signin-option chat-signin-centred" } );
+      var node = signin_element( "button", { type: "button", class: "chat-btn--link", id: "signin_change_node" }, "Change node…" );
+
+      node.addEventListener( "click", function( ) { signin_desktop_app( ).change_node( ); } );
+
+      node_line.appendChild( node );
+      options.appendChild( node_line );
+   }
 
    form.appendChild( options );
    view.appendChild( form );
