@@ -651,6 +651,8 @@ CIYAM_FISSILE: 1
 12.3 MB
 123.5 MB
 1.2 GB
+apps
+apps/desktop
 docker
 docs
 pics
