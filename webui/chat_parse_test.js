@@ -1544,8 +1544,11 @@ check( "a room already asked for is replaced", cp.linked_tab_address( "http://h/
  "http://h/chat.html?source=2#room=0000005" );
 check( "no room open, no room asked for", cp.linked_tab_address( "http://h/chat.html#room=0000002", "3", "" ), "http://h/chat.html?source=3" );
 check( "the room asked for", cp.room_from_hash( "#room=0000004" ), "0000004" );
-check( "a call answered from another page - its room", [ cp.answer_from_hash( "#answer=0000004" ), cp.answer_from_hash( "#answer=12" ),
- cp.answer_from_hash( "#room=0000004" ), cp.answer_from_hash( "" ) ], [ "0000004", "", "", "" ] );
+check( "a call answered from another page - its room and who", JSON.stringify( [ cp.answer_take( cp.answer_note( "0000004", "maya", 1000 ), 1000 ),
+ cp.answer_take( cp.answer_note( "0000004", "maya", 1000 ), 31000 ), cp.answer_take( cp.answer_note( "0000004", "maya", 1000 ), 31001 ),
+ cp.answer_take( cp.answer_note( "12", "maya", 1000 ), 1000 ), cp.answer_take( cp.answer_note( "0000004", "", 1000 ), 1000 ),
+ cp.answer_take( "#answer=0000004", 1000 ), cp.answer_take( null, 1000 ), cp.answer_take( "{\"room\":\"0000004\"}", 1000 ) ] ),
+ JSON.stringify( [ { room: "0000004", username: "maya" }, { room: "0000004", username: "maya" }, null, null, null, null, null, null ] ) );
 check( "the call ringing for this person, as the node says it", JSON.stringify( [ cp.parse_ring_reply( "0000004 maya 85\n" ),
  cp.parse_ring_reply( "0000012 tom-2 3" ), cp.parse_ring_reply( "[none]" ), cp.parse_ring_reply( "[error]Invalid" ),
  cp.parse_ring_reply( "0000004 Maya 85" ), cp.parse_ring_reply( "" ) ] ), JSON.stringify( [ { room: "0000004", caller: "maya", left: 85 },

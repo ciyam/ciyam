@@ -4424,19 +4424,35 @@ function linked_tab_address( href, source, room )
 }
 
 // NOTE: A call answered from another app's page (2026-12-21) - the chat opened on its direct message, the call answered as it rings
-// there ("#answer=<number>").
-const c_answer_hash_prefix = "#answer=";
+// there. Said in the browser's storage, taken once and soon, and never by the address (found by review, 2026-12-22: a link to the
+// chat with the room in its address, posted by the other person, would have answered their next call unasked).
+const c_answer_key = "cws.answer";
+const c_answer_taken_ms = 30000;
 
-function answer_from_hash( hash )
+function answer_note( room, username, now )
 {
-   var text = String( hash || "" );
+   return JSON.stringify( { room: String( room || "" ), username: String( username || "" ), until: now + c_answer_taken_ms } );
+}
 
-   if( text.indexOf( c_answer_hash_prefix ) !== 0 )
-      return "";
+// NOTE: The answer noted, as { room, username } - or null if none, not soon enough or not one.
+function answer_take( text, now )
+{
+   var note = null;
 
-   var room = text.substring( c_answer_hash_prefix.length );
+   try
+   {
+      note = JSON.parse( String( text || "" ) );
+   }
+   catch( e )
+   {
+      return null;
+   }
 
-   return /^\d{7}$/.test( room ) ? room : "";
+   if( !note || ( typeof note.room !== "string" ) || !/^\d{7}$/.test( note.room ) || ( typeof note.username !== "string" )
+    || ( note.username === "" ) || ( typeof note.until !== "number" ) || ( now > note.until ) )
+      return null;
+
+   return { room: note.room, username: note.username };
 }
 
 // NOTE: The node's answer to which call is ringing for this person (its "ring", 2026-12-21) - "<room> <caller> <seconds left>" - as
@@ -6749,7 +6765,9 @@ if( typeof module !== "undefined" )
       address_without_source: address_without_source,
       linked_tab_address: linked_tab_address,
       room_from_hash: room_from_hash,
-      answer_from_hash: answer_from_hash,
+      answer_note: answer_note,
+      answer_take: answer_take,
+      c_answer_key: c_answer_key,
       parse_ring_reply: parse_ring_reply,
       plan_retain_choice: plan_retain_choice,
       c_saved_name_prefix: c_saved_name_prefix,

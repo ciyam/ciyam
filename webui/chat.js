@@ -140,9 +140,15 @@ function chat( )
    // "open_app_tab( )" in "chat_parse.js".
    window.name = c_tab_chat;
 
-   g_asked_room = room_from_hash( window.location.hash ) || answer_from_hash( window.location.hash );
+   g_asked_room = room_from_hash( window.location.hash );
 
-   call_answer_asked( answer_from_hash( window.location.hash ) );
+   call_answer_take( );
+
+   window.addEventListener( "storage", function( event )
+   {
+      if( event.key === c_answer_key )
+         call_answer_take( );
+   } );
 
    install_request_log( );
 
@@ -2719,7 +2725,8 @@ async function do_decline_invitation( )
 
       document.getElementById( "invite_decline" ).textContent = request ? "Block for good" : "Decline for good";
       document.getElementById( "invite_decline_note" ).textContent = request
-       ? ( "Declining blocks this conversation for good - " + call_who( invite.inviter ) + " can never message you in it again. Click Block for good to confirm." )
+       ? ( "Declining blocks this conversation for good - " + call_who( invite.inviter )
+       + " can never message you in it again. Click Block for good to confirm." )
        : "Declining cannot be undone - the room cannot invite you again. Click Decline for good to confirm.";
       document.getElementById( "invite_decline_note" ).hidden = false;
 

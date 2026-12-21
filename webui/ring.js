@@ -6,10 +6,10 @@
 // NOTE: A call ringing on every app's page, not the chat alone (2026-12-21) - Home, My account and the console ask the node every few
 // seconds which call is ringing for this person (its "ring", kept from the caller's), and show the chat's own card over the page with
 // Answer and Decline, the ring, a notification and, in the desktop app, its window brought up. Answer opens the chat on the call's
-// direct message, which answers it as it rings there ("#answer=<room>") - only the chat has the keys to open the call. Decline tells
+// direct message, which answers it as it rings there ("answer_note( )") - only the chat has the keys to open the call. Decline tells
 // the node, which tells the caller. The chat rings for itself ("chat_call.js"), and shares the ring's sound from here.
 //
-// Needs "chat_parse.js" ("parse_ring_reply( )", "call_ring_text( )", "c_answer_hash_prefix"), "signin.js" ("signin_desktop_app( )"),
+// Needs "chat_parse.js" ("parse_ring_reply( )", "call_ring_text( )", "answer_note( )", "c_room_hash_prefix"), "signin.js" ("signin_desktop_app( )"),
 // "apps.js" ("apps_go( )") and the page's "ciyam"; "notify.js" for the notification, where the page has it. Its look is the chat's
 // call card ("chat-call-invite" in "chat.css").
 
@@ -390,7 +390,15 @@ function do_ring_answer( )
 
    ring_show( null );
 
-   apps_go( "chat", c_answer_hash_prefix + room );
+   try
+   {
+      window.localStorage.setItem( c_answer_key, answer_note( room, ciyam.username, Date.now( ) ) );
+   }
+   catch( e )
+   {
+   }
+
+   apps_go( "chat", c_room_hash_prefix + room );
 }
 
 // NOTE: Told to the node, which the caller's chat asks while it rings ("call_ring_declined( )") - not shown again meanwhile.

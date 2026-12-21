@@ -31,7 +31,7 @@ const c_call_ring_alerted_ms = 85000;
 // NOTE: How often a caller asks the node whether the call was declined from one of the other's pages (2026-12-21, "call_ring_declined( )").
 const c_call_ring_ask_ms = 2000;
 
-// NOTE: How long after Answer on another app's page the call is answered as it rings here ("call_answer_asked( )").
+// NOTE: How long after Answer on another app's page the call is answered as it rings here ("call_answer_take( )").
 const c_call_answer_ms = 60000;
 
 // NOTE: How long the set-up waits for the browser to gather its ways to be reached - all are sent at once, in the offer or answer.
@@ -1214,7 +1214,7 @@ function call_ring( room, other, call )
    // NOTE: Answered already, on another app's page.
    if( ( g_call_answer !== null ) && ( g_call_answer.room === room ) )
    {
-      var answered = ( Date.now( ) < g_call_answer.until );
+      var answered = ( Date.now( ) < g_call_answer.until ) && ( g_call_answer.username === ciyam.username );
 
       g_call_answer = null;
 
@@ -1223,23 +1223,27 @@ function call_ring( room, other, call )
    }
 }
 
-// NOTE: The chat opened by Answer on another app's page ("#answer=<room>", "do_ring_answer( )" in "ring.js") - the call answered as it
-// rings here, within "c_call_answer_ms". The address then says just the room (gone once it is open, "forget_asked_room( )"), so a
-// reload doesn't answer again.
-function call_answer_asked( room )
+// NOTE: Answer on another app's page ("do_ring_answer( )" in "ring.js"), noted in the browser's storage - taken up once, as the chat
+// opens or as it is noted while the chat is open in another tab; the call answered as it rings here, within "c_call_answer_ms".
+function call_answer_take( )
 {
-   if( room === "" )
-      return;
-
-   g_call_answer = { room: room, until: Date.now( ) + c_call_answer_ms };
+   var text = null;
 
    try
    {
-      window.history.replaceState( null, "", c_room_hash_prefix + room );
+      text = window.localStorage.getItem( c_answer_key );
+
+      if( text !== null )
+         window.localStorage.removeItem( c_answer_key );
    }
    catch( e )
    {
    }
+
+   var answer = answer_take( text, Date.now( ) );
+
+   if( answer !== null )
+      g_call_answer = { room: answer.room, username: answer.username, until: Date.now( ) + c_call_answer_ms };
 }
 
 // NOTE: The other person as a call names them - by their display name where they have one (2026-12-21).
@@ -1918,6 +1922,7 @@ function call_sign_out( )
    if( g_call !== null )
       call_end_local( "" );
 
+   g_call_answer = null;
    g_call_handled = { };
    g_call_seen = { };
    g_call_unread = { };
