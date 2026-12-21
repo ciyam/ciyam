@@ -876,11 +876,12 @@ inline bool has_empty_user_hash( const std::string& pin )
    return !is_not_empty;
 }
 
-bool has_user_name( const std::string& name );
+bool has_user_name( const std::string& name, std::string* p_pin = 0 );
 
 void add_new_user_info( const std::string& pin );
 
-void get_user_info( const std::string& pin, std::string& name, std::string& pwd_hash );
+void get_user_info( const std::string& pin,
+ std::string& name, std::string& pwd_hash, std::string* p_display_name = 0 );
 
 inline std::string get_user_name( const std::string& pin )
 {
@@ -900,13 +901,23 @@ inline std::string get_user_pwd_hash( const std::string& pin )
    return pwd_hash;
 }
 
+inline std::string get_user_display_name( const std::string& pin )
+{
+   std::string name, pwd_hash, display_name;
+
+   get_user_info( pin, name, pwd_hash, &display_name );
+
+   return display_name;
+}
+
 std::string get_all_user_pins( );
 
 void set_new_user_info( const std::string& pin,
- const std::string& name, const std::string& pwd_hash );
+ const std::string& name, const std::string& pwd_hash, const std::string* p_display_name = 0 );
 
-void replace_user_pwd_hash(
- const std::string& pin, const std::string& pwd_hash );
+void replace_user_pwd_hash( const std::string& pin, const std::string& pwd_hash );
+
+void replace_user_display_name( const std::string& pin, const std::string& display_name );
 
 void remove_user_info_from_storage( const std::string& pin );
 

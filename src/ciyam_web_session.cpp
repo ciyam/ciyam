@@ -317,7 +317,10 @@ constexpr const char* c_cws_request_logs_review_options_lines = "lines";
 constexpr const char* c_cws_request_users_create_options_secret = "secret";
 constexpr const char* c_cws_request_users_create_options_nomimated = "nominated";
 
+constexpr const char* c_cws_request_users_review_options_extra = "extra";
+
 constexpr const char* c_cws_request_users_update_options_keys = "keys";
+constexpr const char* c_cws_request_users_update_options_display = "display";
 constexpr const char* c_cws_request_users_update_options_password = "password";
 
 constexpr const char* c_cws_request_devices_delete_options_block = "block";
@@ -357,10 +360,10 @@ constexpr const char* c_cws_help_request_output = "quit\n"
  "delete device <ident>\ndelete message <room>\ndelete javascript\ndelete stylesheet\ndelete webcmdlist\ndelete user-keys\n"
  "delete user-file <name_or_unix_time>\ndelete storage-instance <id>/<cid>/<key>\nemploy unlock-key <key>\n"
  "retain javascript\nretain stylesheet\nretain webcmdlist\nretain user-keys\nreview users\nreview devices\n"
- "review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE}]\nreview setting <name>\nreview storages\nreview javascript[s] [<name>]\n"
+ "review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE|ENHANCED}]\nreview setting <name>\nreview storages\nreview javascript[s] [<name>]\n"
  "review stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\nreview user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\n"
  "review storage-strings <id>\nreview storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
- "update user *** password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>|expiry=<seconds>\n"
+ "update user *** display=<hex_data>|password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>|expiry=<seconds>\n"
  "update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>";
 
 constexpr const char* c_cws_help_request_admin_output = "quit\n"
@@ -368,11 +371,13 @@ constexpr const char* c_cws_help_request_admin_output = "quit\n"
  "create message <room> [for=<name,>;]text=<text>\ncreate storage-instance <id>/<cid> fv_pairs=<field=value[,...]>\n"
  "create unlock-key [encrypted=<prefix>-<xor_hash>]\ndelete user <pin>\ndelete device <ident>\ndelete message <room>\ndelete javascript\n"
  "delete stylesheet\ndelete webcmdlist\ndelete user-keys\ndelete user-file <name_or_unix_time>\ndelete storage-instance <id>/<cid>/<key>\n"
- "employ unlock-key <key>\nretain javascript\nretain stylesheet\nretain webcmdlist\nretain user-keys\nreview logs [<name> [lines=10]]\nreview users\nreview devices\n"
- "review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE}]\nreview setting[s] [<name>]\nreview storages\nreview javascript[s] [<name>]\n"
- "review stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\nreview user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\n"
- "review storage-strings <id>\nreview storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
- "update user <pin> keys={REPLACE|RESTORE}|password=<password>\nupdate message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>|expiry=<seconds>\n"
+ "employ unlock-key <key>\nretain javascript\nretain stylesheet\nretain webcmdlist\nretain user-keys\nreview logs [<name> [lines=10]]\n"
+ "review users [extra=DISPLAY]\nreview devices\nreview messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE|ENHANCED}]\n"
+ "review setting[s] [<name>]\nreview storages\nreview javascript[s] [<name>]\nreview stylesheet[s] [<name>]\nreview webcmdlist[s] [<name>]\n"
+ "review user-keys\nreview user-files\nreview storage-modules [<id>/enums|lists|views[/<item_id>]]\nreview storage-strings <id>\n"
+ "review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]\n"
+ "update user <pin> keys={REPLACE|RESTORE}|display=<hex_data>|password=<password>\n"
+ "update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>|expiry=<seconds>\n"
  "update setting <name> value=<value>\nupdate storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>";
 
 constexpr const char* c_web_session_script = "web_session.cin";
@@ -385,6 +390,8 @@ constexpr const char* c_web_session_unknown_response = "[unknown]";
 constexpr const char* c_web_session_users_keys_replace = "REPLACE";
 constexpr const char* c_web_session_users_keys_restore = "RESTORE";
 
+constexpr const char* c_web_session_users_extra_display = "DISPLAY";
+
 constexpr const char* c_web_session_default_message_for = "ALL";
 constexpr const char* c_web_session_special_message_for = "IRC";
 
@@ -393,6 +400,7 @@ constexpr const char* c_web_session_messages_extra_peek = "PEEK";
 constexpr const char* c_web_session_messages_extra_time = "TIME";
 constexpr const char* c_web_session_messages_extra_keyid = "KEYID";
 constexpr const char* c_web_session_messages_extra_entire = "ENTIRE";
+constexpr const char* c_web_session_messages_extra_enhanced = "ENHANCED";
 
 constexpr const char* c_web_session_entrance_room_number = "0000000";
 
@@ -5833,13 +5841,14 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      error = "Users can only be maintained by the administrator.";
                   else
                   {
-                     string password;
+                     string display, password;
 
                      size_t valid_options = 0;
 
                      bool is_keys_op = false;
                      bool is_replace = false;
 
+                     bool is_display = false;
                      bool is_admin_key_op = false;
 
                      if( option_parameters.count( c_cws_request_users_update_options_keys ) )
@@ -5864,6 +5873,18 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                               --valid_options;
                         }
                      }
+                     else if( option_parameters.count( c_cws_request_users_update_options_display ) )
+                     {
+                        ++valid_options;
+
+                        is_display = true;
+
+                        display = option_parameters[ c_cws_request_users_update_options_display ];
+
+                        if( !display.empty( ) && ( ( display.length( ) % 2 )
+                         || ( display.length( ) > 50 ) || !are_hex_nibbles( display ) ) )
+                           throw runtime_error( "invalid display option must be empty or 1-50 hex bytes" );
+                     }
                      else if( option_parameters.count( c_cws_request_users_update_options_password ) )
                      {
                         ++valid_options;
@@ -5883,18 +5904,23 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                         if( !is_keys_op )
                         {
-                           string pwd_hash( password );
+                           if( is_display )
+                              replace_user_display_name( pin, display );
+                           else
+                           {
+                              string pwd_hash( password );
 
-                           if( pwd_hash != c_web_session_dummy_pwd_hash )
-                              pwd_hash = sha256( password ).get_digest_as_string( );
+                              if( pwd_hash != c_web_session_dummy_pwd_hash )
+                                 pwd_hash = sha256( password ).get_digest_as_string( );
 
-                           replace_user_pwd_hash( pin, pwd_hash );
+                              replace_user_pwd_hash( pin, pwd_hash );
 
-                           // NOTE: If the user is being disabled then will
-                           // end all of their sessions now (so that a device
-                           // already signed in cannot continue to be used).
-                           if( pwd_hash == c_web_session_dummy_pwd_hash )
-                              remove_all_sessions_for_access( pin );
+                              // NOTE: If the user is being disabled then will
+                              // end all of their sessions now (so that a device
+                              // already signed in cannot continue to be used).
+                              if( pwd_hash == c_web_session_dummy_pwd_hash )
+                                 remove_all_sessions_for_access( pin );
+                           }
                         }
                         else
                         {
@@ -6020,6 +6046,17 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                }
                else if( is_get_request && ( uri_suffix == c_cws_uri_suffix_users ) )
                {
+                  string extra;
+
+                  if( option_parameters.count( c_cws_request_users_review_options_extra ) )
+                  {
+                     extra = option_parameters[ c_cws_request_users_review_options_extra ];
+
+                     if( extra != c_web_session_users_extra_display )
+                        throw runtime_error( "invalid extra option '" + extra + "' for users endpoint" );
+
+                  }
+
                   found = true;
 
                   string all_user_pins;
@@ -6040,6 +6077,9 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      values.push_back( "" );
                      values.push_back( "" );
 
+                     if( !extra.empty( ) )
+                        values.push_back( "" );
+
                      vector< string > all_pins;
 
                      split( all_user_pins, all_pins, '\n' );
@@ -6051,6 +6091,11 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         string next_pin( all_pins[ i ] );
 
                         string next_name( get_user_name( next_pin ) );
+
+                        string next_display;
+
+                        if( !extra.empty( ) )
+                           next_display = get_user_display_name( next_pin );
 
                         if( !next_name.empty( ) )
                         {
@@ -6102,6 +6147,9 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                               all_user_info += '\n';
 
                            all_user_info += next_pin + ' ' + next_name;
+
+                           if( !extra.empty( ) && !next_display.empty( ) )
+                              all_user_info += ' ' + next_display;
                         }
                         else
                         {
@@ -6110,6 +6158,9 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                            values[ 0 ] = next_pin;
                            values[ 1 ] = next_name;
+
+                           if( !extra.empty( ) )
+                              values[ 2 ] = next_display;
 
                            all_user_info += as_json_array( "", values );
                         }
@@ -6609,6 +6660,9 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                  if( extra == c_web_session_messages_extra_entire )
                                     add_all_user_extras = true;
 
+                                 if( extra == c_web_session_messages_extra_enhanced )
+                                    add_all_user_extras = true;
+
                                  // NOTE: Who is typing in the room is marked with ENTIRE only (2026-12-14), and a post
                                  // takes its poster's typing back.
                                  if( room != c_web_session_entrance_room_number )
@@ -6701,6 +6755,26 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                                 user_room_extras[ user_name ] += keyid_value;
                                              }
                                           }
+                                       }
+                                    }
+                                 }
+
+                                 // NOTE: For ENHANCED appends the user display name
+                                 // (after a "*") to each of the user's room extras.
+                                 if( extra == c_web_session_messages_extra_enhanced )
+                                 {
+                                    for( auto i = user_room_extras.begin( ); i != user_room_extras.end( ); ++i )
+                                    {
+                                       string user_name( i->first );
+
+                                       string pin;
+
+                                       if( has_user_name( user_name, &pin ) )
+                                       {
+                                          string display_name( get_user_display_name( pin ) );
+
+                                          if( !display_name.empty( ) )
+                                             i->second += '*' + display_name;
                                        }
                                     }
                                  }
