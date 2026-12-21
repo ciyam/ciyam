@@ -181,7 +181,7 @@ RETURN=
             IS_DIRECT=1
 
             .system_variable @irc_users_$ROOM
-            ALL_USERS=$OUTPUT@
+            ALL_USERS=@strlit:$OUTPUT@
 
             CHECK_USERS=@repstr:@$USER_NAME@/:$ALL_USERS
 
