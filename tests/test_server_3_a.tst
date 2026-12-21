@@ -61,7 +61,7 @@ retain webcmdlist
 retain user-keys
 review users
 review devices
-review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE}]
+review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE|ENHANCED}]
 review setting <name>
 review storages
 review javascript[s] [<name>]
@@ -72,7 +72,7 @@ review user-files
 review storage-modules [<id>/enums|lists|views[/<item_id>]]
 review storage-strings <id>
 review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]
-update user *** password=<password>
+update user *** display=<hex_data>|password=<password>
 update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>|expiry=<seconds>
 update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>
 Check for messages and attempt to create a non-special message and then create a new room.
@@ -257,9 +257,9 @@ retain stylesheet
 retain webcmdlist
 retain user-keys
 review logs [<name> [lines=10]]
-review users
+review users [extra=DISPLAY]
 review devices
-review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE}]
+review messages <room> [[from=<unix_time>;]extra={NONE|PEEK|TIME|KEYID|ENTIRE|ENHANCED}]
 review setting[s] [<name>]
 review storages
 review javascript[s] [<name>]
@@ -270,7 +270,7 @@ review user-files
 review storage-modules [<id>/enums|lists|views[/<item_id>]]
 review storage-strings <id>
 review storage-instances <id>/<cid>[/<key>] [[key=<key>;][num=[-|+]<num>;][path=<path>;][query=<query>;][fields=<fields>]]
-update user <pin> keys={REPLACE|RESTORE}|password=<password>
+update user <pin> keys={REPLACE|RESTORE}|display=<hex_data>|password=<password>
 update message <room> name=<name>|owner=<user>|posts={ANY|OWN|NONE|REACT}|closes=<unix_time>|expiry=<seconds>
 update setting <name> value=<value>
 update storage-instance <id>/<cid>/<key> fv_pairs=<field=value[,...]>|execute=<method_and_args>
