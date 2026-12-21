@@ -2314,6 +2314,9 @@ map< string, string > g_user_pin_names;
 
 map< string, string > g_user_pwd_hashes;
 
+map< string, string > g_user_display_pins;
+map< string, string > g_user_pin_displays;
+
 void read_all_user_info( )
 {
    system_ods_fs_guard ods_fs_guard;
@@ -2330,7 +2333,7 @@ void read_all_user_info( )
    {
       string next_pin( user_files[ i ] );
 
-      string name, pwd_hash;
+      string name, pwd_hash, display_name;
 
       if( !gup_ofs->has_empty_file( next_pin ) )
       {
@@ -2346,6 +2349,15 @@ void read_all_user_info( )
          name = user_info.substr( 0, pos );
 
          pwd_hash = user_info.substr( pos + 1 );
+
+         pos = pwd_hash.find( ':' );
+
+         if( pos != string::npos )
+         {
+            display_name = pwd_hash.substr( pos + 1 );
+
+            pwd_hash.erase( pos );
+         }
       }
 
       if( !name.empty( ) )
@@ -2358,6 +2370,16 @@ void read_all_user_info( )
       }
 
       g_user_pwd_hashes[ next_pin ] = pwd_hash;
+
+      if( !display_name.empty( ) )
+      {
+         if( g_user_display_pins.count( display_name ) )
+            throw runtime_error( "unexpected duplicate display name '" + display_name + "' found in read_all_user_info" );
+
+         g_user_display_pins[ display_name ] = next_pin;
+      }
+
+      g_user_pin_displays[ next_pin ] = display_name;
    }
 }
 
@@ -13214,11 +13236,16 @@ bool has_user_info( const string& pin, bool* p_is_not_empty )
    return retval;
 }
 
-bool has_user_name( const string& name )
+bool has_user_name( const string& name, string* p_pin )
 {
    system_ods_fs_guard ods_fs_guard;
 
-   return g_user_name_pins.count( name );
+   bool retval = g_user_name_pins.count( name );
+
+   if( p_pin && retval )
+      *p_pin = g_user_name_pins[ name ];
+
+   return retval;
 }
 
 void add_new_user_info( const string& pin )
@@ -13233,14 +13260,17 @@ void add_new_user_info( const string& pin )
       throw runtime_error( "unexpected user info pin '" + pin + "' already exists" );
    else
    {
-      // NOTE: Stores zero length file.
+      // NOTE: Stores as zero length.
       gup_ofs->store_file( pin, "*" );
 
       g_user_pwd_hashes.insert( make_pair( pin, "" ) );
+
+      g_user_pin_displays.insert( make_pair( pin, "" ) );
    }
 }
 
-void get_user_info( const string& pin, string& name, string& pwd_hash )
+void get_user_info( const string& pin,
+ string& name, string& pwd_hash, string* p_display_name )
 {
    system_ods_fs_guard ods_fs_guard;
 
@@ -13253,6 +13283,9 @@ void get_user_info( const string& pin, string& name, string& pwd_hash )
       name = g_user_pin_names[ pin ];
 
    pwd_hash = g_user_pwd_hashes[ pin ];
+
+   if( p_display_name )
+      *p_display_name = g_user_pin_displays[ pin ];
 }
 
 string get_all_user_pins( )
@@ -13273,7 +13306,7 @@ string get_all_user_pins( )
 }
 
 void set_new_user_info( const string& pin,
- const string& name, const string& pwd_hash )
+ const string& name, const string& pwd_hash, const string* p_display_name )
 {
    string cws_user_name;
 
@@ -13310,6 +13343,23 @@ void set_new_user_info( const string& pin,
          g_user_pin_names[ pin ] = name;
 
          g_user_pwd_hashes[ pin ] = pwd_hash;
+
+         if( !p_display_name )
+            g_user_pin_displays[ pin ] = string( );
+         else
+         {
+            string display_name( *p_display_name );
+
+            if( !display_name.empty( ) )
+            {
+               if( g_user_display_pins.count( display_name ) )
+                  throw runtime_error( "user display name '" + display_name + "' has already been used" );
+
+               g_user_display_pins[ display_name ] = pin;
+            }
+
+            g_user_pin_displays[ pin ] = display_name;
+         }
       }
    }
 
@@ -13341,13 +13391,81 @@ void replace_user_pwd_hash( const string& pin, const string& pwd_hash )
       string::size_type pos = user_info.find( ' ' );
 
       if( pos == string::npos )
-         throw runtime_error( "invalid format '" + user_info + "' in reset_user_hash" );
+         throw runtime_error( "invalid format '" + user_info + "' in replace_user_pwd_hash" );
+
+      string display_name( user_info.substr( pos + 1 ) );
 
       user_info.erase( pos + 1 );
 
-      gup_ofs->store_as_text_file( pin, user_info + pwd_hash );
+      pos = display_name.find( ':' );
+
+      if( pos == string::npos )
+         display_name.erase( );
+      else
+         display_name.erase( 0, pos );
+
+      gup_ofs->store_as_text_file( pin, user_info + pwd_hash + display_name );
 
       g_user_pwd_hashes[ pin ] = pwd_hash;
+   }
+}
+
+void replace_user_display_name( const string& pin, const string& display_name )
+{
+   system_ods_fs_guard ods_fs_guard;
+
+   system_ods_bulk_write ods_bulk_write;
+
+   gup_ofs->set_root_folder( c_system_user_info_folder );
+
+   bool has_been_assigned = false;
+
+   if( !has_user_info( pin, &has_been_assigned ) )
+      throw runtime_error( "user info for '" + pin + "' does not exist" );
+   else
+   {
+      if( !has_been_assigned )
+         throw runtime_error( "user pin '" + pin + "' has not been assigned" );
+
+      if( !display_name.empty( )
+       && g_user_display_pins.count( display_name )
+       && ( g_user_display_pins[ display_name ] != pin ) )
+         throw runtime_error( "user display name '" + display_name + "' is already in use" );
+
+      string user_info;
+
+      string old_display_name( g_user_pin_displays[ pin ] );
+
+      gup_ofs->fetch_from_text_file( pin, user_info, true );
+
+      string::size_type pos = user_info.find( ' ' );
+
+      if( pos == string::npos )
+         throw runtime_error( "invalid format '" + user_info + "' in replace_user_display_name" );
+
+      string pwd_hash( user_info.substr( pos + 1 ) );
+
+      user_info.erase( pos + 1 );
+
+      pos = pwd_hash.find( ':' );
+
+      if( pos != string::npos )
+         pwd_hash.erase( pos );
+
+      string new_display_name( display_name );
+
+      if( !new_display_name.empty( ) )
+         new_display_name = ':' + new_display_name;
+
+      gup_ofs->store_as_text_file( pin, user_info + pwd_hash + new_display_name );
+
+      if( !old_display_name.empty( ) && ( display_name != old_display_name ) )
+         g_user_display_pins.erase( old_display_name );
+
+      g_user_pin_displays[ pin ] = display_name;
+
+      if( !display_name.empty( ) )
+         g_user_display_pins[ display_name ] = pin;
    }
 }
 
@@ -13379,6 +13497,13 @@ void remove_user_info_from_storage( const string& pin )
       g_user_pin_names.erase( pin );
 
       g_user_pwd_hashes.erase( pin );
+
+      string display_name( g_user_pin_displays[ pin ] );
+
+      if( !display_name.empty( ) )
+         g_user_display_pins.erase( display_name );
+
+      g_user_pin_displays.erase( pin );
    }
 
    if( !cws_user_name.empty( ) )
