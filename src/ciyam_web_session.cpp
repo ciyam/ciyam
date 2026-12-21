@@ -5882,7 +5882,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         display = option_parameters[ c_cws_request_users_update_options_display ];
 
                         if( !display.empty( ) && ( ( display.length( ) % 2 )
-                         || ( display.length( ) > 50 ) || !are_hex_nibbles( display ) ) )
+                         || ( display.length( ) > 100 ) || !are_hex_nibbles( display ) ) )
                            throw runtime_error( "invalid display option must be empty or 1-50 hex bytes" );
                      }
                      else if( option_parameters.count( c_cws_request_users_update_options_password ) )
