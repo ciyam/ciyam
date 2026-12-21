@@ -397,9 +397,6 @@ constexpr const char* c_web_session_users_keys_restore = "RESTORE";
 
 constexpr const char* c_web_session_users_extra_display = "DISPLAY";
 
-// NOTE: The administrator's name as the others see it - never taken as a display name.
-constexpr const char* c_cws_admin_name = "admin";
-
 constexpr const char* c_web_session_default_message_for = "ALL";
 constexpr const char* c_web_session_special_message_for = "IRC";
 
@@ -5961,7 +5958,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            string display_pin;
                            string as_name( lower( hex_decode( display ) ) );
 
-                           if( ( as_name == c_cws_admin_name ) || ( has_user_name( as_name, &display_pin ) && ( display_pin != pin ) ) )
+                           if( ( as_name == c_admin ) || ( has_user_name( as_name, &display_pin ) && ( display_pin != pin ) ) )
                               throw runtime_error( "user display name '" + display + "' is another user's name" );
                         }
                      }
