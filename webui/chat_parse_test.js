@@ -1518,6 +1518,12 @@ check( "a room already asked for is replaced", cp.linked_tab_address( "http://h/
  "http://h/chat.html?source=2#room=0000005" );
 check( "no room open, no room asked for", cp.linked_tab_address( "http://h/chat.html#room=0000002", "3", "" ), "http://h/chat.html?source=3" );
 check( "the room asked for", cp.room_from_hash( "#room=0000004" ), "0000004" );
+check( "a call answered from another page - its room", [ cp.answer_from_hash( "#answer=0000004" ), cp.answer_from_hash( "#answer=12" ),
+ cp.answer_from_hash( "#room=0000004" ), cp.answer_from_hash( "" ) ], [ "0000004", "", "", "" ] );
+check( "the call ringing for this person, as the node says it", JSON.stringify( [ cp.parse_ring_reply( "0000004 maya 85\n" ),
+ cp.parse_ring_reply( "0000012 tom-2 3" ), cp.parse_ring_reply( "[none]" ), cp.parse_ring_reply( "[error]Invalid" ),
+ cp.parse_ring_reply( "0000004 Maya 85" ), cp.parse_ring_reply( "" ) ] ), JSON.stringify( [ { room: "0000004", caller: "maya", left: 85 },
+ { room: "0000012", caller: "tom-2", left: 3 }, null, null, null, null ] ) );
 check( "only a room number", [ cp.room_from_hash( "#room=12" ), cp.room_from_hash( "#room=0000004x" ), cp.room_from_hash( "#mine" ), cp.room_from_hash( "" ) ],
  [ "", "", "", "" ] );
 

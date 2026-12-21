@@ -140,7 +140,9 @@ function chat( )
    // "open_app_tab( )" in "chat_parse.js".
    window.name = c_tab_chat;
 
-   g_asked_room = room_from_hash( window.location.hash );
+   g_asked_room = room_from_hash( window.location.hash ) || answer_from_hash( window.location.hash );
+
+   call_answer_asked( answer_from_hash( window.location.hash ) );
 
    install_request_log( );
 

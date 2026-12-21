@@ -417,6 +417,10 @@ function apps_refresh( )
 
    device_name_send( );
 
+   // NOTE: A call rings on every app's page (2026-12-21, "ring.js") - the chat rings for itself.
+   if( ( g_apps_options.current !== "chat" ) && ( typeof ring_watch === "function" ) )
+      ring_watch( );
+
    // NOTE: Technical details closed, with Copy.
    apps_tech_install( document );
 

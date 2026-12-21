@@ -28,6 +28,12 @@ const c_call_watch_ms = 1000;
 const c_call_ring_ms = 45000;
 const c_call_ring_alerted_ms = 85000;
 
+// NOTE: How often a caller asks the node whether the call was declined from one of the other's pages (2026-12-21, "call_ring_declined( )").
+const c_call_ring_ask_ms = 2000;
+
+// NOTE: How long after Answer on another app's page the call is answered as it rings here ("call_answer_asked( )").
+const c_call_answer_ms = 60000;
+
 // NOTE: How long the set-up waits for the browser to gather its ways to be reached - all are sent at once, in the offer or answer.
 const c_call_gather_ms = 5000;
 
@@ -58,6 +64,9 @@ var g_call_handled = { };
 
 // NOTE: Each direct message's "total/unread" when last looked at for calls - looked at again only once it changes.
 var g_call_seen = { };
+
+// NOTE: A call answered on another app's page (2026-12-21, "ring.js") - { room, until }, answered as it rings here, or null.
+var g_call_answer = null;
 
 // NOTE: The other person's call messages in each direct message not opened since - { <room>: { uniques: { <unique>: true }, raw } } -
 // taken off its count of what is new ("call_unread_adjust( )"): a call is not three new messages.
@@ -511,8 +520,9 @@ async function call_watch( )
          if( ( g_call_seen[ entry.room ] === seen ) && !( g_call && ( g_call.room === entry.room ) ) )
             continue;
 
-         // NOTE: Seen the first time with nothing new - no call can be ringing there (found 2026-11-14: each was read at sign in).
-         if( first && ( entry.unread === 0 ) )
+         // NOTE: Seen the first time with nothing new - no call can be ringing there (found 2026-11-14: each was read at sign in). Not
+         // a call answered on another page - its conversation, opened at once, may be read before this.
+         if( first && ( entry.unread === 0 ) && !( ( g_call_answer !== null ) && ( g_call_answer.room === entry.room ) ) )
          {
             g_call_seen[ entry.room ] = seen;
 
@@ -544,6 +554,9 @@ async function call_watch_now( )
    try
    {
       await call_look( g_call.room, g_call.other );
+
+      if( ( g_call !== null ) && ( g_call.role === "caller" ) && ( g_call.state === "calling" ) )
+         await call_ring_declined( g_call );
    }
    finally
    {
@@ -1080,16 +1093,19 @@ function call_failed_text( call, e, couldnt )
 // their own ntfy topic, with only who is calling - true if it was. Not if they are in the chat now (a request in the last 30
 // seconds - 2026-12-09), never set their phone up for it (both "[none]"), or the node can't (an older node, no ntfy server); the
 // call rings in the chat all the same.
+// The node keeps the ring too (2026-12-21), so the other's pages ring, not their chat alone ("ring.js") - cleared as it stops ringing
+// here ("call_ring_clear( )"), and declined there ("call_ring_declined( )").
 async function call_ring_phone( call )
 {
    var answer = "";
+
+   call.ring_kept = true;
 
    try
    {
       await serialised( function( )
       {
-         return ciyam.fetch( ciyam.get_cws_url( ) + "/ring?access=" + ciyam.access + "&device=" + ciyam.device + "&format=text&options="
-          + encodeURIComponent( "room=" + call.room ) + "&session=" + ciyam.sessid, "POST", function( r ) { answer = String( r || "" ).trim( ); } );
+         return ciyam.fetch( call_ring_url( call.room ), "POST", function( r ) { answer = String( r || "" ).trim( ); } );
       } );
    }
    catch( e )
@@ -1098,6 +1114,58 @@ async function call_ring_phone( call )
    }
 
    return answer === "[okay]";
+}
+
+function call_ring_url( room )
+{
+   return ciyam.get_cws_url( ) + "/ring?access=" + ciyam.access + "&device=" + ciyam.device + "&format=text&options="
+    + encodeURIComponent( "room=" + room ) + "&session=" + ciyam.sessid;
+}
+
+// NOTE: The node's ring for the one called cleared - answered, ended or given up - so their other pages stop ringing. Queued after the
+// ring itself, so never ahead of it.
+function call_ring_clear( call )
+{
+   if( !call.ring_kept || g_signing_out )
+      return;
+
+   call.ring_kept = false;
+
+   serialised( function( )
+   {
+      return ciyam.fetch( call_ring_url( call.room ), "DELETE", function( ) { } );
+   } ).catch( function( ) { } );
+}
+
+// NOTE: While it rings, the node asked every "c_call_ring_ask_ms" whether it was declined from one of the other's pages ("ring.js") -
+// which can't send the call's own decline, sealed in the chat. The call then ends here as a call not answered.
+async function call_ring_declined( call )
+{
+   if( !call.ring_kept || ( Date.now( ) < ( call.ring_asked || 0 ) + c_call_ring_ask_ms ) )
+      return;
+
+   call.ring_asked = Date.now( );
+
+   var answer = "";
+
+   try
+   {
+      await serialised( function( )
+      {
+         return ciyam.fetch( call_ring_url( call.room ), "GET", function( r ) { answer = String( r || "" ).trim( ); } );
+      } );
+   }
+   catch( e )
+   {
+      answer = "";
+   }
+
+   if( ( answer === "declined" ) && ( g_call === call ) && ( call.state === "calling" ) )
+   {
+      call_send_quietly( "end" );
+
+      call_end_local( call.other + " declined the call." );
+   }
 }
 
 function call_ring( room, other, call )
@@ -1142,6 +1210,36 @@ function call_ring( room, other, call )
       if( ( g_call === ringing ) && ( ringing.state === "ringing" ) )
          call_end_local( "Missed call from " + other + "." );
    }, call_ring_left( ringing, c_call_ring_alerted_ms ) );
+
+   // NOTE: Answered already, on another app's page.
+   if( ( g_call_answer !== null ) && ( g_call_answer.room === room ) )
+   {
+      var answered = ( Date.now( ) < g_call_answer.until );
+
+      g_call_answer = null;
+
+      if( answered )
+         do_accept_call( );
+   }
+}
+
+// NOTE: The chat opened by Answer on another app's page ("#answer=<room>", "do_ring_answer( )" in "ring.js") - the call answered as it
+// rings here, within "c_call_answer_ms". The address then says just the room (gone once it is open, "forget_asked_room( )"), so a
+// reload doesn't answer again.
+function call_answer_asked( room )
+{
+   if( room === "" )
+      return;
+
+   g_call_answer = { room: room, until: Date.now( ) + c_call_answer_ms };
+
+   try
+   {
+      window.history.replaceState( null, "", c_room_hash_prefix + room );
+   }
+   catch( e )
+   {
+   }
 }
 
 // NOTE: What the ringing call says - drawn again as what kind of call it is, or whether the node has LiveKit, becomes known.
@@ -1450,6 +1548,8 @@ async function call_take_answer( answer )
 {
    var call = g_call;
 
+   call_ring_clear( call );
+
    call.answered = true;
    call.state = "connecting";
 
@@ -1727,6 +1827,9 @@ function call_end_local( said )
 
    g_call = null;
 
+   if( ( call !== null ) && ( call.role === "caller" ) )
+      call_ring_clear( call );
+
    call_devices_forget( );
 
    call_watch_fast( false );
@@ -1903,34 +2006,10 @@ function call_tone( context, level, pitches, at, lasts, loudest, fade )
    } );
 }
 
-// NOTE: One struck note of a marimba at "at" into "level", "loudest" at its peak and dying away over "lasts" seconds - a pure tone with
-// the bar's fourth and tenth partials, quieter and shorter. Pure tones are soft on a small speaker; the partials give the strike that carries.
-function call_marimba( context, level, pitch, at, loudest, lasts )
-{
-   [ [ 1, 1, 1 ], [ 4, 0.12, 0.25 ], [ 10, 0.03, 0.1 ] ].forEach( function( partial )
-   {
-      var gain = context.createGain( );
-      var tone = context.createOscillator( );
-      var ends = at + lasts * partial[ 2 ];
-
-      gain.gain.setValueAtTime( 0, at );
-      gain.gain.linearRampToValueAtTime( loudest * partial[ 1 ], at + 0.004 );
-      gain.gain.exponentialRampToValueAtTime( 0.0001, ends );
-      gain.connect( level );
-
-      tone.type = "sine";
-      tone.frequency.value = pitch * partial[ 0 ];
-      tone.connect( gain );
-      tone.start( at );
-      tone.stop( ends + 0.1 );
-   } );
-}
-
-// NOTE: Ringing every three seconds, made here (no sound file, and nothing fetched): four marimba notes, G and E twice, 0.16 s apart
-// (2026-12-19 - chosen over two bursts of 880 and 1320 Hz, found high and harsh). A page not yet used can't make sound; the panel and
-// the notification still say it. With "back", what the caller hears while it rings: the same marimba, softer and an octave lower, G and
-// E once - told apart from the ring, and in keeping with it (2026-12-19, in place of a telephone's 440 and 480 Hz ring back).
-// Each ring goes through one level for the whole call, disconnected to stop it - every ring as loud as the first (2026-12-19).
+// NOTE: Ringing every three seconds - its notes shared with every app's page ("ring_notes( )" in "ring.js", 2026-12-21). A page not yet
+// used can't make sound; the panel and the notification still say it. With "back", what the caller hears while it rings (2026-12-19, in
+// place of a telephone's 440 and 480 Hz ring back). Each ring goes through one level for the whole call, disconnected to stop it - every
+// ring as loud as the first (2026-12-19).
 function call_ring_sound( on, back )
 {
    if( g_call_ring_sound !== null )
@@ -1967,18 +2046,8 @@ function call_ring_sound( on, back )
    var ring = function( )
    {
       // NOTE: Not while the context is held - else the rings missed would all sound at once as it runs.
-      if( context.state !== "running" )
-         return;
-
-      var at = context.currentTime + 0.05;
-
-      var pitches = back ? [ 392, 330 ] : [ 784, 659, 784, 659 ];
-      var apart = back ? 0.28 : 0.16;
-
-      pitches.forEach( function( pitch, i )
-      {
-         call_marimba( context, level, pitch, at + i * apart, back ? 0.25 : 0.45, back ? 0.7 : 0.45 );
-      } );
+      if( context.state === "running" )
+         ring_notes( context, level, back );
    };
 
    g_call_ring_sound = { level: level, timer: window.setInterval( ring, 3000 ), back: !!back };

@@ -733,6 +733,8 @@ ok   the room goes in the address
 ok   a room already asked for is replaced
 ok   no room open, no room asked for
 ok   the room asked for
+ok   a call answered from another page - its room
+ok   the call ringing for this person, as the node says it
 ok   only a room number
 
 == remember on this device =====================================

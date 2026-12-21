@@ -4410,6 +4410,31 @@ function linked_tab_address( href, source, room )
    return url.toString( );
 }
 
+// NOTE: A call answered from another app's page (2026-12-21) - the chat opened on its direct message, the call answered as it rings
+// there ("#answer=<number>").
+const c_answer_hash_prefix = "#answer=";
+
+function answer_from_hash( hash )
+{
+   var text = String( hash || "" );
+
+   if( text.indexOf( c_answer_hash_prefix ) !== 0 )
+      return "";
+
+   var room = text.substring( c_answer_hash_prefix.length );
+
+   return /^\d{7}$/.test( room ) ? room : "";
+}
+
+// NOTE: The node's answer to which call is ringing for this person (its "ring", 2026-12-21) - "<room> <caller> <seconds left>" - as
+// { room, caller, left }, or null for none ("[none]"), an error or anything else.
+function parse_ring_reply( text )
+{
+   var match = /^(\d{7}) ([a-z][a-z0-9-]{0,31}) (\d{1,4})$/.exec( String( text || "" ).trim( ) );
+
+   return ( match === null ) ? null : { room: match[ 1 ], caller: match[ 2 ], left: parseInt( match[ 3 ], 10 ) };
+}
+
 // NOTE: The room an address asks for, or "" - only a seven digit room number.
 function room_from_hash( hash )
 {
@@ -6607,6 +6632,8 @@ if( typeof module !== "undefined" )
       address_without_source: address_without_source,
       linked_tab_address: linked_tab_address,
       room_from_hash: room_from_hash,
+      answer_from_hash: answer_from_hash,
+      parse_ring_reply: parse_ring_reply,
       plan_retain_choice: plan_retain_choice,
       c_saved_name_prefix: c_saved_name_prefix,
       account_display_name: account_display_name,
