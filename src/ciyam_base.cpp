@@ -13330,6 +13330,11 @@ void set_new_user_info( const string& pin,
          if( g_user_name_pins.count( name ) )
             throw runtime_error( "user name '" + name + "' has already been used" );
 
+         string check_name( hex_encode( name ) );
+
+         if( g_user_display_pins.count( check_name ) )
+            throw runtime_error( "user name '" + name + "' has already been used as a display name" );
+
          gup_ofs->store_as_text_file( pin, name + ' ' + pwd_hash );
 
          gup_ofs->set_root_folder( c_system_variables_folder );
@@ -13352,8 +13357,13 @@ void set_new_user_info( const string& pin,
 
             if( !display_name.empty( ) )
             {
+               string check_name( hex_decode( display_name ) );
+
                if( g_user_display_pins.count( display_name ) )
-                  throw runtime_error( "user display name '" + display_name + "' has already been used" );
+                  throw runtime_error( "user display name '" + check_name + "' has already been used" );
+
+               if( g_user_name_pins.count( check_name ) )
+                  throw runtime_error( "user display name '" + check_name + "' clashes with an existing user name" );
 
                g_user_display_pins[ display_name ] = pin;
             }
@@ -13427,10 +13437,15 @@ void replace_user_display_name( const string& pin, const string& display_name )
       if( !has_been_assigned )
          throw runtime_error( "user pin '" + pin + "' has not been assigned" );
 
+      string check_name( hex_decode( display_name ) );
+
       if( !display_name.empty( )
        && g_user_display_pins.count( display_name )
        && ( g_user_display_pins[ display_name ] != pin ) )
-         throw runtime_error( "user display name '" + display_name + "' is already in use" );
+         throw runtime_error( "user display name '" + check_name + "' is already in use" );
+
+      if( g_user_name_pins.count( check_name ) )
+         throw runtime_error( "user display name '" + check_name + "' clashes with an existing user name" );
 
       string user_info;
 
