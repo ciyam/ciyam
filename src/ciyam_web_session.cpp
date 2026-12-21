@@ -101,6 +101,10 @@ constexpr const char* c_cws_alerts_key_prefix = "@cws_alerts_key_";
 // nobody can flood another's phone with them.
 const int64_t c_cws_ring_seconds = 20;
 
+// NOTE: How long the node keeps a call ringing for the one called, so every page of theirs rings and not the chat alone (2026-12-21) - as
+// long as a caller may ring (85 seconds with the other's phone rung too), unless the caller clears it sooner.
+const int64_t c_cws_ringing_seconds = 90;
+
 constexpr const char* c_cws_request_ring_options_room = "room";
 
 // NOTE: How recently one of a person's sessions must have made a request for them to be in the chat now - a call then rings there and
@@ -1928,6 +1932,103 @@ set< string > typing_in( const string& room, int64_t now )
    }
 
    return names;
+}
+
+// NOTE: The call ringing for each person (2026-12-21) - who is calling, in which direct message, until when, and whether it was declined
+// (kept so the caller is told). Only that someone calls is known here - the call itself is sealed between the two.
+struct ringing_call
+{
+   string caller;
+   string room;
+
+   int64_t until;
+
+   bool declined;
+};
+
+map< string, ringing_call > g_cws_ringing;
+
+// NOTE: Rings lapsed let go - with "g_mutex" held.
+void rings_lapsed( int64_t now )
+{
+   for( auto i = g_cws_ringing.begin( ); i != g_cws_ringing.end( ); )
+   {
+      if( now >= i->second.until )
+         i = g_cws_ringing.erase( i );
+      else
+         ++i;
+   }
+}
+
+// NOTE: "caller" ringing "callee" in "room" now - in place of any ring they had.
+void ring_keep( const string& callee, const string& caller, const string& room, int64_t now )
+{
+   guard g( g_mutex );
+
+   rings_lapsed( now );
+
+   ringing_call& ringing( g_cws_ringing[ callee ] );
+
+   ringing.caller = caller;
+   ringing.room = room;
+   ringing.until = now + c_cws_ringing_seconds;
+   ringing.declined = false;
+}
+
+// NOTE: The call ringing for "callee" as "<room> <caller> <seconds left>", or "" for none (or one declined).
+string ring_for( const string& callee, int64_t now )
+{
+   guard g( g_mutex );
+
+   rings_lapsed( now );
+
+   string ring;
+
+   auto i = g_cws_ringing.find( callee );
+
+   if( ( i != g_cws_ringing.end( ) ) && !i->second.declined )
+      ring = i->second.room + ' ' + i->second.caller + ' ' + to_string( i->second.until - now );
+
+   return ring;
+}
+
+// NOTE: Whether the ring "caller" began in "room" for "callee" is "ringing" or "declined" - or "" if cleared or lapsed.
+string ring_state( const string& callee, const string& caller, const string& room, int64_t now )
+{
+   guard g( g_mutex );
+
+   rings_lapsed( now );
+
+   string state;
+
+   auto i = g_cws_ringing.find( callee );
+
+   if( ( i != g_cws_ringing.end( ) ) && ( i->second.caller == caller ) && ( i->second.room == room ) )
+      state = i->second.declined ? "declined" : "ringing";
+
+   return state;
+}
+
+// NOTE: The ring in "room" between "username" and "other" cleared by its caller (answered, ended or given up), or declined by the one
+// called - kept for the caller to be told. One or the other: the two calling at once, the one who gives up their own call for the
+// other's clears their ring, and doesn't decline the other's.
+void ring_clear( const string& username, const string& other, const string& room )
+{
+   guard g( g_mutex );
+
+   auto i = g_cws_ringing.find( other );
+
+   if( ( i != g_cws_ringing.end( ) ) && ( i->second.caller == username ) && ( i->second.room == room ) )
+   {
+      g_cws_ringing.erase( i );
+
+      return;
+   }
+
+   i = g_cws_ringing.find( username );
+
+   if( ( i != g_cws_ringing.end( ) ) && ( i->second.caller == other ) && ( i->second.room == room ) )
+      i->second.declined = true;
 }
 
 // NOTE: Where an old phone and a new one meet ("c_cws_move_open_seconds") - by the id made from the old phone's code. "owner" and
@@ -4929,6 +5030,9 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   {
                      found = true;
 
+                     // NOTE: Kept for every page of theirs to ring (2026-12-21) - whether or not their phone is rung.
+                     ring_keep( other, username, room, now );
+
                      string key( get_alerts_key( other, false ) );
 
                      if( key.empty( ) || has_current_session( other, now ) )
@@ -4951,6 +5055,64 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            // FUTURE: This message should be handled as a server string message.
                            error = "This node has no ntfy server to ring with.";
                      }
+                  }
+               }
+               // NOTE: A call ringing (2026-12-21) - with no options, the one ringing for this person, as "<room> <caller> <seconds
+               // left>" (so every page of theirs rings, not the chat alone), or "[none]"; with "room", how the ring this person began
+               // there is - "ringing" or "declined" (by the one called, from a page other than the chat), or "[none]".
+               else if( is_get_request && ( uri_suffix == c_cws_uri_suffix_ring ) )
+               {
+                  string room;
+
+                  if( option_parameters.count( c_cws_request_ring_options_room ) )
+                     room = option_parameters[ c_cws_request_ring_options_room ];
+
+                  string other( room.empty( ) ? string( ) : ring_other_person( username, room ) );
+
+                  if( !option_parameters.empty( ) && ( ( option_parameters.size( ) != 1 ) || other.empty( ) ) )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "A call can only ring someone in a direct message with them.";
+                  else
+                  {
+                     found = true;
+
+                     string ring( room.empty( ) ? ring_for( username, now ) : ring_state( other, username, room, now ) );
+
+                     if( ring.empty( ) )
+                        use_none_response = true;
+                     else if( !is_json_output )
+                        response = ring;
+                     else if( !room.empty( ) )
+                        response = "{\"state\":\"" + ring + "\"}";
+                     else
+                     {
+                        vector< string > parts;
+
+                        split( ring, parts, ' ' );
+
+                        response = "{\"room\":\"" + parts[ 0 ] + "\",\"caller\":\"" + escaped_json( parts[ 1 ] ) + "\",\"left\":" + parts[ 2 ] + "}";
+                     }
+                  }
+               }
+               // NOTE: A call's ring in a direct message cleared by its caller (answered, ended or given up), or declined by the one
+               // called (2026-12-21).
+               else if( is_delete_request && ( uri_suffix == c_cws_uri_suffix_ring ) )
+               {
+                  string room;
+
+                  if( option_parameters.count( c_cws_request_ring_options_room ) )
+                     room = option_parameters[ c_cws_request_ring_options_room ];
+
+                  string other( ring_other_person( username, room ) );
+
+                  if( ( option_parameters.size( ) != 1 ) || other.empty( ) )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "A call can only ring someone in a direct message with them.";
+                  else
+                  {
+                     found = true;
+
+                     ring_clear( username, other, room );
                   }
                }
                // NOTE: A place for moving this browser's accounts to a new phone, opened under the id made from its code, with the
