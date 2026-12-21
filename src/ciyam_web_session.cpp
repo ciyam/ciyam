@@ -157,6 +157,10 @@ constexpr const char* c_cws_request_pictures_options_names = "names";
 
 const char* const c_cws_picture_files[ ] = { "profile.webp", "profile.jpg" };
 
+// NOTE: Who of several people has a display name, and what it is (2026-12-21) - wherever people are listed, as for their pictures (at
+// most "c_cws_pictures_most" at once).
+constexpr const char* c_cws_request_displays_options_names = "names";
+
 // NOTE: Several reads asked in one request ("batch", 2026-11-25) - for a page on a slow phone connection, where each request is a
 // round trip (Home's opening asked nine, one after another: 5.5 s over slow 4G). Each part is a line of "payload" - its resource,
 // options and request, separated by tabs - and is answered as it would have been alone, in order, the answers separated by a line
@@ -273,6 +277,7 @@ constexpr const char* c_cws_uri_suffix_status = "status";
 constexpr const char* c_cws_uri_suffix_typing = "typing";
 constexpr const char* c_cws_uri_suffix_devices = "devices";
 constexpr const char* c_cws_uri_suffix_version = "version";
+constexpr const char* c_cws_uri_suffix_displays = "displays";
 constexpr const char* c_cws_uri_suffix_handover = "handover";
 constexpr const char* c_cws_uri_suffix_messages = "messages";
 constexpr const char* c_cws_uri_suffix_pictures = "pictures";
@@ -5359,6 +5364,64 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         use_none_response = true;
                      else if( is_json_output )
                         response = "{\"pictures\":[" + response + "]}";
+                  }
+               }
+               // NOTE: Of "names" (separated by commas, at most "c_cws_pictures_most"), those with a display name - each a line of
+               // their name and the display name's UTF-8 as hex (2026-12-21) - or "[none]".
+               else if( is_get_request && ( uri_suffix == c_cws_uri_suffix_displays ) )
+               {
+                  bool has_options = ( option_parameters.size( ) == 1 ) && option_parameters.count( c_cws_request_displays_options_names );
+
+                  vector< string > names;
+
+                  if( has_options )
+                     split( option_parameters[ c_cws_request_displays_options_names ], names, ',' );
+
+                  bool is_okay = has_options && !names.empty( ) && ( names.size( ) <= c_cws_pictures_most );
+
+                  for( size_t i = 0; is_okay && ( i < names.size( ) ); i++ )
+                     is_okay = is_contact_name( names[ i ] );
+
+                  if( !is_okay )
+                     // FUTURE: This message should be handled as a server string message.
+                     error = "Invalid options '" + options + "' for displays.";
+                  else
+                  {
+                     found = true;
+
+                     set< string > done;
+
+                     size_t count = 0;
+
+                     for( size_t i = 0; i < names.size( ); i++ )
+                     {
+                        if( done.count( names[ i ] ) )
+                           continue;
+
+                        done.insert( names[ i ] );
+
+                        string pin;
+
+                        if( !has_user_name( names[ i ], &pin ) )
+                           continue;
+
+                        string display( get_user_display_name( pin ) );
+
+                        if( display.empty( ) )
+                           continue;
+
+                        if( !is_json_output )
+                           response += ( count ? "\n" : "" ) + names[ i ] + ' ' + display;
+                        else
+                           response += string( count ? "," : "" ) + "{\"name\":\"" + names[ i ] + "\",\"display\":\"" + display + "\"}";
+
+                        ++count;
+                     }
+
+                     if( !count )
+                        use_none_response = true;
+                     else if( is_json_output )
+                        response = "{\"displays\":[" + response + "]}";
                   }
                }
                // NOTE: A user's own keys (encrypted before they get here) which are only
