@@ -3112,7 +3112,10 @@ async function keys_copy_address( button )
 
    button.textContent = copied ? "Copied" : "Couldn't copy";
 
-   window.setTimeout( function( ) { button.textContent = "Copy"; }, 2000 );
+   // NOTE: A click again before it goes back starts the wait again, never cut short by the first one's.
+   window.clearTimeout( Number( button.dataset.timer || 0 ) );
+
+   button.dataset.timer = String( window.setTimeout( function( ) { button.textContent = "Copy"; }, 2000 ) );
 
    if( !copied )
    {
