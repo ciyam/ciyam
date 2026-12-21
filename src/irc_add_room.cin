@@ -298,7 +298,7 @@ RETURN=
                   @else
                   @{
                      .system_variable @irc_users_$EXISTING
-                     ALL_USERS=$OUTPUT@
+                     ALL_USERS=@strlit:$OUTPUT@
 
                      CHECK_USERS=@repstr:@$NAME@/:$ALL_USERS
 
@@ -381,7 +381,7 @@ RETURN=
                         @ifdef $IS_DIRECT
                         @{
                            .system_variable @irc_users_$EXISTING
-                           ALL_USERS=$OUTPUT@
+                           ALL_USERS=@strlit:$OUTPUT@
 
                            CHECK_USERS=@repstr:@$USER@/:$ALL_USERS
 
