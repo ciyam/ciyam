@@ -915,7 +915,7 @@ function call_faces_draw( going )
       call_avatar_fill( document.getElementById( "call_my_avatar" ), ciyam.username );
 
    if( theirs_off || mine_off )
-      pictures_load( [ call.other, ciyam.username ], call_muted_draw );
+      pictures_load( [ call.other, ciyam.username ], call_muted_draw, chat_displays_send );
 }
 
 // ---- Making, answering and ending

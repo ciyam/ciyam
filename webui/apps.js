@@ -970,14 +970,15 @@ function pictures_forget( )
    g_pictures_session = "";
 }
 
-// NOTE: The pictures of "names" read where they are new or have changed - then "redraw( )", if any did.
-async function pictures_load( names, redraw )
+// NOTE: The pictures of "names" read where they are new or have changed - then "redraw( )", if any did. "send", if given,
+// asks for their display names (as "displays_load( )").
+async function pictures_load( names, redraw, send )
 {
    if( ciyam.sessid === "" )
       return;
 
    // NOTE: Their display names too, for the same names (2026-12-21).
-   displays_load( names, redraw );
+   displays_load( names, redraw, send );
 
    if( g_pictures_session !== ciyam.sessid )
    {

@@ -1203,7 +1203,7 @@ function group_call_draw( )
 
    group_call_controls( );
 
-   pictures_load( named, group_call_draw );
+   pictures_load( named, group_call_draw, chat_displays_send );
 }
 
 // NOTE: The tile for "identity", made if there is none - found by its data, never by a selector made from a name.
