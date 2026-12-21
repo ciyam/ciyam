@@ -5804,6 +5804,23 @@ function call_elapsed_text( seconds )
    return ( hours > 0 ) ? ( hours + ":" + two( minutes ) + ":" + two( rest ) ) : ( minutes + ":" + two( rest ) );
 }
 
+// NOTE: Which of a conversation's call ends repeat one already there - "ids" the call id of each end, oldest first - as true for each
+// to hide. Each side can send an end for the same call (both hanging up at once, or one giving the call up as lost before the other's
+// end was seen), so only the first is shown (2026-12-21).
+function call_ends_repeated( ids )
+{
+   var seen = { };
+
+   return ( ids || [ ] ).map( function( id )
+   {
+      var repeated = seen.hasOwnProperty( id );
+
+      seen[ id ] = true;
+
+      return repeated;
+   } );
+}
+
 // NOTE: The node's own call relay (coturn, in the container) as a call's "iceServers", from the node's "relay" answer - its credentials,
 // "<expiry>:<username>" then the password, then the relay's address if the node was told it - so nothing is asked of anyone else:
 // STUN for each device's address as the world sees it, and TURN to relay the call when the two can't reach each other. With no
@@ -6291,6 +6308,7 @@ if( typeof module !== "undefined" )
       call_states: call_states,
       call_line_text: call_line_text,
       call_elapsed_text: call_elapsed_text,
+      call_ends_repeated: call_ends_repeated,
       group_call_message: group_call_message,
       parse_group_call_message: parse_group_call_message,
       is_group_call_message: is_group_call_message,

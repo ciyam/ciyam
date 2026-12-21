@@ -685,6 +685,19 @@ function chat_encryption_badge( )
    return encryption_badge( chat_encryption_note( ), others, kind, chat_is_room_owner( ), g_room_owner, chat_has_owner_key( ) );
 }
 
+// NOTE: A call's end shown once - each side may send one ("call_ends_repeated( )"); the rows are opened in any order, so all are looked
+// at again as each is drawn.
+function chat_call_ends_tidy( )
+{
+   var rows = Array.from( document.querySelectorAll( "#message_list > .chat-message[data-call-end]" ) );
+
+   call_ends_repeated( rows.map( function( row ) { return row.dataset.callEnd; } ) ).forEach( function( repeated, i )
+   {
+      if( repeated )
+         rows[ i ].hidden = true;
+   } );
+}
+
 function chat_draw_opened( element, opened )
 {
    // NOTE: A call's set-up is not shown as messages - its offer as the call, its end with how long it lasted, a decline; the rest not
@@ -694,13 +707,21 @@ function chat_draw_opened( element, opened )
    {
       var call_row = element.closest( ".chat-message" );
       var group_call = parse_group_call_message( opened.text );
-      var line = ( group_call === null ) ? call_line_text( parse_call_message( opened.text ) )
+      var call = ( group_call === null ) ? parse_call_message( opened.text ) : null;
+      var line = ( group_call === null ) ? call_line_text( call )
        : ( ( ( call_row !== null ) && ( call_row.dataset.sender === group_call.from ) ) ? group_call_line_text( group_call, ciyam.username ) : "" );
 
       if( call_row !== null )
       {
          call_row.hidden = ( line === "" );
          call_row.classList.add( "is-call" );
+
+         if( ( call !== null ) && ( call.kind === "end" ) && ( line !== "" ) )
+            call_row.dataset.callEnd = call.id;
+         else
+            delete call_row.dataset.callEnd;
+
+         chat_call_ends_tidy( );
 
          [ ".chat-message-qr", ".chat-message-pin", ".chat-message-edit", ".chat-message-react" ].forEach( function( selector )
          {

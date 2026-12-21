@@ -2422,6 +2422,9 @@ check( "a call's lines in the conversation - the call, a decline, busy, its end 
 {
    return cp.call_line_text( cp.parse_call_message( text ) );
 } ), [ "Call", "", "", "Declined the call", "Was on another call", "Call ended · 3:05", "Call not answered", "Call couldn't connect", "" ] );
+check( "- a call's end sent by both sides shown once, the first", JSON.stringify( [ cp.call_ends_repeated( [ "0a1b2c3d", "0a1b2c3d",
+ "9f8e7d6c", "0a1b2c3d", "9f8e7d6c" ] ), cp.call_ends_repeated( [ ] ), cp.call_ends_repeated( null ) ] ),
+ JSON.stringify( [ [ false, true, false, true, true ], [ ], [ ] ] ) );
 check( "the node's call relay - STUN and TURN on its own host, with its credentials", JSON.stringify( cp.call_relay_servers(
  "1794043200:maya\nAbCdEfGhIjKlMnOpQrStUvWx+/0=\n", "api.ciyam.org" ) ), JSON.stringify( [ { urls: "stun:api.ciyam.org:3478" },
  { urls: "turn:api.ciyam.org:3478?transport=udp", username: "1794043200:maya", credential: "AbCdEfGhIjKlMnOpQrStUvWx+/0=" },
