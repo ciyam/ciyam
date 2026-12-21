@@ -372,6 +372,21 @@ function open_node_window( )
          g_tray.setToolTip( title );
    } );
 
+   // NOTE: F5 reloads the page, as in a browser (2026-12-22: only Ctrl+R did, from the View menu) - whatever it lists brought up to
+   // date; with Ctrl or Shift, past what the browser keeps ("app_worker.js").
+   g_window.webContents.on( "before-input-event", function( event, input )
+   {
+      if( ( input.type !== "keyDown" ) || ( input.key !== "F5" ) || input.alt || input.meta )
+         return;
+
+      event.preventDefault( );
+
+      if( input.control || input.shift )
+         mine.webContents.reloadIgnoringCache( );
+      else
+         mine.webContents.reload( );
+   } );
+
    g_window.on( "closed", function( )
    {
       if( g_window === mine )

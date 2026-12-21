@@ -63,6 +63,7 @@ helper up itself.
   app again brings the window back.
 - **Quit** (the CIYAM menu, the tray, or `--quit` given to another start) signs out first, so the session doesn't stay open on
   the node, then quits. Changing node signs out of the old one.
+- **F5** reloads the page, as in a browser, bringing whatever it lists up to date (Ctrl+F5 past what the browser keeps).
 - **Its data** - the node chosen, the settings and the pages' storage - is kept in `~/.config/CIYAM` on Linux and
   `%APPDATA%\CIYAM` on Windows.
 
