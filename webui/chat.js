@@ -4290,7 +4290,23 @@ function chat_displays_ask( )
          names.push( entry.inviter );
    } );
 
-   displays_load( names, chat_displays_changed );
+   displays_load( names, chat_displays_changed, chat_displays_send );
+}
+
+// NOTE: Asked in turn with the chat's other requests ("serialised( )") - found by "sign_out_poll" (2026-12-22): asked as the rooms' read
+// answered, it went alongside a sign out begun meanwhile. Not asked at all once the session is going, or gone.
+function chat_displays_send( url )
+{
+   var session = ciyam.sessid;
+   var text = "";
+
+   return serialised( function( )
+   {
+      if( g_signing_out || ( ciyam.sessid !== session ) )
+         return null;
+
+      return ciyam.fetch( url, "GET", function( response ) { text = String( response || "" ); } );
+   } ).then( function( ) { return text; }, function( ) { return ""; } );
 }
 
 // NOTE: "posted" - the answer to a post, which carries only the message posted: drawn, but the start point not moved past it, or

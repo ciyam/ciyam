@@ -1145,7 +1145,8 @@ function displays_repaint( )
 }
 
 // NOTE: The display names of "names" asked where new, or not asked for a minute - then those drawn again, and "redraw( )" if any changed.
-async function displays_load( names, redraw )
+// "send( url )", if given, asks instead - the chat's, queued with its own requests ("chat_displays_send( )"), answering with the text.
+async function displays_load( names, redraw, send )
 {
    if( ciyam.sessid === "" )
       return;
@@ -1174,11 +1175,21 @@ async function displays_load( names, redraw )
 
       try
       {
-         var answer = await fetch( ciyam.get_cws_url( ) + "/displays?options=" + encodeURIComponent( "names=" + asks[ i ].join( "," ) )
-          + "&access=" + ciyam.access + "&device=" + ciyam.device + "&format=text&session=" + ciyam.sessid );
-         var text = answer.ok ? await answer.text( ) : "";
+         var url = ciyam.get_cws_url( ) + "/displays?options=" + encodeURIComponent( "names=" + asks[ i ].join( "," ) )
+          + "&access=" + ciyam.access + "&device=" + ciyam.device + "&format=text&session=" + ciyam.sessid;
 
-         if( !answer.ok || is_error_response( text ) )
+         var text = "";
+
+         if( send )
+            text = await send( url );
+         else
+         {
+            var answer = await fetch( url );
+
+            text = answer.ok ? await answer.text( ) : "";
+         }
+
+         if( ( text === "" ) || is_error_response( text ) )
             throw new Error( "not read" );
 
          found = displays_parse( text );
