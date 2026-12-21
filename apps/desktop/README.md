@@ -19,8 +19,20 @@ Needs Node.js 22.12 or later (`node --version`).
 
 ### On Linux
 
-**Node.js** - a distribution's own `nodejs` may be older than 22.12. nvm gives a current one without touching the system's:
-`nvm install 22`.
+**Node.js** - a distribution's own `nodejs` may be older than 22.12. nvm (https://github.com/nvm-sh/nvm) gives a current one
+without touching the system's, kept in your home folder and needing no `sudo`. To install nvm (the version in the address is the
+latest when this was written - nvm's page gives the current one):
+
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
+
+(or `wget -qO- <the same address> | bash` without `curl`). It adds itself to your shell's start up (`~/.bashrc` for bash), so open
+a new terminal, or `source ~/.bashrc`, and `command -v nvm` should then say `nvm`. Then:
+
+    nvm install 22
+    node --version
+
+nvm makes that Node.js the one used in each new terminal. If `nvm` isn't found in a new terminal, see "Troubleshooting on Linux" on
+nvm's page.
 
 **The sandbox** - Chromium's sandbox needs its helper owned by root, which `npm install` can't do. Where the system asks for it
 (Ubuntu 24.04 and those based on it), the app stops at once with "The SUID sandbox helper binary was found, but is not configured
