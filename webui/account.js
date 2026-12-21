@@ -1536,6 +1536,23 @@ function device_row( entry )
    return row;
 }
 
+// NOTE: The devices read again, the button off meanwhile.
+async function do_devices_refresh( )
+{
+   var button = document.getElementById( "mine_devices_refresh" );
+
+   button.disabled = true;
+
+   try
+   {
+      await load_devices( );
+   }
+   finally
+   {
+      button.disabled = false;
+   }
+}
+
 // NOTE: Another page of those signed out earlier.
 function do_devices_page( step )
 {

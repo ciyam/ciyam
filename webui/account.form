@@ -425,7 +425,10 @@ http://www.opensource.org/licenses/mit-license.php.
                               <summary>Can't use the camera?</summary>
                               <div class="account-keys-manual-fields">
                                  <label class="chat-label" for="keys_ask_link">This device's address</label>
-                                 <input type="text" class="chat-field account-keys-key" id="keys_ask_link" readonly>
+                                 <div class="account-keys-copy-row">
+                                    <input type="text" class="chat-field account-keys-key" id="keys_ask_link" readonly>
+                                    <button type="button" class="chat-btn account-keys-copy" data-copy="keys_ask_link">Copy</button>
+                                 </div>
                               </div>
                            </details>
                            <div class="account-actions-row">
@@ -534,7 +537,10 @@ http://www.opensource.org/licenses/mit-license.php.
                                  <summary>Can't use the camera?</summary>
                                  <div class="account-keys-manual-fields">
                                     <label class="chat-label" for="give_link">The address for it</label>
-                                    <input type="text" class="chat-field account-keys-key" id="give_link" readonly>
+                                    <div class="account-keys-copy-row">
+                                       <input type="text" class="chat-field account-keys-key" id="give_link" readonly>
+                                       <button type="button" class="chat-btn account-keys-copy" data-copy="give_link">Copy</button>
+                                    </div>
                                  </div>
                               </details>
                            </div>
@@ -819,8 +825,12 @@ http://www.opensource.org/licenses/mit-license.php.
             <div class="account-columns">
                <div class="account-column-main">
                   <!-- NOTE: This account's devices (2026-10-06) - "GET /cws/devices". Rows are made in "render_devices( )". -->
+                  <!-- NOTE: Refresh reads them again (2026-12-22) - a device signing in or out elsewhere isn't shown till then. -->
                   <div class="account-card account-form" id="mine_devices">
-                     <h2>Signed in from</h2>
+                     <div class="account-card-head">
+                        <h2>Signed in from</h2>
+                        <button type="button" class="chat-btn" id="mine_devices_refresh" onclick="do_devices_refresh( )">Refresh</button>
+                     </div>
 
                      <ul class="account-devices" id="mine_devices_list"></ul>
 
@@ -890,7 +900,10 @@ http://www.opensource.org/licenses/mit-license.php.
                                  <p class="account-lede" id="keys_device_fallback_lede"></p>
                                  <div class="account-keys-qr" id="keys_device_qr" aria-hidden="true"></div>
                                  <label class="chat-label" for="keys_device_link">The address for it</label>
-                                 <input type="text" class="chat-field account-keys-key" id="keys_device_link" readonly>
+                                 <div class="account-keys-copy-row">
+                                    <input type="text" class="chat-field account-keys-key" id="keys_device_link" readonly>
+                                    <button type="button" class="chat-btn account-keys-copy" data-copy="keys_device_link">Copy</button>
+                                 </div>
                               </div>
                            </details>
                            <div class="account-actions-row">

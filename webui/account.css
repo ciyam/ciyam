@@ -1557,6 +1557,34 @@ button.account-back,
    font-size: var(--font-size-chat-meta);
 }
 
+/* NOTE: A card's heading with a button of its own beside it - Devices' Refresh (2026-12-22). */
+.account-card-head
+{
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+}
+
+/* NOTE: An address shown for a device with no camera, with Copy beside it (2026-12-22). */
+.account-keys-copy-row
+{
+   display: flex;
+   gap: 8px;
+   align-items: center;
+}
+
+.account-keys-copy-row .account-keys-key
+{
+   flex: 1;
+   min-width: 0;
+}
+
+.account-keys-copy
+{
+   flex: none;
+}
+
 .account-keys-manual-fields
 {
    display: flex;

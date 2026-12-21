@@ -3102,6 +3102,25 @@ async function keys_forget( )
    render_keys( );
 }
 
+// NOTE: An address shown for a device with no camera, copied whole (2026-12-22: it could only be copied by hand, from a field too
+// narrow to show it all). Where the browser won't copy, the field is left selected for copying by hand.
+async function keys_copy_address( button )
+{
+   var field = document.getElementById( button.dataset.copy );
+
+   var copied = ( field.value !== "" ) && await apps_copy_text( field.value );
+
+   button.textContent = copied ? "Copied" : "Couldn't copy";
+
+   window.setTimeout( function( ) { button.textContent = "Copy"; }, 2000 );
+
+   if( !copied )
+   {
+      field.focus( );
+      field.select( );
+   }
+}
+
 function install_keys( )
 {
    if( g_keys_installed )
@@ -3164,6 +3183,14 @@ function install_keys( )
    document.getElementById( "keys_ask_use" ).addEventListener( "click", function( ) { keys_ask_use( ); } );
    document.getElementById( "ask_scan" ).addEventListener( "click", function( ) { keys_scan_start( "ask" ); } );
    document.getElementById( "keys_add" ).addEventListener( "click", keys_add_contact );
+
+   document.querySelectorAll( ".account-keys-copy" ).forEach( function( button )
+   {
+      button.addEventListener( "click", function( ) { keys_copy_address( button ); } );
+
+      document.getElementById( button.dataset.copy ).addEventListener( "focus", function( event ) { event.target.select( ); } );
+   } );
+
    document.getElementById( "give_go" ).addEventListener( "click", keys_give_go );
    document.getElementById( "give_cancel" ).addEventListener( "click", keys_give_close );
    document.getElementById( "give_done" ).addEventListener( "click", keys_give_close );
