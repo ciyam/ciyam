@@ -392,6 +392,9 @@ constexpr const char* c_web_session_users_keys_restore = "RESTORE";
 
 constexpr const char* c_web_session_users_extra_display = "DISPLAY";
 
+// NOTE: The administrator's name as the others see it - never taken as a display name.
+constexpr const char* c_cws_admin_name = "admin";
+
 constexpr const char* c_web_session_default_message_for = "ALL";
 constexpr const char* c_web_session_special_message_for = "IRC";
 
@@ -5884,6 +5887,20 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         if( !display.empty( ) && ( ( display.length( ) % 2 )
                          || ( display.length( ) > 100 ) || !are_hex_nibbles( display ) ) )
                            throw runtime_error( "invalid display option must be empty or 1-50 hex bytes" );
+
+                        // NOTE: Kept in lower case so that the check of each being unique holds (2026-12-21: the same name was
+                        // taken twice as "4D61..." and "4d61..."), and never another's username, nor the administrator's,
+                        // ignoring case - else one person could pass for another.
+                        display = lower( display );
+
+                        if( !display.empty( ) )
+                        {
+                           string display_pin;
+                           string as_name( lower( hex_decode( display ) ) );
+
+                           if( ( as_name == c_cws_admin_name ) || ( has_user_name( as_name, &display_pin ) && ( display_pin != pin ) ) )
+                              throw runtime_error( "user display name '" + display + "' is another user's name" );
+                        }
                      }
                      else if( option_parameters.count( c_cws_request_users_update_options_password ) )
                      {
