@@ -283,6 +283,26 @@ http://www.opensource.org/licenses/mit-license.php.
                         <p class="account-picture-note" id="mine_picture_note">Everyone on this node can see your picture.</p>
                      </div>
                   </div>
+
+                  <!-- NOTE: Your display name (2026-12-21) - shown to others in place of your username, unique on the node ("account.js":
+                       "do_change_display( )"). Not for admin, who has no account of their own to keep one. -->
+                  <form class="account-card account-form" id="mine_display_form" onsubmit="do_change_display( event )" novalidate hidden>
+                     <div>
+                        <h2>Display name</h2>
+                        <p class="account-lede">Shown to others in place of your username. Leave it empty to use your username.</p>
+                     </div>
+
+                     <div>
+                        <label class="chat-label" for="mine_display">Display name</label>
+                        <input type="text" id="mine_display" class="chat-field" maxlength="50" autocomplete="nickname" spellcheck="false">
+                     </div>
+
+                     <div class="chat-error-text" id="mine_display_error" role="alert"></div>
+
+                     <div class="account-actions-row">
+                        <button type="submit" class="chat-btn chat-btn--primary" id="mine_display_save">Save</button>
+                     </div>
+                  </form>
                </div>
             </div>
          </section>

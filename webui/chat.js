@@ -692,7 +692,7 @@ function notify_rooms( )
 {
    // NOTE: Only the rooms the person is shown - not the Admin room for anyone else, whose count moves with a pin (found testing).
    var due = notifications_due( g_notify_seen, visible_rooms( g_rooms, ciyam.is_admin ), g_invitations, g_room,
-    ciyam.username, g_invitations_known, document.hidden );
+    ciyam.username, g_invitations_known, document.hidden, g_displays );
 
    g_notify_seen = due.seen;
 
@@ -720,7 +720,7 @@ function notify_messages( messages )
    if( chat_in_front( ) )
       return;
 
-   var note = messages_notification( messages, ciyam.username, g_room, g_room_name, g_start_point );
+   var note = messages_notification( messages, ciyam.username, g_room, g_room_name, g_start_point, g_displays );
 
    if( note === null )
       return;
@@ -1932,6 +1932,8 @@ function on_rooms_response( response )
    {
       g_rooms = derive_room_list( result.rooms );
 
+      chat_displays_ask( );
+
       // NOTE: A call's messages are not counted as new ("chat_call.js").
       g_rooms.forEach( call_unread_adjust );
 
@@ -2007,6 +2009,9 @@ function rooms_signature( )
 
    // NOTE: What the rail says under a conversation - waiting once confirmed, or who declined.
    parts.push( "held:" + dm_waiting_rooms( ).join( "," ) );
+
+   // NOTE: The display names known - a conversation is shown by its people's (2026-12-21).
+   parts.push( "displays:" + JSON.stringify( g_displays ) );
 
    parts.push( "declined:" + Object.keys( g_dm_declined ).map( function( room ) { return room + "=" + g_dm_declined[ room ].join( "," ); } ).join( ";" ) );
 
@@ -2188,7 +2193,7 @@ function update_rail_item( node, item )
 
    var entry = item.room;
 
-   set_text( node.querySelector( ".chat-room-name" ), dm_trusted( entry.name, entry.owner ) ? dm_title( entry.name, ciyam.username ) : entry.name );
+   set_text( node.querySelector( ".chat-room-name" ), dm_trusted( entry.name, entry.owner ) ? dm_title( entry.name, ciyam.username, g_displays ) : entry.name );
 
    // NOTE: What is new, as a badge, and nothing at none (the UI review, 2026-12-03: "24/24" and "0/24", new of all, read as noise).
    var count = node.querySelector( ".chat-room-count" );
@@ -2408,7 +2413,7 @@ function show_thread_title( )
 {
    var is_dm = room_is_dm( );
 
-   document.getElementById( "thread_name" ).textContent = is_dm ? dm_title( g_room_name, ciyam.username ) : g_room_name;
+   document.getElementById( "thread_name" ).textContent = is_dm ? dm_title( g_room_name, ciyam.username, g_displays ) : g_room_name;
 
    var sub = document.getElementById( "thread_sub" );
 
@@ -4193,8 +4198,8 @@ function load_messages( options, replace, again )
    var asked_for = g_room;
 
    // NOTE: "extra=ENTIRE" puts each member's read point on the member line - the read markers - and the room key id they hold
-   // ("chat_key_ids_read( )", 2026-11-11).
-   var asked = ( options ? options + ";" : "" ) + "extra=ENTIRE";
+   // ("chat_key_ids_read( )", 2026-11-11); "extra=ENHANCED" is that with their display names (2026-12-21).
+   var asked = ( options ? options + ";" : "" ) + "extra=ENHANCED";
 
    return serialised( function( )
    {
@@ -4206,9 +4211,56 @@ function load_messages( options, replace, again )
          if( typing !== null )
             g_typing_members = typing;
 
+         // NOTE: Each member's display name, or none, as this read says it - before its messages are drawn with them.
+         if( typing !== null )
+            chat_displays_note( typing );
+
          on_messages_response( response, asked_for, replace, again );
       } );
    } );
+}
+
+// NOTE: The display names of a read's members (asked with "extra=ENHANCED", 2026-12-21) - the names shown drawn again if any changed.
+function chat_displays_note( members )
+{
+   var changed = false;
+
+   members.forEach( function( member )
+   {
+      if( displays_note( member.name, member.display || "" ) )
+         changed = true;
+   } );
+
+   if( changed )
+      chat_displays_changed( );
+}
+
+// NOTE: As display names change - each name drawn by "person_set( )", and the lists and titles made of them.
+function chat_displays_changed( )
+{
+   displays_repaint( );
+
+   render_rooms( false );
+   render_members( true );
+
+   if( g_room !== "" )
+      show_thread_title( );
+}
+
+// NOTE: The display names of everyone in the rail's direct messages, asked of the node now and then ("displays_load( )").
+function chat_displays_ask( )
+{
+   var names = [ ];
+
+   g_rooms.forEach( function( entry )
+   {
+      var dm = parse_dm_name( entry.name );
+
+      if( dm !== null )
+         names = names.concat( dm.people.filter( function( person ) { return person !== ciyam.username; } ) );
+   } );
+
+   displays_load( names, chat_displays_changed );
 }
 
 // NOTE: "posted" - the answer to a post, which carries only the message posted: drawn, but the start point not moved past it, or
@@ -4421,21 +4473,24 @@ function render_seen_markers( )
 
    targets.forEach( function( pair )
    {
-      var chips = seen_chips( pair.names.sort( ), 3 );
+      // NOTE: Said by their display names (2026-12-21), each coloured by their username as their messages are.
+      var names = pair.names.sort( );
+      var chips = seen_chips( names, 3 );
+      var label = seen_chips( names.map( function( name ) { return person_name( name, g_displays ); } ), 3 ).label;
 
       var marker = document.createElement( "span" );
 
       marker.className = "chat-seen";
       marker.setAttribute( "role", "img" );
-      marker.setAttribute( "aria-label", chips.label );
-      marker.title = chips.label + " - read up to here";
+      marker.setAttribute( "aria-label", label );
+      marker.title = label + " - read up to here";
 
       chips.shown.forEach( function( name )
       {
          var chip = document.createElement( "span" );
 
          chip.className = "chat-seen-chip";
-         chip.dataset.initial = user_initial( name );
+         chip.dataset.initial = user_initial( person_name( name, g_displays ) );
          chip.style.background = "var(--color-sender-" + sender_colour_index( name ) + ")";
 
          marker.appendChild( chip );
@@ -4968,7 +5023,8 @@ function build_message( entry )
 
    var name = row.querySelector( ".chat-message-sender-name" );
 
-   name.textContent = entry.sender;
+   // NOTE: By their display name where they have one, their username its tip (2026-12-21).
+   person_set( name, entry.sender || "" );
    name.style.color = "var(--color-sender-" + sender_colour_index( entry.sender ) + ")";
 
    var body = row.querySelector( ".chat-message-body" );
@@ -6112,7 +6168,7 @@ function render_members( force )
 
        var node = row.querySelector( ".chat-member" );
 
-       node.querySelector( ".chat-member-name" ).textContent = member.name;
+       person_set( node.querySelector( ".chat-member-name" ), member.name );
 
        node.dataset.name = member.name;
 
@@ -6126,8 +6182,8 @@ function render_members( force )
        var dm = row.querySelector( ".chat-member-dm" );
 
        dm.dataset.name = member.name;
-       dm.setAttribute( "aria-label", "Direct message " + member.name );
-       dm.title = "Direct message " + member.name;
+       dm.setAttribute( "aria-label", "Direct message " + person_name( member.name, g_displays ) );
+       dm.title = "Direct message " + person_name( member.name, g_displays );
 
        dm.addEventListener( "click", function( event )
        {
@@ -6386,7 +6442,7 @@ function update_thread_meta( )
 
    var fact_name = invite ? invite.name : g_room_name;
 
-   set_text( document.getElementById( "room_fact_name" ), is_dm ? dm_title( fact_name, ciyam.username ) : fact_name );
+   set_text( document.getElementById( "room_fact_name" ), is_dm ? dm_title( fact_name, ciyam.username, g_displays ) : fact_name );
    set_text( document.getElementById( "room_fact_number" ), "#" + ( invite ? invite.room : g_room ) );
    set_text( document.getElementById( "room_fact_owner" ), g_room_owner || "-" );
    set_text( document.getElementById( "room_fact_posts" ), entry ? ( posting[ entry.posts ] || entry.posts ) : "-" );
@@ -9713,7 +9769,7 @@ function render_composer( )
    if( g_recipients.length > 0 )
       input.placeholder = "Private message to " + g_recipients.join( ", " );
    else
-      input.placeholder = "Message " + ( ( room_is_dm( ) ? dm_title( g_room_name, ciyam.username ) : g_room_name ) || ( "#" + g_room ) );
+      input.placeholder = "Message " + ( ( room_is_dm( ) ? dm_title( g_room_name, ciyam.username, g_displays ) : g_room_name ) || ( "#" + g_room ) );
 
    var scope = document.getElementById( "composer_scope" );
 

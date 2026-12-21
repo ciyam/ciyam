@@ -57,6 +57,29 @@ check( "extra=TIME suffix tolerated", cp.parse_members( "admin+2.1790313275000 v
  [ "admin:2", "verify-a:0" ] );
 
 check( "empty line yields none", cp.parse_members( "" ).length, 0 );
+check( "extra=ENHANCED - a member's display name after a star", JSON.stringify( cp.parse_members( "maya+1.1797856917001#0a1b2c3d*4d617961c3b6"
+ + " tom+0*zz bob+2!.1797856917001" ) ), JSON.stringify( [ { name: "maya", sessions: 1, online: true, display: "Mayaö", key_id: "0a1b2c3d",
+ read: "1797856917001" }, { name: "tom", sessions: 0, online: false }, { name: "bob", sessions: 2, online: true, typing: true, read: "1797856917001" } ] ) );
+check( "display names to and from the node's hex", [ cp.display_to_hex( "Maya Ö 🙂" ), cp.display_from_hex( "4d61796120c39620f09f9982" ),
+ cp.display_from_hex( "4D61796120C39620F09F9982" ), cp.display_from_hex( "ff" ), cp.display_from_hex( "4d61e280ae" ), cp.display_from_hex( "204d" ),
+ cp.display_from_hex( "61".repeat( 51 ) ), cp.display_from_hex( "" ), cp.display_from_hex( "4d6" ) ],
+ [ "4d61796120c39620f09f9982", "Maya Ö 🙂", "Maya Ö 🙂", "", "", "", "", "", "" ] );
+check( "what's wrong with a display name", [ cp.display_problem( "" ), cp.display_problem( "  Maya Chen  " ), cp.display_problem( "Ma\u202eya" ),
+ cp.display_problem( "Ma\u200bya" ), cp.display_problem( "👨\u200d👩\u200d👧 Family" ), cp.display_problem( "a".repeat( 50 ) ),
+ cp.display_problem( "a".repeat( 51 ) ), cp.display_problem( "ö".repeat( 26 ) ), cp.display_problem( "Admin" ) ],
+ [ "", "", "It can't hold invisible or control characters.", "It can't hold invisible or control characters.", "", "",
+ "Too long - at most 50 letters, fewer with accents or emoji.", "Too long - at most 50 letters, fewer with accents or emoji.",
+ "That's a username - choose another." ] );
+check( "the node's display names, and a person as shown", [ JSON.stringify( cp.displays_parse( "maya 4d617961\nann-b 416e6e\nBob 426f62\n"
+ + "tom ff\ncy 4d61e280ae\n[none]" ) ), JSON.stringify( cp.displays_parse( "[none]" ) ), cp.person_name( "maya", { maya: "Maya" } ),
+ cp.person_name( "tom", { maya: "Maya" } ), cp.person_name( "maya", null ), cp.person_name( "constructor", { } ) ],
+ [ JSON.stringify( { maya: "Maya", "ann-b": "Ann" } ), "{}", "Maya", "tom", "maya", "constructor" ] );
+check( "your own display name from your row of the users", [ cp.own_display_parse( "68080 da15931? 4d61796120c39620f09f9982\n" ),
+ cp.own_display_parse( "68080 da15931?" ), cp.own_display_parse( "[none]" ), cp.own_display_parse( "Error: x y" ), cp.own_display_parse( "" ) ],
+ [ "Maya Ö 🙂", "", null, null, null ] );
+check( "typing and a conversation's title by display name", [ cp.typing_text( cp.parse_members( "maya+1!*4d617961 tom+1" ), "tom" ),
+ cp.dm_title( "/maya/tom", "tom", { maya: "Maya" } ), cp.dm_title( "DM maya + tom + ann", "tom", { ann: "Ann" } ) ],
+ [ "Maya is typing…", "Maya", "maya, Ann" ] );
 
 var ordered = cp.apply_presence( members ).map( function( m ) { return m.name; } );
 

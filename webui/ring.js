@@ -332,11 +332,18 @@ function ring_show( ring )
       return;
    }
 
-   var said = call_ring_text( ring.caller, null, false );
+   // NOTE: The caller by their display name where they have one (2026-12-21) - asked of the node, the card said again once known.
+   var said = call_ring_text( person_name( ring.caller, g_displays ), null, false );
 
    ring_card( );
 
    document.getElementById( "ring_card_text" ).textContent = said;
+
+   displays_load( [ ring.caller ], function( )
+   {
+      if( g_ring_shown === ring )
+         document.getElementById( "ring_card_text" ).textContent = call_ring_text( person_name( ring.caller, g_displays ), null, false );
+   } );
    document.getElementById( "ring_card" ).dataset.room = ring.room;
    document.getElementById( "ring_card" ).hidden = false;
 

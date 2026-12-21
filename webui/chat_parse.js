@@ -98,12 +98,23 @@ function parse_members( line )
          continue;
 
       var name = entry.substring( 0, pos );
+
+      // NOTE: With "extra=ENHANCED" (2026-12-21) - "ENTIRE" with "*<hex>" at the end for a member with a display name.
+      var star = entry.indexOf( "*", pos );
+      var display = ( star > 0 ) ? display_from_hex( entry.substring( star + 1 ) ) : "";
+
+      if( star > 0 )
+         entry = entry.substring( 0, star );
+
       var count = parseInt( entry.substring( pos + 1 ), 10 );
 
       if( isNaN( count ) )
          count = 0;
 
       var member = { name: name, sessions: count, online: ( count > 0 ) };
+
+      if( display !== "" )
+         member.display = display;
 
       // NOTE: A "!" after the count while they are typing in the room (2026-12-14) - in a read asked with "extra=ENTIRE".
       if( /^\d+!/.test( entry.substring( pos + 1 ) ) )
@@ -155,7 +166,7 @@ function typing_members( response )
 function typing_text( members, me )
 {
    var names = ( members || [ ] ).filter( function( member ) { return member.typing && ( member.name !== me ); } )
-    .map( function( member ) { return member.name; } );
+    .map( function( member ) { return member.display || member.name; } );
 
    if( names.length === 0 )
       return "";
@@ -3202,8 +3213,8 @@ function dm_key( name )
    return "people:" + dm.people.slice( ).sort( ).join( "," );
 }
 
-// NOTE: How a conversation is shown - the other people, never the room name.
-function dm_title( name, me )
+// NOTE: How a conversation is shown - the other people, never the room name; each by their display name where known ("displays").
+function dm_title( name, me, displays )
 {
    var dm = parse_dm_name( name );
 
@@ -3212,7 +3223,7 @@ function dm_title( name, me )
 
    var others = dm.people.filter( function( person ) { return person !== me; } );
 
-   return ( others.length > 0 ) ? others.join( ", " ) : "Only you";
+   return ( others.length > 0 ) ? others.map( function( person ) { return person_name( person, displays ); } ).join( ", " ) : "Only you";
 }
 
 // NOTE: The conversation with exactly these people, if the user already has one - and only if
@@ -4481,6 +4492,108 @@ function account_display_name( username, is_admin )
    return is_admin ? "admin" : "Your account";
 }
 
+// NOTE: Display names (2026-12-21) - a name of a person's own for others to see in place of their username, kept by the node as its
+// UTF-8 in hex (so any characters can be used), unique there, at most 50 bytes, and never another's username.
+const c_display_most_bytes = 50;
+
+// NOTE: What a display name can't hold - control characters, and those unseen or turning text around (zero width but the joiner emoji
+// need, direction marks and overrides, the byte order mark, blank fillers) - so a name can't hide what it is.
+const c_display_hidden = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b\u200c\u200e\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0]/;
+
+function display_bytes( text )
+{
+   return new TextEncoder( ).encode( String( text || "" ) );
+}
+
+// NOTE: As the node keeps it - lower case hex.
+function display_to_hex( text )
+{
+   return Array.from( display_bytes( text ) ).map( function( byte ) { return ( byte < 16 ? "0" : "" ) + byte.toString( 16 ); } ).join( "" );
+}
+
+// NOTE: The display name the node's hex is, or "" - for one that isn't UTF-8, is too long, or holds what one can't (set before the
+// rules were, or by another client), so the username is shown instead.
+function display_from_hex( hex )
+{
+   var text = String( hex || "" );
+
+   if( !/^([0-9a-fA-F]{2})+$/.test( text ) || ( text.length > c_display_most_bytes * 2 ) )
+      return "";
+
+   var bytes = new Uint8Array( text.length / 2 );
+
+   for( var i = 0; i < bytes.length; i++ )
+      bytes[ i ] = parseInt( text.substr( i * 2, 2 ), 16 );
+
+   try
+   {
+      var name = new TextDecoder( "utf-8", { fatal: true } ).decode( bytes );
+
+      return ( ( name.trim( ) === name ) && ( name !== "" ) && !c_display_hidden.test( name ) ) ? name : "";
+   }
+   catch( e )
+   {
+      return "";
+   }
+}
+
+// NOTE: What is wrong with "text" as a display name, or "" - empty is none.
+function display_problem( text )
+{
+   var name = String( text || "" ).trim( );
+
+   if( name === "" )
+      return "";
+
+   if( c_display_hidden.test( name ) )
+      return "It can't hold invisible or control characters.";
+
+   if( display_bytes( name ).length > c_display_most_bytes )
+      return "Too long - at most 50 letters, fewer with accents or emoji.";
+
+   if( name.toLowerCase( ) === "admin" )
+      return "That's a username - choose another.";
+
+   return "";
+}
+
+// NOTE: The node's "displays" answer ("<name> <hex>" a line, or "[none]") as { <name>: <display name> } - a line that isn't one left out.
+function displays_parse( text )
+{
+   var found = { };
+
+   String( text || "" ).split( "\n" ).forEach( function( line )
+   {
+      var match = /^([a-z][-a-z0-9]{1,10}[a-z0-9]) ([0-9a-f]+)$/.exec( line.trim( ) );
+      var name = ( match === null ) ? "" : display_from_hex( match[ 2 ] );
+
+      if( name !== "" )
+         found[ match[ 1 ] ] = name;
+   } );
+
+   return found;
+}
+
+// NOTE: Your own display name from your row of the node's users, asked with "extra=DISPLAY" - "<pin> <name>[<mark>] <hex>", the hex
+// left off for none - as "" for none, or null for an answer that isn't a row.
+function own_display_parse( text )
+{
+   var parts = String( text || "" ).trim( ).split( " " );
+
+   if( ( parts.length < 2 ) || ( parts.length > 3 ) || !/^[0-9]+$/.test( parts[ 0 ] ) )
+      return null;
+
+   return ( parts.length === 3 ) ? display_from_hex( parts[ 2 ] ) : "";
+}
+
+// NOTE: How a person is shown - their display name if they have one ("displays", { <name>: <display name> }), else their username.
+function person_name( name, displays )
+{
+   var username = String( name || "" );
+
+   return ( displays && Object.prototype.hasOwnProperty.call( displays, username ) && displays[ username ] ) ? displays[ username ] : username;
+}
+
 // NOTE: A saved account in the sign in's list - its name, or for one saved before names were kept, its place in the list
 // ("Saved account 2") until it next signs in.
 function saved_account_label( name, n )
@@ -4566,9 +4679,9 @@ function account_storage_key( prefix, username, is_admin )
 const c_storage_notify_by_name = "cws.notify@";
 
 // NOTE: A room as a notification names it - a conversation by its other people, any other room by its name.
-function notify_room_title( name, me )
+function notify_room_title( name, me, displays )
 {
-   return is_dm_name( name ) ? dm_title( name, me ) : String( name || "" );
+   return is_dm_name( name ) ? dm_title( name, me, displays ) : String( name || "" );
 }
 
 // NOTE: What has come since the last look at the room list - "before" what was seen then (null on the first look, which
@@ -4578,8 +4691,8 @@ function notify_room_title( name, me )
 // the first room list, so until then an empty list is not news, and the first one read is what was waiting, not new (found
 // testing - every invitation waiting notified on signing in).
 // "open_hidden" - the tab is hidden, so the open room is not being read and is told of too: by how far its total has gone up,
-// as its unread count need not move while it is the open room (found testing).
-function notifications_due( before, rooms, invitations, open_room, me, invitations_known, open_hidden )
+// as its unread count need not move while it is the open room (found testing). People by their display names ("displays", 2026-12-21).
+function notifications_due( before, rooms, invitations, open_room, me, invitations_known, open_hidden, displays )
 {
    var seen = { unread: { }, total: { }, invited: { }, invites_known: !!invitations_known };
    var notes = [ ];
@@ -4605,7 +4718,7 @@ function notifications_due( before, rooms, invitations, open_room, me, invitatio
          var more = ( entry.total || 0 ) - was;
 
          if( open_hidden && ( more > 0 ) )
-            notes.push( { room: entry.room, tag: "room-" + entry.room, title: notify_room_title( entry.name, me ),
+            notes.push( { room: entry.room, tag: "room-" + entry.room, title: notify_room_title( entry.name, me, displays ),
              body: ( more === 1 ) ? "New message" : more + " new messages" } );
 
          return;
@@ -4614,7 +4727,7 @@ function notifications_due( before, rooms, invitations, open_room, me, invitatio
       if( now <= ( before.unread[ entry.room ] || 0 ) )
          return;
 
-      notes.push( { room: entry.room, tag: "room-" + entry.room, title: notify_room_title( entry.name, me ),
+      notes.push( { room: entry.room, tag: "room-" + entry.room, title: notify_room_title( entry.name, me, displays ),
        body: ( now === 1 ) ? "New message" : now + " new messages" } );
    } );
 
@@ -4626,8 +4739,8 @@ function notifications_due( before, rooms, invitations, open_room, me, invitatio
       var conversation = is_dm_name( invite.name );
 
       notes.push( { room: invite.room, invite: true, tag: "invite-" + invite.room,
-       title: conversation ? dm_title( invite.name, me ) : String( invite.name || invite.room ),
-       body: conversation ? "Wants to start a conversation" : "Invitation from " + invite.inviter } );
+       title: conversation ? dm_title( invite.name, me, displays ) : String( invite.name || invite.room ),
+       body: conversation ? "Wants to start a conversation" : "Invitation from " + person_name( invite.inviter, displays ) } );
    } );
 
    return { notes: notes, seen: seen };
@@ -4635,8 +4748,8 @@ function notifications_due( before, rooms, invitations, open_room, me, invitatio
 
 // NOTE: New messages in the open room, while the chat is not in front - from others, not system lines; who, never what. A
 // read brings the room's pinned messages every time, so they are left out, as is anything not after "after", where the read
-// began (found by review - a pinned message from someone else notified on every poll).
-function messages_notification( messages, me, room, room_name, after )
+// began (found by review - a pinned message from someone else notified on every poll). People by their display names ("displays").
+function messages_notification( messages, me, room, room_name, after, displays )
 {
    var from_others = ( messages || [ ] ).filter( function( message )
    {
@@ -4651,7 +4764,9 @@ function messages_notification( messages, me, room, room_name, after )
 
    from_others.forEach( function( message ) { if( senders.indexOf( message.sender ) < 0 ) senders.push( message.sender ); } );
 
-   return { room: room, tag: "room-" + room, title: notify_room_title( room_name, me ),
+   senders = senders.map( function( sender ) { return person_name( sender, displays ); } );
+
+   return { room: room, tag: "room-" + room, title: notify_room_title( room_name, me, displays ),
     body: ( from_others.length === 1 ) ? "New message from " + senders[ 0 ] : from_others.length + " new messages from " + senders.join( ", " ) };
 }
 
@@ -6637,6 +6752,12 @@ if( typeof module !== "undefined" )
       plan_retain_choice: plan_retain_choice,
       c_saved_name_prefix: c_saved_name_prefix,
       account_display_name: account_display_name,
+      display_to_hex: display_to_hex,
+      display_from_hex: display_from_hex,
+      display_problem: display_problem,
+      displays_parse: displays_parse,
+      own_display_parse: own_display_parse,
+      person_name: person_name,
       saved_account_label: saved_account_label,
       stale_saved_names: stale_saved_names,
       order_saved_accounts: order_saved_accounts,

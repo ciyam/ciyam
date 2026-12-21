@@ -825,6 +825,7 @@ function own_picture_forget( )
    own_picture_show( "" );
 
    pictures_forget( );
+   displays_forget( );
 
    // NOTE: And the rail's badges as last filled ("apps_badges_kept( )").
    try
@@ -975,6 +976,9 @@ async function pictures_load( names, redraw )
    if( ciyam.sessid === "" )
       return;
 
+   // NOTE: Their display names too, for the same names (2026-12-21).
+   displays_load( names, redraw );
+
    if( g_pictures_session !== ciyam.sessid )
    {
       pictures_forget( );
@@ -1081,6 +1085,128 @@ async function pictures_load( names, redraw )
 
    if( changed && ( typeof redraw === "function" ) )
       redraw( );
+}
+
+// ====================================================================
+// Display names (2026-12-21) - each person's own name for others to see, shown in place of their username where they have one
+// ("person_name( )" in "chat_parse.js"), the username kept on hand (a tip, the member list). Asked of the node for the names
+// whose pictures are asked ("/displays", "displays_parse( )"), and taken by the chat from each room's read ("extra=ENHANCED");
+// kept for the page and let go on signing out. A name drawn with "person_set( )" is drawn again as its display name comes.
+// ====================================================================
+
+// NOTE: { <name>: <display name> }, and when each name was last asked of the node.
+var g_displays = { };
+var g_displays_asked = { };
+var g_displays_session = "";
+
+function displays_forget( )
+{
+   g_displays = { };
+   g_displays_asked = { };
+   g_displays_session = "";
+}
+
+// NOTE: "name"'s display name as now known ("" for none) - true if that changed what is shown.
+function displays_note( name, display )
+{
+   var now = display || "";
+
+   if( ( g_displays[ name ] || "" ) === now )
+      return false;
+
+   if( now === "" )
+      delete g_displays[ name ];
+   else
+      g_displays[ name ] = now;
+
+   return true;
+}
+
+// NOTE: "element" showing "name" - as their display name, if known, with their username as its tip - and drawn again as that changes.
+function person_set( element, name )
+{
+   var shown = person_name( name, g_displays );
+
+   element.dataset.person = name;
+   element.textContent = shown;
+
+   if( shown !== name )
+      element.title = name;
+   else
+      element.removeAttribute( "title" );
+}
+
+function displays_repaint( )
+{
+   document.querySelectorAll( "[data-person]" ).forEach( function( element )
+   {
+      person_set( element, element.dataset.person );
+   } );
+}
+
+// NOTE: The display names of "names" asked where new, or not asked for a minute - then those drawn again, and "redraw( )" if any changed.
+async function displays_load( names, redraw )
+{
+   if( ciyam.sessid === "" )
+      return;
+
+   if( g_displays_session !== ciyam.sessid )
+   {
+      displays_forget( );
+
+      g_displays_session = ciyam.sessid;
+   }
+
+   var session = ciyam.sessid;
+   var now = Date.now( );
+   var changed = false;
+
+   var asks = pictures_asks( ( names || [ ] ).filter( function( name )
+   {
+      return !g_displays_asked[ name ] || ( ( now - g_displays_asked[ name ] ) >= c_pictures_fresh_ms );
+   } ), c_pictures_most );
+
+   for( var i = 0; i < asks.length; i++ )
+   {
+      asks[ i ].forEach( function( name ) { g_displays_asked[ name ] = now; } );
+
+      var found = null;
+
+      try
+      {
+         var answer = await fetch( ciyam.get_cws_url( ) + "/displays?options=" + encodeURIComponent( "names=" + asks[ i ].join( "," ) )
+          + "&access=" + ciyam.access + "&device=" + ciyam.device + "&format=text&session=" + ciyam.sessid );
+         var text = answer.ok ? await answer.text( ) : "";
+
+         if( !answer.ok || is_error_response( text ) )
+            throw new Error( "not read" );
+
+         found = displays_parse( text );
+      }
+      catch( e )
+      {
+         asks[ i ].forEach( function( name ) { g_displays_asked[ name ] = 0; } );
+
+         continue;
+      }
+
+      if( ciyam.sessid !== session )
+         return;
+
+      asks[ i ].forEach( function( name )
+      {
+         if( displays_note( name, found[ name ] || "" ) )
+            changed = true;
+      } );
+   }
+
+   if( changed )
+   {
+      displays_repaint( );
+
+      if( typeof redraw === "function" )
+         redraw( );
+   }
 }
 
 // NOTE: "name"'s picture in "avatar" (their initial drawn there on its colour) where there is one.

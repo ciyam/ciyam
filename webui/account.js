@@ -860,6 +860,11 @@ function render_mine( )
    document.getElementById( "mine_name" ).textContent = shown;
    document.getElementById( "mine_type" ).textContent = ciyam.is_admin ? "Administrator" : "Member";
 
+   document.getElementById( "mine_display_form" ).hidden = ciyam.is_admin || ( name === "" );
+
+   if( !ciyam.is_admin && ( name !== "" ) )
+      mine_display_load( );
+
    // NOTE: For a password manager - which account the password belongs to.
    document.getElementById( "mine_username" ).value = name || ciyam.access;
 
@@ -1754,6 +1759,107 @@ async function do_change_password( event )
    render_mine( );
 
    show_alert( "Password changed." );
+}
+
+// ====================================================================
+// Your display name (2026-12-21) - kept by the node as hex, unique there, never another's username
+// ====================================================================
+
+// NOTE: The display name the node has for you - "" for none - or null if it couldn't be read.
+var g_mine_display = null;
+
+// NOTE: Read from your own row of the node's users ("extra=DISPLAY" - each person may read only their own), then shown: in the
+// field, and on the card, your display name with your username under it.
+async function mine_display_load( )
+{
+   var asked = ciyam.sessid;
+
+   var response = await request( function( done )
+   {
+      return ciyam.fetch( ciyam.get_cws_url( ) + "/users?options=" + encodeURIComponent( "extra=DISPLAY" ) + "&access=" + ciyam.access
+       + "&device=" + ciyam.device + "&format=text&session=" + ciyam.sessid, "GET", done );
+   } );
+
+   if( ciyam.sessid !== asked )
+      return;
+
+   g_mine_display = ( problem_text( response ) === "" ) ? own_display_parse( response ) : null;
+
+   if( g_mine_display !== null )
+   {
+      document.getElementById( "mine_display" ).value = g_mine_display;
+
+      mine_display_show( );
+   }
+}
+
+function mine_display_show( )
+{
+   var name = ciyam.username || "";
+   var display = g_mine_display || "";
+
+   document.getElementById( "mine_name" ).textContent = display || name;
+   document.getElementById( "mine_type" ).textContent = ( display ? name + " · " : "" ) + ( ciyam.is_admin ? "Administrator" : "Member" );
+}
+
+async function do_change_display( event )
+{
+   event.preventDefault( );
+
+   var input = document.getElementById( "mine_display" );
+   var value = input.value.trim( );
+   var problem = display_problem( value );
+
+   input.value = value;
+
+   if( ( problem === "" ) && ( g_mine_display !== null ) && ( value === g_mine_display ) )
+      problem = value ? "That's your display name already." : "You have no display name - your username is shown.";
+
+   set_error( "mine_display_error", problem );
+
+   input.setAttribute( "aria-invalid", problem ? "true" : "false" );
+
+   if( problem !== "" )
+   {
+      input.focus( );
+
+      return;
+   }
+
+   var save = document.getElementById( "mine_display_save" );
+
+   save.disabled = true;
+
+   var response = await request( function( done )
+   {
+      return ciyam.update_user( ciyam.access, "display=" + display_to_hex( value ), done, true );
+   } );
+
+   save.disabled = false;
+
+   var said = problem_text( response );
+
+   if( said !== "" )
+   {
+      // NOTE: The node's two refusals said plainly - the name in use, or someone's username.
+      if( /already in use/.test( said ) )
+         said = "Someone else has that display name - choose another.";
+      else if( /another user's name/.test( said ) )
+         said = "That's someone's username - choose another.";
+
+      set_error( "mine_display_error", said );
+
+      input.setAttribute( "aria-invalid", "true" );
+      input.focus( );
+
+      return;
+   }
+
+   g_mine_display = value;
+
+   mine_display_show( );
+
+   show_alert( value ? "Display name saved." : "Display name removed - your username is shown." );
 }
 
 // ====================================================================

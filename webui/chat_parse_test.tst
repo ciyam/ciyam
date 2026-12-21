@@ -6,6 +6,12 @@ ok   two sessions
 ok   hyphenated name kept
 ok   extra=TIME suffix tolerated
 ok   empty line yields none
+ok   extra=ENHANCED - a member's display name after a star
+ok   display names to and from the node's hex
+ok   what's wrong with a display name
+ok   the node's display names, and a person as shown
+ok   your own display name from your row of the users
+ok   typing and a conversation's title by display name
 ok   online first then alphabetical
 
 == ordinary chat messages ======================================

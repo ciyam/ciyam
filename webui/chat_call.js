@@ -584,11 +584,11 @@ function call_apply( room, other, calls )
       if( g_call && ( call.id === g_call.id ) )
       {
          if( call.declined )
-            call_end_local( other + " declined the call." );
+            call_end_local( call_who( other ) + " declined the call." );
          else if( call.busy )
-            call_end_local( other + " is on another call." );
+            call_end_local( call_who( other ) + " is on another call." );
          else if( call.ended )
-            call_end_local( ( g_call.state === "ringing" ) ? "Missed call from " + other + "." : "The call ended." );
+            call_end_local( ( g_call.state === "ringing" ) ? "Missed call from " + call_who( other ) + "." : "The call ended." );
          else if( ( g_call.role === "caller" ) && ( call.answer !== "" ) && !g_call.answered )
             call_take_answer( call.answer );
          else if( ( g_call.role === "callee" ) && ( g_call.state === "ringing" ) && ( call.answer !== "" ) )
@@ -963,7 +963,7 @@ async function do_start_call( how )
 
    g_call_handled[ call.id ] = true;
 
-   call_show( call_calling_text( other, call.p2p, false ) );
+   call_show( call_calling_text( call_who( other ), call.p2p, false ) );
 
    try
    {
@@ -988,7 +988,7 @@ async function do_start_call( how )
 
       call.state = "calling";
 
-      call_show( call_calling_text( other, call.p2p, false ) );
+      call_show( call_calling_text( call_who( other ), call.p2p, false ) );
 
       call_watch_fast( true );
 
@@ -1000,7 +1000,7 @@ async function do_start_call( how )
          return;
 
       if( rung && ( call.state === "calling" ) )
-         call_show( call_calling_text( other, call.p2p, true ) );
+         call_show( call_calling_text( call_who( other ), call.p2p, true ) );
 
       // NOTE: From when the offer went, by the node's clock - a slow ring doesn't push it past the time the offer counts for (found by
       // review, 2026-11-17).
@@ -1010,7 +1010,7 @@ async function do_start_call( how )
          {
             call_send_quietly( "end" );
 
-            call_end_local( other + " didn't answer." );
+            call_end_local( call_who( other ) + " didn't answer." );
          }
       }, call_ring_left( call, rung ? c_call_ring_alerted_ms : c_call_ring_ms ) );
    }
@@ -1164,7 +1164,7 @@ async function call_ring_declined( call )
    {
       call_send_quietly( "end" );
 
-      call_end_local( call.other + " declined the call." );
+      call_end_local( call_who( call.other ) + " declined the call." );
    }
 }
 
@@ -1195,7 +1195,7 @@ function call_ring( room, other, call )
 
    call_ring_sound( true );
 
-   var said = call_ring_text( other, ringing.voice, call_ring_p2p( ringing ) );
+   var said = call_ring_text( call_who( other ), ringing.voice, call_ring_p2p( ringing ) );
 
    // NOTE: The room's own tag, so the call takes the place of the "New message" its offer made (2026-12-20: both showed).
    if( notify_is_on( ) && !chat_in_front( ) )
@@ -1208,7 +1208,7 @@ function call_ring( room, other, call )
    g_call_ring_timer = window.setTimeout( function( )
    {
       if( ( g_call === ringing ) && ( ringing.state === "ringing" ) )
-         call_end_local( "Missed call from " + other + "." );
+         call_end_local( "Missed call from " + call_who( other ) + "." );
    }, call_ring_left( ringing, c_call_ring_alerted_ms ) );
 
    // NOTE: Answered already, on another app's page.
@@ -1242,11 +1242,17 @@ function call_answer_asked( room )
    }
 }
 
+// NOTE: The other person as a call names them - by their display name where they have one (2026-12-21).
+function call_who( name )
+{
+   return person_name( name, g_displays );
+}
+
 // NOTE: What the ringing call says - drawn again as what kind of call it is, or whether the node has LiveKit, becomes known.
 function call_ring_say( )
 {
    if( ( g_call !== null ) && ( g_call.role === "callee" ) && ( g_call.state === "ringing" ) )
-      call_show( call_ring_text( g_call.other, g_call.voice, call_ring_p2p( g_call ) ) );
+      call_show( call_ring_text( call_who( g_call.other ), g_call.voice, call_ring_p2p( g_call ) ) );
 }
 
 // NOTE: Peer to peer said only where it was a choice - on a node with LiveKit.
@@ -1317,7 +1323,7 @@ function call_lost( )
       }
    }, c_call_renew_ms );
 
-   call_show( "Reconnecting to " + call.other + "…" );
+   call_show( "Reconnecting to " + call_who( call.other ) + "…" );
 
    call_watch_fast( true );
 
@@ -1354,7 +1360,7 @@ function call_recovered( )
 
    call_watch_fast( false );
 
-   call_show( "In a call with " + call.other );
+   call_show( "In a call with " + call_who( call.other ) );
 }
 
 // NOTE: The caller's new description for a lost call - its ways to be reached found again (an ICE restart), sealed and sent as a
@@ -1450,7 +1456,7 @@ async function do_accept_call( )
    if( call.room !== g_room )
       select_room( call.room, "" );
 
-   call_show( "Connecting to " + call.other + "…" );
+   call_show( "Connecting to " + call_who( call.other ) + "…" );
 
    try
    {
@@ -1555,7 +1561,7 @@ async function call_take_answer( answer )
 
    call_ring_sound( false );
 
-   call_show( "Connecting to " + call.other + "…" );
+   call_show( "Connecting to " + call_who( call.other ) + "…" );
 
    if( call.lk !== null )
    {
@@ -1611,7 +1617,7 @@ function call_connected( )
       g_call_ring_timer = null;
    }
 
-   call_show( "In a call with " + g_call.other );
+   call_show( "In a call with " + call_who( g_call.other ) );
 
    g_call_clock_timer = window.setInterval( call_show_time, 1000 );
 
@@ -1705,7 +1711,7 @@ async function do_share_call( )
 
    if( !local.isScreenShareEnabled && ( call_screen_of( Array.from( call.lk.remoteParticipants.values( ) ) ) !== null ) )
    {
-      show_alert( call.other + " is sharing their screen - one at a time.", "is-info" );
+      show_alert( call_who( call.other ) + " is sharing their screen - one at a time.", "is-info" );
 
       return;
    }
@@ -2393,13 +2399,13 @@ function call_livekit_listen( call )
    call.lk.on( events.Reconnecting, function( )
    {
       if( ( g_call === call ) && ( call.started !== 0 ) )
-         call_show( "Reconnecting to " + call.other + "…" );
+         call_show( "Reconnecting to " + call_who( call.other ) + "…" );
    } );
 
    call.lk.on( events.Reconnected, function( )
    {
       if( ( g_call === call ) && ( call.started !== 0 ) && ( call.lost === null ) )
-         call_show( "In a call with " + call.other );
+         call_show( "In a call with " + call_who( call.other ) );
    } );
 
    call.lk.on( events.Disconnected, function( )
@@ -2454,7 +2460,7 @@ function call_livekit_draw( call )
       } );
 
    if( ( call.state === "in-call" ) && ( call.lost === null ) && ( other !== null ) )
-      call_show( "In a call with " + call.other + ( ( call.encrypted[ other.identity ] === false ) ? " - not encrypted" : "" )
+      call_show( "In a call with " + call_who( call.other ) + ( ( call.encrypted[ other.identity ] === false ) ? " - not encrypted" : "" )
        + ( sharing ? " - you're sharing your screen" : "" ) );
 }
 
