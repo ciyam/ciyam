@@ -381,6 +381,10 @@ function open_node_window( )
 
       event.preventDefault( );
 
+      // NOTE: Held down, once only.
+      if( input.isAutoRepeat )
+         return;
+
       if( input.control || input.shift )
          mine.webContents.reloadIgnoringCache( );
       else
