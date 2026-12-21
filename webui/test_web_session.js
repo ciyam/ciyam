@@ -1113,7 +1113,7 @@ async function do_fetch( )
 
          if( request == help_name )
             cmd_is_url_suffix = true;
-         else if( ( cmd == users_review_cmd ) || ( cmd == devices_review_cmd )
+         else if( ( cmd == devices_review_cmd )
           || ( cmd == user_keys_delete_cmd ) || ( cmd == user_keys_retain_cmd )
           || ( cmd == user_keys_review_cmd ) || ( cmd == user_files_review_cmd )
           || ( cmd == javascripts_delete_cmd ) || ( cmd == stylesheets_delete_cmd )
@@ -1129,8 +1129,8 @@ async function do_fetch( )
                need_to_include_payload = true;
          }
 
-         if( ( cmd == logs_review_cmd )
-          || ( cmd == users_create_cmd ) || ( cmd == users_delete_cmd )
+         if( ( cmd == logs_review_cmd ) || ( cmd == users_create_cmd )
+          || ( cmd == users_delete_cmd ) || ( cmd == users_review_cmd )
           || ( cmd == users_update_cmd ) || ( cmd == devices_delete_cmd )
           || ( cmd == messages_create_cmd ) || ( cmd == messages_delete_cmd )
           || ( cmd == messages_review_cmd ) || ( cmd == messages_update_cmd )
@@ -1144,7 +1144,7 @@ async function do_fetch( )
           || ( cmd == storage_instances_create_cmd ) || ( cmd == storage_instances_delete_cmd )
           || ( cmd == storage_instances_review_cmd ) || ( cmd == storage_instances_update_cmd ) )
          {
-            if( ( cmd == users_create_cmd ) || ( cmd == unlock_keys_create_cmd ) )
+            if( ( cmd == users_create_cmd ) || ( cmd == users_review_cmd ) || ( cmd == unlock_keys_create_cmd ) )
                has_cmd_options = true;
             else
             {
@@ -1344,7 +1344,7 @@ async function do_fetch( )
                {
                   var pos = request.indexOf( "=" );
 
-                  if( pos > 0 )
+                  if( ( pos > 0 ) && ( request.substr( 0, pos ) == "password" ) )
                   {
                      var password = request.substring( pos + 1 );
 
