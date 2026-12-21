@@ -3413,19 +3413,21 @@ function name_list( names )
 }
 
 // NOTE: What a request says - who wants to talk, and who else would be in the conversation.
-function dm_request_text( inviter, name, me )
+function dm_request_text( inviter, name, me, displays )
 {
    var dm = parse_dm_name( name );
+   var who = person_name( inviter, displays );
 
    if( dm === null )
-      return inviter + " wants to start a conversation with you.";
+      return who + " wants to start a conversation with you.";
 
    var others = dm.people.filter( function( person ) { return ( person !== me ) && ( person !== inviter ); } );
 
    if( others.length === 0 )
-      return inviter + " wants to message you.";
+      return who + " wants to message you.";
 
-   return inviter + " wants to start a conversation with you and " + name_list( others ) + ".";
+   return who + " wants to start a conversation with you and " + name_list( others.map( function( person )
+    { return person_name( person, displays ); } ) ) + ".";
 }
 
 // NOTE: Announcements - a prototype, 2026-09-27. The Admin room is hidden from everyone but

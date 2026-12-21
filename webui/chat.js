@@ -2163,12 +2163,13 @@ function update_rail_item( node, item )
    if( item.invite )
    {
       var dm = dm_trusted( item.invite.name, item.invite.inviter );
+      var inviter = person_name( item.invite.inviter, g_displays );
 
-      set_text( node.querySelector( ".chat-room-name" ), dm ? item.invite.inviter : item.invite.name );
+      set_text( node.querySelector( ".chat-room-name" ), dm ? inviter : item.invite.name );
 
       var sub = node.querySelector( ".chat-room-sub" );
 
-      set_text( sub, dm ? "wants to message you" : ( "invited by " + item.invite.inviter ) );
+      set_text( sub, dm ? "wants to message you" : ( "invited by " + inviter ) );
 
       sub.hidden = false;
 
@@ -2180,7 +2181,7 @@ function update_rail_item( node, item )
 
       label.hidden = false;
 
-      node.title = dm ? ( item.invite.inviter + " wants to message you" ) : ( item.invite.inviter + " invited you to this room" );
+      node.title = dm ? ( inviter + " wants to message you" ) : ( inviter + " invited you to this room" );
 
       node.classList.toggle( "is-selected", ( item.invite.room === g_selected_invite ) );
 
@@ -2224,7 +2225,7 @@ function update_rail_item( node, item )
    // NOTE: The owner's room with members still without its key, as last found - opening it passes the key on (2026-11-05).
    var keyless = owner_keyless_text( g_owner_key_states[ entry.room ] );
 
-   set_text( room_sub, ( declined.length > 0 ) ? ( name_list( declined ) + " declined" ) : ( waiting ? "waiting for them to accept"
+   set_text( room_sub, ( declined.length > 0 ) ? ( name_list( declined.map( call_who ) ) + " declined" ) : ( waiting ? "waiting for them to accept"
     : ( ( keyless !== "" ) ? keyless : closing ) ) );
 
    room_sub.hidden = ( room_sub.textContent === "" );
@@ -2650,13 +2651,10 @@ function select_invitation( room )
 
    disarm_decline( );
 
-   // NOTE: A request only when its sender is one of the people it names.
+   show_invitation_text( invite );
+
    var dm = dm_trusted( invite.name, invite.inviter );
 
-   document.getElementById( "invite_eyebrow" ).textContent = dm ? "Message request" : "Invitation";
-   document.getElementById( "invite_title" ).textContent = dm ? invite.inviter : invite.name;
-   document.getElementById( "invite_text" ).textContent = dm ? dm_request_text( invite.inviter, invite.name, ciyam.username )
-    : ( invite.inviter + " invited you to join this room." );
    document.getElementById( "invite_join" ).textContent = dm ? "Accept" : "Join room";
    document.getElementById( "invite_join" ).hidden = false;
    document.getElementById( "thread_sub" ).hidden = true;
@@ -2669,6 +2667,18 @@ function select_invitation( room )
 
    render_members( true );
    render_rooms( true );
+}
+
+// NOTE: Who invites, and to what - by display names (2026-12-22), so drawn again as they come.
+function show_invitation_text( invite )
+{
+   // NOTE: A request only when its sender is one of the people it names.
+   var dm = dm_trusted( invite.name, invite.inviter );
+
+   document.getElementById( "invite_eyebrow" ).textContent = dm ? "Message request" : "Invitation";
+   document.getElementById( "invite_title" ).textContent = dm ? call_who( invite.inviter ) : invite.name;
+   document.getElementById( "invite_text" ).textContent = dm ? dm_request_text( invite.inviter, invite.name, ciyam.username, g_displays )
+    : ( call_who( invite.inviter ) + " invited you to join this room." );
 }
 
 function selected_request( )
@@ -2709,7 +2719,7 @@ async function do_decline_invitation( )
 
       document.getElementById( "invite_decline" ).textContent = request ? "Block for good" : "Decline for good";
       document.getElementById( "invite_decline_note" ).textContent = request
-       ? ( "Declining blocks this conversation for good - " + invite.inviter + " can never message you in it again. Click Block for good to confirm." )
+       ? ( "Declining blocks this conversation for good - " + call_who( invite.inviter ) + " can never message you in it again. Click Block for good to confirm." )
        : "Declining cannot be undone - the room cannot invite you again. Click Decline for good to confirm.";
       document.getElementById( "invite_decline_note" ).hidden = false;
 
@@ -2752,7 +2762,7 @@ async function do_decline_invitation( )
    show_thread_view( );
    render_rooms( true );
 
-   show_alert( dm_trusted( invite.name, invite.inviter ) ? ( "Declined and blocked " + invite.inviter + "'s message request." )
+   show_alert( dm_trusted( invite.name, invite.inviter ) ? ( "Declined and blocked " + call_who( invite.inviter ) + "'s message request." )
     : ( "Declined the invitation to " + invite.name + "." ), "is-info" );
 
    load_rooms( );
@@ -2881,7 +2891,11 @@ function refresh_invitations( )
 
    // NOTE: A room key in the open direct message can be for a room just invited to ("chat_offer_room_key( )").
    if( g_invitations.map( function( invite ) { return invite.room; } ).join( "," ) !== invited_before )
+   {
       chat_keys_redraw( );
+
+      chat_displays_ask( );
+   }
 
    restore_dm_outcomes( );
 
@@ -4245,19 +4259,28 @@ function chat_displays_changed( )
 
    if( g_room !== "" )
       show_thread_title( );
+
+   var invite = find_invitation( g_selected_invite );
+
+   if( invite !== null )
+      show_invitation_text( invite );
 }
 
-// NOTE: The display names of everyone in the rail's direct messages, asked of the node now and then ("displays_load( )").
+// NOTE: The display names of everyone in the rail's direct messages, and of whoever invites, asked of the node now and then
+// ("displays_load( )").
 function chat_displays_ask( )
 {
    var names = [ ];
 
-   g_rooms.forEach( function( entry )
+   g_rooms.concat( g_invitations ).forEach( function( entry )
    {
       var dm = parse_dm_name( entry.name );
 
       if( dm !== null )
          names = names.concat( dm.people.filter( function( person ) { return person !== ciyam.username; } ) );
+
+      if( entry.inviter && ( names.indexOf( entry.inviter ) < 0 ) )
+         names.push( entry.inviter );
    } );
 
    displays_load( names, chat_displays_changed );
@@ -6447,7 +6470,7 @@ function update_thread_meta( )
    set_text( document.getElementById( "room_fact_owner" ), g_room_owner || "-" );
    set_text( document.getElementById( "room_fact_posts" ), entry ? ( posting[ entry.posts ] || entry.posts ) : "-" );
    set_text( document.getElementById( "room_fact_messages" ), entry ? String( entry.total ) : "-" );
-   set_text( document.getElementById( "room_fact_inviter" ), invite ? invite.inviter : "" );
+   set_text( document.getElementById( "room_fact_inviter" ), invite ? call_who( invite.inviter ) : "" );
 
    document.getElementById( "room_fact_owner_row" ).hidden = !!invite || is_dm;
    document.getElementById( "room_fact_posts_row" ).hidden = !!invite || is_dm;

@@ -605,6 +605,7 @@ ok   nobody left out
 ok   names listed
 ok   a request from one person
 ok   a request for a group
+ok   a request, by display names
 
 == direct messages on the server ===============================
 ok   the server's name read

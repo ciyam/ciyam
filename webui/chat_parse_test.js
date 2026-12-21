@@ -1223,6 +1223,9 @@ check( "names listed", [ cp.name_list( [ "bob" ] ), cp.name_list( [ "bob", "caro
 check( "a request from one person", cp.dm_request_text( "admin", "DM admin + bob", "bob" ), "admin wants to message you." );
 check( "a request for a group", cp.dm_request_text( "admin", "DM admin + bob + carol", "bob" ),
  "admin wants to start a conversation with you and carol." );
+check( "a request, by display names", [ cp.dm_request_text( "admin", "DM admin + bob + carol", "bob", { admin: "Ann", carol: "Cara" } ),
+ cp.dm_request_text( "carol", "DM carol + bob", "bob", { carol: "Cara" } ) ],
+ [ "Ann wants to start a conversation with you and Cara.", "Cara wants to message you." ] );
 
 heading( "direct messages on the server" );
 
