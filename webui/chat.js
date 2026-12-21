@@ -147,7 +147,7 @@ function chat( )
    window.addEventListener( "storage", function( event )
    {
       if( event.key === c_answer_key )
-         call_answer_take( );
+         call_answer_take( true );
    } );
 
    install_request_log( );

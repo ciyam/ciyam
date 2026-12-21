@@ -1225,22 +1225,24 @@ function call_ring( room, other, call )
 
 // NOTE: Answer on another app's page ("do_ring_answer( )" in "ring.js"), noted in the browser's storage - taken up once, as the chat
 // opens or as it is noted while the chat is open in another tab; the call answered as it rings here, within "c_call_answer_ms".
-function call_answer_take( )
+// NOTE: "mine_only" for a page already open - it takes only what is for whoever is signed in here, so a chat signed out or
+// signed in as someone else leaves it for the page it was meant for (2026-12-22).
+function call_answer_take( mine_only )
 {
-   var text = null;
+   var answer = null;
 
    try
    {
-      text = window.localStorage.getItem( c_answer_key );
+      answer = answer_take( window.localStorage.getItem( c_answer_key ), Date.now( ) );
 
-      if( text !== null )
-         window.localStorage.removeItem( c_answer_key );
+      if( mine_only && ( ( answer === null ) || ( ciyam.sessid === "" ) || ( answer.username !== ciyam.username ) ) )
+         return;
+
+      window.localStorage.removeItem( c_answer_key );
    }
    catch( e )
    {
    }
-
-   var answer = answer_take( text, Date.now( ) );
 
    if( answer !== null )
       g_call_answer = { room: answer.room, username: answer.username, until: Date.now( ) + c_call_answer_ms };
