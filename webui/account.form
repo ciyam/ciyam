@@ -1030,6 +1030,20 @@ http://www.opensource.org/licenses/mit-license.php.
                         <button type="button" class="chat-btn" id="mine_ring_play" onclick="do_mine_ring_play( )">Play</button>
                      </div>
                   </div>
+
+                  <!-- NOTE: The sound of a new message (2026-12-22, "ring.js") - with the chat's notifications, so not on a phone, whose
+                       alerts are its own. -->
+                  <div class="account-card account-form" id="mine_chime">
+                     <div>
+                        <h2>Message sound</h2>
+                        <p class="account-lede">Played with the chat's notifications on this device.</p>
+                     </div>
+
+                     <div class="account-ring-row">
+                        <select class="chat-field" id="mine_chime_select" aria-label="Message sound" onchange="do_mine_chime( this.value )"></select>
+                        <button type="button" class="chat-btn" id="mine_chime_play" onclick="do_mine_chime_play( )">Play</button>
+                     </div>
+                  </div>
                </div>
             </div>
          </section>

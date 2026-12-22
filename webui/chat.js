@@ -652,13 +652,15 @@ var g_notify_shown = [ ];
 // NOTE: One notification a room ("tag"), the newest replacing the last - alerting again if "renotify" (a call, in place of the
 // "New message" its offer made). A click brings the chat forward on the room, or on the invitation - only while the account that
 // was told is still the one signed in. In the desktop app the app brings its window back, which may be hidden in the tray.
-function send_notification( note )
+// "silent" - its sound is made here ("message_sound( )").
+function send_notification( note, silent )
 {
    var told = ciyam.username;
 
    try
    {
-      var shown = new Notification( note.title, { body: note.body, tag: "ciyam-chat-" + note.tag, renotify: !!note.renotify } );
+      var shown = new Notification( note.title, { body: note.body, tag: "ciyam-chat-" + note.tag, renotify: !!note.renotify,
+       silent: !!silent } );
 
       shown.onclick = function( )
       {
@@ -705,8 +707,22 @@ function notify_rooms( )
    if( ( due.notes.length > 0 ) && !chat_in_front( ) )
       notify_missed( );
 
-   if( notify_is_on( ) && !chat_in_front( ) )
-      due.notes.forEach( send_notification );
+   if( notify_is_on( ) && !chat_in_front( ) && ( due.notes.length > 0 ) )
+   {
+      var silent = message_sound( );
+
+      due.notes.forEach( function( note ) { send_notification( note, silent ); } );
+   }
+}
+
+// NOTE: The sound chosen for new messages (2026-12-22, "chime_play( )" in "ring.js"), once however many - none over a call's ring.
+// Whether their notifications are then to be silent. The call code may not be read in yet.
+function message_sound( )
+{
+   if( typeof call_audio !== "function" )
+      return false;
+
+   return ( g_call_ring_sound !== null ) || chime_play( call_audio( ) );
 }
 
 // NOTE: A message come while the chat was in the background - the rooms' line may offer notifications now.
@@ -734,7 +750,7 @@ function notify_messages( messages )
    notify_missed( );
 
    if( notify_is_on( ) )
-      send_notification( note );
+      send_notification( note, message_sound( ) );
 }
 
 function do_menu_linked_tab( )

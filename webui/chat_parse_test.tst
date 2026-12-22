@@ -753,6 +753,9 @@ ok   the room asked for
 ok   a call answered from another page - its room and who
 ok   the call ringing for this person, as the node says it
 ok   the ring chosen - none or anything unknown the marimba
+ok   the message sound chosen - none kept or anything unknown the chime
+ok   a message sound due - the first, or four seconds after the last
+ok   - and after the clock is put back
 ok   only a room number
 
 == remember on this device =====================================

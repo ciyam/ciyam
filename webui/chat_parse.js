@@ -4504,6 +4504,37 @@ function ring_choice( kept )
    return ( found.length > 0 ) ? found[ 0 ].key : c_ring_choices[ 0 ].key;
 }
 
+// NOTE: The sounds a new message's notification can come with, kept for the device (2026-12-22, "chime_get( )" in "ring.js") - the first
+// where none is chosen. Another needs a line here and its notes in "c_chime_sounds" ("ring.js").
+const c_chime_key = "cws.chime";
+const c_chime_none = "none";
+
+const c_chime_choices =
+[
+   { key: "chime", label: "Chime" },
+   { key: "pop", label: "Pop" },
+   { key: c_chime_none, label: "None" }
+];
+
+function chime_choice( kept )
+{
+   var found = c_chime_choices.filter( function( entry ) { return entry.key === kept; } );
+
+   return ( found.length > 0 ) ? found[ 0 ].key : c_chime_choices[ 0 ].key;
+}
+
+// NOTE: When one last sounded, in any of the browser's tabs - several messages together, or the chat open twice, sound once.
+const c_chime_at_key = "cws.chime_at";
+const c_chime_gap_ms = 4000;
+
+// NOTE: "last" as kept, or null. One later than now is a clock since put back, not a reason to be silent until then.
+function chime_due( last, now )
+{
+   var at = parseInt( last, 10 );
+
+   return !( at <= now ) || ( now - at >= c_chime_gap_ms );
+}
+
 // NOTE: The room an address asks for, or "" - only a seven digit room number.
 function room_from_hash( hash )
 {
@@ -6811,6 +6842,8 @@ if( typeof module !== "undefined" )
       answer_take: answer_take,
       c_answer_key: c_answer_key,
       ring_choice: ring_choice,
+      chime_choice: chime_choice,
+      chime_due: chime_due,
       parse_ring_reply: parse_ring_reply,
       plan_retain_choice: plan_retain_choice,
       c_saved_name_prefix: c_saved_name_prefix,

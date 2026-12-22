@@ -28,7 +28,7 @@ var g_ring_declined = { };
 var g_ring_audio = null;
 var g_ring_sound = null;
 
-// NOTE: What a sound tried in Preferences goes through ("ring_try( )"), or null.
+// NOTE: What a sound tried in Preferences goes through ("ring_sound_try( )"), or null.
 var g_ring_trying = null;
 
 var g_ring_notification = null;
@@ -196,8 +196,14 @@ function ring_audio_unlock( )
    }
 }
 
-// NOTE: One ring of "choice", to hear it (Preferences) - one tried before it stopped.
-async function ring_try( choice )
+// NOTE: One ring of "choice", to hear it (Preferences).
+function ring_try( choice )
+{
+   return ring_sound_try( function( context, level ) { ring_notes( context, level, false, choice ); } );
+}
+
+// NOTE: A sound to hear - one tried before it stopped.
+async function ring_sound_try( play )
 {
    var context = ring_audio( );
 
@@ -223,7 +229,107 @@ async function ring_try( choice )
    }
 
    if( g_ring_trying === level )
-      ring_notes( context, level, false, choice );
+      play( context, level );
+}
+
+// NOTE: A new message's sound, with the chat's notification of it (2026-12-22) - chosen for this device ("chime_choice( )").
+function chime_get( )
+{
+   try
+   {
+      return chime_choice( localStorage.getItem( c_chime_key ) );
+   }
+   catch( e )
+   {
+      return chime_choice( null );
+   }
+}
+
+function chime_set( choice )
+{
+   try
+   {
+      if( chime_choice( choice ) === chime_choice( null ) )
+         localStorage.removeItem( c_chime_key );
+      else
+         localStorage.setItem( c_chime_key, choice );
+   }
+   catch( e )
+   {
+   }
+}
+
+// NOTE: What each choice sounds like ("c_chime_choices"; none for "none") - short, and quieter than a call's ring.
+//   chime - two soft bell notes going down, E and B, the second left to ring; a room's call begun goes up ("call_chime( )").
+//   pop - one drop of a note, over almost as it begins.
+const c_chime_sounds =
+{
+   chime: function( context, level, at )
+   {
+      ring_marimba( context, level, 1319, at, 0.25, 0.5 );
+      ring_marimba( context, level, 988, at + 0.13, 0.25, 0.9 );
+   },
+
+   pop: function( context, level, at )
+   {
+      var gain = context.createGain( );
+      var tone = context.createOscillator( );
+
+      gain.gain.setValueAtTime( 0, at );
+      gain.gain.linearRampToValueAtTime( 0.4, at + 0.01 );
+      gain.gain.exponentialRampToValueAtTime( 0.0001, at + 0.16 );
+      gain.connect( level );
+
+      tone.type = "sine";
+      tone.frequency.setValueAtTime( 420, at );
+      tone.frequency.exponentialRampToValueAtTime( 900, at + 0.09 );
+      tone.connect( gain );
+      tone.start( at );
+      tone.stop( at + 0.2 );
+   }
+};
+
+function chime_notes( context, level, choice )
+{
+   var sound = c_chime_sounds[ choice ];
+
+   if( sound )
+      sound( context, level, context.currentTime + 0.05 );
+}
+
+function chime_try( choice )
+{
+   return ring_sound_try( function( context, level ) { chime_notes( context, level, choice ); } );
+}
+
+// NOTE: The sound chosen, as a notification is shown - through "context", the page's own. Whether the notification itself is to be
+// silent: not where this page can't make sound (not used yet), as the computer's own is then all there is.
+function chime_play( context )
+{
+   var choice = chime_get( );
+
+   if( choice === c_chime_none )
+      return true;
+
+   if( ( context === null ) || ( context.state !== "running" ) )
+      return false;
+
+   var now = Date.now( );
+
+   try
+   {
+      if( !chime_due( localStorage.getItem( c_chime_at_key ), now ) )
+         return true;
+
+      localStorage.setItem( c_chime_at_key, String( now ) );
+   }
+   catch( e )
+   {
+   }
+
+   chime_notes( context, context.destination, choice );
+
+   return true;
 }
 
 // NOTE: Ringing every three seconds, as the chat does - each ring through one level, disconnected to stop it.
@@ -530,6 +636,6 @@ function do_ring_decline( )
 
 window.addEventListener( "storage", function( event )
 {
-   if( ( ( event.key === c_ring_key ) || ( event.key === null ) ) && ( typeof on_ring_changed === "function" ) )
+   if( ( ( event.key === c_ring_key ) || ( event.key === c_chime_key ) || ( event.key === null ) ) && ( typeof on_ring_changed === "function" ) )
       on_ring_changed( );
 } );

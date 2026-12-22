@@ -1566,6 +1566,11 @@ check( "the call ringing for this person, as the node says it", JSON.stringify( 
  { room: "0000012", caller: "tom-2", left: 3 }, null, null, null, null ] ) );
 check( "the ring chosen - none or anything unknown the marimba", [ cp.ring_choice( null ), cp.ring_choice( "marimba" ), cp.ring_choice( "tones" ),
  cp.ring_choice( "gong" ) ], [ "marimba", "marimba", "tones", "marimba" ] );
+check( "the message sound chosen - none kept or anything unknown the chime", [ cp.chime_choice( null ), cp.chime_choice( "pop" ),
+ cp.chime_choice( "none" ), cp.chime_choice( "gong" ) ], [ "chime", "pop", "none", "chime" ] );
+check( "a message sound due - the first, or four seconds after the last", [ cp.chime_due( null, 10000 ), cp.chime_due( "9000", 10000 ),
+ cp.chime_due( "6000", 10000 ), cp.chime_due( "x", 10000 ) ], [ true, false, true, true ] );
+check( "- and after the clock is put back", cp.chime_due( "90000", 10000 ), true );
 check( "only a room number", [ cp.room_from_hash( "#room=12" ), cp.room_from_hash( "#room=0000004x" ), cp.room_from_hash( "#mine" ), cp.room_from_hash( "" ) ],
  [ "", "", "", "" ] );
 

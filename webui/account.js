@@ -885,6 +885,7 @@ function render_mine( )
    show_mine_notify( );
    show_mine_theme( );
    show_mine_ring( );
+   show_mine_chime( );
 
    load_devices( );
 
@@ -1202,11 +1203,16 @@ function on_theme_changed( )
 // NOTE: The sound of a call ringing on this device (2026-12-22, "ring.js"), of those there are ("c_ring_choices").
 function show_mine_ring( )
 {
-   var select = document.getElementById( "mine_ring_select" );
+   show_mine_sound( "mine_ring_select", c_ring_choices, ring_get( ) );
+}
+
+function show_mine_sound( id, choices, chosen )
+{
+   var select = document.getElementById( id );
 
    if( select.options.length === 0 )
    {
-      c_ring_choices.forEach( function( entry )
+      choices.forEach( function( entry )
       {
          var option = document.createElement( "option" );
 
@@ -1217,7 +1223,7 @@ function show_mine_ring( )
       } );
    }
 
-   select.value = ring_get( );
+   select.value = chosen;
 }
 
 function do_mine_ring( choice )
@@ -1230,10 +1236,32 @@ function do_mine_ring_play( )
    ring_try( document.getElementById( "mine_ring_select" ).value );
 }
 
-// NOTE: Changed in another tab ("ring.js").
+// NOTE: The sound of a new message on this device (2026-12-22, "ring.js"), of those there are ("c_chime_choices") - nothing to play for None.
+function show_mine_chime( )
+{
+   show_mine_sound( "mine_chime_select", c_chime_choices, chime_get( ) );
+
+   document.getElementById( "mine_chime" ).hidden = notify_is_mobile( );
+   document.getElementById( "mine_chime_play" ).disabled = ( chime_get( ) === c_chime_none );
+}
+
+function do_mine_chime( choice )
+{
+   chime_set( choice );
+
+   show_mine_chime( );
+}
+
+function do_mine_chime_play( )
+{
+   chime_try( document.getElementById( "mine_chime_select" ).value );
+}
+
+// NOTE: Either changed in another tab ("ring.js").
 function on_ring_changed( )
 {
    show_mine_ring( );
+   show_mine_chime( );
 }
 
 // NOTE: Desktop notifications from the chat (2026-10-20) - the switch here and in the chat's account menu are one
