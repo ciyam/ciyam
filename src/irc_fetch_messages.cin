@@ -370,6 +370,13 @@ RETURN=
       @}
       @endif
 
+      ; NOTE: If START_POINT is set to "2"
+      ; then will skip the "expiry" check.
+      SKIP_LASTS=
+      @ifeq "$START_POINT" "2"
+         SKIP_LASTS=1
+      @endif
+
       @ifneq "$START_POINT" "$START_PRIOR"
          RELOAD=1
       @endif
@@ -619,23 +626,27 @@ RETURN=
                NEXT_MESSAGE=
             @else
             @{
-               ; NOTE: Checks "@irc_lasts_<room>"
-               ; and skips every unpinned message
-               ; found that is less than the unix
-               ; time minus the value (if found).
-               .system_variable @irc_lasts_$ROOM
-               @ifdef $OUTPUT
+               @ifndef $SKIP_LASTS
                @{
-                  LASTS=$OUTPUT
+                  ; NOTE: Checks "@irc_lasts_<room>"
+                  ; and skips every unpinned message
+                  ; found that is less than the unix
+                  ; time minus the value (if found).
+                  .system_variable @irc_lasts_$ROOM
+                  @ifdef $OUTPUT
+                  @{
+                     LASTS=$OUTPUT
 
-                  NOW=@unix:
+                     NOW=@unix:
 
-                  OLDEST_UNIQUE=@$NOW-$LASTS
+                     OLDEST_UNIQUE=@$NOW-$LASTS
 
-                  OLDEST_UNIQUE=%OLDEST_UNIQUE%000
+                     OLDEST_UNIQUE=%OLDEST_UNIQUE%000
 
-                  @if $MSG_UNIQUE #< $OLDEST_UNIQUE
-                     NEXT_MESSAGE=
+                     @if $MSG_UNIQUE #< $OLDEST_UNIQUE
+                        NEXT_MESSAGE=
+                     @endif
+                  @}
                   @endif
                @}
                @endif
