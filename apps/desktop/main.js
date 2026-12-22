@@ -40,6 +40,7 @@ const c_most_shared_sources = 8;
 // NOTE: The tray's icon in pixels, scaled by the system to its own; and the longest Quit waits for the node's page to sign out - the
 // chat's own sign out waits up to six seconds behind requests already queued ("c_sign_out_wait_ms").
 const c_quit_wait_ms = 8000;
+const c_restore_wait_ms = 300;
 const c_tray_icon_size = 32;
 
 // NOTE: How a Linux desktop is asked whether anything shows tray icons - by "busctl" (systemd's) or "gdbus" (GLib's), whichever is
@@ -593,6 +594,21 @@ function app_show( event )
    asking.focus( );
 }
 
+// NOTE: A minimised window brought up on Linux, where "showInactive( )" leaves it minimised and "restore( )" takes the keyboard - so
+// restored while it can't be given the keyboard (2026-12-22).
+function restore_inactive( restoring )
+{
+   restoring.setFocusable( false );
+
+   restoring.restore( );
+
+   setTimeout( function( )
+   {
+      if( !restoring.isDestroyed( ) )
+         restoring.setFocusable( true );
+   }, c_restore_wait_ms );
+}
+
 // NOTE: A call ringing - its window brought up if hidden or minimised, without taking the keyboard from whatever is in use, and its
 // taskbar button flashing until it is answered or stops ringing; the tray's tip says who is calling meanwhile.
 function app_ringing( event, said )
@@ -611,7 +627,9 @@ function app_ringing( event, said )
 
    if( said !== "" )
    {
-      if( !asking.isVisible( ) || asking.isMinimized( ) )
+      if( asking.isMinimized( ) && ( process.platform === "linux" ) )
+         restore_inactive( asking );
+      else if( !asking.isVisible( ) || asking.isMinimized( ) )
          asking.showInactive( );
 
       if( !asking.isFocused( ) )
