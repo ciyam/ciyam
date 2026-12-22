@@ -13,6 +13,7 @@
 const { app, Menu, Tray, shell, dialog, ipcMain, session, nativeImage, BrowserWindow, desktopCapturer } = require( "electron" );
 const fs = require( "fs" );
 const path = require( "path" );
+const { execFile } = require( "child_process" );
 
 // NOTE: Its own storage, apart from any browser's - so to the node it is a new device, signed in once with the PIN as a new browser
 // is. Each node is an origin of its own in it, with its own saved accounts.
@@ -40,6 +41,18 @@ const c_most_shared_sources = 8;
 // chat's own sign out waits up to six seconds behind requests already queued ("c_sign_out_wait_ms").
 const c_quit_wait_ms = 8000;
 const c_tray_icon_size = 32;
+
+// NOTE: How a Linux desktop is asked whether anything shows tray icons - by "busctl" (systemd's) or "gdbus" (GLib's), whichever is
+// there - and how long each has to answer.
+const c_tray_ask_ms = 1000;
+const c_tray_watcher = "org.kde.StatusNotifierWatcher";
+
+const c_tray_asks =
+[
+   [ "busctl", [ "--user", "get-property", c_tray_watcher, "/StatusNotifierWatcher", c_tray_watcher, "IsStatusNotifierHostRegistered" ] ],
+   [ "gdbus", [ "call", "--session", "--dest", c_tray_watcher, "--object-path", "/StatusNotifierWatcher", "--method",
+    "org.freedesktop.DBus.Properties.Get", c_tray_watcher, "IsStatusNotifierHostRegistered" ] ]
+];
 
 // NOTE: Spelling checked by the system's own on Windows and macOS; on Linux Electron would fetch its dictionaries from elsewhere, so
 // none there - nothing is asked of anywhere but the node.
@@ -468,35 +481,73 @@ function before_quit( event )
    } );
 }
 
+// NOTE: Whether the desktop shows the tray's icon - always on Windows and macOS. On Linux an icon can be made with nothing to show it
+// (2026-12-22: Mint with MATE), so the desktop is asked, each time, as a panel can come and go. No answer is taken as no.
+async function tray_shown( )
+{
+   if( g_tray === null )
+      return false;
+
+   if( process.platform !== "linux" )
+      return true;
+
+   for( var i = 0; i < c_tray_asks.length; i++ )
+   {
+      var said = await new Promise( function( resolve )
+      {
+         execFile( c_tray_asks[ i ][ 0 ], c_tray_asks[ i ][ 1 ], { timeout: c_tray_ask_ms }, function( error, output )
+         {
+            resolve( error ? "" : String( output ) );
+         } );
+      } );
+
+      if( /\btrue\b/.test( said ) )
+         return true;
+   }
+
+   return false;
+}
+
 // NOTE: Closing the node's window keeps the app running in the tray, so calls and messages still reach the desktop - unless that
-// is turned off, when it quits as Quit does. The first time, it says so, with the choice to quit on closing instead.
-function close_window( event, closing )
+// is turned off, when it quits as Quit does. Minimised instead where no tray shows it, as hidden it would seem gone. The first time,
+// it says so, with the choice to quit on closing instead.
+async function close_window( event, closing )
 {
    if( g_quitting )
       return;
 
    event.preventDefault( );
 
-   if( ( g_tray === null ) || !closes_to_tray( ) )
+   if( !closes_to_tray( ) )
    {
       app.quit( );
 
       return;
    }
 
-   closing.hide( );
+   var in_tray = await tray_shown( );
+
+   // NOTE: Quit, or the window gone, while the desktop was asked.
+   if( g_quitting || closing.isDestroyed( ) )
+      return;
+
+   if( in_tray )
+      closing.hide( );
+   else
+      closing.minimize( );
 
    if( !read_config( ).tray_told )
-      tell_tray( );
+      tell_tray( in_tray );
 }
 
-async function tell_tray( )
+async function tell_tray( in_tray )
 {
    write_config( { tray_told: true } );
 
-   var chosen = await dialog.showMessageBox( { type: "info", title: "CIYAM", message: "CIYAM is still running in the tray.",
-    detail: "Calls and messages still reach you. Quit from the tray to sign out.", buttons: [ "Keep running", "Quit on close" ],
-    defaultId: 0, cancelId: 0, noLink: true } );
+   var chosen = await dialog.showMessageBox( { type: "info", title: "CIYAM",
+    message: in_tray ? "CIYAM is still running in the tray." : "CIYAM is still running, minimised.",
+    detail: "Calls and messages still reach you. Quit from the " + ( in_tray ? "tray" : "CIYAM menu (Alt shows it)" ) + " to sign out.",
+    buttons: [ "Keep running", "Quit on close" ], defaultId: 0, cancelId: 0, noLink: true } );
 
    if( chosen.response === 1 )
    {
@@ -700,8 +751,8 @@ function build_menus( )
        .concat( app_items( true ) ) ) );
 }
 
-// NOTE: On Linux the tray is an AppIndicator - Ubuntu and Mint show one, a plain GNOME may not, so the first close says how to get the
-// window back ("tell_tray( )"): starting the app again shows it. A click shows the window where the system passes one on.
+// NOTE: On Linux the tray is an AppIndicator - Ubuntu and KDE show one, a plain GNOME or MATE may not, so closing asks first
+// ("tray_shown( )"). Starting the app again shows the window too. A click shows it where the system passes one on.
 function build_tray( )
 {
    var icon = app_icon( );

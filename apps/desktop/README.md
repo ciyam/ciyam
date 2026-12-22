@@ -59,8 +59,8 @@ helper up itself.
   the PIN and password, as in a new browser. Encrypted messages need the keys brought across: on **My account**, **Add another
   device**, answered from a browser or phone that has them.
 - **Closing the window** keeps the app running in the tray, so calls and messages still reach you; the first time, it says so.
-  **Keep running when closed** (in the CIYAM menu and the tray's) turns it off. Where the desktop shows no tray, starting the
-  app again brings the window back.
+  **Keep running when closed** (in the CIYAM menu and the tray's) turns it off. Where a Linux desktop shows no tray icons, the
+  window is minimised instead. Starting the app again brings it back too.
 - **Quit** (the CIYAM menu, the tray, or `--quit` given to another start) signs out first, so the session doesn't stay open on
   the node, then quits. Changing node signs out of the old one.
 - **F5** reloads the page, as in a browser, bringing whatever it lists up to date (Ctrl+F5 past what the browser keeps).
