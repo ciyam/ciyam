@@ -2028,6 +2028,48 @@ button.chat-avatar:hover
    background: var(--color-chat-bg-rail);
 }
 
+/* NOTE: A room's expired messages, to view or hide (2026-12-22) - one quiet line above the conversation. */
+.chat-expired-bar
+{
+   flex: none;
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 2px 12px;
+   padding: 4px 20px;
+   border-bottom: 1px solid var(--color-chat-border);
+   font-size: var(--font-size-chat-meta);
+   color: var(--color-chat-text-secondary);
+}
+
+.chat-expired-bar[hidden]
+{
+   display: none;
+}
+
+.chat-expired-toggle
+{
+   margin-left: auto;
+   padding: 4px 0;
+   border: 0;
+   background: none;
+   font: inherit;
+   font-weight: 600;
+   color: var(--color-chat-accent-deep);
+   cursor: pointer;
+}
+
+.chat-expired-toggle:hover
+{
+   text-decoration: underline;
+}
+
+.chat-expired-toggle:disabled
+{
+   opacity: 0.6;
+   cursor: default;
+}
+
 /* NOTE: The strip shut - one line: the pin, how many, the first, and Show (2026-10-14). */
 .chat-pinned-line
 {

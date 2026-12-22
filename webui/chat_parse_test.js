@@ -260,6 +260,17 @@ check( "- not when pinned", cp.is_expired( "1796996399000", 3600, true, expiry_a
 check( "- not without an expiry", cp.is_expired( "1796996399000", 0, false, expiry_at ), false );
 check( "- not without a unique", cp.is_expired( "", 3600, false, expiry_at ), false );
 
+check( "expired shown - a whole read leaves the expiry aside", cp.expired_read_options( "from=0", true ), "from=2" );
+check( "- with deleted messages too", cp.expired_read_options( "from=@0", true ), "from=@2" );
+check( "- a poll's read as it is", cp.expired_read_options( "from=@1796996400000", true ), "from=@1796996400000" );
+check( "- a joining's read as it is", cp.expired_read_options( "from=0123456789abcdef0123456789abcde0", true ), "from=0123456789abcdef0123456789abcde0" );
+check( "- not shown, a whole read as it is", cp.expired_read_options( "from=@0", false ), "from=@0" );
+check( "expired line - none without an expiry", cp.expired_bar( 0, true, 2 ), null );
+check( "- offered", cp.expired_bar( 3600, false, 0 ), { text: "Messages expire after 1 hour.", action: "View expired messages" } );
+check( "- one shown", cp.expired_bar( 3600, true, 1 ), { text: "Showing 1 expired message.", action: "Hide" } );
+check( "- more shown", cp.expired_bar( 3600, true, 3 ), { text: "Showing 3 expired messages.", action: "Hide" } );
+check( "- none to show", cp.expired_bar( 3600, true, 0 ), { text: "No messages have expired.", action: "Hide" } );
+
 // NOTE: Friday 6 November 2026, 17:00 local, against a fixed "now".
 var close_at = Math.floor( new Date( 2026, 10, 6, 17, 0, 0 ).getTime( ) / 1000 );
 

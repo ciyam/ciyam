@@ -2260,6 +2260,29 @@ function is_expired( unique, expiry, pinned, now )
    return Number( unique ) < ( now - expiry ) * 1000;
 }
 
+// NOTE: What a room is asked for while its expired messages are shown (2026-12-22) - a whole read ("0") from "2" instead, which the node
+// takes as that with the expiry left aside ("irc_fetch_messages.cin"). Any other read - a poll's, or a joining's - as it is.
+function expired_read_options( options, shown )
+{
+   return ( shown && /^from=@?0$/.test( options ) ) ? options.replace( /0$/, "2" ) : options;
+}
+
+// NOTE: The line above the messages of a room whose messages expire, and its button - null where they don't. "count" is how many of
+// those shown have expired.
+function expired_bar( expiry, shown, count )
+{
+   if( !( expiry > 0 ) )
+      return null;
+
+   if( !shown )
+      return { text: "Messages expire after " + duration_text( expiry ) + ".", action: "View expired messages" };
+
+   if( !( count > 0 ) )
+      return { text: "No messages have expired.", action: "Hide" };
+
+   return { text: "Showing " + count + " expired message" + ( ( count === 1 ) ? "" : "s" ) + ".", action: "Hide" };
+}
+
 // NOTE: Who may be invited to a room or asked to vote in a new poll - everyone known but its maker, and never admin (2026-12-06: the
 // admin account is kept for setting up accounts and keys, not for taking part - General and the Admin room are its only rooms).
 function invitable_names( users, username )
@@ -6580,6 +6603,8 @@ if( typeof module !== "undefined" )
       expiry_label: expiry_label,
       expiry_choices: expiry_choices,
       is_expired: is_expired,
+      expired_read_options: expired_read_options,
+      expired_bar: expired_bar,
       can_poll_again: can_poll_again,
       invitable_names: invitable_names,
       invitees_option: invitees_option,
