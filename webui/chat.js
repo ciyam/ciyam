@@ -722,7 +722,13 @@ function message_sound( )
    if( typeof call_audio !== "function" )
       return false;
 
-   return ( g_call_ring_sound !== null ) || chime_play( call_audio( ) );
+   var context = call_audio( );
+
+   // NOTE: A ring not heard, as the page can't make sound yet, is no reason for the computer's own to be off.
+   if( g_call_ring_sound !== null )
+      return ( context !== null ) && ( context.state === "running" );
+
+   return chime_play( context );
 }
 
 // NOTE: A message come while the chat was in the background - the rooms' line may offer notifications now.
@@ -1526,6 +1532,10 @@ function show_thread_view( )
    document.getElementById( "announcements" ).hidden = loading || ( g_announcements.length === 0 );
 
    document.getElementById( "pinned" ).hidden = loading || !has_room || ( g_pinned.length === 0 );
+
+   // NOTE: Shown again for a room by "show_expired_bar( )", if its messages expire.
+   if( loading || !has_room )
+      document.getElementById( "expired_bar" ).hidden = true;
 }
 
 const c_sign_out_wait_ms = 6000;
@@ -6869,7 +6879,7 @@ function expired_shown( )
    return ( g_room !== "" ) && ( g_expired_room === g_room );
 }
 
-// NOTE: Those drawn that have expired, oldest first - messages, not the notices among them.
+// NOTE: Those shown that have expired, oldest first - messages, not the notices among them, nor any deleted, which a later read draws hidden.
 function expired_rows( )
 {
    var entry = find_room( g_room );
@@ -6877,7 +6887,7 @@ function expired_rows( )
 
    return Array.from( document.querySelectorAll( "#message_list > .chat-message[data-unique]" ) ).filter( function( row )
    {
-      return !!entry && is_expired( row.dataset.unique, entry.expiry, is_pinned( row.dataset.unique ), now );
+      return !!entry && !is_hidden_deleted( row ) && is_expired( row.dataset.unique, entry.expiry, is_pinned( row.dataset.unique ), now );
    } );
 }
 
@@ -6911,6 +6921,7 @@ async function do_toggle_expired( )
    var showing = !expired_shown( );
    var list = document.getElementById( "message_list" );
    var first = list.firstChild;
+   var focused = ( document.activeElement === toggle );
 
    g_expired_room = showing ? room : "";
    toggle.disabled = true;
@@ -6923,6 +6934,10 @@ async function do_toggle_expired( )
    {
       toggle.disabled = false;
    }
+
+   // NOTE: A button turned off loses the focus - given back, unless it has gone elsewhere meanwhile.
+   if( focused && ( g_room === room ) && ( ( document.activeElement === null ) || ( document.activeElement === document.body ) ) )
+      toggle.focus( { preventScroll: true } );
 
    // NOTE: Not read (it says why itself) - what is drawn is as it was, so it is said to be. A read draws the list anew.
    if( ( g_room === room ) && ( list.firstChild === first ) )
