@@ -1604,9 +1604,13 @@ button.account-back,
    min-width: 0;
 }
 
+/* NOTE: As tall as the address beside it ("chat-field"). */
 .account-keys-copy
 {
    flex: none;
+   height: 46px;
+   padding: 0 18px;
+   font-size: var(--font-size-chat-body);
 }
 
 .account-keys-manual-fields
