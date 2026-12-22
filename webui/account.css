@@ -183,6 +183,30 @@
    gap: 10px;
 }
 
+/* NOTE: The ring to choose, with Play beside it. */
+.account-ring-row
+{
+   display: flex;
+   gap: 8px;
+   max-width: 320px;
+}
+
+.account-ring-row .chat-field
+{
+   flex: 1;
+   min-width: 0;
+   font-family: inherit;
+}
+
+/* NOTE: As tall as the list beside it ("chat-field"). */
+.account-ring-row .chat-btn
+{
+   flex: none;
+   height: 46px;
+   padding: 0 18px;
+   font-size: var(--font-size-chat-body);
+}
+
 .account-check input
 {
    width: 18px;

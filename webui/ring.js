@@ -9,9 +9,9 @@
 // direct message, which answers it as it rings there ("answer_note( )") - only the chat has the keys to open the call. Decline tells
 // the node, which tells the caller. The chat rings for itself ("chat_call.js"), and shares the ring's sound from here.
 //
-// Needs "chat_parse.js" ("parse_ring_reply( )", "call_ring_text( )", "answer_note( )", "c_room_hash_prefix"), "signin.js" ("signin_desktop_app( )"),
-// "apps.js" ("apps_go( )") and the page's "ciyam"; "notify.js" for the notification, where the page has it. Its look is the chat's
-// call card ("chat-call-invite" in "chat.css").
+// Needs "chat_parse.js" ("parse_ring_reply( )", "call_ring_text( )", "answer_note( )", "ring_choice( )", "c_room_hash_prefix"),
+// "signin.js" ("signin_desktop_app( )"), "apps.js" ("apps_go( )") and the page's "ciyam"; "notify.js" for the notification, where the
+// page has it. Its look is the chat's call card ("chat-call-invite" in "chat.css").
 
 const c_ring_watch_ms = 3000;
 
@@ -27,6 +27,9 @@ var g_ring_declined = { };
 
 var g_ring_audio = null;
 var g_ring_sound = null;
+
+// NOTE: What a sound tried in Preferences goes through ("ring_try( )"), or null.
+var g_ring_trying = null;
 
 var g_ring_notification = null;
 
@@ -53,20 +56,99 @@ function ring_marimba( context, level, pitch, at, loudest, lasts )
    } );
 }
 
-// NOTE: One ring, made here (no sound file, and nothing fetched): four marimba notes, G and E twice, 0.16 s apart (2026-12-19 - chosen
-// over two bursts of 880 and 1320 Hz, found high and harsh). With "back", what the caller hears while it rings: the same marimba, softer
-// and an octave lower, G and E once - told apart from the ring, and in keeping with it.
-function ring_notes( context, level, back )
+// NOTE: One tone at "at" into "level", held at "loudest" for "lasts" seconds - with its octave and twelfth, quieter, unless "plain", as a
+// tone this low by itself is hardly heard on a small speaker.
+function ring_tone( context, level, pitch, at, loudest, lasts, plain )
 {
-   var at = context.currentTime + 0.05;
-
-   var pitches = back ? [ 392, 330 ] : [ 784, 659, 784, 659 ];
-   var apart = back ? 0.28 : 0.16;
-
-   pitches.forEach( function( pitch, i )
+   ( plain ? [ [ 1, 1 ] ] : [ [ 1, 1 ], [ 2, 0.3 ], [ 3, 0.12 ] ] ).forEach( function( partial )
    {
-      ring_marimba( context, level, pitch, at + i * apart, back ? 0.25 : 0.45, back ? 0.7 : 0.45 );
+      var gain = context.createGain( );
+      var tone = context.createOscillator( );
+
+      gain.gain.setValueAtTime( 0, at );
+      gain.gain.linearRampToValueAtTime( loudest * partial[ 1 ], at + 0.02 );
+      gain.gain.setValueAtTime( loudest * partial[ 1 ], at + lasts );
+      gain.gain.linearRampToValueAtTime( 0, at + lasts + 0.05 );
+      gain.connect( level );
+
+      tone.type = "sine";
+      tone.frequency.value = pitch * partial[ 0 ];
+      tone.connect( gain );
+      tone.start( at );
+      tone.stop( at + lasts + 0.1 );
    } );
+}
+
+// NOTE: The ring chosen for this device ("ring_choice( )") - read as each ring sounds, so a change is heard at the next.
+function ring_get( )
+{
+   try
+   {
+      return ring_choice( localStorage.getItem( c_ring_key ) );
+   }
+   catch( e )
+   {
+      return ring_choice( null );
+   }
+}
+
+function ring_set( choice )
+{
+   try
+   {
+      if( ring_choice( choice ) === ring_choice( null ) )
+         localStorage.removeItem( c_ring_key );
+      else
+         localStorage.setItem( c_ring_key, choice );
+   }
+   catch( e )
+   {
+   }
+}
+
+// NOTE: What each choice sounds like ("c_ring_choices"), made here (no sound file, and nothing fetched) - "ring" for the one called, "back"
+// for what the caller hears while it rings, quieter and lower, told apart from the ring.
+//   marimba - four notes, G and E twice, 0.16 s apart (2026-12-19); back, the same an octave lower and softer, G and E once.
+//   tones - the sounds before those (asked for back, 2026-12-22): two tones of 440 Hz, louder than they were; back, a telephone's 400 and
+//    450 Hz together, twice, as it was.
+const c_ring_sounds =
+{
+   marimba:
+   {
+      ring: function( context, level, at )
+      {
+         [ 784, 659, 784, 659 ].forEach( function( pitch, i ) { ring_marimba( context, level, pitch, at + i * 0.16, 0.45, 0.45 ); } );
+      },
+
+      back: function( context, level, at )
+      {
+         [ 392, 330 ].forEach( function( pitch, i ) { ring_marimba( context, level, pitch, at + i * 0.28, 0.25, 0.7 ); } );
+      }
+   },
+
+   tones:
+   {
+      ring: function( context, level, at )
+      {
+         [ 0, 0.5 ].forEach( function( start ) { ring_tone( context, level, 440, at + start, 0.45, 0.35 ); } );
+      },
+
+      back: function( context, level, at )
+      {
+         [ 0, 0.6 ].forEach( function( start )
+         {
+            [ 400, 450 ].forEach( function( pitch ) { ring_tone( context, level, pitch, at + start, 0.06, 0.4, true ); } );
+         } );
+      }
+   }
+};
+
+// NOTE: One ring, or with "back" one ring back, as chosen for this device or as "choice".
+function ring_notes( context, level, back, choice )
+{
+   var sound = c_ring_sounds[ choice ? ring_choice( choice ) : ring_get( ) ];
+
+   ( back ? sound.back : sound.ring )( context, level, context.currentTime + 0.05 );
 }
 
 function ring_audio( )
@@ -112,6 +194,36 @@ function ring_audio_unlock( )
    catch( e )
    {
    }
+}
+
+// NOTE: One ring of "choice", to hear it (Preferences) - one tried before it stopped.
+async function ring_try( choice )
+{
+   var context = ring_audio( );
+
+   if( context === null )
+      return;
+
+   if( g_ring_trying !== null )
+      g_ring_trying.disconnect( );
+
+   var level = context.createGain( );
+
+   level.connect( context.destination );
+
+   g_ring_trying = level;
+
+   try
+   {
+      await context.resume( );
+   }
+   catch( e )
+   {
+      return;
+   }
+
+   if( g_ring_trying === level )
+      ring_notes( context, level, false, choice );
 }
 
 // NOTE: Ringing every three seconds, as the chat does - each ring through one level, disconnected to stop it.
@@ -415,3 +527,9 @@ function do_ring_decline( )
 
    fetch( ring_url( ring.room ), { method: "DELETE" } ).catch( function( ) { } );
 }
+
+window.addEventListener( "storage", function( event )
+{
+   if( ( ( event.key === c_ring_key ) || ( event.key === null ) ) && ( typeof on_ring_changed === "function" ) )
+      on_ring_changed( );
+} );

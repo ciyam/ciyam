@@ -1017,6 +1017,19 @@ http://www.opensource.org/licenses/mit-license.php.
                          onchange="do_mine_theme( this.value )"> Dark</label>
                      </div>
                   </div>
+
+                  <!-- NOTE: The sound a call rings with (2026-12-22) - for every app on this device ("ring.js"). -->
+                  <div class="account-card account-form" id="mine_ring">
+                     <div>
+                        <h2>Ring</h2>
+                        <p class="account-lede">The sound of a call on this device.</p>
+                     </div>
+
+                     <div class="account-ring-row">
+                        <select class="chat-field" id="mine_ring_select" aria-label="Ring" onchange="do_mine_ring( this.value )"></select>
+                        <button type="button" class="chat-btn" id="mine_ring_play" onclick="do_mine_ring_play( )">Play</button>
+                     </div>
+                  </div>
                </div>
             </div>
          </section>

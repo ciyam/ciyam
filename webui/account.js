@@ -884,6 +884,7 @@ function render_mine( )
 
    show_mine_notify( );
    show_mine_theme( );
+   show_mine_ring( );
 
    load_devices( );
 
@@ -1196,6 +1197,43 @@ function do_mine_theme( choice )
 function on_theme_changed( )
 {
    show_mine_theme( );
+}
+
+// NOTE: The sound of a call ringing on this device (2026-12-22, "ring.js"), of those there are ("c_ring_choices").
+function show_mine_ring( )
+{
+   var select = document.getElementById( "mine_ring_select" );
+
+   if( select.options.length === 0 )
+   {
+      c_ring_choices.forEach( function( entry )
+      {
+         var option = document.createElement( "option" );
+
+         option.value = entry.key;
+         option.textContent = entry.label;
+
+         select.appendChild( option );
+      } );
+   }
+
+   select.value = ring_get( );
+}
+
+function do_mine_ring( choice )
+{
+   ring_set( choice );
+}
+
+function do_mine_ring_play( )
+{
+   ring_try( document.getElementById( "mine_ring_select" ).value );
+}
+
+// NOTE: Changed in another tab ("ring.js").
+function on_ring_changed( )
+{
+   show_mine_ring( );
 }
 
 // NOTE: Desktop notifications from the chat (2026-10-20) - the switch here and in the chat's account menu are one

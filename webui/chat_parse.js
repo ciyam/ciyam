@@ -4464,6 +4464,23 @@ function parse_ring_reply( text )
    return ( match === null ) ? null : { room: match[ 1 ], caller: match[ 2 ], left: parseInt( match[ 3 ], 10 ) };
 }
 
+// NOTE: The sounds a call can ring with, kept for the device (2026-12-22, "ring_get( )" in "ring.js") - the first where none is chosen.
+// Another needs a line here and its notes in "c_ring_sounds" ("ring.js").
+const c_ring_key = "cws.ring";
+
+const c_ring_choices =
+[
+   { key: "marimba", label: "Marimba" },
+   { key: "tones", label: "Two tones" }
+];
+
+function ring_choice( kept )
+{
+   var found = c_ring_choices.filter( function( entry ) { return entry.key === kept; } );
+
+   return ( found.length > 0 ) ? found[ 0 ].key : c_ring_choices[ 0 ].key;
+}
+
 // NOTE: The room an address asks for, or "" - only a seven digit room number.
 function room_from_hash( hash )
 {
@@ -6768,6 +6785,7 @@ if( typeof module !== "undefined" )
       answer_note: answer_note,
       answer_take: answer_take,
       c_answer_key: c_answer_key,
+      ring_choice: ring_choice,
       parse_ring_reply: parse_ring_reply,
       plan_retain_choice: plan_retain_choice,
       c_saved_name_prefix: c_saved_name_prefix,

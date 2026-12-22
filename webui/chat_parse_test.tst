@@ -742,6 +742,7 @@ ok   no room open, no room asked for
 ok   the room asked for
 ok   a call answered from another page - its room and who
 ok   the call ringing for this person, as the node says it
+ok   the ring chosen - none or anything unknown the marimba
 ok   only a room number
 
 == remember on this device =====================================
