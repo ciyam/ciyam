@@ -2524,7 +2524,7 @@ function show_encryption_action( )
    {
       var known = ( chat_member_keyless_kind( ) === "accept" );
 
-      document.getElementById( "composer_keys_text" ).textContent = member_keyless_text( g_room_owner, known );
+      document.getElementById( "composer_keys_text" ).textContent = member_keyless_text( person_name( g_room_owner, g_displays ), known );
       document.getElementById( "composer_keys_go" ).textContent = known ? "Accept the room key" : "Exchange contact codes";
       document.getElementById( "composer_keys_go" ).dataset.keyless = known ? "accept" : "codes";
 
@@ -4265,7 +4265,10 @@ function chat_displays_changed( )
    render_members( true );
 
    if( g_room !== "" )
+   {
       show_thread_title( );
+      show_encryption_action( );
+   }
 
    var invite = find_invitation( g_selected_invite );
 
@@ -4273,8 +4276,8 @@ function chat_displays_changed( )
       show_invitation_text( invite );
 }
 
-// NOTE: The display names of everyone in the rail's direct messages, and of whoever invites, asked of the node now and then
-// ("displays_load( )").
+// NOTE: The display names of everyone in the rail's direct messages, of each room's owner, and of whoever invites, asked of the node now
+// and then ("displays_load( )").
 function chat_displays_ask( )
 {
    var names = [ ];
@@ -4285,6 +4288,8 @@ function chat_displays_ask( )
 
       if( dm !== null )
          names = names.concat( dm.people.filter( function( person ) { return person !== ciyam.username; } ) );
+      else if( entry.owner && ( names.indexOf( entry.owner ) < 0 ) )
+         names.push( entry.owner );
 
       if( entry.inviter && ( names.indexOf( entry.inviter ) < 0 ) )
          names.push( entry.inviter );
@@ -6490,7 +6495,8 @@ function update_thread_meta( )
 
    set_text( document.getElementById( "room_fact_name" ), is_dm ? dm_title( fact_name, ciyam.username, g_displays ) : fact_name );
    set_text( document.getElementById( "room_fact_number" ), "#" + ( invite ? invite.room : g_room ) );
-   set_text( document.getElementById( "room_fact_owner" ), g_room_owner || "-" );
+   // NOTE: By display name, the username its tip (2026-12-22) - as the member list.
+   person_set( document.getElementById( "room_fact_owner" ), g_room_owner || "-" );
    set_text( document.getElementById( "room_fact_posts" ), entry ? ( posting[ entry.posts ] || entry.posts ) : "-" );
    set_text( document.getElementById( "room_fact_messages" ), entry ? String( entry.total ) : "-" );
    set_text( document.getElementById( "room_fact_inviter" ), invite ? call_who( invite.inviter ) : "" );
