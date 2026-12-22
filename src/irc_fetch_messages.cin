@@ -375,6 +375,7 @@ RETURN=
       SKIP_LASTS=
       @ifeq "$START_POINT" "2"
          SKIP_LASTS=1
+         START_POINT=0
       @endif
 
       @ifneq "$START_POINT" "$START_PRIOR"
