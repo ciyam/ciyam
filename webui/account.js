@@ -1858,11 +1858,11 @@ async function do_change_display( event )
 
    if( said !== "" )
    {
-      // NOTE: The node's two refusals said plainly - the name in use, or someone's username.
+      // NOTE: The node's refusals said plainly - the name in use, or a username ("clashes" - anyone's, one's own too, 2026-12-22).
       if( /already in use/.test( said ) )
          said = "Someone else has that display name - choose another.";
-      else if( /another user's name/.test( said ) )
-         said = "That's someone's username - choose another.";
+      else if( /another user's name|clashes with an existing user name/.test( said ) )
+         said = "That's a username - choose another.";
 
       set_error( "mine_display_error", said );
 

@@ -173,6 +173,8 @@ check( "a code", ap.refused_join_text( c_refused, "code" ), "That code isn't kno
 check( "a PIN", ap.refused_join_text( c_refused, "pin" ), "That PIN isn't known on this node." );
 check( "without the prefix", ap.refused_join_text( "This web session is not valid (or has expired).", "code" ),
  "That code isn't known, or has already been used." );
+check( "a username that is someone's display name", ap.refused_join_text( "Error: user name 'maya' has already been used as a display name\n", "pin" ),
+ "Someone already has that as their display name - choose another username." );
 check( "anything else is passed on", ap.refused_join_text( "Error: Something else went wrong.", "code" ), "Something else went wrong." );
 check( "nothing", ap.refused_join_text( "", "pin" ), "" );
 

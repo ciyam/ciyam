@@ -283,10 +283,14 @@ function is_saved_password_refused( error )
 
 // NOTE: The server answers a code or a PIN it does not know - made up, mistyped, or a code already
 // used (since ISS-034's fix) - as an invalid session, which reads as something wrong with the
-// browser. So that one is said in the page's own words; any other error is passed on as it came.
+// browser. So that one is said in the page's own words, as is a username that is someone's display name (2026-12-22); any other
+// error is passed on as it came.
 function refused_join_text( error, mode )
 {
-   var text = String( error || "" ).replace( /^Error: /, "" );
+   var text = String( error || "" ).trim( ).replace( /^Error: /, "" );
+
+   if( /has already been used as a display name$/.test( text ) )
+      return "Someone already has that as their display name - choose another username.";
 
    if( !/not valid/.test( text ) )
       return text;

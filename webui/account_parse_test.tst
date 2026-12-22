@@ -68,6 +68,7 @@ ok   a saved password refused - the password or the device, nothing else
 ok   a code
 ok   a PIN
 ok   without the prefix
+ok   a username that is someone's display name
 ok   anything else is passed on
 ok   nothing
 
