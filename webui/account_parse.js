@@ -281,6 +281,21 @@ function is_saved_password_refused( error )
    return is_unknown_device_error( error ) || /credentials are either invalid or incorrect/i.test( String( error || "" ) );
 }
 
+// NOTE: The node's refusals of a display name said plainly - someone else's, or a username ("clashes" - anyone's, one's "own" too,
+// 2026-12-22). Any other error is passed on as it came.
+function refused_display_text( said, own )
+{
+   var text = String( said || "" );
+
+   if( /already in use/.test( text ) )
+      return "Someone else has that display name - choose another.";
+
+   if( /another user's name|clashes with an existing user name/.test( text ) )
+      return own ? "That's your username - leave this empty to show it." : "That's a username - choose another.";
+
+   return text;
+}
+
 // NOTE: The server answers a code or a PIN it does not know - made up, mistyped, or a code already
 // used (since ISS-034's fix) - as an invalid session, which reads as something wrong with the
 // browser. So that one is said in the page's own words, as is a username that is someone's display name (2026-12-22); any other
@@ -1383,6 +1398,7 @@ if( typeof module !== "undefined" )
       is_unknown_device_error: is_unknown_device_error,
       is_saved_password_refused: is_saved_password_refused,
       refused_join_text: refused_join_text,
+      refused_display_text: refused_display_text,
       parse_account_hash: parse_account_hash,
       keys_state: keys_state,
       keys_check_indexes: keys_check_indexes,

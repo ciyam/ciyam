@@ -109,7 +109,7 @@ function ring_set( choice )
 // NOTE: What each choice sounds like ("c_ring_choices"), made here (no sound file, and nothing fetched) - "ring" for the one called, "back"
 // for what the caller hears while it rings, quieter and lower, told apart from the ring.
 //   marimba - four notes, G and E twice, 0.16 s apart (2026-12-19); back, the same an octave lower and softer, G and E once.
-//   tones - the sounds before those (asked for back, 2026-12-22): two tones of 440 Hz, louder than they were; back, a telephone's 400 and
+//   tones - the sounds until 2026-12-19 (asked for back, 2026-12-22): two tones of 440 Hz, louder than they were; back, a telephone's 400 and
 //    450 Hz together, twice, as it was.
 const c_ring_sounds =
 {

@@ -4267,7 +4267,8 @@ function chat_displays_changed( )
    if( g_room !== "" )
    {
       show_thread_title( );
-      show_encryption_action( );
+      show_encryption( );
+      chat_render_room_key( );
    }
 
    var invite = find_invitation( g_selected_invite );

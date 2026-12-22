@@ -672,7 +672,7 @@ function chat_encryption_note( )
    if( ( other === "" ) && can_have_room_key( g_room, g_room_name ) )
       return group_encryption_note( keys, chat_room_key( g_room ) !== "" );
 
-   return dm_encryption_note( other, keys, !!g_chat_keys && g_chat_keys.contacts.hasOwnProperty( other ) );
+   return dm_encryption_note( person_name( other, g_displays ), keys, !!g_chat_keys && g_chat_keys.contacts.hasOwnProperty( other ) );
 }
 
 // NOTE: The open room's badge and details row ("encryption_badge( )"), or null for none.
@@ -682,7 +682,10 @@ function chat_encryption_badge( )
    var others = ( dm && dm.people ) ? dm.people.filter( function( person ) { return person !== ciyam.username; } ) : [ ];
    var kind = ( chat_dm_other( ) !== "" ) ? "dm" : ( dm !== null ) ? "group" : "room";
 
-   return encryption_badge( chat_encryption_note( ), others, kind, chat_is_room_owner( ), g_room_owner, chat_has_owner_key( ) );
+   others = others.map( function( person ) { return person_name( person, g_displays ); } );
+
+   return encryption_badge( chat_encryption_note( ), others, kind, chat_is_room_owner( ), person_name( g_room_owner, g_displays ),
+    chat_has_owner_key( ) );
 }
 
 // NOTE: A call's end shown once - each side may send one ("call_ends_repeated( )"); the rows are opened in any order, so all are looked
@@ -1244,7 +1247,7 @@ function chat_render_room_key( )
    else if( owner )
       state = "Not encrypted - make a room key to encrypt it.";
    else
-      state = "Not encrypted. " + member_key_hint( g_room_owner, chat_has_owner_key( ) ) + ".";
+      state = "Not encrypted. " + member_key_hint( person_name( g_room_owner, g_displays ), chat_has_owner_key( ) ) + ".";
 
    document.getElementById( "room_key_dialog_state" ).textContent = state;
    // NOTE: The owner's (2026-11-05) - a member is given the key, and asked to accept it ("chat_look_for_owner_key( )"); but

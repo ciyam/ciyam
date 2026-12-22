@@ -71,6 +71,11 @@ ok   without the prefix
 ok   a username that is someone's display name
 ok   anything else is passed on
 ok   nothing
+ok   a display name in use
+ok   one that is a username
+ok   - refused by the web session
+ok   - one's own
+ok   any other passed on
 
 == this account's devices ======================================
 ok   each device, this browser first

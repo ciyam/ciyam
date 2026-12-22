@@ -177,6 +177,14 @@ check( "a username that is someone's display name", ap.refused_join_text( "Error
  "Someone already has that as their display name - choose another username." );
 check( "anything else is passed on", ap.refused_join_text( "Error: Something else went wrong.", "code" ), "Something else went wrong." );
 check( "nothing", ap.refused_join_text( "", "pin" ), "" );
+check( "a display name in use", ap.refused_display_text( "user display name 'Maya' is already in use", false ),
+ "Someone else has that display name - choose another." );
+check( "one that is a username", ap.refused_display_text( "user display name 'maya' clashes with an existing user name", false ),
+ "That's a username - choose another." );
+check( "- refused by the web session", ap.refused_display_text( "user display name 'maya' is another user's name", false ), "That's a username - choose another." );
+check( "- one's own", ap.refused_display_text( "user display name 'maya' clashes with an existing user name", true ),
+ "That's your username - leave this empty to show it." );
+check( "any other passed on", ap.refused_display_text( "Something else went wrong.", true ), "Something else went wrong." );
 
 
 // --------------------------------------------------------------------
