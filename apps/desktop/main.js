@@ -305,13 +305,11 @@ function guard_session( )
    } );
 }
 
-// NOTE: The icon the node's apps already have, while the app is run from its folder; built, it comes with the app.
+// NOTE: The node's apps' icon ("app_icon_512.png" in "webui"), a copy of its own so the app's folder can be used by itself - without
+// one there is no tray (2026-12-22).
 function app_icon( )
 {
    var icon = path.join( __dirname, "icon.png" );
-
-   if( !fs.existsSync( icon ) )
-      icon = path.join( __dirname, "..", "..", "webui", "app_icon_512.png" );
 
    return fs.existsSync( icon ) ? icon : undefined;
 }
