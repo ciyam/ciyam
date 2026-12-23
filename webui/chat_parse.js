@@ -4192,6 +4192,7 @@ function format_access_list( entries )
 // NOTE: Each page of the node keeps to one browser tab, named for it, so moving between them
 // reuses a tab rather than opening another (2026-10-02). Lower case and hyphens - names
 // starting "_" are reserved by browsers.
+const c_tab_call = "ciyam-call";
 const c_tab_chat = "ciyam-chat";
 const c_tab_accounts = "ciyam-accounts";
 const c_tab_console = "ciyam-console";
@@ -4465,12 +4466,18 @@ function linked_tab_address( href, source, room )
 const c_answer_key = "cws.answer";
 const c_answer_taken_ms = 30000;
 
-function answer_note( room, username, now )
+// NOTE: "in_own_tab" - for the call's own tab alone (2026-12-24, "call_tab.js"), not a chat open in another.
+function answer_note( room, username, now, in_own_tab )
 {
-   return JSON.stringify( { room: String( room || "" ), username: String( username || "" ), until: now + c_answer_taken_ms } );
+   var note = { room: String( room || "" ), username: String( username || "" ), until: now + c_answer_taken_ms };
+
+   if( in_own_tab )
+      note.own_tab = true;
+
+   return JSON.stringify( note );
 }
 
-// NOTE: The answer noted, as { room, username } - or null if none, not soon enough or not one.
+// NOTE: The answer noted, as { room, username } - with "own_tab" if for the call's own tab - or null if none, not soon enough or not one.
 function answer_take( text, now )
 {
    var note = null;
@@ -4488,7 +4495,72 @@ function answer_take( text, now )
     || ( note.username === "" ) || ( typeof note.until !== "number" ) || ( now > note.until ) )
       return null;
 
-   return { room: note.room, username: note.username };
+   var answer = { room: note.room, username: note.username };
+
+   if( note.own_tab === true )
+      answer.own_tab = true;
+
+   return answer;
+}
+
+// NOTE: Where a call opens, kept for the device (2026-12-24, "call_tab.js") - its own tab where none is chosen.
+const c_call_in_key = "cws.call_in";
+const c_call_in_tab = "tab";
+
+const c_call_in_choices = [ c_call_in_tab, "here" ];
+
+function call_in_choice( kept )
+{
+   return ( c_call_in_choices.indexOf( kept ) >= 0 ) ? kept : c_call_in_tab;
+}
+
+// NOTE: A call to be made in its own tab, noted as an answer is and for as long - { room, group, video, p2p, join }: a room's call rather
+// than a direct one, with the camera, peer to peer, and one going to be joined rather than one begun.
+const c_call_start_key = "cws.call_start";
+
+function call_start_note( start, username, now )
+{
+   return JSON.stringify( { room: String( start.room || "" ), group: !!start.group, video: !!start.video, p2p: !!start.p2p, join: !!start.join,
+    username: String( username || "" ), until: now + c_answer_taken_ms } );
+}
+
+function call_start_take( text, now )
+{
+   var known = answer_take( text, now );
+
+   if( known === null )
+      return null;
+
+   var note = JSON.parse( text );
+
+   return { room: known.room, username: known.username, group: note.group === true, video: note.video === true, p2p: note.p2p === true,
+    join: note.join === true };
+}
+
+// NOTE: The call going on in its own tab, as that tab marks it for the others - "who" it is with, or the room's name. Every 2 seconds, so
+// one not marked for 10 has gone.
+const c_call_mark_key = "cws.call_going";
+const c_call_mark_ms = 10000;
+
+function call_mark_note( room, who, username, now )
+{
+   return JSON.stringify( { room: String( room || "" ), who: String( who || "" ), username: String( username || "" ), until: now + c_call_mark_ms } );
+}
+
+// NOTE: As { room, who } if it is this person's and still going - one further ahead than a mark ever is comes from a clock since put back.
+function call_mark_read( text, username, now )
+{
+   var known = answer_take( text, now );
+
+   if( ( known === null ) || ( known.username !== username ) )
+      return null;
+
+   var note = JSON.parse( text );
+
+   if( note.until > now + c_call_mark_ms )
+      return null;
+
+   return { room: known.room, who: ( typeof note.who === "string" ) ? note.who : "" };
 }
 
 // NOTE: The node's answer to which call is ringing for this person (its "ring", 2026-12-21) - "<room> <caller> <seconds left>" - as
@@ -6922,6 +6994,11 @@ if( typeof module !== "undefined" )
       answer_note: answer_note,
       answer_take: answer_take,
       c_answer_key: c_answer_key,
+      call_in_choice: call_in_choice,
+      call_mark_note: call_mark_note,
+      call_mark_read: call_mark_read,
+      call_start_note: call_start_note,
+      call_start_take: call_start_take,
       ring_choice: ring_choice,
       chime_choice: chime_choice,
       chime_due: chime_due,

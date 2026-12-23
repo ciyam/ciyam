@@ -1031,6 +1031,21 @@ http://www.opensource.org/licenses/mit-license.php.
                      </div>
                   </div>
 
+                  <!-- NOTE: Where a call opens (2026-12-24, "call_tab.js") - on a computer; a phone keeps to one tab. -->
+                  <div class="account-card account-form" id="mine_call_in">
+                     <div>
+                        <h2>Open calls in</h2>
+                        <p class="account-lede" id="mine_call_in_lede"></p>
+                     </div>
+
+                     <div class="account-theme-choices" role="radiogroup" aria-label="Open calls in">
+                        <label class="account-check"><input type="radio" name="mine_call_in" value="tab"
+                         onchange="do_mine_call_in( this.value )"> <span id="mine_call_in_tab"></span></label>
+                        <label class="account-check"><input type="radio" name="mine_call_in" value="here"
+                         onchange="do_mine_call_in( this.value )"> <span id="mine_call_in_here"></span></label>
+                     </div>
+                  </div>
+
                   <!-- NOTE: The sound of a new message (2026-12-22, "ring.js") - with the chat's notifications, so not on a phone, whose
                        alerts are its own. -->
                   <div class="account-card account-form" id="mine_chime">

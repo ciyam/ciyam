@@ -452,6 +452,23 @@ function do_call_devices( button, kind )
       g_call_pop.timer = window.setInterval( call_devices_meter, c_call_level_ms );
 }
 
+// NOTE: The arrow by Accept - the way to answer Preferences doesn't say (2026-12-24, "call_tab.js").
+function do_call_how( button )
+{
+   if( call_pop_close( button ) )
+      return;
+
+   call_pop_open( button, "how" ).appendChild( call_pop_item( call_tab_other_text( ), null, null, function( )
+   {
+      call_pop_close( null );
+
+      do_answer_call( true );
+   } ) );
+
+   call_pop_place( );
+   call_pop_focus( 0 );
+}
+
 function do_call_more( button )
 {
    if( call_pop_close( button ) )

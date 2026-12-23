@@ -608,6 +608,22 @@
    font-weight: 700;
 }
 
+/* NOTE: A call going on in another tab (2026-12-24, "call_tab_draw( )") - to go to it. */
+.apps-rail-call
+{
+   margin: 8px 0 0;
+   border: 0;
+   background: none;
+   color: var(--color-chat-online-text);
+   font-family: inherit;
+   cursor: pointer;
+}
+
+.apps-rail-call[hidden]
+{
+   display: none;
+}
+
 /* NOTE: What waits in the chat as a count; something needing you on Home or My account as a dot. */
 .apps-rail-badge
 {
@@ -748,6 +764,17 @@
       font-size: 12px;
       font-weight: 500;
       text-decoration: none;
+   }
+
+   .apps-bar-item.apps-rail-call
+   {
+      margin: 0;
+      color: var(--color-chat-online-text);
+   }
+
+   .apps-bar-item.apps-rail-call[hidden]
+   {
+      display: none;
    }
 
    .apps-bar-item.is-current

@@ -756,6 +756,10 @@ ok   a room already asked for is replaced
 ok   no room open, no room asked for
 ok   the room asked for
 ok   a call answered from another page - its room and who
+ok   an answer for the call's own tab says so, any other not
+ok   where a call opens - its own tab unless chosen otherwise
+ok   a call to be made in its own tab - taken as noted, not too late nor from anything else
+ok   a call going on in another tab - this person's, and marked lately
 ok   the call ringing for this person, as the node says it
 ok   the ring chosen - none or anything unknown the marimba
 ok   the message sound chosen - none kept or anything unknown the chime

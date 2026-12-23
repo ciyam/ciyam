@@ -888,6 +888,7 @@ function render_mine( )
    show_mine_theme( );
    show_mine_ring( );
    show_mine_chime( );
+   show_mine_call_in( );
 
    load_devices( );
 
@@ -1257,6 +1258,31 @@ function do_mine_chime( choice )
 function do_mine_chime_play( )
 {
    chime_try( document.getElementById( "mine_chime_select" ).value );
+}
+
+// NOTE: Where a call opens on this device (2026-12-24, "call_tab.js") - a tab, or a window in the desktop app.
+function show_mine_call_in( )
+{
+   var word = call_tab_word( );
+   var choice = call_in_get( );
+
+   document.getElementById( "mine_call_in" ).hidden = notify_is_mobile( );
+   document.getElementById( "mine_call_in_lede" ).textContent = "In its own " + word + ", a call goes on while you use Home or My account.";
+   document.getElementById( "mine_call_in_tab" ).textContent = "Their own " + word;
+   document.getElementById( "mine_call_in_here" ).textContent = "The " + word + " you're in";
+
+   document.querySelectorAll( "input[name='mine_call_in']" ).forEach( function( radio ) { radio.checked = ( radio.value === choice ); } );
+}
+
+function do_mine_call_in( choice )
+{
+   call_in_set( choice );
+}
+
+// NOTE: Changed in another tab ("call_tab.js").
+function on_call_in_changed( )
+{
+   show_mine_call_in( );
 }
 
 // NOTE: Either changed in another tab ("ring.js").

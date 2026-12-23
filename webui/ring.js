@@ -485,6 +485,8 @@ async function ring_ask( )
 
    if( ring === null )
       g_ring_declined = { };
+   else if( call_elsewhere( ) !== null )
+      ring = null;
    else if( g_ring_declined.hasOwnProperty( ring.room + " " + ring.caller ) )
       ring = null;
 
@@ -546,10 +548,36 @@ function ring_card( )
    answer.className = "chat-call-invite-join";
    answer.id = "ring_card_answer";
    answer.textContent = "Answer";
-   answer.onclick = do_ring_answer;
+   answer.onclick = function( ) { do_ring_answer( false ); };
 
    actions.appendChild( decline );
    actions.appendChild( answer );
+
+   // NOTE: The arrow by Answer - in its own tab or this one, whichever Preferences doesn't say (2026-12-24, "call_tab.js").
+   var pair = document.createElement( "span" );
+   var how = document.createElement( "button" );
+   var other = document.createElement( "button" );
+
+   pair.className = "chat-call-invite-how";
+
+   how.type = "button";
+   how.className = "chat-call-invite-arrow";
+   how.id = "ring_card_how";
+   how.title = "Another way to answer";
+   how.setAttribute( "aria-label", how.title );
+   how.setAttribute( "aria-expanded", "false" );
+   how.textContent = "\u25BE";
+   how.onclick = function( ) { ring_other_show( other.hidden ); };
+
+   other.type = "button";
+   other.className = "chat-call-invite-other";
+   other.id = "ring_card_other";
+   other.hidden = true;
+   other.onclick = function( ) { do_ring_answer( true ); };
+
+   pair.appendChild( how );
+   pair.appendChild( other );
+   actions.appendChild( pair );
 
    card.appendChild( icon );
    card.appendChild( text );
@@ -558,6 +586,20 @@ function ring_card( )
    document.body.appendChild( card );
 
    return card;
+}
+
+function ring_other_show( open )
+{
+   var other = document.getElementById( "ring_card_other" );
+
+   other.textContent = call_tab_other_text( );
+   other.hidden = !open;
+
+   document.getElementById( "ring_card_how" ).hidden = !call_tab_possible( );
+   document.getElementById( "ring_card_how" ).setAttribute( "aria-expanded", open ? "true" : "false" );
+
+   if( open )
+      other.focus( );
 }
 
 // NOTE: "ring" ({ room, caller }) shown, or null for none - the card, the ring, a notification and the desktop app told as it begins,
@@ -616,6 +658,9 @@ function ring_show( ring )
       if( g_ring_shown === ring )
          document.getElementById( "ring_card_text" ).textContent = call_ring_text( person_name( ring.caller, g_displays ), null, false );
    } );
+
+   ring_other_show( false );
+
    document.getElementById( "ring_card" ).dataset.room = ring.room;
    document.getElementById( "ring_card" ).hidden = false;
 
@@ -660,12 +705,25 @@ function ring_notify( said, room )
    }
 }
 
-function do_ring_answer( )
+// NOTE: In the call's own tab, this page left as it is, or here - "other" for the way Preferences doesn't say. Here too if the browser
+// wouldn't open a tab.
+function do_ring_answer( other )
 {
    if( g_ring_shown === null )
       return;
 
-   var room = g_ring_shown.room;
+   var ring = g_ring_shown;
+   var room = ring.room;
+
+   if( call_tab_wanted( other ) && call_tab_answer( room ) )
+   {
+      // NOTE: It rings on until that tab has answered it - not here.
+      g_ring_declined[ ring.room + " " + ring.caller ] = true;
+
+      ring_show( null );
+
+      return;
+   }
 
    ring_show( null );
 

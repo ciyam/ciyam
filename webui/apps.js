@@ -328,7 +328,7 @@ function apps_listen( )
             g_apps_options.signed_out( );
          }
          else if( is_which_apps_here( event.data, ciyam.sessid ) )
-            g_apps_session_channel.postMessage( app_open_message( ciyam.sessid, g_apps_options.current, apps_self( ) ) );
+            g_apps_session_channel.postMessage( app_open_message( ciyam.sessid, apps_open_as( ), apps_self( ) ) );
          else
          {
             var open = app_open_here( event.data, ciyam.sessid );
@@ -439,7 +439,7 @@ function apps_refresh( )
 
       g_apps_open_pages = { };
 
-      g_apps_session_channel.postMessage( app_open_message( ciyam.sessid, g_apps_options.current, apps_self( ) ) );
+      g_apps_session_channel.postMessage( app_open_message( ciyam.sessid, apps_open_as( ), apps_self( ) ) );
       g_apps_session_channel.postMessage( which_apps_message( ciyam.sessid ) );
    }
 }
@@ -447,6 +447,13 @@ function apps_refresh( )
 function apps_self( )
 {
    return g_apps_options.self ? String( g_apps_options.self( ) ) : "";
+}
+
+// NOTE: What this page says it is to the others - a call's own tab (2026-12-24, "call_tab.js") not the chat, so that Chat chosen on another
+// page opens there rather than going to the call.
+function apps_open_as( )
+{
+   return call_tab_is_own( ) ? "call" : g_apps_options.current;
 }
 
 function apps_open_elsewhere( key )
@@ -2259,6 +2266,8 @@ function apps_rail_refresh( name )
       return;
 
    apps_rail_draw( );
+
+   call_tab_draw( );
 
    var colour = "var(--color-sender-" + sender_colour_index( name ) + ")";
 

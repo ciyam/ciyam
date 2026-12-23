@@ -239,6 +239,10 @@ function do_toggle_call_menu( force )
 
       menu.dataset.direct = direct ? "1" : "";
 
+      document.getElementById( "call_menu_tab" ).hidden = !call_tab_possible( );
+      document.getElementById( "call_menu_tab" ).setAttribute( "aria-checked", call_tab_wanted( false ) ? "true" : "false" );
+      document.getElementById( "call_menu_tab_text" ).textContent = "In its own " + call_tab_word( );
+
       call_menu_p2p_draw( );
 
       if( direct )
@@ -267,7 +271,7 @@ function call_menu_p2p_draw( )
    var offered = ( menu.dataset.direct === "1" ) && ( g_group_calls_set_up === true ) && ( g_call_relay_known === true );
 
    document.getElementById( "call_menu_p2p" ).hidden = !offered;
-   document.getElementById( "call_menu_rule" ).hidden = !offered;
+   document.getElementById( "call_menu_rule" ).hidden = !offered && document.getElementById( "call_menu_tab" ).hidden;
 }
 
 function do_call_menu( choice )
@@ -284,10 +288,27 @@ function do_call_menu( choice )
       return;
    }
 
+   var tab = document.getElementById( "call_menu_tab" );
+
+   if( choice === "tab" )
+   {
+      tab.setAttribute( "aria-checked", ( tab.getAttribute( "aria-checked" ) !== "true" ) ? "true" : "false" );
+
+      return;
+   }
+
    var direct = ( menu.dataset.direct === "1" );
    var how = { video: ( choice === "video" ), p2p: !p2p.hidden && ( p2p.getAttribute( "aria-checked" ) === "true" ) };
 
    do_toggle_call_menu( false );
+
+   if( call_elsewhere_said( ) )
+      return;
+
+   // NOTE: In its own tab (2026-12-24) - here if the browser wouldn't open one.
+   if( !tab.hidden && ( tab.getAttribute( "aria-checked" ) === "true" ) && ( g_call === null ) && ( g_group_call === null )
+    && call_tab_start( { room: g_room, group: !direct, video: how.video, p2p: how.p2p, join: !direct && g_group_calls.hasOwnProperty( g_room ) } ) )
+      return;
 
    if( direct )
       do_start_call( how );
@@ -606,6 +627,10 @@ function call_apply( room, other, calls )
       if( ( call.caller === other ) && ( call.offer !== "" ) && !call.ended && !call.declined && !call.busy && ( call.answer === "" )
        && !g_call_handled[ call.id ] )
       {
+         // NOTE: In a call in another tab, that one says so to the caller.
+         if( ( g_call === null ) && ( call_elsewhere( ) !== null ) )
+            return;
+
          if( g_call === null )
             call_ring( room, other, call );
          else if( call_crossing( room, other ) )
@@ -935,6 +960,9 @@ async function do_start_call( how )
       return;
    }
 
+   if( call_elsewhere_said( ) )
+      return;
+
    if( !call_possible_here( ) )
    {
       show_alert( "Calls are only in an encrypted direct message - exchange contact codes with them first.", "is-error" );
@@ -1235,6 +1263,10 @@ function call_answer_take( mine_only )
    {
       answer = answer_take( window.localStorage.getItem( c_answer_key ), Date.now( ) );
 
+      // NOTE: For the call's own tab, being opened (2026-12-24) - left for it.
+      if( ( answer !== null ) && answer.own_tab && !call_tab_is_own( ) )
+         return;
+
       if( mine_only && ( ( answer === null ) || ( ciyam.sessid === "" ) || ( answer.username !== ciyam.username ) ) )
          return;
 
@@ -1441,6 +1473,19 @@ async function call_take_renewed( renewed, renewed_at )
    {
       // NOTE: Not taken - the call ends when its wait does.
    }
+}
+
+// NOTE: Accept - in the call's own tab, or here ("other" for the way Preferences doesn't say). In a group call it is answered here, that
+// one left. The ringing stopped here without a word to the caller, as it is answered from that tab.
+function do_answer_call( other )
+{
+   if( ( g_call === null ) || ( g_call.state !== "ringing" ) )
+      return;
+
+   if( ( g_group_call === null ) && call_tab_wanted( other ) && call_tab_answer( g_call.room ) )
+      call_end_local( "" );
+   else
+      do_accept_call( );
 }
 
 async function do_accept_call( )
@@ -1829,7 +1874,7 @@ function call_send_quietly( kind, failed )
    if( ( kind === "end" ) && ( lasted === "" ) && failed )
       lasted = c_call_end_failed;
 
-   call_send( g_call.room, g_call.other, g_call.id, kind, lasted ).catch( function( ) { } );
+   g_call_tab_saying = call_send( g_call.room, g_call.other, g_call.id, kind, lasted ).catch( function( ) { } );
 }
 
 // NOTE: The call taken down here - the connection closed, the camera and microphone let go - and "said", if anything, said.
@@ -1916,6 +1961,204 @@ function call_end_local( said )
 
    if( said )
       show_alert( said, "is-info" );
+
+   if( call !== null )
+      call_tab_ended( said, call.started !== 0 );
+}
+
+// ---- In its own tab (2026-12-24, "call_tab.js")
+
+// NOTE: How long after a call its tab closes - once the other side has been told; longer if something is said of how it ended.
+const c_call_tab_close_ms = 1200;
+const c_call_tab_close_said_ms = 4000;
+
+// NOTE: How long the tab waits for its rooms and keys, to make the call or answer it, before saying it couldn't.
+const c_call_tab_ready_ms = 20000;
+const c_call_tab_look_ms = 250;
+
+// NOTE: What this tab was opened to do - "begin" ({ room, group, video, p2p, join }) or "answer" ({ room }) - until done; and whether its call
+// was that one, the tab then closed with it.
+var g_call_tab_asked = null;
+var g_call_tab_for_call = false;
+
+// NOTE: The last of a call being said to the other side - waited for before the tab closes.
+var g_call_tab_saying = null;
+
+// NOTE: Of the chat as it loads - what this tab was opened for, if it is a call's.
+function call_tab_open_for( )
+{
+   if( !call_tab_is_own( ) )
+      return;
+
+   try
+   {
+      var start = call_start_take( window.localStorage.getItem( c_call_start_key ), Date.now( ) );
+
+      window.localStorage.removeItem( c_call_start_key );
+
+      if( start !== null )
+         g_call_tab_asked = { begin: start, room: start.room, username: start.username };
+   }
+   catch( e )
+   {
+   }
+
+   if( ( g_call_tab_asked === null ) && ( g_call_answer !== null ) )
+      g_call_tab_asked = { begin: null, room: g_call_answer.room, username: g_call_answer.username };
+
+   g_call_tab_for_call = ( g_call_tab_asked !== null );
+
+   call_tab_mark( call_tab_going );
+}
+
+// NOTE: The call this tab has, or is about to - { room, who } - or null.
+function call_tab_going( )
+{
+   var call = ( g_call !== null ) ? g_call : ( ( g_group_call !== null ) ? g_group_call : g_call_tab_asked );
+
+   if( ( call === null ) || ( ( call === g_call ) && ( call.state === "ringing" ) && ( g_call_tab_asked === null ) ) )
+      return null;
+
+   var room = call.room;
+   var entry = find_room( room );
+   var name = entry ? entry.name : "";
+   var other = ( entry && dm_trusted( entry.name, entry.owner ) ) ? dm_other_person( entry.name, ciyam.username ) : "";
+
+   return { room: room, who: ( g_call !== null ) ? call_who( g_call.other ) : ( ( other !== "" ) ? call_who( other ) : name ) };
+}
+
+// NOTE: Once signed in - the call made as its conversation, keys and (for a room's) the call going there are known, or answered as it rings
+// here ("call_ring( )"). Only for whoever asked for it.
+function call_tab_begin( )
+{
+   var asked = g_call_tab_asked;
+
+   if( asked === null )
+      return;
+
+   if( asked.username !== ciyam.username )
+   {
+      g_call_tab_asked = null;
+      g_call_tab_for_call = false;
+
+      return;
+   }
+
+   var until = Date.now( ) + c_call_tab_ready_ms;
+
+   var timer = window.setInterval( function( )
+   {
+      if( ( g_call_tab_asked !== asked ) || ( ciyam.sessid === "" ) )
+      {
+         window.clearInterval( timer );
+
+         return;
+      }
+
+      var late = ( Date.now( ) > until );
+
+      if( asked.begin === null )
+      {
+         if( ( g_call === null ) && !late )
+            return;
+
+         if( ( g_call !== null ) && ( g_call.state === "ringing" ) )
+            return;
+      }
+      else if( !call_tab_ready( asked.begin ) && !late )
+         return;
+
+      window.clearInterval( timer );
+
+      g_call_tab_asked = null;
+
+      if( asked.begin === null )
+      {
+         if( g_call === null )
+         {
+            g_call_answer = null;
+            g_call_tab_for_call = false;
+
+            show_alert( "That call has ended.", "is-info" );
+         }
+      }
+      else if( late || ( asked.begin.join && !g_group_calls.hasOwnProperty( asked.room ) ) )
+      {
+         g_call_tab_for_call = false;
+
+         show_alert( asked.begin.join ? "That call has ended." : "The call couldn't be started - try again.", "is-info" );
+      }
+      else if( asked.begin.group )
+         do_group_call( { video: asked.begin.video } );
+      else
+         do_start_call( { video: asked.begin.video, p2p: asked.begin.p2p } );
+   }, c_call_tab_look_ms );
+}
+
+function call_tab_ready( begin )
+{
+   if( ( g_room !== begin.room ) || g_chat_keys_unread )
+      return false;
+
+   if( !begin.group )
+      return call_possible_here( );
+
+   // NOTE: Looked at for a call first - else one going there would have a second begun beside it.
+   return group_call_room_ok( begin.room ) && ( g_group_call_looked.hasOwnProperty( begin.room ) || ( g_group_calls_set_up === false ) );
+}
+
+// NOTE: The call this tab was opened for has ended - the tab closed, if it had begun or this person ended it. Left open where it went wrong or
+// wasn't answered, to be read and tried again; and with something being written in it.
+function call_tab_ended( said, connected )
+{
+   if( !g_call_tab_for_call || !call_tab_is_own( ) || g_signing_out || ( ciyam.sessid === "" ) || ( said && !connected ) )
+      return;
+
+   window.setTimeout( async function( )
+   {
+      await g_call_tab_saying;
+
+      if( ( g_call === null ) && ( g_group_call === null ) && ( g_call_tab_asked === null ) && ( unsent_work( ) === "" ) )
+         window.close( );
+   }, said ? c_call_tab_close_said_ms : c_call_tab_close_ms );
+}
+
+// NOTE: One call at a time - said, and true, if there is one in another tab.
+function call_elsewhere_said( )
+{
+   var call = call_elsewhere( );
+
+   if( call !== null )
+   {
+      show_alert( "You're already in a call, in another " + call_tab_word( ) + ".", "is-error" );
+
+      document.getElementById( "chat_alert" ).dataset.elsewhere = "1";
+   }
+
+   return call !== null;
+}
+
+// NOTE: A call begun or ended in another tab ("call_tab_draw( )") - its row in the rail marked, and its ringing here stopped.
+function on_call_elsewhere( call )
+{
+   var alert = document.getElementById( "chat_alert" );
+
+   // NOTE: What was said of it goes with it.
+   if( ( call === null ) && ( alert.dataset.elsewhere === "1" ) )
+      alert.hidden = true;
+
+   if( ( call !== null ) && ( g_call !== null ) && ( g_call.state === "ringing" ) && ( g_call.room === call.room ) )
+      call_end_local( "" );
+   else
+      render_rooms( false );
+}
+
+// NOTE: The direct call to mark in the rail - this tab's, or another's.
+function call_for_rail( )
+{
+   var elsewhere = ( g_call === null ) ? call_elsewhere( ) : null;
+
+   return ( elsewhere !== null ) ? { room: elsewhere.room, state: "in-call" } : g_call;
 }
 
 // NOTE: Signing out - the call ended here, nothing sent (the sign out's own request goes alone); and what was looked at forgotten.
@@ -2530,6 +2773,7 @@ function call_show( status )
 
    call_show_open( );
    document.getElementById( "call_accept" ).hidden = ( state !== "ringing" );
+   document.getElementById( "call_accept_how" ).hidden = ( state !== "ringing" ) || !call_tab_possible( ) || ( g_group_call !== null );
    document.getElementById( "call_decline" ).hidden = ( state !== "ringing" );
    document.getElementById( "call_hang_up" ).hidden = ( state === "ringing" );
    document.getElementById( "call_mute" ).hidden = ( state === "ringing" ) || ( state === "starting" );

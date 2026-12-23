@@ -1569,6 +1569,24 @@ check( "a call answered from another page - its room and who", JSON.stringify( [
  cp.answer_take( cp.answer_note( "12", "maya", 1000 ), 1000 ), cp.answer_take( cp.answer_note( "0000004", "", 1000 ), 1000 ),
  cp.answer_take( "#answer=0000004", 1000 ), cp.answer_take( null, 1000 ), cp.answer_take( "{\"room\":\"0000004\"}", 1000 ) ] ),
  JSON.stringify( [ { room: "0000004", username: "maya" }, { room: "0000004", username: "maya" }, null, null, null, null, null, null ] ) );
+check( "an answer for the call's own tab says so, any other not", JSON.stringify( [ cp.answer_take( cp.answer_note( "0000004", "maya", 1000, true ), 1000 ),
+ cp.answer_take( cp.answer_note( "0000004", "maya", 1000, false ), 1000 ) ] ),
+ JSON.stringify( [ { room: "0000004", username: "maya", own_tab: true }, { room: "0000004", username: "maya" } ] ) );
+check( "where a call opens - its own tab unless chosen otherwise", [ cp.call_in_choice( null ), cp.call_in_choice( "tab" ), cp.call_in_choice( "here" ),
+ cp.call_in_choice( "window" ) ], [ "tab", "tab", "here", "tab" ] );
+check( "a call to be made in its own tab - taken as noted, not too late nor from anything else", JSON.stringify( [
+ cp.call_start_take( cp.call_start_note( { room: "0000004", video: true, p2p: true }, "maya", 1000 ), 31000 ),
+ cp.call_start_take( cp.call_start_note( { room: "0000005", group: true, join: true }, "maya", 1000 ), 1000 ),
+ cp.call_start_take( cp.call_start_note( { room: "0000004", video: true }, "maya", 1000 ), 31001 ),
+ cp.call_start_take( cp.call_start_note( { room: "4" }, "maya", 1000 ), 1000 ), cp.call_start_take( null, 1000 ), cp.call_start_take( "x", 1000 ) ] ),
+ JSON.stringify( [ { room: "0000004", username: "maya", group: false, video: true, p2p: true, join: false },
+ { room: "0000005", username: "maya", group: true, video: false, p2p: false, join: true }, null, null, null, null ] ) );
+check( "a call going on in another tab - this person's, and marked lately", JSON.stringify( [
+ cp.call_mark_read( cp.call_mark_note( "0000004", "Tom", "maya", 1000 ), "maya", 11000 ),
+ cp.call_mark_read( cp.call_mark_note( "0000004", "Tom", "maya", 1000 ), "maya", 11001 ),
+ cp.call_mark_read( cp.call_mark_note( "0000004", "Tom", "maya", 1000 ), "tom", 1000 ),
+ cp.call_mark_read( cp.call_mark_note( "0000004", "Tom", "maya", 90000 ), "maya", 1000 ), cp.call_mark_read( null, "maya", 1000 ) ] ),
+ JSON.stringify( [ { room: "0000004", who: "Tom" }, null, null, null, null ] ) );
 check( "the call ringing for this person, as the node says it", JSON.stringify( [ cp.parse_ring_reply( "0000004 maya 85\n" ),
  cp.parse_ring_reply( "0000012 tom-2 3" ), cp.parse_ring_reply( "[none]" ), cp.parse_ring_reply( "[error]Invalid" ),
  cp.parse_ring_reply( "0000004 Maya 85" ), cp.parse_ring_reply( "" ) ] ), JSON.stringify( [ { room: "0000004", caller: "maya", left: 85 },

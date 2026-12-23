@@ -234,7 +234,7 @@ function do_join_call_invite( )
    if( ringing )
    {
       if( ( g_call !== null ) && ( g_call.state === "ringing" ) )
-         do_accept_call( );
+         do_answer_call( false );
 
       return;
    }
@@ -245,6 +245,9 @@ function do_join_call_invite( )
 
       return;
    }
+
+   if( call_tab_wanted( false ) && call_tab_start( { room: room, group: true, video: false, join: true } ) )
+      return;
 
    if( room !== g_room )
       select_room( room, "" );
@@ -371,7 +374,8 @@ async function group_call_watch( )
 
             changed = true;
 
-            if( group_call_announce( was, going, looked, ciyam.username, ( g_call !== null ) || ( g_group_call !== null ) ) )
+            if( group_call_announce( was, going, looked, ciyam.username,
+             ( g_call !== null ) || ( g_group_call !== null ) || ( call_elsewhere( ) !== null ) ) )
                group_call_tell( entry.room, going );
          }
       }
@@ -494,7 +498,7 @@ async function do_group_call( how )
    var room = g_room;
    var video = !how || ( how.video !== false );
 
-   if( ( g_group_call !== null ) || ( g_call !== null ) || !group_call_room_ok( room ) )
+   if( ( g_group_call !== null ) || ( g_call !== null ) || !group_call_room_ok( room ) || call_elsewhere_said( ) )
       return;
 
    var going = g_group_calls[ room ] || null;
@@ -751,7 +755,11 @@ async function do_leave_group_call( )
    group_call_end_local( "" );
 
    if( last )
-      await group_call_said_end( call );
+   {
+      g_call_tab_saying = group_call_said_end( call ).catch( function( ) { } );
+
+      await g_call_tab_saying;
+   }
 }
 
 // NOTE: The call's end said in its room, by the last to leave - and no longer shown as going here.
@@ -814,6 +822,9 @@ function group_call_end_local( said )
    group_call_show_open( );
    group_call_show_button( );
    call_show_button( );
+
+   if( call !== null )
+      call_tab_ended( said, false );
 }
 
 // NOTE: Signing out - the call left here, nothing sent (the sign out's own request goes alone); and what was found forgotten.

@@ -6062,6 +6062,35 @@ button.chat-reaction:hover
    font-weight: 600;
 }
 
+/* NOTE: The arrow by Answer (2026-12-24, "ring_card( )") - the other way to answer, under it. */
+.chat-call-invite-how
+{
+   position: relative;
+}
+
+.chat-call-invite .chat-call-invite-arrow
+{
+   padding: 0 10px;
+}
+
+.chat-call-invite button[hidden]
+{
+   display: none;
+}
+
+.chat-call-invite .chat-call-invite-other
+{
+   position: absolute;
+   top: 100%;
+   right: 0;
+   height: 36px;
+   margin-top: 8px;
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-raised);
+   box-shadow: var(--shadow-chat-overlay);
+   white-space: nowrap;
+}
+
 @media (max-width: 600px)
 {
    .chat-call-invite
@@ -6858,6 +6887,17 @@ button.chat-reaction:hover
    padding-right: 8px;
    border-top-right-radius: 0;
    border-bottom-right-radius: 0;
+}
+
+/* NOTE: Accept has its arrow only where there is another way to answer (2026-12-24) - round, as the rest, without one. */
+.chat-call-pair.is-accept:has( > .chat-call-devices[hidden] ) .chat-call-disc
+{
+   border-radius: var(--radius-pill);
+}
+
+.chat-call-devices[hidden]
+{
+   display: none;
 }
 
 .chat-call-devices
