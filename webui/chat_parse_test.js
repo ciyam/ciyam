@@ -268,6 +268,9 @@ check( "- as many read", cp.expired_missing( expiry_read, 3 ), false );
 check( "- a pinned one not counted", cp.expired_missing( expiry_read, 4 ), true );
 check( "- nothing read", cp.expired_missing( [ ], 1 ), true );
 check( "- nothing unread", cp.expired_missing( [ ], 0 ), false );
+check( "- one said since the entrance counted stands in for none", [ cp.expired_missing( expiry_read.slice( 3 ), 1 ),
+ cp.expired_missing( cp.said_by( expiry_read.slice( 3 ), 1796997500000 ), 1 ) ], [ false, true ] );
+check( "said by a time - the same second in", cp.said_by( expiry_read, 1796997000000 ).length, 3 );
 check( "expired unread - of the last unread, those that have expired", cp.expired_unread( expiry_read, 3, 3600, expiry_at ), [ "1796991000000" ] );
 check( "- all of them unread", cp.expired_unread( expiry_read, 9, 3600, expiry_at ), [ "1796990000000", "1796991000000" ] );
 check( "- none expired", cp.expired_unread( expiry_read, 2, 3600, expiry_at ), [ ] );
@@ -2148,8 +2151,18 @@ const n_rooms = [ { room: "0000004", name: "Suite Posts", unread: 0 }, { room: "
  { room: "0000009", name: "Ledger Ops", unread: 0 } ];
 check( "the chat open here - its mark just left, or a minute old", [ cp.chat_mark_fresh( "1000000", 1000000 ), cp.chat_mark_fresh( "1000000", 1060000 ) ],
  [ true, true ] );
-check( "- gone, never there, or not a time", [ cp.chat_mark_fresh( "1000000", 1090000 ), cp.chat_mark_fresh( null, 1000000 ), cp.chat_mark_fresh( "x", 1000000 ),
- cp.chat_mark_fresh( "2000000", 1000000 ) ], [ false, false, false, false ] );
+check( "- gone, never there, or not a time", [ cp.chat_mark_fresh( "1000000", 1090000 ), cp.chat_mark_fresh( null, 1000000 ),
+ cp.chat_mark_fresh( "x", 1000000 ), cp.chat_mark_fresh( "2000000", 1000000 ) ], [ false, false, false, false ] );
+
+// NOTE: Two pages looking, each by itself.
+const n_told = [ { room: "0000004", tag: "room-0000004" }, { room: "0000011", invite: true, tag: "invite-0000011" } ];
+const n_once = cp.notes_untold( { }, n_told, { "0000004": 7 }, 1000000 );
+const n_told_of = function( due ) { return due.notes.map( function( note ) { return note.tag; } ); };
+check( "told of by one page - all of them the first time", n_told_of( n_once ), [ "room-0000004", "invite-0000011" ] );
+check( "- not again by the other, a minute behind", n_told_of( cp.notes_untold( n_once.told, n_told, { "0000004": 7 }, 1060000 ) ), [ ] );
+check( "- but another message in the room", n_told_of( cp.notes_untold( n_once.told, n_told, { "0000004": 8 }, 1060000 ) ), [ "room-0000004" ] );
+check( "- the same total long after is news, and the old forgotten", [ n_told_of( cp.notes_untold( n_once.told, n_told, { "0000004": 7 }, 1120000 ) ),
+ cp.notes_untold( n_once.told, [ ], { }, 1120000 ).told ], [ [ "room-0000004", "invite-0000011" ], { } ] );
 check( "whose names notifications could say - in direct messages and inviting, each once, not one's own", cp.notify_people(
  [ { room: "0000004", name: "Suite Posts" }, { room: "0000005", name: "/verify-a/verify-b" }, { room: "0000006", name: "/verify-c/verify-a" } ],
  [ { room: "0000011", name: "Planning", inviter: "verify-b" }, { room: "0000012", name: "/verify-d/verify-a", inviter: "verify-d" } ], "verify-a" ),

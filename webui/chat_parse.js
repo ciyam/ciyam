@@ -2268,6 +2268,13 @@ function expired_missing( messages, unread )
    return ( unread > 0 ) && ( ( messages || [ ] ).filter( function( message ) { return !message.pinned; } ).length < unread );
 }
 
+// NOTE: Those of "messages" said by "at" (ms) - what the entrance could have counted when it was read then. One said since would stand in
+// for one that expired, and neither be shown (found by review).
+function said_by( messages, at )
+{
+   return ( messages || [ ] ).filter( function( message ) { return Math.floor( Number( message.unique ) / 1000 ) <= Math.floor( at / 1000 ); } );
+}
+
 // NOTE: The uniques of the unread messages that have expired, from a read that leaves the expiry aside ("from=2") - of the last "unread".
 // Those read before they expired are left out, as is one said since.
 function expired_unread( messages, unread, expiry, now )
@@ -4774,6 +4781,7 @@ function account_storage_key( prefix, username, is_admin )
 // browser: "on", "off", or nothing - not asked yet.
 const c_storage_notify_by_name = "cws.notify@";
 const c_storage_chat_open_by_name = "cws.chat_open@";
+const c_storage_notify_told_by_name = "cws.notify_told@";
 
 // NOTE: A room as a notification names it - a conversation by its other people, any other room by its name.
 function notify_room_title( name, me, displays )
@@ -4852,6 +4860,39 @@ function chat_mark_fresh( mark, now )
    var at = parseInt( mark, 10 );
 
    return ( at > 0 ) && ( at <= now ) && ( ( now - at ) < c_chat_mark_ms );
+}
+
+// NOTE: Those of "notes" that no other page of this browser has told of (2026-12-23) - Home and My account may both be open, each looking by
+// itself, one maybe a minute behind in a tab long hidden. "told" is what has been, by tag - the room's total then, and when; "totals" the
+// rooms' now. The same total is the same news, but only for a while, as a room's can go down and come back. Returns those to tell of, and
+// what has been told with them.
+const c_notify_told_ms = 120000;
+
+function notes_untold( told, notes, totals, now )
+{
+   var kept = { };
+
+   Object.keys( told || { } ).forEach( function( tag )
+   {
+      var age = now - told[ tag ].at;
+
+      if( ( age >= 0 ) && ( age < c_notify_told_ms ) )
+         kept[ tag ] = told[ tag ];
+   } );
+
+   var untold = notes.filter( function( note )
+   {
+      var total = note.invite ? 0 : ( ( totals || { } )[ note.room ] || 0 );
+
+      if( kept[ note.tag ] && ( kept[ note.tag ].total === total ) )
+         return false;
+
+      kept[ note.tag ] = { total: total, at: now };
+
+      return true;
+   } );
+
+   return { notes: untold, told: kept };
 }
 
 // NOTE: Whose display names those notifications could say - the others in each direct message, and whoever invites.
@@ -6672,6 +6713,7 @@ if( typeof module !== "undefined" )
       expiry_label: expiry_label,
       expiry_choices: expiry_choices,
       is_expired: is_expired,
+      said_by: said_by,
       expired_missing: expired_missing,
       expired_unread: expired_unread,
       day_line: day_line,
@@ -6904,6 +6946,7 @@ if( typeof module !== "undefined" )
       c_storage_notify_by_name: c_storage_notify_by_name,
       notify_room_title: notify_room_title,
       notify_people: notify_people,
+      notes_untold: notes_untold,
       chat_mark_fresh: chat_mark_fresh,
       notifications_due: notifications_due,
       messages_notification: messages_notification,

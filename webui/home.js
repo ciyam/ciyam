@@ -2053,6 +2053,13 @@ function on_new_messages( )
    load_member_home( );
 }
 
+// NOTE: Display names it asked for - whoever invites may be among them. Not before the page has its rooms.
+function on_new_displays( )
+{
+   if( !ciyam.is_admin && ( g_rooms.length > 0 ) )
+      render_member_home( );
+}
+
 function stop_refresh( )
 {
    if( g_refresh_timer !== null )
@@ -4381,6 +4388,8 @@ function forget_admin( )
 async function do_sign_out( )
 {
    stop_refresh( );
+
+   notify_unwatch( );
 
    forget_shown_key( );
 

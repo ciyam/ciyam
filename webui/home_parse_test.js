@@ -321,8 +321,8 @@ check( "nothing new", hp.chat_summary_text( { unread: 0, rooms: 0, requests: 0, 
 check( "needs you - a request and an invitation", hp.needs_you( invitations, "verify-a" ), [
  { kind: "request", text: "bob wants to message you.", detail: "Message request", inviter: "bob", room: "0000011" },
  { kind: "invitation", text: "carol invited you to Recipes", detail: "Room invitation", inviter: "carol", room: "0000012" } ] );
-check( "- by their display names", hp.needs_you( invitations, "verify-a", false, { bob: "Bobby", carol: "Cara" } ).map( function( item ) { return item.text; } ),
- [ "Bobby wants to message you.", "Cara invited you to Recipes" ] );
+check( "- by their display names", hp.needs_you( invitations, "verify-a", false, { bob: "Bobby", carol: "Cara" } ).map(
+ function( item ) { return item.text; } ), [ "Bobby wants to message you.", "Cara invited you to Recipes" ] );
 check( "needs you - nothing", hp.needs_you( [ ], "verify-a" ), [ ] );
 check( "needs you - keys not set up, first", hp.needs_you( invitations, "verify-a", true ).map( function( item ) { return item.kind; } ),
  [ "keys", "request", "invitation" ] );

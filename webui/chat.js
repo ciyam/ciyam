@@ -1921,6 +1921,8 @@ function on_rooms_response( response )
    // NOTE: The room list is polled too - someone with no room open still sees when.
    g_last_poll = Date.now( );
 
+   g_rooms_read_at = Date.now( );
+
    // NOTE: The entrance listing returns every user, so the invitee picker can be
    // populated from it with no request of its own.
    if( result.members.length > 0 )
@@ -2295,6 +2297,7 @@ function select_room( room, token )
    finally
    {
       g_expired_due = ( g_room === room ) ? unread : 0;
+      g_expired_due_at = g_rooms_read_at;
 
       // NOTE: A token is only supplied when joining from an invitation. It goes
       // in "from", which is how the server recognises a join token.
@@ -6847,16 +6850,25 @@ async function do_change_expiry( )
    // review: set here, the next redraw took it as the listing agreeing, and the listing after could still flick it back).
    g_expiry_asked = { room: room, seconds: seconds, at: Date.now( ) };
 
+   // NOTE: Those shown as expired may not be by the new expiry - what the read brings is what the room has now.
    if( room === g_room )
+   {
+      g_expired_due = 0;
+      g_expired_shown = [ ];
+
       load_messages( "from=" + c_with_deletes + "0", true );
+   }
 
    load_rooms( );
 }
 
 // NOTE: Unread messages that expired before they were read (2026-12-23) - the entrance counts them, and a room opened to read them had
-// nothing to show. "g_expired_due" is how many were unread as the room was opened, until its first read is in; "g_expired_shown" the
-// uniques of those shown, until another room is opened or this one again - by then they count as read.
+// nothing to show. "g_expired_due" is how many were unread as the room was opened, until its first read is in, by the entrance read at
+// "g_expired_due_at" ("g_rooms_read_at" - its last); "g_expired_shown" the uniques of those shown, until another room is opened or this
+// one again - by then they count as read.
 var g_expired_due = 0;
+var g_expired_due_at = 0;
+var g_rooms_read_at = 0;
 var g_expired_shown = [ ];
 
 // NOTE: After a room is read whole and drawn anew - read once more, the expiry left aside, if some of the unread weren't in it, or if those
@@ -6868,13 +6880,13 @@ function look_for_expired( messages )
 
    g_expired_due = 0;
 
-   if( entry && ( entry.expiry > 0 ) && ( ( g_expired_shown.length > 0 ) || expired_missing( messages, due ) ) )
-      load_expired( g_room, due, entry.expiry );
+   if( entry && ( entry.expiry > 0 ) && ( ( g_expired_shown.length > 0 ) || expired_missing( said_by( messages, g_expired_due_at ), due ) ) )
+      load_expired( g_room, due, g_expired_due_at, entry.expiry );
 }
 
 // NOTE: Nothing said if it can't be read - nobody asked for it. What comes besides (those read before they expired, and any said since the
 // read before) isn't drawn: the next poll brings the new ones.
-function load_expired( room, unread, expiry )
+function load_expired( room, unread, counted_at, expiry )
 {
    return serialised( function( )
    {
@@ -6886,7 +6898,7 @@ function load_expired( room, unread, expiry )
             return;
 
          if( g_expired_shown.length === 0 )
-            g_expired_shown = expired_unread( result.messages, unread, expiry, Math.floor( Date.now( ) / 1000 ) );
+            g_expired_shown = expired_unread( said_by( result.messages, counted_at ), unread, expiry, Math.floor( Date.now( ) / 1000 ) );
 
          var list = document.getElementById( "message_list" );
          var anchor = list_anchor( list );
@@ -9939,10 +9951,11 @@ async function read_room_now( )
 
 // NOTE: Hidden, the chat reads nothing - reading the open room marks it read, so others would see it seen while nobody is
 // looking. With desktop notifications on it reads the room list alone, which counts without reading, every few polls (found
-// by review, 2026-10-20 - hidden, nothing was ever notified). About every 15 seconds - five polls since they are every 3 s.
-const c_hidden_poll_every = 5;
+// by review, 2026-10-20 - hidden, nothing was ever notified). About every 15 seconds - by the clock, as a browser slows a tab long hidden
+// to one poll a minute (found by review, 2026-12-23: every fifth poll was then five minutes).
+const c_hidden_read_ms = 14000;
 
-var g_hidden_polls = 0;
+var g_hidden_read_at = 0;
 
 // NOTE: One poll at a time - one still going when the next is due is let finish rather than joined by another (found by review,
 // 2026-11-13: on a slow node they ran over each other, the queue grew, and what the user did waited behind it).
@@ -9984,8 +9997,10 @@ async function poll_once( )
 
    if( document.hidden )
    {
-      if( !notify_is_on( ) || ( ( ++g_hidden_polls % c_hidden_poll_every ) !== 0 ) || is_dialog_open( ) )
+      if( !notify_is_on( ) || ( ( Date.now( ) - g_hidden_read_at ) < c_hidden_read_ms ) || is_dialog_open( ) )
          return;
+
+      g_hidden_read_at = Date.now( );
 
       g_in_poll = true;
 

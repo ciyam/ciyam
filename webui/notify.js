@@ -148,7 +148,6 @@ function notify_close( )
    g_notify_shown = [ ];
 }
 
-
 // ====================================================================
 // New messages on the other apps' pages (2026-12-23)
 // ====================================================================
@@ -226,6 +225,58 @@ function notify_watch( )
    notify_look( );
 }
 
+// NOTE: As a sign out begins - no look goes on past it, nor asks anything more for a session going. Signing in watches again.
+function notify_unwatch( )
+{
+   if( g_notify_watch !== null )
+      window.clearInterval( g_notify_watch );
+
+   g_notify_watch = null;
+   g_notify_last = null;
+
+   notify_close( );
+}
+
+// NOTE: Whether a look begun for "session" is to stop - signed out of, or being so.
+function notify_ended( session )
+{
+   return ( g_notify_watch === null ) || ( ciyam.sessid !== session );
+}
+
+// NOTE: Display names asked in turn with the page's own requests ("displays_load( )").
+function notify_displays_send( url )
+{
+   return request( function( done )
+   {
+      g_request_quiet = true;
+
+      var pending = ciyam.fetch( url, "GET", done );
+
+      g_request_quiet = false;
+
+      return pending;
+   } );
+}
+
+// NOTE: Those no other page here has told of, marked as told ("notes_untold( )").
+function notify_untold( notes, totals )
+{
+   var key = account_storage_key( c_storage_notify_told_by_name, ciyam.username, ciyam.is_admin );
+
+   try
+   {
+      var due = notes_untold( JSON.parse( localStorage.getItem( key ) || "{}" ), notes, totals, Date.now( ) );
+
+      localStorage.setItem( key, JSON.stringify( due.told ) );
+
+      return due.notes;
+   }
+   catch( e )
+   {
+      return notes;
+   }
+}
+
 function notify_read( room, options )
 {
    return request( function( done )
@@ -269,11 +320,11 @@ async function notify_look( )
 async function notify_look_now( session )
 {
    var last = ( ( g_notify_last !== null ) && ( g_notify_last.session === session ) ) ? g_notify_last
-    : { session: session, seen: null, total: -1, messages: [ ] };
+    : { session: session, seen: null, count: -1, total: -1, messages: [ ] };
 
    var entrance = await notify_read( c_notify_entrance, "" );
 
-   if( ( ciyam.sessid !== session ) || ( entrance.error !== "" ) )
+   if( notify_ended( session ) || ( entrance.error !== "" ) )
       return;
 
    var rooms = derive_room_list( entrance.rooms );
@@ -284,7 +335,7 @@ async function notify_look_now( session )
    {
       var read = await notify_read( c_notify_admin_room, "from=0" );
 
-      if( ( ciyam.sessid !== session ) || ( read.error !== "" ) )
+      if( notify_ended( session ) || ( read.error !== "" ) )
          return;
 
       last.messages = read.messages;
@@ -293,9 +344,14 @@ async function notify_look_now( session )
 
    var invitations = ciyam.is_admin ? [ ] : pending_invitations( last.messages, rooms, ciyam.username );
 
-   await displays_load( notify_people( rooms, invitations, ciyam.username ) );
+   // NOTE: The page draws them too, where it asked for the same names meanwhile ("on_new_displays( )").
+   await displays_load( notify_people( rooms, invitations, ciyam.username ), function( )
+   {
+      if( typeof on_new_displays === "function" )
+         on_new_displays( );
+   }, notify_displays_send );
 
-   if( ciyam.sessid !== session )
+   if( notify_ended( session ) )
       return;
 
    var due = notifications_due( last.seen, visible_rooms( rooms, ciyam.is_admin ), invitations, "", ciyam.username, true, false, g_displays );
@@ -306,6 +362,9 @@ async function notify_look_now( session )
 
    // NOTE: The chat's count in the rail, as Home has it.
    var count = chat_summary( rooms, invitations, ciyam.is_admin ).badge;
+   var moved = ( last.count >= 0 ) && ( last.count !== count );
+
+   last.count = count;
 
    document.querySelectorAll( "[data-badge='chat']" ).forEach( function( badge )
    {
@@ -313,13 +372,22 @@ async function notify_look_now( session )
       badge.hidden = ( count === 0 );
    } );
 
+   // NOTE: What the page says of the chat besides, as its tile on Home.
+   if( ( moved || ( due.notes.length > 0 ) ) && ( typeof on_new_messages === "function" ) )
+      on_new_messages( );
+
    // NOTE: A call's messages are not news - it rings, once the node is asked.
    if( due.notes.length > 0 )
       await ring_ask( );
 
    var notes = due.notes.filter( function( note ) { return !ring_lately( note.room, c_notify_ring_ms ); } );
 
-   if( ( notes.length === 0 ) || ( ciyam.sessid !== session ) )
+   if( ( notes.length === 0 ) || notify_ended( session ) )
+      return;
+
+   notes = notify_untold( notes, due.seen.total );
+
+   if( notes.length === 0 )
       return;
 
    // NOTE: No sound over a call's ring, as in the chat ("message_sound( )").
@@ -330,7 +398,4 @@ async function notify_look_now( session )
    {
       notify_send( note, silent, function( ) { apps_go( "chat", note.invite ? "" : c_room_hash_prefix + note.room ); } );
    } );
-
-   if( typeof on_new_messages === "function" )
-      on_new_messages( );
 }

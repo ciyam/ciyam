@@ -785,6 +785,8 @@ function enter_app( )
 
 async function do_sign_out( )
 {
+   notify_unwatch( );
+
    await request( function( done )
    {
       return ciyam.disconnect( done );

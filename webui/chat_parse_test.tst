@@ -118,6 +118,8 @@ ok   - as many read
 ok   - a pinned one not counted
 ok   - nothing read
 ok   - nothing unread
+ok   - one said since the entrance counted stands in for none
+ok   said by a time - the same second in
 ok   expired unread - of the last unread, those that have expired
 ok   - all of them unread
 ok   - none expired
@@ -1008,6 +1010,10 @@ ok   - a change that changes nothing only moves the selection
 ok   trimmed as the words are - styles kept
 ok   the chat open here - its mark just left, or a minute old
 ok   - gone, never there, or not a time
+ok   told of by one page - all of them the first time
+ok   - not again by the other, a minute behind
+ok   - but another message in the room
+ok   - the same total long after is news, and the old forgotten
 ok   whose names notifications could say - in direct messages and inviting, each once, not one's own
 ok   - no rooms
 ok   notifications - nothing on the first look, only what it saw
