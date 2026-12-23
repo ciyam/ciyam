@@ -37,9 +37,9 @@ const c_allowed_permissions = [ "media", "fullscreen", "notifications", "display
 // NOTE: The most screens and windows offered to share - each a button.
 const c_most_shared_sources = 8;
 
-// NOTE: The tray's icon in pixels, scaled by the system to its own - Windows' is 16, a Linux panel's about 24, so twice each; and the longest
-// Quit waits for the node's page to sign out - the
-// chat's own sign out waits up to six seconds behind requests already queued ("c_sign_out_wait_ms").
+// NOTE: The tray's icon in pixels, scaled by the system to its own - Windows' is 16, a Linux panel's about 24, so twice each; and
+// the longest Quit waits for the node's page to sign out - the chat's own sign out waits up to six seconds behind requests already queued
+// ("c_sign_out_wait_ms").
 const c_quit_wait_ms = 8000;
 const c_restore_wait_ms = 300;
 const c_tray_icon_size = ( process.platform === "linux" ) ? 48 : 32;
@@ -261,6 +261,14 @@ function guard_contents( contents )
    contents.on( "did-create-window", function( child )
    {
       guard_contents( child.webContents );
+
+      // NOTE: One a page opened, as the console by itself - named by the page and the node too (found by review).
+      child.on( "page-title-updated", function( event, title )
+      {
+         event.preventDefault( );
+
+         child.setTitle( with_node( title ) );
+      } );
    } );
 }
 
