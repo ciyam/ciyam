@@ -57,6 +57,38 @@ function ring_marimba( context, level, pitch, at, loudest, lasts )
    } );
 }
 
+// NOTE: One gong of a telephone's bell at "at" into "level" - struck "strikes" times, "apart" seconds between them, dying away a little
+// after each and then away. A gong's partials are no harmonics of it, which is what makes it a bell; the higher ones die sooner.
+function ring_gong( context, level, pitch, at, strikes, apart, loudest )
+{
+   [ [ 1, 1, 0.7 ], [ 2.62, 0.4, 0.4 ], [ 4.8, 0.12, 0.2 ] ].forEach( function( partial )
+   {
+      var gain = context.createGain( );
+      var tone = context.createOscillator( );
+      var peak = loudest * partial[ 1 ];
+      var last = at + ( strikes - 1 ) * apart;
+
+      gain.gain.setValueAtTime( 0.0001, at );
+
+      for( var i = 0; i < strikes; i++ )
+      {
+         gain.gain.linearRampToValueAtTime( peak, at + i * apart + 0.002 );
+
+         if( i < strikes - 1 )
+            gain.gain.exponentialRampToValueAtTime( peak * 0.4, at + ( i + 1 ) * apart );
+      }
+
+      gain.gain.exponentialRampToValueAtTime( 0.0001, last + partial[ 2 ] );
+      gain.connect( level );
+
+      tone.type = "sine";
+      tone.frequency.value = pitch * partial[ 0 ];
+      tone.connect( gain );
+      tone.start( at );
+      tone.stop( last + partial[ 2 ] + 0.05 );
+   } );
+}
+
 // NOTE: One tone at "at" into "level", held at "loudest" for "lasts" seconds - with its octave and twelfth, quieter, unless "plain", as a
 // tone this low by itself is hardly heard on a small speaker.
 function ring_tone( context, level, pitch, at, loudest, lasts, plain )
@@ -107,9 +139,19 @@ function ring_set( choice )
    }
 }
 
+function ring_back_telephone( context, level, at )
+{
+   [ 0, 0.6 ].forEach( function( start )
+   {
+      [ 400, 450 ].forEach( function( pitch ) { ring_tone( context, level, pitch, at + start, 0.06, 0.4, true ); } );
+   } );
+}
+
 // NOTE: What each choice sounds like ("c_ring_choices"), made here (no sound file, and nothing fetched) - "ring" for the one called, "back"
 // for what the caller hears while it rings, quieter and lower, told apart from the ring.
 //   marimba - four notes, G and E twice, 0.16 s apart (2026-12-19); back, the same an octave lower and softer, G and E once.
+//   telephone - a 1950s telephone's bell (asked for, 2026-12-23): two gongs struck in turn, 25 times a second each, for 0.4 s and again after
+//    0.2 s; back, what its caller heard - 400 and 450 Hz together, twice.
 //   tones - the sounds until 2026-12-19 (asked for back, 2026-12-22): two tones of 440 Hz, louder than they were; back, a telephone's 400 and
 //    450 Hz together, twice, as it was.
 const c_ring_sounds =
@@ -127,6 +169,20 @@ const c_ring_sounds =
       }
    },
 
+   telephone:
+   {
+      ring: function( context, level, at )
+      {
+         [ 0, 0.6 ].forEach( function( start )
+         {
+            ring_gong( context, level, 1120, at + start, 10, 0.04, 0.2 );
+            ring_gong( context, level, 1400, at + start + 0.02, 10, 0.04, 0.2 );
+         } );
+      },
+
+      back: ring_back_telephone
+   },
+
    tones:
    {
       ring: function( context, level, at )
@@ -134,13 +190,7 @@ const c_ring_sounds =
          [ 0, 0.5 ].forEach( function( start ) { ring_tone( context, level, 440, at + start, 0.45, 0.35 ); } );
       },
 
-      back: function( context, level, at )
-      {
-         [ 0, 0.6 ].forEach( function( start )
-         {
-            [ 400, 450 ].forEach( function( pitch ) { ring_tone( context, level, pitch, at + start, 0.06, 0.4, true ); } );
-         } );
-      }
+      back: ring_back_telephone
    }
 };
 

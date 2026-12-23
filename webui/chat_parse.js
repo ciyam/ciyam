@@ -4500,7 +4500,8 @@ const c_ring_key = "cws.ring";
 const c_ring_choices =
 [
    { key: "marimba", label: "Marimba" },
-   { key: "tones", label: "Two tones" }
+   { key: "tones", label: "Two tones" },
+   { key: "telephone", label: "Telephone" }
 ];
 
 function ring_choice( kept )
