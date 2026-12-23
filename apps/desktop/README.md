@@ -67,6 +67,16 @@ helper up itself.
 - **Its data** - the node chosen, the settings and the pages' storage - is kept in `~/.config/CIYAM` on Linux and
   `%APPDATA%\CIYAM` on Windows.
 
+### More than one node at once
+
+Give each its own folder with `--user-data-dir` - its own node, sign in and settings - and start the app once for each:
+
+    npm start -- --user-data-dir=$HOME/.config/CIYAM/one --node=one.example.org
+    npm start -- --user-data-dir=$HOME/.config/CIYAM/two --node=two.example.org
+
+The folder is made if it isn't there, and `--node` is only needed the first time. Use `$HOME` rather than `~`, which the shell leaves as
+it is after an `=`. Each window and tray says which node it is on. `--quit` needs the same `--user-data-dir`, to quit that one.
+
 ## Not yet
 
 - The `.deb` - its build steps will be added here.

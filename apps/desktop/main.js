@@ -37,11 +37,12 @@ const c_allowed_permissions = [ "media", "fullscreen", "notifications", "display
 // NOTE: The most screens and windows offered to share - each a button.
 const c_most_shared_sources = 8;
 
-// NOTE: The tray's icon in pixels, scaled by the system to its own; and the longest Quit waits for the node's page to sign out - the
+// NOTE: The tray's icon in pixels, scaled by the system to its own - Windows' is 16, a Linux panel's about 24, so twice each; and the longest
+// Quit waits for the node's page to sign out - the
 // chat's own sign out waits up to six seconds behind requests already queued ("c_sign_out_wait_ms").
 const c_quit_wait_ms = 8000;
 const c_restore_wait_ms = 300;
-const c_tray_icon_size = 32;
+const c_tray_icon_size = ( process.platform === "linux" ) ? 48 : 32;
 
 // NOTE: How a Linux desktop is asked whether anything shows tray icons - by "busctl" (systemd's) or "gdbus" (GLib's), whichever is
 // there - and how long each has to answer.
@@ -155,6 +156,20 @@ function is_node_url( url )
    catch( e )
    {
       return false;
+   }
+}
+
+// NOTE: "title" with the node's address after it (2026-12-23) - the app can be running once for each of two nodes, and nothing else tells
+// their windows and trays apart.
+function with_node( title )
+{
+   try
+   {
+      return title + " - " + new URL( g_node ).host;
+   }
+   catch( e )
+   {
+      return title;
    }
 }
 
@@ -362,10 +377,13 @@ function open_start_window( node, said )
 // NOTE: The node's own Home, in the app's window. Not reached, the first page again, saying so - to try again or change node.
 function open_node_window( )
 {
-   g_window = new BrowserWindow( { width: 1280, height: 860, minWidth: 360, minHeight: 480, title: "CIYAM", icon: app_icon( ),
+   g_window = new BrowserWindow( { width: 1280, height: 860, minWidth: 360, minHeight: 480, title: with_node( "CIYAM" ), icon: app_icon( ),
     autoHideMenuBar: true, show: false, webPreferences: c_web_preferences } );
 
    guard_contents( g_window.webContents );
+
+   // NOTE: The tray's menu names the node.
+   build_menus( );
 
    g_window.once( "ready-to-show", function( ) { g_window.show( ); } );
 
@@ -377,11 +395,16 @@ function open_node_window( )
       close_window( event, mine );
    } );
 
-   // NOTE: The tray's tip is the page's title, which counts what waits in the chat - but who is calling while a call rings.
+   // NOTE: The window's title and the tray's tip are the page's title, which counts what waits in the chat, and the node - but the tip is
+   // who is calling while a call rings.
    g_window.on( "page-title-updated", function( event, title )
    {
+      event.preventDefault( );
+
+      mine.setTitle( with_node( title ) );
+
       if( ( g_tray !== null ) && ( g_window === mine ) && ( g_ringing === "" ) )
-         g_tray.setToolTip( title );
+         g_tray.setToolTip( with_node( title ) );
    } );
 
    // NOTE: F5 reloads the page, as in a browser (2026-12-22: only Ctrl+R did, from the View menu) - whatever it lists brought up to
@@ -763,22 +786,31 @@ function build_menus( )
        { type: "separator" }, { role: "togglefullscreen" }, { role: "toggleDevTools" } ] } ] ) );
 
    if( g_tray !== null )
-      g_tray.setContextMenu( Menu.buildFromTemplate( [ { label: "Show CIYAM", click: show_window }, { type: "separator" } ]
+      g_tray.setContextMenu( Menu.buildFromTemplate( [ { label: with_node( "Show CIYAM" ), click: show_window }, { type: "separator" } ]
        .concat( app_items( true ) ) ) );
+}
+
+// NOTE: The mark alone, filling it, with a thin dark edge to be seen on a light panel (2026-12-23) - the app's icon has it at half the size
+// on a dark square, and looked tiny beside the others on a dark panel. The app's icon if it is missing.
+function tray_icon( )
+{
+   var icon = path.join( __dirname, "tray_icon.png" );
+
+   return fs.existsSync( icon ) ? icon : app_icon( );
 }
 
 // NOTE: On Linux the tray is an AppIndicator - Ubuntu and KDE show one, a plain GNOME or MATE may not, so closing asks first
 // ("tray_shown( )"). Starting the app again shows the window too. A click shows it where the system passes one on.
 function build_tray( )
 {
-   var icon = app_icon( );
+   var icon = tray_icon( );
 
    if( icon === undefined )
       return;
 
    try
    {
-      g_tray = new Tray( nativeImage.createFromPath( icon ).resize( { width: c_tray_icon_size, height: c_tray_icon_size } ) );
+      g_tray = new Tray( nativeImage.createFromPath( icon ).resize( { width: c_tray_icon_size, height: c_tray_icon_size, quality: "best" } ) );
    }
    catch( e )
    {
@@ -787,7 +819,7 @@ function build_tray( )
       return;
    }
 
-   g_tray.setToolTip( "CIYAM" );
+   g_tray.setToolTip( with_node( "CIYAM" ) );
 
    g_tray.on( "click", show_window );
 }
