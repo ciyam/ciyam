@@ -154,6 +154,7 @@ ok   one of each, singular
 ok   requests only, plural
 ok   nothing new
 ok   needs you - a request and an invitation
+ok   - by their display names
 ok   needs you - nothing
 ok   needs you - keys not set up, first
 ok   - said as such

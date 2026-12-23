@@ -408,7 +408,11 @@ function apps_refresh( )
    }
 
    if( rail !== null )
+   {
       apps_rail_refresh( name );
+
+      own_name_load( );
+   }
 
    // NOTE: Your picture in place of your initial, wherever it is shown (2026-12-01).
    own_picture_load( );
@@ -834,6 +838,7 @@ function own_picture_forget( )
    // NOTE: And the rail's badges as last filled ("apps_badges_kept( )").
    try
    {
+      sessionStorage.removeItem( c_own_name_key );
       sessionStorage.removeItem( c_apps_badges_key );
    }
    catch( e )
@@ -1125,6 +1130,76 @@ function displays_note( name, display )
       g_displays[ name ] = now;
 
    return true;
+}
+
+// NOTE: Your own name as the pages show it (2026-12-23: Home and the account menu) - your display name if you have one, as kept for the
+// tab until the node says, so a page doesn't open on one and change to the other. Your username is on My account.
+const c_own_name_key = "cws.own_name";
+
+// NOTE: The session the node has said it for - not while it is being asked.
+var g_own_name_session = "";
+
+function own_name( )
+{
+   var name = ciyam.username || "";
+
+   if( ciyam.is_admin || ( name === "" ) )
+      return account_display_name( name, ciyam.is_admin );
+
+   if( ( g_own_name_session === ciyam.sessid ) && ( g_displays_session === ciyam.sessid ) )
+      return person_name( name, g_displays );
+
+   try
+   {
+      var kept = JSON.parse( sessionStorage.getItem( c_own_name_key ) || "null" );
+
+      return ( kept && ( kept.user === name ) && kept.shown ) ? String( kept.shown ) : name;
+   }
+   catch( e )
+   {
+      return name;
+   }
+}
+
+// NOTE: Asked of the node, then shown where a page has it - the account menu, and what the page does with it ("on_own_name( )").
+async function own_name_load( )
+{
+   if( ciyam.is_admin || ( ( ciyam.username || "" ) === "" ) || ( ciyam.sessid === "" ) )
+      return;
+
+   var asked = ciyam.sessid;
+   var before = own_name( );
+
+   await displays_load( [ ciyam.username ] );
+
+   if( ( ciyam.sessid !== asked ) || !g_displays_asked[ ciyam.username ] )
+      return;
+
+   g_own_name_session = asked;
+
+   own_name_show( before );
+}
+
+function own_name_show( before )
+{
+   var now = own_name( );
+
+   try
+   {
+      sessionStorage.setItem( c_own_name_key, JSON.stringify( { user: ciyam.username, shown: now } ) );
+   }
+   catch( e )
+   {
+   }
+
+   if( now === before )
+      return;
+
+   if( document.getElementById( "apps_rail" ) !== null )
+      apps_rail_refresh( account_display_name( ciyam.username, ciyam.is_admin ) );
+
+   if( typeof on_own_name === "function" )
+      on_own_name( );
 }
 
 // NOTE: "element" showing "name" - as their display name, if known, with their username as its tip - and drawn again as that changes.
@@ -2186,6 +2261,9 @@ function apps_rail_refresh( name )
    apps_rail_draw( );
 
    var colour = "var(--color-sender-" + sender_colour_index( name ) + ")";
+
+   // NOTE: Their colour is by username, as in the chat.
+   name = own_name( );
 
    [ "user_avatar", "user_menu_initial" ].forEach( function( id )
    {

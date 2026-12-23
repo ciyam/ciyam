@@ -607,7 +607,7 @@ function chat_summary_text( summary )
 // NOTE: "Needs you" - each invitation waiting, said as the chat says it, a message request first by
 // kind. They are answered in the chat. First, keys not set up ("no_keys" - skipped while joining, say;
 // 2026-10-28), set up on My account.
-function needs_you( invitations, me, no_keys )
+function needs_you( invitations, me, no_keys, displays )
 {
    var keys = no_keys ? [ { kind: "keys", text: "Set up your keys", detail: "So people can send you encrypted messages and room keys",
     inviter: "", room: "" } ] : [ ];
@@ -618,7 +618,8 @@ function needs_you( invitations, me, no_keys )
 
       return {
          kind: request ? "request" : "invitation",
-         text: request ? dm_request_text( invite.inviter, invite.name, me ) : ( invite.inviter + " invited you to " + invite.name ),
+         text: request ? dm_request_text( invite.inviter, invite.name, me, displays )
+          : ( person_name( invite.inviter, displays ) + " invited you to " + invite.name ),
          detail: request ? "Message request" : "Room invitation",
          inviter: invite.inviter,
          room: invite.room

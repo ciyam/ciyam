@@ -1936,6 +1936,12 @@ async function do_change_display( event )
 
    mine_display_show( );
 
+   // NOTE: The account menu too.
+   var before = own_name( );
+
+   if( displays_note( ciyam.username, value ) )
+      own_name_show( before );
+
    show_alert( value ? "Display name saved." : "Display name removed - your username is shown." );
 }
 

@@ -16,6 +16,7 @@ const chat_parse = require( "./chat_parse.js" );
 
 global.visible_rooms = chat_parse.visible_rooms;
 global.is_dm_name = chat_parse.is_dm_name;
+global.person_name = chat_parse.person_name;
 global.dm_request_text = chat_parse.dm_request_text;
 
 const account_parse = require( "./account_parse.js" );
@@ -320,6 +321,8 @@ check( "nothing new", hp.chat_summary_text( { unread: 0, rooms: 0, requests: 0, 
 check( "needs you - a request and an invitation", hp.needs_you( invitations, "verify-a" ), [
  { kind: "request", text: "bob wants to message you.", detail: "Message request", inviter: "bob", room: "0000011" },
  { kind: "invitation", text: "carol invited you to Recipes", detail: "Room invitation", inviter: "carol", room: "0000012" } ] );
+check( "- by their display names", hp.needs_you( invitations, "verify-a", false, { bob: "Bobby", carol: "Cara" } ).map( function( item ) { return item.text; } ),
+ [ "Bobby wants to message you.", "Cara invited you to Recipes" ] );
 check( "needs you - nothing", hp.needs_you( [ ], "verify-a" ), [ ] );
 check( "needs you - keys not set up, first", hp.needs_you( invitations, "verify-a", true ).map( function( item ) { return item.kind; } ),
  [ "keys", "request", "invitation" ] );

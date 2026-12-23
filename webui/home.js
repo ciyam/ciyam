@@ -1573,9 +1573,16 @@ function build_shell( )
 
    document.getElementById( "rail_node" ).hidden = ( sections.length === 0 );
 
-   var name = account_display_name( ciyam.username, ciyam.is_admin );
+   set_text( "top_sub", own_name( ) + " · " + role_text( ciyam.is_admin ) );
+}
 
-   set_text( "top_sub", name + " · " + role_text( ciyam.is_admin ) );
+// NOTE: Your display name, once the node has said ("own_name_load( )" in "apps.js").
+function on_own_name( )
+{
+   set_text( "top_sub", own_name( ) + " · " + role_text( ciyam.is_admin ) );
+   set_text( "app_greeting", "Hello, " + own_name( ) );
+
+   render_member_home( );
 }
 
 // NOTE: On a phone, back to admin's sections - a page of their own (2026-12-04); the address left without a section, so a reload
@@ -1683,9 +1690,7 @@ async function enter_app( )
 
    apps_refresh( );
 
-   var name = account_display_name( ciyam.username, ciyam.is_admin );
-
-   set_text( "app_greeting", "Hello, " + name );
+   set_text( "app_greeting", "Hello, " + own_name( ) );
 
    // NOTE: Not waited for - the line fills in when the node answers.
    refresh_node_line( );
@@ -1883,7 +1888,10 @@ function render_member_home( )
 
    // ---- Needs you
    var list = document.getElementById( "needs_list" );
-   var items = needs_you( invitations, ciyam.username, g_no_keys );
+   // NOTE: Whoever invites by their display name, asked of the node where new - drawn again as it comes.
+   displays_load( notify_people( [ ], invitations, ciyam.username ), render_member_home );
+
+   var items = needs_you( invitations, ciyam.username, g_no_keys, g_displays );
 
    list.replaceChildren( );
 
@@ -1896,7 +1904,7 @@ function render_member_home( )
       var avatar = document.createElement( "span" );
 
       avatar.className = "shell-avatar" + ( ( item.kind !== "request" ) ? " is-room" : "" );
-      avatar.textContent = { invitation: "#", keys: "🔑" }[ item.kind ] || user_initial( item.inviter );
+      avatar.textContent = { invitation: "#", keys: "🔑" }[ item.kind ] || user_initial( person_name( item.inviter, g_displays ) );
 
       if( item.kind === "request" )
          avatar.style.background = "var(--color-sender-" + sender_colour_index( item.inviter ) + ")";
@@ -1986,10 +1994,10 @@ function render_member_home( )
    var name = account_display_name( ciyam.username, ciyam.is_admin );
    var avatar_large = document.getElementById( "account_avatar" );
 
-   avatar_large.textContent = user_initial( name );
+   avatar_large.textContent = user_initial( own_name( ) );
    avatar_large.style.background = "var(--color-sender-" + sender_colour_index( name ) + ")";
 
-   set_text( "account_name", name );
+   set_text( "account_name", own_name( ) );
    set_text( "account_role", role_text( ciyam.is_admin ) );
 }
 
