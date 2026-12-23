@@ -76,7 +76,8 @@ function call_tab_other_text( )
 // call is used again, unless something is being written in it - that one is then a chat like any other.
 function call_tab_open( key, text, room )
 {
-   var address = "chat.html?source=" + encodeURIComponent( apps_self( ) ) + c_room_hash_prefix + room;
+   // NOTE: A new address each time - a tab left from an unanswered call would otherwise differ only after the "#", and not load again.
+   var address = "chat.html?source=" + encodeURIComponent( apps_self( ) ) + "&call=" + Date.now( ) + c_room_hash_prefix + room;
    var tab = null;
 
    try
@@ -276,7 +277,8 @@ function call_tab_item( call, id, name, place )
    }
 
    item.hidden = ( call === null );
-   item.title = ( call === null ) ? "" : "In a call with " + call.who + " in another " + call_tab_word( ) + " - go to it";
+   item.title = ( call === null ) ? "" : ( "In a call" + ( ( call.who !== "" ) ? ( " with " + call.who ) : "" )
+    + " in another " + call_tab_word( ) + " - go to it" );
    item.setAttribute( "aria-label", item.title );
 }
 

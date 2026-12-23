@@ -712,6 +712,16 @@ function do_ring_answer( other )
    if( g_ring_shown === null )
       return;
 
+   // NOTE: Another call begun since it was shown - that one is not to be lost for this.
+   if( call_elsewhere( ) !== null )
+   {
+      ring_show( null );
+
+      tell_dialog( { title: "You're in a call", text: "It is in another " + call_tab_word( ) + " - end it there before answering another." } );
+
+      return;
+   }
+
    var ring = g_ring_shown;
    var room = ring.room;
 

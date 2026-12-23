@@ -1479,7 +1479,7 @@ async function call_take_renewed( renewed, renewed_at )
 // one left. The ringing stopped here without a word to the caller, as it is answered from that tab.
 function do_answer_call( other )
 {
-   if( ( g_call === null ) || ( g_call.state !== "ringing" ) )
+   if( ( g_call === null ) || ( g_call.state !== "ringing" ) || call_elsewhere_said( ) )
       return;
 
    if( ( g_group_call === null ) && call_tab_wanted( other ) && call_tab_answer( g_call.room ) )
@@ -1976,10 +1976,13 @@ const c_call_tab_close_said_ms = 4000;
 const c_call_tab_ready_ms = 20000;
 const c_call_tab_look_ms = 250;
 
-// NOTE: What this tab was opened to do - "begin" ({ room, group, video, p2p, join }) or "answer" ({ room }) - until done; and whether its call
-// was that one, the tab then closed with it.
+// NOTE: What this tab was opened to do - "begin" ({ room, group, video, p2p, join }) or "answer" ({ room }), and when ("at") - until done; and
+// whether its call was that one, the tab then closed with it.
 var g_call_tab_asked = null;
 var g_call_tab_for_call = false;
+
+// NOTE: Marks the call for the other tabs at once, rather than at its next turn ("call_tab_mark( )").
+var g_call_tab_mark_now = null;
 
 // NOTE: The last of a call being said to the other side - waited for before the tab closes.
 var g_call_tab_saying = null;
@@ -2006,9 +2009,12 @@ function call_tab_open_for( )
    if( ( g_call_tab_asked === null ) && ( g_call_answer !== null ) )
       g_call_tab_asked = { begin: null, room: g_call_answer.room, username: g_call_answer.username };
 
+   if( g_call_tab_asked !== null )
+      g_call_tab_asked.at = Date.now( );
+
    g_call_tab_for_call = ( g_call_tab_asked !== null );
 
-   call_tab_mark( call_tab_going );
+   g_call_tab_mark_now = call_tab_mark( call_tab_going );
 }
 
 // NOTE: The call this tab has, or is about to - { room, who } - or null.
@@ -2036,13 +2042,23 @@ function call_tab_begin( )
    if( asked === null )
       return;
 
-   if( asked.username !== ciyam.username )
+   // NOTE: Nor long after, where the tab had to be signed in to first - a call nobody expects by then.
+   var too_late = ( ( Date.now( ) - asked.at ) > c_answer_taken_ms );
+
+   if( too_late || ( asked.username !== ciyam.username ) )
    {
+      g_call_answer = null;
+
       g_call_tab_asked = null;
       g_call_tab_for_call = false;
 
+      if( too_late && ( asked.username === ciyam.username ) )
+         show_alert( ( asked.begin === null ) ? "That call has ended." : "The call wasn't started - try again.", "is-info" );
+
       return;
    }
+
+   g_call_tab_mark_now( );
 
    var until = Date.now( ) + c_call_tab_ready_ms;
 
@@ -2082,11 +2098,17 @@ function call_tab_begin( )
             show_alert( "That call has ended.", "is-info" );
          }
       }
-      else if( late || ( asked.begin.join && !g_group_calls.hasOwnProperty( asked.room ) ) )
+      else if( !call_tab_ready( asked.begin ) )
       {
          g_call_tab_for_call = false;
 
-         show_alert( asked.begin.join ? "That call has ended." : "The call couldn't be started - try again.", "is-info" );
+         show_alert( "The call couldn't be " + ( asked.begin.join ? "joined" : "started" ) + " - try again.", "is-info" );
+      }
+      else if( asked.begin.join && !g_group_calls.hasOwnProperty( asked.room ) )
+      {
+         g_call_tab_for_call = false;
+
+         show_alert( "That call has ended.", "is-info" );
       }
       else if( asked.begin.group )
          do_group_call( { video: asked.begin.video } );
@@ -2111,6 +2133,9 @@ function call_tab_ready( begin )
 // wasn't answered, to be read and tried again; and with something being written in it.
 function call_tab_ended( said, connected )
 {
+   if( g_call_tab_mark_now !== null )
+      g_call_tab_mark_now( );
+
    if( !g_call_tab_for_call || !call_tab_is_own( ) || g_signing_out || ( ciyam.sessid === "" ) || ( said && !connected ) )
       return;
 
@@ -2143,6 +2168,12 @@ function on_call_elsewhere( call )
 {
    var alert = document.getElementById( "chat_alert" );
 
+   // NOTE: The page not in yet.
+   if( alert === null )
+      return;
+
+   group_call_invite_check( );
+
    // NOTE: What was said of it goes with it.
    if( ( call === null ) && ( alert.dataset.elsewhere === "1" ) )
       alert.hidden = true;
@@ -2166,6 +2197,10 @@ function call_sign_out( )
 {
    if( g_call !== null )
       call_end_local( "" );
+
+   // NOTE: Nor is what this tab was opened for done at a later sign in.
+   g_call_tab_asked = null;
+   g_call_tab_for_call = false;
 
    g_call_answer = null;
    g_call_handled = { };

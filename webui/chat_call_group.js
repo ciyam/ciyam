@@ -203,7 +203,8 @@ function group_call_invite_check( )
 
    var going = g_group_calls[ invite.dataset.room ] || null;
 
-   if( ( going === null ) || ( going.id !== invite.dataset.call ) || ( g_call !== null ) || ( g_group_call !== null ) )
+   if( ( going === null ) || ( going.id !== invite.dataset.call ) || ( g_call !== null ) || ( g_group_call !== null )
+    || ( call_elsewhere( ) !== null ) )
       invite.hidden = true;
 }
 
@@ -238,6 +239,10 @@ function do_join_call_invite( )
 
       return;
    }
+
+   // NOTE: Before its tab is opened - the call there would be lost to this one.
+   if( call_elsewhere_said( ) )
+      return;
 
    if( !g_group_calls.hasOwnProperty( room ) )
    {
