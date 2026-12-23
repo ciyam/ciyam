@@ -2039,6 +2039,12 @@ function start_refresh( )
    }, c_refresh_ms );
 }
 
+// NOTE: Told of by "notify.js" - the Chat tile and the rail's count brought up to date with it.
+function on_new_messages( )
+{
+   load_member_home( );
+}
+
 function stop_refresh( )
 {
    if( g_refresh_timer !== null )

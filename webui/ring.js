@@ -20,6 +20,7 @@ var g_ring_timer = null;
 var g_ring_asking = false;
 
 // NOTE: The ring shown - { room, caller } - or null.
+var g_ring_last = { room: "", at: 0 };
 var g_ring_shown = null;
 
 // NOTE: Rings declined here ("<room> <caller>"), not shown again while the node still has them.
@@ -520,6 +521,9 @@ function ring_show( ring )
 
    var desktop = ( typeof signin_desktop_app === "function" ) ? signin_desktop_app( ) : null;
 
+   if( g_ring_shown !== null )
+      g_ring_last = { room: g_ring_shown.room, at: Date.now( ) };
+
    g_ring_shown = ring;
 
    if( ring === null )
@@ -571,6 +575,13 @@ function ring_show( ring )
 
    if( desktop !== null )
       desktop.ringing( said );
+}
+
+// NOTE: Whether a call is ringing from this room, or was less than "within" ms ago.
+function ring_lately( room, within )
+{
+   return ( ( g_ring_shown !== null ) && ( g_ring_shown.room === room ) )
+    || ( ( g_ring_last.room === room ) && ( ( Date.now( ) - g_ring_last.at ) < within ) );
 }
 
 // NOTE: As the chat's - the room's own tag, so the chat's notification for the same call (open in another tab) takes its place.

@@ -1006,6 +1006,10 @@ ok   - a red word deleted comes back red
 ok   - something new after an undo drops what could have been redone
 ok   - a change that changes nothing only moves the selection
 ok   trimmed as the words are - styles kept
+ok   the chat open here - its mark just left, or a minute old
+ok   - gone, never there, or not a time
+ok   whose names notifications could say - in direct messages and inviting, each once, not one's own
+ok   - no rooms
 ok   notifications - nothing on the first look, only what it saw
 ok   - a room's unread up, by its name; a conversation by its person; the open room left to its messages
 ok   - an invitation to a room, and a request for a conversation

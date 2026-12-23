@@ -2146,6 +2146,16 @@ check( "trimmed as the words are - styles kept", [ cp.format_styled_text( cp.for
 // NOTE: Desktop notifications (2026-10-20) - the chat only, who and where, never what was said.
 const n_rooms = [ { room: "0000004", name: "Suite Posts", unread: 0 }, { room: "0000007", name: "/admin/verify-a", unread: 1 },
  { room: "0000009", name: "Ledger Ops", unread: 0 } ];
+check( "the chat open here - its mark just left, or a minute old", [ cp.chat_mark_fresh( "1000000", 1000000 ), cp.chat_mark_fresh( "1000000", 1060000 ) ],
+ [ true, true ] );
+check( "- gone, never there, or not a time", [ cp.chat_mark_fresh( "1000000", 1090000 ), cp.chat_mark_fresh( null, 1000000 ), cp.chat_mark_fresh( "x", 1000000 ),
+ cp.chat_mark_fresh( "2000000", 1000000 ) ], [ false, false, false, false ] );
+check( "whose names notifications could say - in direct messages and inviting, each once, not one's own", cp.notify_people(
+ [ { room: "0000004", name: "Suite Posts" }, { room: "0000005", name: "/verify-a/verify-b" }, { room: "0000006", name: "/verify-c/verify-a" } ],
+ [ { room: "0000011", name: "Planning", inviter: "verify-b" }, { room: "0000012", name: "/verify-d/verify-a", inviter: "verify-d" } ], "verify-a" ),
+ [ "verify-b", "verify-c", "verify-d" ] );
+check( "- no rooms", cp.notify_people( null, null, "verify-a" ), [ ] );
+
 const n_first = cp.notifications_due( null, n_rooms, [ ], "0000009", "verify-a", true );
 
 check( "notifications - nothing on the first look, only what it saw", [ n_first.notes, n_first.seen.unread[ "0000007" ] ], [ [ ], 1 ] );

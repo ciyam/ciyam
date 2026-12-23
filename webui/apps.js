@@ -421,6 +421,10 @@ function apps_refresh( )
    if( ( g_apps_options.current !== "chat" ) && ( typeof ring_watch === "function" ) )
       ring_watch( );
 
+   // NOTE: And new messages are told of (2026-12-23, "notify.js") - the chat tells of its own.
+   if( ( g_apps_options.current !== "chat" ) && ( typeof notify_watch === "function" ) )
+      notify_watch( );
+
    // NOTE: Technical details closed, with Copy.
    apps_tech_install( document );
 

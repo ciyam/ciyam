@@ -4772,6 +4772,7 @@ function account_storage_key( prefix, username, is_admin )
 // never what was said; switched in the chat's account menu and on My account ("notify.js"). Kept per account on this
 // browser: "on", "off", or nothing - not asked yet.
 const c_storage_notify_by_name = "cws.notify@";
+const c_storage_chat_open_by_name = "cws.chat_open@";
 
 // NOTE: A room as a notification names it - a conversation by its other people, any other room by its name.
 function notify_room_title( name, me, displays )
@@ -4839,6 +4840,36 @@ function notifications_due( before, rooms, invitations, open_room, me, invitatio
    } );
 
    return { notes: notes, seen: seen };
+}
+
+// NOTE: Whether the chat is open in this browser for this person, by the mark it leaves with each read of the rooms (2026-12-23,
+// "notify_chat_mark( )" in "notify.js") - every 3 seconds, or a minute in a tab long hidden, so one older than that is of a chat gone.
+const c_chat_mark_ms = 90000;
+
+function chat_mark_fresh( mark, now )
+{
+   var at = parseInt( mark, 10 );
+
+   return ( at > 0 ) && ( at <= now ) && ( ( now - at ) < c_chat_mark_ms );
+}
+
+// NOTE: Whose display names those notifications could say - the others in each direct message, and whoever invites.
+function notify_people( rooms, invitations, me )
+{
+   var names = [ ];
+
+   ( rooms || [ ] ).concat( invitations || [ ] ).forEach( function( entry )
+   {
+      var dm = parse_dm_name( entry.name );
+
+      ( ( dm !== null ) ? dm.people : [ ] ).concat( entry.inviter || [ ] ).forEach( function( name )
+      {
+         if( ( name !== me ) && ( names.indexOf( name ) < 0 ) )
+            names.push( name );
+      } );
+   } );
+
+   return names;
 }
 
 // NOTE: New messages in the open room, while the chat is not in front - from others, not system lines; who, never what. A
@@ -6871,6 +6902,8 @@ if( typeof module !== "undefined" )
       account_storage_key: account_storage_key,
       c_storage_notify_by_name: c_storage_notify_by_name,
       notify_room_title: notify_room_title,
+      notify_people: notify_people,
+      chat_mark_fresh: chat_mark_fresh,
       notifications_due: notifications_due,
       messages_notification: messages_notification,
       notify_status_text: notify_status_text,

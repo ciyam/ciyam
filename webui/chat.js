@@ -209,6 +209,9 @@ function chat( )
       in_call: chat_in_call
    } );
 
+   // NOTE: The other apps' pages tell of new messages from here on ("notify.js").
+   window.addEventListener( "pagehide", function( ) { notify_chat_mark( false ); } );
+
    // NOTE: Closed or reloaded in a call - the browser asks first, as the call would end (2026-12-07). Another app asks in the page
    // ("in_call").
    window.addEventListener( "beforeunload", function( event )
@@ -537,7 +540,7 @@ function chat_menu_tech( facts, actions )
 }
 
 // ====================================================================
-// Desktop notifications (2026-10-20) - from the chat only, while it is open but not in front; who and where, never
+// Desktop notifications (2026-10-20) - while the chat is open but not in front (the other apps' pages: "notify.js"); who and where, never
 // what was said ("notifications_due( )" and "messages_notification( )" in "chat_parse.js"). Offered once by a bar, then
 // switched in the account menu or on My account ("notify.js").
 // ====================================================================
@@ -646,58 +649,24 @@ function chat_in_front( )
    return ( document.visibilityState === "visible" ) && document.hasFocus( );
 }
 
-// NOTE: Those still showing, closed on signing out - one clicked after would open another account's room (found by review).
-var g_notify_shown = [ ];
-
-// NOTE: One notification a room ("tag"), the newest replacing the last - alerting again if "renotify" (a call, in place of the
-// "New message" its offer made). A click brings the chat forward on the room, or on the invitation - only while the account that
-// was told is still the one signed in. In the desktop app the app brings its window back, which may be hidden in the tray.
-// "silent" - its sound is made here ("message_sound( )").
+// NOTE: A click brings the chat forward on the room, or on the invitation ("notify_send( )" in "notify.js").
 function send_notification( note, silent )
 {
-   var told = ciyam.username;
-
-   try
+   notify_send( note, silent, function( )
    {
-      var shown = new Notification( note.title, { body: note.body, tag: "ciyam-chat-" + note.tag, renotify: !!note.renotify,
-       silent: !!silent } );
-
-      shown.onclick = function( )
-      {
-         window.focus( );
-
-         if( signin_desktop_app( ) !== null )
-            signin_desktop_app( ).show( );
-
-         if( ( ciyam.sessid !== "" ) && ( ciyam.username === told ) )
-         {
-            if( note.invite )
-               select_invitation( note.room );
-            else if( note.room !== g_room )
-               select_room( note.room, "" );
-         }
-
-         shown.close( );
-      };
-
-      g_notify_shown = g_notify_shown.filter( function( other ) { return other.tag !== shown.tag; } ).concat( [ shown ] );
-   }
-   catch( e )
-   {
-   }
-}
-
-function close_notifications( )
-{
-   g_notify_shown.forEach( function( shown ) { try { shown.close( ); } catch( e ) { } } );
-
-   g_notify_shown = [ ];
+      if( note.invite )
+         select_invitation( note.room );
+      else if( note.room !== g_room )
+         select_room( note.room, "" );
+   } );
 }
 
 // NOTE: After each read of the room list - what has come since the last, sent if they are on and the chat is not in front.
 // While the tab is hidden the open room is not read ("poll( )"), so it is news too - by its total ("notifications_due( )").
 function notify_rooms( )
 {
+   notify_chat_mark( true );
+
    // NOTE: Only the rooms the person is shown - not the Admin room for anyone else, whose count moves with a pin (found testing).
    var due = notifications_due( g_notify_seen, visible_rooms( g_rooms, ciyam.is_admin ), g_invitations, g_room,
     ciyam.username, g_invitations_known, document.hidden, g_displays );
@@ -1645,7 +1614,9 @@ async function do_disconnect( already_ended )
    g_joining = "";
    g_invitations_known = false;
 
-   close_notifications( );
+   notify_close( );
+
+   notify_chat_mark( false );
 
    document.getElementById( "notify_bar" ).hidden = true;
 
