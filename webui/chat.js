@@ -1532,10 +1532,6 @@ function show_thread_view( )
    document.getElementById( "announcements" ).hidden = loading || ( g_announcements.length === 0 );
 
    document.getElementById( "pinned" ).hidden = loading || !has_room || ( g_pinned.length === 0 );
-
-   // NOTE: Shown again for a room by "show_expired_bar( )", if its messages expire.
-   if( loading || !has_room )
-      document.getElementById( "expired_bar" ).hidden = true;
 }
 
 const c_sign_out_wait_ms = 6000;
@@ -1603,7 +1599,8 @@ async function do_disconnect( already_ended )
    g_typing_sent_at = 0;
    g_typing_members = [ ];
    g_expiry_asked = null;
-   g_expired_room = "";
+   g_expired_due = 0;
+   g_expired_shown = [ ];
 
    forget_attachments( );
 
@@ -2316,12 +2313,18 @@ function select_room( room, token )
    if( room === "" )
       return;
 
+   // NOTE: As the entrance has them now - reading the room takes them off its count ("look_for_expired( )").
+   var entry = find_room( room );
+   var unread = entry ? ( entry.unread || 0 ) : 0;
+
    try
    {
       draw_room( room );
    }
    finally
    {
+      g_expired_due = ( g_room === room ) ? unread : 0;
+
       // NOTE: A token is only supplied when joining from an invitation. It goes
       // in "from", which is how the server recognises a join token.
       if( g_room === room )
@@ -2372,7 +2375,8 @@ function draw_room( room )
 
    g_room = room;
    g_start_point = "";
-   g_expired_room = "";
+   g_expired_due = 0;
+   g_expired_shown = [ ];
    g_edit_unique = "";
    g_edit_private = false;
    g_edit_attachment = null;
@@ -4248,7 +4252,7 @@ function load_messages( options, replace, again )
 
    // NOTE: "extra=ENTIRE" puts each member's read point on the member line - the read markers - and the room key id they hold
    // ("chat_key_ids_read( )", 2026-11-11); "extra=ENHANCED" is that with their display names (2026-12-21).
-   var asked = ( options ? expired_read_options( options, expired_shown( ) ) + ";" : "" ) + "extra=ENHANCED";
+   var asked = ( options ? options + ";" : "" ) + "extra=ENHANCED";
 
    return serialised( function( )
    {
@@ -4462,6 +4466,9 @@ function on_messages_response( response, asked_for, replace, again, posted )
       chat_key_ids_read( asked_for );
 
       restore_list_anchor( document.getElementById( "message_list" ), anchor );
+
+      if( replace )
+         look_for_expired( result.messages );
    }
 }
 
@@ -4849,13 +4856,20 @@ function draw_notice_run( list, rows )
 // has reached. That works for a full redraw and for polling appending a handful of new
 // rows, without having to keep the day in a variable that the two paths could disagree
 // about.
+//
+// NOTE: Those shown though expired have a day of their own ("row_day( )"), so their line says so and the next message's says its day.
 function build_day_divider( unique )
 {
    var node = document.getElementById( "tpl_day" ).content.cloneNode( true );
 
-   set_text( node.querySelector( ".chat-day-label" ), day_label( unique ) );
+   set_text( node.querySelector( ".chat-day-label" ), day_line( unique, g_expired_shown.indexOf( unique ) >= 0 ) );
 
    return node;
+}
+
+function row_day( unique )
+{
+   return ( ( g_expired_shown.indexOf( unique ) >= 0 ) ? "expired " : "" ) + day_key( unique );
 }
 
 function last_rendered_day( list )
@@ -5008,7 +5022,7 @@ function append_messages( messages )
 
       ++added;
 
-      var key = day_key( entry.unique );
+      var key = row_day( entry.unique );
 
       // NOTE: Said before something already drawn - read late, as a send's answer carries only the message sent (2026-12-12) - it goes
       // in its place, not at the end. Of an earlier day than that, at the end of its own day - its divider put in if none is drawn.
@@ -6788,8 +6802,6 @@ function show_expiry( entry, invite, is_dm )
          expiry = g_expiry_asked.seconds;
    }
 
-   show_expired_bar( expiry );
-
    var changeable = !invite && can_change_expiry( g_room, entry, ciyam.username, ciyam.is_admin, is_dm );
 
    set_text( document.getElementById( "room_fact_expiry" ), expiry_label( expiry ) );
@@ -6870,98 +6882,61 @@ async function do_change_expiry( )
    load_rooms( );
 }
 
-// NOTE: The room whose expired messages are shown (2026-12-22), or "" - until hidden, or a room is opened. They are left out of what is
-// shown and no more: the node keeps them, and gives them to anyone in the room who asks ("expired_read_options( )").
-var g_expired_room = "";
+// NOTE: Unread messages that expired before they were read (2026-12-23) - the entrance counts them, and a room opened to read them had
+// nothing to show. "g_expired_due" is how many were unread as the room was opened, until its first read is in; "g_expired_shown" the
+// uniques of those shown, until another room is opened or this one again - by then they count as read.
+var g_expired_due = 0;
+var g_expired_shown = [ ];
 
-function expired_shown( )
+// NOTE: After a room is read whole and drawn anew - read once more, the expiry left aside, if some of the unread weren't in it, or if those
+// shown were drawn over (as after an edit).
+function look_for_expired( messages )
 {
-   return ( g_room !== "" ) && ( g_expired_room === g_room );
+   var due = g_expired_due;
+   var entry = find_room( g_room );
+
+   g_expired_due = 0;
+
+   if( entry && ( entry.expiry > 0 ) && ( ( g_expired_shown.length > 0 ) || expired_missing( messages, due ) ) )
+      load_expired( g_room, due, entry.expiry );
 }
 
-// NOTE: Those shown that have expired, oldest first - messages, not the notices among them, nor any deleted, which a later read draws hidden.
-function expired_rows( )
+// NOTE: Nothing said if it can't be read - nobody asked for it. What comes besides (those read before they expired, and any said since the
+// read before) isn't drawn: the next poll brings the new ones.
+function load_expired( room, unread, expiry )
 {
-   var entry = find_room( g_room );
-   var now = Math.floor( Date.now( ) / 1000 );
-
-   return Array.from( document.querySelectorAll( "#message_list > .chat-message[data-unique]" ) ).filter( function( row )
+   return serialised( function( )
    {
-      return !!entry && !is_hidden_deleted( row ) && is_expired( row.dataset.unique, entry.expiry, is_pinned( row.dataset.unique ), now );
+      return ciyam.fetch_messages( room, "from=" + c_with_deletes + "2;extra=ENHANCED", function( response )
+      {
+         var result = parse_fetch_response( response );
+
+         if( ( result.error !== "" ) || ( result.rooms.length > 0 ) || ( room !== g_room ) )
+            return;
+
+         if( g_expired_shown.length === 0 )
+            g_expired_shown = expired_unread( result.messages, unread, expiry, Math.floor( Date.now( ) / 1000 ) );
+
+         var list = document.getElementById( "message_list" );
+         var anchor = list_anchor( list );
+
+         append_messages( result.messages.filter( function( message ) { return g_expired_shown.indexOf( message.unique ) >= 0; } ) );
+
+         restore_list_anchor( list, anchor );
+
+         update_thread_meta( );
+      } );
    } );
 }
 
-// NOTE: Left as it is while they are read ("do_toggle_expired( )"), as what is drawn is not yet what was asked for.
-function show_expired_bar( expiry )
-{
-   var toggle = document.getElementById( "expired_toggle" );
-
-   if( !( expiry > 0 ) )
-      g_expired_room = "";
-
-   var bar = expired_bar( expiry, expired_shown( ), expired_shown( ) ? expired_rows( ).length : 0 );
-
-   document.getElementById( "expired_bar" ).hidden = ( bar === null );
-
-   if( ( bar === null ) || toggle.disabled )
-      return;
-
-   set_text( document.getElementById( "expired_text" ), bar.text );
-   set_text( toggle, bar.action );
-}
-
-async function do_toggle_expired( )
-{
-   var room = g_room;
-   var toggle = document.getElementById( "expired_toggle" );
-
-   if( ( room === "" ) || toggle.disabled )
-      return;
-
-   var showing = !expired_shown( );
-   var list = document.getElementById( "message_list" );
-   var first = list.firstChild;
-   var focused = ( document.activeElement === toggle );
-
-   g_expired_room = showing ? room : "";
-   toggle.disabled = true;
-
-   try
-   {
-      await load_messages( "from=0", true );
-   }
-   finally
-   {
-      toggle.disabled = false;
-   }
-
-   // NOTE: A button turned off loses the focus - given back, unless it has gone elsewhere meanwhile.
-   if( focused && ( g_room === room ) && ( ( document.activeElement === null ) || ( document.activeElement === document.body ) ) )
-      toggle.focus( { preventScroll: true } );
-
-   // NOTE: Not read (it says why itself) - what is drawn is as it was, so it is said to be. A read draws the list anew.
-   if( ( g_room === room ) && ( list.firstChild === first ) )
-      g_expired_room = showing ? "" : room;
-
-   update_thread_meta( );
-
-   if( ( g_room !== room ) || !showing || !expired_shown( ) )
-      return;
-
-   // NOTE: The last of them brought into view - the newest messages may fill the screen below.
-   var rows = expired_rows( );
-
-   if( rows.length > 0 )
-      rows[ rows.length - 1 ].scrollIntoView( { block: "center" } );
-}
-
 // NOTE: Messages that expire while shown (2026-12-14) - a read leaves them out, but a read only adds and redraws, so those drawn are
-// taken away here: unpinned, and first posted before now less the room's expiry. Not one being edited; a day left empty goes too.
+// taken away here: unpinned, and first posted before now less the room's expiry. Not one being edited, nor those shown as expired
+// ("load_expired( )"); a day left empty goes too.
 function drop_expired_rows( )
 {
    var entry = find_room( g_room );
 
-   if( !entry || !( entry.expiry > 0 ) || expired_shown( ) )
+   if( !entry || !( entry.expiry > 0 ) )
       return;
 
    var list = document.getElementById( "message_list" );
@@ -6973,7 +6948,7 @@ function drop_expired_rows( )
    {
       var unique = row.dataset.unique;
 
-      if( ( unique !== g_edit_unique ) && is_expired( unique, entry.expiry, is_pinned( unique ), now ) )
+      if( ( unique !== g_edit_unique ) && ( g_expired_shown.indexOf( unique ) < 0 ) && is_expired( unique, entry.expiry, is_pinned( unique ), now ) )
       {
          row.remove( );
 

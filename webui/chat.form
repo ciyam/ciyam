@@ -511,13 +511,6 @@ http://www.opensource.org/licenses/mit-license.php.
               more are asked for. Each opens its place in the conversation; the sender's own can be unpinned here. -->
          <section class="chat-pinned-strip" id="pinned" aria-label="Pinned messages" hidden></section>
 
-         <!-- NOTE: A room whose messages expire - its expired ones shown when asked for, and hidden again (2026-12-22: the entrance
-              counts them as unread, and the room had nothing to show for it). "show_expired_bar( )". -->
-         <div class="chat-expired-bar" id="expired_bar" hidden>
-            <span id="expired_text" role="status"></span>
-            <button type="button" class="chat-expired-toggle" id="expired_toggle" onclick="do_toggle_expired( )"></button>
-         </div>
-
          <!-- Selected invitation - the server refuses a non-member's read, so nothing is
               fetched until the user joins. -->
          <div class="chat-empty chat-invite-view" id="thread_invite" hidden>

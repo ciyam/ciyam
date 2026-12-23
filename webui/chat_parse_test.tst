@@ -113,16 +113,19 @@ ok   - not at the very time
 ok   - not when pinned
 ok   - not without an expiry
 ok   - not without a unique
-ok   expired shown - a whole read leaves the expiry aside
-ok   - with deleted messages too
-ok   - a poll's read as it is
-ok   - a joining's read as it is
-ok   - not shown, a whole read as it is
-ok   expired line - none without an expiry
-ok   - offered
-ok   - one shown
-ok   - more shown
-ok   - none to show
+ok   expired missing - fewer read than were unread
+ok   - as many read
+ok   - a pinned one not counted
+ok   - nothing read
+ok   - nothing unread
+ok   expired unread - of the last unread, those that have expired
+ok   - all of them unread
+ok   - none expired
+ok   - none unread
+ok   - in any order
+ok   day line - a day's
+ok   - its expired
+ok   - no day known
 ok   no close time, no state
 ok   hours before, open
 ok   the last hour, closing

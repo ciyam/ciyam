@@ -2260,27 +2260,33 @@ function is_expired( unique, expiry, pinned, now )
    return Number( unique ) < ( now - expiry ) * 1000;
 }
 
-// NOTE: What a room is asked for while its expired messages are shown (2026-12-22) - a whole read ("0") from "2" instead, which the node
-// takes as that with the expiry left aside ("irc_fetch_messages.cin"). Any other read - a poll's, or a joining's - as it is.
-function expired_read_options( options, shown )
+// NOTE: Whether a room's unread messages, "unread" of them by the entrance, are not all in what was read on opening it (2026-12-23) - the
+// entrance counts those that have expired, which a read leaves out. The oldest expire first, so any missing is one more than were read;
+// a pinned one never expires, and may be an old one, so isn't counted.
+function expired_missing( messages, unread )
 {
-   return ( shown && /^from=@?0$/.test( options ) ) ? options.replace( /0$/, "2" ) : options;
+   return ( unread > 0 ) && ( ( messages || [ ] ).filter( function( message ) { return !message.pinned; } ).length < unread );
 }
 
-// NOTE: The line above the messages of a room whose messages expire, and its button - null where they don't. "count" is how many of
-// those shown have expired.
-function expired_bar( expiry, shown, count )
+// NOTE: The uniques of the unread messages that have expired, from a read that leaves the expiry aside ("from=2") - of the last "unread".
+// Those read before they expired are left out, as is one said since.
+function expired_unread( messages, unread, expiry, now )
 {
-   if( !( expiry > 0 ) )
-      return null;
+   if( !( unread > 0 ) )
+      return [ ];
 
-   if( !shown )
-      return { text: "Messages expire after " + duration_text( expiry ) + ".", action: "View expired messages" };
+   return in_time_order( messages || [ ] ).slice( -unread ).filter( function( message )
+   {
+      return is_expired( message.unique, expiry, message.pinned, now );
+   } ).map( function( message ) { return message.unique; } );
+}
 
-   if( !( count > 0 ) )
-      return { text: "No messages have expired.", action: "Hide" };
+// NOTE: The line above a day's messages - and above those of it that have expired, apart from the rest of that day's.
+function day_line( unique, expired, p_now )
+{
+   var day = day_label( unique, p_now );
 
-   return { text: "Showing " + count + " expired message" + ( ( count === 1 ) ? "" : "s" ) + ".", action: "Hide" };
+   return expired ? ( "Expired" + ( ( day === "" ) ? "" : " \u00B7 " + day ) ) : day;
 }
 
 // NOTE: Who may be invited to a room or asked to vote in a new poll - everyone known but its maker, and never admin (2026-12-06: the
@@ -6634,8 +6640,9 @@ if( typeof module !== "undefined" )
       expiry_label: expiry_label,
       expiry_choices: expiry_choices,
       is_expired: is_expired,
-      expired_read_options: expired_read_options,
-      expired_bar: expired_bar,
+      expired_missing: expired_missing,
+      expired_unread: expired_unread,
+      day_line: day_line,
       can_poll_again: can_poll_again,
       invitable_names: invitable_names,
       invitees_option: invitees_option,

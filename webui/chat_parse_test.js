@@ -260,16 +260,22 @@ check( "- not when pinned", cp.is_expired( "1796996399000", 3600, true, expiry_a
 check( "- not without an expiry", cp.is_expired( "1796996399000", 0, false, expiry_at ), false );
 check( "- not without a unique", cp.is_expired( "", 3600, false, expiry_at ), false );
 
-check( "expired shown - a whole read leaves the expiry aside", cp.expired_read_options( "from=0", true ), "from=2" );
-check( "- with deleted messages too", cp.expired_read_options( "from=@0", true ), "from=@2" );
-check( "- a poll's read as it is", cp.expired_read_options( "from=@1796996400000", true ), "from=@1796996400000" );
-check( "- a joining's read as it is", cp.expired_read_options( "from=0123456789abcdef0123456789abcde0", true ), "from=0123456789abcdef0123456789abcde0" );
-check( "- not shown, a whole read as it is", cp.expired_read_options( "from=@0", false ), "from=@0" );
-check( "expired line - none without an expiry", cp.expired_bar( 0, true, 2 ), null );
-check( "- offered", cp.expired_bar( 3600, false, 0 ), { text: "Messages expire after 1 hour.", action: "View expired messages" } );
-check( "- one shown", cp.expired_bar( 3600, true, 1 ), { text: "Showing 1 expired message.", action: "Hide" } );
-check( "- more shown", cp.expired_bar( 3600, true, 3 ), { text: "Showing 3 expired messages.", action: "Hide" } );
-check( "- none to show", cp.expired_bar( 3600, true, 0 ), { text: "No messages have expired.", action: "Hide" } );
+// NOTE: Two said before the hour and two since, one of them pinned.
+var expiry_read = [ { unique: "1796990000000" }, { unique: "1796991000000" }, { unique: "1796997000000", pinned: true }, { unique: "1796998000000" } ];
+
+check( "expired missing - fewer read than were unread", cp.expired_missing( [ { unique: "1796998000000" } ], 2 ), true );
+check( "- as many read", cp.expired_missing( expiry_read, 3 ), false );
+check( "- a pinned one not counted", cp.expired_missing( expiry_read, 4 ), true );
+check( "- nothing read", cp.expired_missing( [ ], 1 ), true );
+check( "- nothing unread", cp.expired_missing( [ ], 0 ), false );
+check( "expired unread - of the last unread, those that have expired", cp.expired_unread( expiry_read, 3, 3600, expiry_at ), [ "1796991000000" ] );
+check( "- all of them unread", cp.expired_unread( expiry_read, 9, 3600, expiry_at ), [ "1796990000000", "1796991000000" ] );
+check( "- none expired", cp.expired_unread( expiry_read, 2, 3600, expiry_at ), [ ] );
+check( "- none unread", cp.expired_unread( expiry_read, 0, 3600, expiry_at ), [ ] );
+check( "- in any order", cp.expired_unread( expiry_read.slice( ).reverse( ), 3, 3600, expiry_at ), [ "1796991000000" ] );
+check( "day line - a day's", cp.day_line( "1796990000000", false, new Date( 1796990000000 ) ), "Today" );
+check( "- its expired", cp.day_line( "1796990000000", true, new Date( 1796990000000 ) ), "Expired \u00B7 Today" );
+check( "- no day known", cp.day_line( "", true ), "Expired" );
 
 // NOTE: Friday 6 November 2026, 17:00 local, against a fixed "now".
 var close_at = Math.floor( new Date( 2026, 10, 6, 17, 0, 0 ).getTime( ) / 1000 );
