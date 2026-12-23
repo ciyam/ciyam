@@ -684,7 +684,7 @@ string resolve_module_id( const string& id_or_name,
    module_id = get_module_id_for_id_or_name( module_id );
 
    if( module_id == get_module_name_for_id_or_name( module_id ) )
-      throw runtime_error( "unknown module '" + id_or_name + "'" );
+      throw runtime_error( "unknown module '" + id_or_name + "' in resolve_module_id" );
 
    return module_id;
 }
@@ -7769,6 +7769,11 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                   if( pos == 0 )
                   {
                      string next_partial( next_full_name.substr( web_app_files_dir_prefix.length( ) ) );
+
+                     // NOTE: Any child directories found below "tmp"
+                     // need to also be skipped so checks the prefix.
+                     if( next_partial.find( c_tmp_directory ) == 0 )
+                        continue;
 
                      pos = next_partial.find( '/' );
 

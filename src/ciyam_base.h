@@ -878,6 +878,15 @@ inline bool has_empty_user_hash( const std::string& pin )
 
 bool has_user_name( const std::string& name, std::string* p_pin = 0 );
 
+inline std::string get_user_pin( const std::string& name )
+{
+   std::string pin;
+
+   ( void )has_user_name( name, &pin );
+
+   return pin;
+}
+
 void add_new_user_info( const std::string& pin );
 
 void get_user_info( const std::string& pin,
@@ -887,7 +896,8 @@ inline std::string get_user_name( const std::string& pin )
 {
    std::string name, pwd_hash;
 
-   get_user_info( pin, name, pwd_hash );
+   if( !pin.empty( ) )
+      get_user_info( pin, name, pwd_hash );
 
    return name;
 }
@@ -896,7 +906,8 @@ inline std::string get_user_pwd_hash( const std::string& pin )
 {
    std::string name, pwd_hash;
 
-   get_user_info( pin, name, pwd_hash );
+   if( !pin.empty( ) )
+      get_user_info( pin, name, pwd_hash );
 
    return pwd_hash;
 }
@@ -905,7 +916,8 @@ inline std::string get_user_display_name( const std::string& pin )
 {
    std::string name, pwd_hash, display_name;
 
-   get_user_info( pin, name, pwd_hash, &display_name );
+   if( !pin.empty( ) )
+      get_user_info( pin, name, pwd_hash, &display_name );
 
    return display_name;
 }
