@@ -234,7 +234,7 @@ function do_join_call_invite( )
 
    if( !g_group_calls.hasOwnProperty( room ) )
    {
-      show_alert( "That call has ended.", "is-info" );
+      show_passing_alert( "That call has ended.", "is-info" );
 
       return;
    }

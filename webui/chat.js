@@ -10651,12 +10651,23 @@ function is_dialog_open( )
    return false;
 }
 
+const c_passing_alert_ms = 6000;
+
+var g_alert_timer = null;
+
 // NOTE: "from_loading" marks an error raised by loading rooms or messages. The next load
 // that succeeds clears it - "IRC not available" was seen to stay up after IRC had come back and
 // the rooms had appeared. Errors from something the user did stay until dismissed.
 function show_alert( text, kind, from_loading )
 {
    var alert = document.getElementById( "chat_alert" );
+
+   if( g_alert_timer !== null )
+   {
+      window.clearTimeout( g_alert_timer );
+
+      g_alert_timer = null;
+   }
 
    document.getElementById( "chat_alert_text" ).textContent = text;
 
@@ -10667,6 +10678,20 @@ function show_alert( text, kind, from_loading )
    alert.dataset.resync = "";
    alert.dataset.elsewhere = "";
    alert.hidden = false;
+}
+
+// NOTE: One that needs nothing done about it, such as a call having ended, goes by itself (2026-12-25) - unless another is
+// shown in its place first.
+function show_passing_alert( text, kind )
+{
+   show_alert( text, kind );
+
+   g_alert_timer = window.setTimeout( function( )
+   {
+      g_alert_timer = null;
+
+      do_dismiss_alert( );
+   }, c_passing_alert_ms );
 }
 
 function clear_loading_alert( )

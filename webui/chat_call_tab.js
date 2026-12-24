@@ -39,12 +39,13 @@ function call_tab_chat_closed( )
    return call_tab_is_own( ) && !document.body.classList.contains( "is-call-chat" );
 }
 
-// NOTE: Said of a call as it ends or can't begin - in its own tab where the call was, else over the page.
-function call_say( said, kind )
+// NOTE: Said of a call as it ends or can't begin - in its own tab where the call was, else over the page. "passing" for what
+// needs nothing done about it - it goes by itself there.
+function call_say( said, kind, passing )
 {
    if( !call_tab_is_own( ) )
    {
-      show_alert( said, kind || "is-info" );
+      ( passing ? show_passing_alert : show_alert )( said, kind || "is-info" );
 
       return;
    }

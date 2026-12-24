@@ -590,15 +590,15 @@ function call_apply( room, other, calls )
       if( g_call && ( call.id === g_call.id ) )
       {
          if( call.declined )
-            call_end_local( call_who( other ) + " declined the call." );
+            call_end_local( call_who( other ) + " declined the call.", true );
          else if( call.busy )
-            call_end_local( call_who( other ) + " is on another call." );
+            call_end_local( call_who( other ) + " is on another call.", true );
          else if( call.ended )
-            call_end_local( ( g_call.state === "ringing" ) ? "Missed call from " + call_who( other ) + "." : "The call ended." );
+            call_end_local( ( g_call.state === "ringing" ) ? "Missed call from " + call_who( other ) + "." : "The call ended.", g_call.state !== "ringing" );
          else if( ( g_call.role === "caller" ) && ( call.answer !== "" ) && !g_call.answered )
             call_take_answer( call.answer );
          else if( ( g_call.role === "callee" ) && ( g_call.state === "ringing" ) && ( call.answer !== "" ) )
-            call_end_local( "Answered on another device." );
+            call_end_local( "Answered on another device.", true );
          else if( ( g_call.role === "callee" ) && ( g_call.started !== 0 ) && ( call.renew !== "" ) && ( call.renew_at > g_call.renew_taken ) )
             call_take_renew( call.renew, call.renew_at );
          else if( ( g_call.role === "caller" ) && ( call.renewed !== "" ) && ( call.renewed_at > g_call.renewed_taken ) )
@@ -1030,7 +1030,7 @@ async function do_start_call( how )
          {
             call_send_quietly( "end" );
 
-            call_end_local( call_who( other ) + " didn't answer." );
+            call_end_local( call_who( other ) + " didn't answer.", true );
          }
       }, call_ring_left( call, rung ? c_call_ring_alerted_ms : c_call_ring_ms ) );
    }
@@ -1184,7 +1184,7 @@ async function call_ring_declined( call )
    {
       call_send_quietly( "end" );
 
-      call_end_local( call_who( call.other ) + " declined the call." );
+      call_end_local( call_who( call.other ) + " declined the call.", true );
    }
 }
 
@@ -1869,8 +1869,9 @@ function call_send_quietly( kind, failed )
    g_call_tab_saying = call_send( g_call.room, g_call.other, g_call.id, kind, lasted ).catch( function( ) { } );
 }
 
-// NOTE: The call taken down here - the connection closed, the camera and microphone let go - and "said", if anything, said.
-function call_end_local( said )
+// NOTE: The call taken down here - the connection closed, the camera and microphone let go - and "said", if anything, said. "passing" where
+// it needs nothing done about it ("call_say( )") - a call missed, lost or that couldn't be made stays until dismissed.
+function call_end_local( said, passing )
 {
    var call = g_call;
 
@@ -1954,7 +1955,7 @@ function call_end_local( said )
    call_reset_controls( );
 
    if( said )
-      call_say( said );
+      call_say( said, "", passing );
 
    call_tab_show( );
 
@@ -2093,7 +2094,7 @@ function call_tab_begin( )
             g_call_answer = null;
             g_call_tab_for_call = false;
 
-            call_say( "That call has ended." );
+            call_say( "That call has ended.", "", true );
          }
       }
       else if( !call_tab_ready( asked.begin ) )
@@ -2106,7 +2107,7 @@ function call_tab_begin( )
       {
          g_call_tab_for_call = false;
 
-         call_say( "That call has ended." );
+         call_say( "That call has ended.", "", true );
       }
       else if( asked.begin.group )
          do_group_call( { video: asked.begin.video } );
