@@ -814,6 +814,9 @@ function group_call_end_local( said )
    // NOTE: In the call's own tab, in place of the call.
    if( said && call_tab_is_own( ) )
       call_say( said );
+   // NOTE: The panel isn't seen from another room, or an app over the chat - said over the page as well.
+   else if( said && ( call !== null ) && ( ( g_call_over !== null ) || ( call.room !== g_room ) ) )
+      show_alert( said, "is-error" );
 
    group_call_controls( );
    call_box_show( );

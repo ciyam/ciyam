@@ -2208,6 +2208,11 @@ function call_sign_out( )
    g_call_tab_asked = null;
    g_call_tab_for_call = false;
 
+   // NOTE: Nor what was said of the last call shown to whoever signs in next.
+   g_call_tab_said = "";
+   g_call_tab_how = { video: false, p2p: false };
+   g_call_tab_seen = { room: "", unique: "" };
+
    g_call_answer = null;
    g_call_handled = { };
    g_call_seen = { };
