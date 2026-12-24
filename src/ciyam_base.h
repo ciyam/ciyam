@@ -922,6 +922,8 @@ inline std::string get_user_display_name( const std::string& pin )
    return display_name;
 }
 
+std::string get_user_handle( const std::string& pin );
+
 std::string get_all_user_pins( );
 
 void set_new_user_info( const std::string& pin,
