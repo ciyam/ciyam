@@ -1388,6 +1388,9 @@ var g_signin_leaving = false;
 window.addEventListener( "pagehide", function( ) { g_signin_leaving = true; } );
 window.addEventListener( "pageshow", function( ) { g_signin_leaving = false; } );
 
+const c_signin_resume_tries = 4;
+const c_signin_resume_wait_ms = 1000;
+
 // NOTE: Takes up the session kept for this tab - an app switched to in it, or a reload - if the node still knows it,
 // tried with one request: the lobby listing, which moves nothing the session has read. Refused - it timed out, or
 // the node was set up again - it is forgotten, and the page signs in as usual. A session the node does not know is
@@ -1420,16 +1423,25 @@ async function signin_resume( )
       return ciyam.fetch_messages( c_signin_lobby_room, "", done );
    };
 
-   try
+   // NOTE: Asked again while the node is too busy to answer (2026-12-24 - that was taken as refused, and signed the tab out).
+   for( var tries = 1; tries <= c_signin_resume_tries; tries++ )
    {
-      if( g_signin_options.request )
-         reply = String( await g_signin_options.request( issue ) );
-      else
-         await issue( function( response ) { reply = String( response ); } );
-   }
-   catch( e )
-   {
-      reply = "";
+      try
+      {
+         if( g_signin_options.request )
+            reply = String( await g_signin_options.request( issue ) );
+         else
+            await issue( function( response ) { reply = String( response ); } );
+      }
+      catch( e )
+      {
+         reply = "";
+      }
+
+      if( g_signin_leaving || !is_busy_refusal( reply ) || ( tries === c_signin_resume_tries ) )
+         break;
+
+      await new Promise( function( done ) { window.setTimeout( done, c_signin_resume_wait_ms ); } );
    }
 
    // NOTE: Left while the node was being asked - a reload, or another app opened, before a slow connection answered - and the request
@@ -1439,8 +1451,8 @@ async function signin_resume( )
       return false;
 
    // NOTE: The chat not turned on refuses the lobby, though the session is good (2026-10-13) - so it is kept, and
-   // the part says why it cannot go on.
-   if( ( reply.trim( ) === "" ) || ( is_error_response( reply ) && !irc_unavailable( reply ) ) )
+   // the part says why it cannot go on. Nor is a node still too busy a refusal - the app asks again for itself.
+   if( ( reply.trim( ) === "" ) || ( is_error_response( reply ) && !irc_unavailable( reply ) && !is_busy_refusal( reply ) ) )
    {
       ciyam.sessid = "";
       ciyam.unique = "";

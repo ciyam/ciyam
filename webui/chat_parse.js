@@ -2126,6 +2126,14 @@ function is_irc_lock_refusal( response )
    return is_error_response( response ) && /^Error:\s*Unable to obtain the system IRC lock/.test( response );
 }
 
+// NOTE: The node too busy to answer now - its lock held, a script of its own already running or the session's last request not done - which
+// says nothing against the session ("signin_resume( )", 2026-12-24).
+function is_busy_refusal( response )
+{
+   return is_irc_lock_refusal( response ) || ( is_error_response( response )
+    && /^Error:\s*(Script '[^']*' is busy|Web session is currently busy)/.test( response ) );
+}
+
 // NOTE: How a message is drawn, but for its reactions (drawn on their own) - so a room read whole again redraws only a message
 // someone has edited or deleted since (2026-10-29: a poll brings only new messages).
 function message_state( entry )
@@ -6873,6 +6881,7 @@ if( typeof module !== "undefined" )
       c_reaction_names: c_reaction_names,
       parse_reactions: parse_reactions,
       is_irc_lock_refusal: is_irc_lock_refusal,
+      is_busy_refusal: is_busy_refusal,
       message_state: message_state,
       reaction_chips: reaction_chips,
       apply_reaction: apply_reaction,

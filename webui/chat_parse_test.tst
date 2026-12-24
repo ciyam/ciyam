@@ -1077,6 +1077,7 @@ ok   - options the same, a name that cannot be one, a close passed; in an open r
 ok   a closed poll's outcome - the most votes, a tie, none
 ok   the node busy with another message - tried once more
 ok   - not a room's messages that only say the same words
+ok   the node too busy to answer - its lock, a script or the session's last request; not a session it doesn't know, nor a message
 ok   a message as drawn, but for its reactions - changed when edited, deleted or pinned since
 ok   - on someone else's message only, not deleted - one for some only too (2026-11-05)
 ok   - nor on one between two as a direct message is (2026-11-06)

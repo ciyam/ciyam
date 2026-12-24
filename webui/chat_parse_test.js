@@ -2384,6 +2384,11 @@ check( "the node busy with another message - tried once more", [ cp.is_irc_lock_
  cp.is_irc_lock_refusal( "Error: Maximum message size was exceeded." ), cp.is_irc_lock_refusal( "" ) ], [ true, false, false ] );
 check( "- not a room's messages that only say the same words", cp.is_irc_lock_refusal( "admin+1\n1793192805000 admin  Unable to obtain the system"
  + " IRC lock (try again later)." ), false );
+check( "the node too busy to answer - its lock, a script or the session's last request; not a session it doesn't know, nor a message", [
+ cp.is_busy_refusal( "Error: Script 'irc_join' is busy or currently unavailable." ), cp.is_busy_refusal( "Error: Unable to obtain the system IRC lock"
+ + " (try again later)." ), cp.is_busy_refusal( "Error: Web session is currently busy (try again shortly)." ),
+ cp.is_busy_refusal( "Error: This web session is not valid (or has expired)." ), cp.is_busy_refusal( "" ),
+ cp.is_busy_refusal( "admin+1\n1793192805000 admin  Script 'irc_join' is busy" ) ], [ true, true, true, false, false, false ] );
 check( "a message as drawn, but for its reactions - changed when edited, deleted or pinned since", [
  cp.message_state( { text: "hi", reactions: [ { code: "01", people: [ "4b573f" ] } ] } ) === cp.message_state( { text: "hi" } ),
  cp.message_state( { text: "hi" } ) === cp.message_state( { text: "hi!", edited: true } ),
