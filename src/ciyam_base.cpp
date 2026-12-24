@@ -13288,6 +13288,18 @@ void get_user_info( const string& pin,
       *p_display_name = g_user_pin_displays[ pin ];
 }
 
+string get_user_handle( const string& pin )
+{
+   string retval;
+
+   retval = get_user_display_name( pin );
+
+   if( !retval.empty( ) )
+      retval = hex_decode( retval );
+
+   return retval;
+}
+
 string get_all_user_pins( )
 {
    system_ods_fs_guard ods_fs_guard;
