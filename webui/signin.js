@@ -111,7 +111,8 @@ function signin_logo( motion )
 }
 
 // NOTE: In the desktop app ("apps/desktop"), what the node's pages may ask of it ("node_preload.js") - "show( )" its window,
-// "ringing( said )" while a call rings ("" once it stops), "change_node( )"; null in a browser. Here as every app loads this.
+// "ringing( said )" while a call rings ("" once it stops), "user( name )" for who is signed in, "change_node( )"; null in a browser. Here as
+// every app loads this.
 function signin_desktop_app( )
 {
    return ( ( typeof window.ciyam_app === "object" ) && ( window.ciyam_app !== null ) ) ? window.ciyam_app : null;

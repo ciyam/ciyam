@@ -1,7 +1,7 @@
 {
    "name": "ciyam-desktop",
    "productName": "CIYAM",
-   "version": "0.2.3",
+   "version": "0.2.4",
    "description": "A CIYAM node's apps in a window of their own.",
    "license": "MIT",
    "private": true,

@@ -75,7 +75,7 @@ Give each its own folder with `--user-data-dir` - its own node, sign in and sett
     npm start -- --user-data-dir=$HOME/.config/CIYAM/two --node=two.example.org
 
 The folder is made if it isn't there, and `--node` is only needed the first time. Use `$HOME` rather than `~`, which the shell leaves as
-it is after an `=`. Each window and tray says which node it is on. `--quit` needs the same `--user-data-dir`, to quit that one.
+it is after an `=`. Each window and tray says who is signed in and the node's domain. `--quit` needs the same `--user-data-dir`, to quit that one.
 
 ## Not yet
 

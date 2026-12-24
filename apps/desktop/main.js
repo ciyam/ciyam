@@ -64,6 +64,7 @@ const c_web_preferences = { partition: c_partition, contextIsolation: true, sand
 
 var g_node = "";
 var g_tray = null;
+var g_user = "";
 var g_window = null;
 var g_ringing = "";
 var g_quitting = false;
@@ -159,18 +160,48 @@ function is_node_url( url )
    }
 }
 
-// NOTE: "title" with the node's address after it (2026-12-23) - the app can be running once for each of two nodes, and nothing else tells
-// their windows and trays apart.
-function with_node( title )
+// NOTE: "name" with who is signed in and the node's domain after it (2026-12-24: "CIYAM | User (domain.org)") - the app can be running once
+// for each of two nodes, and nothing else tells their windows and trays apart.
+function with_user( name )
 {
    try
    {
-      return title + " - " + new URL( g_node ).host;
+      return name + ( ( g_user !== "" ) ? ( " | " + g_user ) : "" ) + " (" + new URL( g_node ).hostname + ")";
    }
    catch( e )
    {
-      return title;
+      return name;
    }
+}
+
+// NOTE: A window's title from its page's - the count of what waits in the chat kept in front of it. The app's own window is "CIYAM" whichever
+// page it is on; one a page opened, as a call or the console, is named by its page.
+function window_title( title, by_page )
+{
+   var count = ( /^[(][^)]+[)] /.exec( title ) || [ "" ] )[ 0 ];
+
+   return count + with_user( by_page ? title.slice( count.length ) : "CIYAM" );
+}
+
+// NOTE: Each window and the tray named again, as who is signed in changes.
+function name_windows( )
+{
+   BrowserWindow.getAllWindows( ).forEach( function( named )
+   {
+      if( is_node_url( named.webContents.getURL( ) ) )
+         named.setTitle( window_title( named.webContents.getTitle( ), named !== g_window ) );
+   } );
+
+   name_tray( );
+
+   build_menus( );
+}
+
+// NOTE: The tray's tip is the window's title - but who is calling, while a call rings.
+function name_tray( )
+{
+   if( g_tray !== null )
+      g_tray.setToolTip( ( g_ringing !== "" ) ? g_ringing : ( ( g_window !== null ) ? g_window.getTitle( ) : with_user( "CIYAM" ) ) );
 }
 
 // NOTE: A link away from the node goes to the system's browser - a web address only, anything else nowhere.
@@ -262,12 +293,12 @@ function guard_contents( contents )
    {
       guard_contents( child.webContents );
 
-      // NOTE: One a page opened, as the console by itself - named by the page and the node too (found by review).
+      // NOTE: One a page opened, as the console by itself - named by the page (found by review).
       child.on( "page-title-updated", function( event, title )
       {
          event.preventDefault( );
 
-         child.setTitle( with_node( title ) );
+         child.setTitle( window_title( title, true ) );
       } );
    } );
 }
@@ -385,7 +416,9 @@ function open_start_window( node, said )
 // NOTE: The node's own Home, in the app's window. Not reached, the first page again, saying so - to try again or change node.
 function open_node_window( )
 {
-   g_window = new BrowserWindow( { width: 1280, height: 860, minWidth: 360, minHeight: 480, title: with_node( "CIYAM" ), icon: app_icon( ),
+   g_user = "";
+
+   g_window = new BrowserWindow( { width: 1280, height: 860, minWidth: 360, minHeight: 480, title: with_user( "CIYAM" ), icon: app_icon( ),
     autoHideMenuBar: true, show: false, webPreferences: c_web_preferences } );
 
    guard_contents( g_window.webContents );
@@ -403,16 +436,14 @@ function open_node_window( )
       close_window( event, mine );
    } );
 
-   // NOTE: The window's title and the tray's tip are the page's title, which counts what waits in the chat, and the node - but the tip is
-   // who is calling while a call rings.
    g_window.on( "page-title-updated", function( event, title )
    {
       event.preventDefault( );
 
-      mine.setTitle( with_node( title ) );
+      mine.setTitle( window_title( title, false ) );
 
-      if( ( g_tray !== null ) && ( g_window === mine ) && ( g_ringing === "" ) )
-         g_tray.setToolTip( with_node( title ) );
+      if( g_window === mine )
+         name_tray( );
    } );
 
    // NOTE: F5 reloads the page, as in a browser (2026-12-22: only Ctrl+R did, from the View menu) - whatever it lists brought up to
@@ -667,8 +698,23 @@ function app_ringing( event, said )
    else
       asking.flashFrame( false );
 
-   if( g_tray !== null )
-      g_tray.setToolTip( ( said !== "" ) ? said : asking.getTitle( ) );
+   name_tray( );
+}
+
+// NOTE: Who is signed in on the node's page, by the name it shows them by - "" for no one.
+function app_user( event, name )
+{
+   if( asking_window( event ) === null )
+      return;
+
+   name = String( name || "" ).replace( /[^ -~\u00a0-\uffff]/g, "" ).trim( ).slice( 0, 60 );
+
+   if( name === g_user )
+      return;
+
+   g_user = name;
+
+   name_windows( );
 }
 
 function app_change_node( event )
@@ -794,7 +840,7 @@ function build_menus( )
        { type: "separator" }, { role: "togglefullscreen" }, { role: "toggleDevTools" } ] } ] ) );
 
    if( g_tray !== null )
-      g_tray.setContextMenu( Menu.buildFromTemplate( [ { label: with_node( "Show CIYAM" ), click: show_window }, { type: "separator" } ]
+      g_tray.setContextMenu( Menu.buildFromTemplate( [ { label: "Show " + with_user( "CIYAM" ), click: show_window }, { type: "separator" } ]
        .concat( app_items( true ) ) ) );
 }
 
@@ -827,7 +873,7 @@ function build_tray( )
       return;
    }
 
-   g_tray.setToolTip( with_node( "CIYAM" ) );
+   name_tray( );
 
    g_tray.on( "click", show_window );
 }
@@ -867,6 +913,7 @@ function start( )
    ipcMain.handle( "choose_node", choose_node );
 
    ipcMain.on( "app_show", app_show );
+   ipcMain.on( "app_user", app_user );
    ipcMain.on( "app_ringing", app_ringing );
    ipcMain.on( "app_change_node", app_change_node );
 

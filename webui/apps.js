@@ -824,10 +824,21 @@ function own_picture_keep_blob( blob )
    reader.readAsDataURL( blob );
 }
 
+// NOTE: Who is signed in told to the desktop app, for its window's title (2026-12-24) - "" for no one. An app from before doesn't ask.
+function apps_desktop_user( name )
+{
+   var desktop = signin_desktop_app( );
+
+   if( ( desktop !== null ) && ( typeof desktop.user === "function" ) )
+      desktop.user( name );
+}
+
 // NOTE: Signing out ("signin_forget_session( )") - nothing of it left for whoever signs in next.
 function own_picture_forget( )
 {
    g_own_picture_asked = "";
+
+   apps_desktop_user( "" );
 
    try
    {
@@ -2288,6 +2299,8 @@ function apps_rail_refresh( name )
    avatar.setAttribute( "aria-label", "Account menu for " + name );
 
    document.getElementById( "user_menu_name" ).textContent = name;
+
+   apps_desktop_user( name );
    document.getElementById( "user_menu_role" ).textContent = ciyam.is_admin ? "Administrator" : "Member";
    document.getElementById( "user_menu_device" ).textContent = ciyam.device;
    document.getElementById( "user_menu_type" ).textContent = ciyam.is_admin ? "admin" : "standard";
