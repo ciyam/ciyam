@@ -227,6 +227,9 @@ ok   error yields no members
 ok   one past the highest unique
 ok   padded to 13 digits
 ok   empty when nothing seen
+ok   looking again starts from the last seen
+ok   - zero padded
+ok   - and from the start with nothing seen
 
 == room ordering ===============================================
 ok   unread first, then by number
@@ -758,6 +761,10 @@ ok   the room asked for
 ok   a call answered from another page - its room and who
 ok   an answer for the call's own tab says so, any other not
 ok   where a call opens - its own tab unless chosen otherwise
+ok   the call's own tab titled by who it is with, or its room
+ok   a whole read made one that leaves the room unread, any other left
+ok   messages since one seen - others' alone, not those not shown
+ok   - and only those after this person's own last
 ok   a call to be made in its own tab - taken as noted, not too late nor from anything else
 ok   a call going on in another tab - this person's, and marked lately
 ok   the call ringing for this person, as the node says it

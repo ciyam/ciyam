@@ -3957,6 +3957,16 @@ function later_start_point( current, next )
    return next;
 }
 
+// NOTE: Where to look again from without taking anything as read - the last message itself, seen already, and not the one after it
+// (2026-12-24): asked from there twice, the node answers with only what has come since any other read of the room, so a message the
+// call's own look had been given was never given here.
+function peek_start_point( start_point )
+{
+   var at = parseInt( start_point, 10 );
+
+   return ( at > 1 ) ? String( at - 1 ).padStart( c_unique_length, "0" ) : start_point;
+}
+
 // NOTE: Messages in the order they were said - by unique, those sharing one (a private copy and its receipt) as they came.
 function in_time_order( messages )
 {
@@ -4512,6 +4522,35 @@ const c_call_in_choices = [ c_call_in_tab, "here" ];
 function call_in_choice( kept )
 {
    return ( c_call_in_choices.indexOf( kept ) >= 0 ) ? kept : c_call_in_tab;
+}
+
+// NOTE: The call's own tab's title (2026-12-24) - "who" a person, or a room for a group call; "" with no call.
+function call_page_title( who, group )
+{
+   return ( who === "" ) ? "CIYAM Call" : ( ( group ? "Call in " : "Call with " ) + who );
+}
+
+// NOTE: A read of a whole room ("from=0") as one that leaves it unread ("from=1", the node's peek) - any other as it is.
+function unread_options( options )
+{
+   return ( options === "from=0" ) ? "from=1" : ( ( options === "from=@0" ) ? "from=@1" : options );
+}
+
+// NOTE: How many of "rows" - { unique, own, shown }, in their order - are others' messages after "unique", and after this person's own last
+// one: having said something since, they have seen what was before it.
+function messages_since( rows, unique )
+{
+   var count = 0;
+
+   rows.forEach( function( row )
+   {
+      if( !row.shown || ( row.unique <= unique ) )
+         return;
+
+      count = row.own ? 0 : ( count + 1 );
+   } );
+
+   return count;
 }
 
 // NOTE: A call to be made in its own tab, noted as an answer is and for as long - { room, group, video, p2p, join }: a room's call rather
@@ -6773,6 +6812,7 @@ if( typeof module !== "undefined" )
       derive_room_list: derive_room_list,
       apply_presence: apply_presence,
       next_start_point: next_start_point,
+      peek_start_point: peek_start_point,
       unique_to_time: unique_to_time,
       unique_to_date: unique_to_date,
       unique_to_full: unique_to_full,
@@ -6994,6 +7034,9 @@ if( typeof module !== "undefined" )
       answer_take: answer_take,
       c_answer_key: c_answer_key,
       call_in_choice: call_in_choice,
+      messages_since: messages_since,
+      unread_options: unread_options,
+      call_page_title: call_page_title,
       call_mark_note: call_mark_note,
       call_mark_read: call_mark_read,
       call_start_note: call_start_note,

@@ -128,6 +128,7 @@ http://www.opensource.org/licenses/mit-license.php.
                <h1 id="thread_name">&mdash;</h1>
                <p class="chat-thread-sub" id="thread_sub" hidden></p>
             </div>
+            <span class="chat-call-time chat-call-tab-time" id="call_tab_time"></span>
             <!-- NOTE: Each call button opens the call menu (2026-12-09, "do_toggle_call_menu( )") - a voice or a video call, and in a
                  direct message on a node with LiveKit and a relay, peer to peer. -->
             <div class="chat-call-wrap">
@@ -356,6 +357,16 @@ http://www.opensource.org/licenses/mit-license.php.
                      </span>
                      <span class="chat-call-word">Share screen</span>
                   </button>
+                  <!-- NOTE: The call's conversation, in its own tab alone (2026-12-24, "chat_call_tab.js"). -->
+                  <button type="button" class="chat-call-btn chat-call-chat" id="call_chat" aria-pressed="false" onclick="do_call_tab_chat( )" hidden>
+                     <span class="chat-call-disc">
+                        <svg class="chat-call-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                           <path d="M4 4h12a1.5 1.5 0 0 1 1.5 1.5V12a1.5 1.5 0 0 1-1.5 1.5H9.5L6 16.5v-3H4A1.5 1.5 0 0 1 2.5 12V5.5A1.5 1.5 0 0 1 4 4Z"/>
+                        </svg>
+                        <span class="chat-head-badge" hidden></span>
+                     </span>
+                     <span class="chat-call-word">Chat</span>
+                  </button>
                   <!-- NOTE: What is rarely needed (2026-12-16, "do_call_more( )") - the corner's buttons again, for a keyboard. -->
                   <button type="button" class="chat-call-btn" id="call_more" aria-haspopup="menu" aria-expanded="false" onclick="do_call_more( this )" hidden>
                      <span class="chat-call-disc">
@@ -485,6 +496,16 @@ http://www.opensource.org/licenses/mit-license.php.
                      </span>
                      <span class="chat-call-word">Share screen</span>
                   </button>
+                  <!-- NOTE: The call's conversation, in its own tab alone (2026-12-24, "chat_call_tab.js"). -->
+                  <button type="button" class="chat-call-btn chat-call-chat" id="group_call_chat" aria-pressed="false" onclick="do_call_tab_chat( )" hidden>
+                     <span class="chat-call-disc">
+                        <svg class="chat-call-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                           <path d="M4 4h12a1.5 1.5 0 0 1 1.5 1.5V12a1.5 1.5 0 0 1-1.5 1.5H9.5L6 16.5v-3H4A1.5 1.5 0 0 1 2.5 12V5.5A1.5 1.5 0 0 1 4 4Z"/>
+                        </svg>
+                        <span class="chat-head-badge" hidden></span>
+                     </span>
+                     <span class="chat-call-word">Chat</span>
+                  </button>
                   <!-- NOTE: The corner's buttons again, and Technical details (2026-12-16: out of the panel's foot). -->
                   <button type="button" class="chat-call-btn" id="group_call_more" aria-haspopup="menu" aria-expanded="false" onclick="do_call_more( this )"
                    hidden>
@@ -515,6 +536,16 @@ http://www.opensource.org/licenses/mit-license.php.
                   <button type="button" class="chat-btn chat-btn--small chat-tech-copy">Copy</button>
                </div>
             </details>
+         </section>
+
+         <!-- NOTE: A call's own tab with no call - still to begin, or over (2026-12-24, "call_tab_show( )"). -->
+         <section class="chat-call-idle" id="call_tab_idle" aria-label="Call" hidden>
+            <p id="call_tab_said" role="status"></p>
+            <div class="chat-call-idle-actions" id="call_tab_actions">
+               <button type="button" class="chat-btn chat-btn--primary" id="call_tab_again" onclick="do_call_tab_again( )">Call again</button>
+               <button type="button" class="chat-btn" id="call_tab_chat" onclick="do_call_tab_chat( )">Chat</button>
+               <button type="button" class="chat-btn" id="call_tab_close" onclick="do_call_tab_close( )">Close</button>
+            </div>
          </section>
 
          <!-- NOTE: Announcements - admin's messages in the Admin room, which only admin sees as

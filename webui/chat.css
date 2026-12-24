@@ -5631,14 +5631,16 @@ button.chat-reaction:hover
 }
 
 .chat-call:fullscreen .chat-call-videos,
-.chat-call.is-expanded .chat-call-videos
+.chat-call.is-expanded .chat-call-videos,
+.is-call-tab .chat-call .chat-call-videos
 {
    flex: 1;
    min-height: 0;
 }
 
 .chat-call:fullscreen .chat-call-remote,
-.chat-call.is-expanded .chat-call-remote
+.chat-call.is-expanded .chat-call-remote,
+.is-call-tab .chat-call .chat-call-remote
 {
    height: 100%;
    max-height: none;
@@ -5646,13 +5648,15 @@ button.chat-reaction:hover
 }
 
 .chat-call:fullscreen .chat-call-local,
-.chat-call.is-expanded .chat-call-local
+.chat-call.is-expanded .chat-call-local,
+.is-call-tab .chat-call .chat-call-local
 {
    max-width: 240px;
 }
 
 .chat-call:fullscreen .chat-call-bar,
-.chat-call.is-expanded .chat-call-bar
+.chat-call.is-expanded .chat-call-bar,
+.is-call-tab .chat-call .chat-call-bar
 {
    flex: none;
 }
@@ -5829,7 +5833,8 @@ button.chat-reaction:hover
 }
 
 .chat-call:fullscreen .chat-call-face.is-mine,
-.chat-call.is-expanded .chat-call-face.is-mine
+.chat-call.is-expanded .chat-call-face.is-mine,
+.is-call-tab .chat-call .chat-call-face.is-mine
 {
    max-width: 240px;
 }
@@ -6149,7 +6154,8 @@ button.chat-reaction:hover
 }
 
 .chat-call:fullscreen .chat-group-call-stage,
-.chat-call.is-expanded .chat-group-call-stage
+.chat-call.is-expanded .chat-group-call-stage,
+.is-call-tab .chat-call .chat-group-call-stage
 {
    flex: 1;
    min-height: 0;
@@ -6158,7 +6164,8 @@ button.chat-reaction:hover
 }
 
 .chat-call:fullscreen .chat-group-call-tiles,
-.chat-call.is-expanded .chat-group-call-tiles
+.chat-call.is-expanded .chat-group-call-tiles,
+.is-call-tab .chat-call .chat-group-call-tiles
 {
    width: min(100cqw, calc(100cqh * 16 * var(--call-cols, 2) / (9 * var(--call-rows, 1))));
 }
@@ -6171,7 +6178,8 @@ button.chat-reaction:hover
 }
 
 .chat-call:fullscreen .chat-group-call-tiles[data-layout="speaker"],
-.chat-call.is-expanded .chat-group-call-tiles[data-layout="speaker"]
+.chat-call.is-expanded .chat-group-call-tiles[data-layout="speaker"],
+.is-call-tab .chat-call .chat-group-call-tiles[data-layout="speaker"]
 {
    width: min(100cqw, calc(100cqh * 16 / 9 / (1 + var(--strip-rows, 0) / 6)));
 }
@@ -7215,5 +7223,220 @@ button.chat-reaction:hover
    .chat-call-pair
    {
       padding-bottom: 0;
+   }
+}
+
+/* ====================================================================
+   A call's own tab (2026-12-24, "chat_call_tab.js") - the call filling the page under its name; the apps, the rooms and the details
+   left out, and its conversation beside it once Chat is chosen - under it in a narrow window.
+   ==================================================================== */
+.is-call-tab .apps-rail,
+.is-call-tab .apps-bottombar,
+.is-call-tab .chat-rail,
+.is-call-tab .chat-presence,
+.is-call-tab .chat-drawer-scrim,
+.is-call-tab .chat-head-btn,
+.is-call-tab .chat-call-wrap,
+.is-call-tab .chat-thread-sub.is-plain,
+.is-call-tab .chat-call-said .chat-call-time
+{
+   display: none;
+}
+
+.chat-call-tab-time
+{
+   display: none;
+   flex: none;
+}
+
+.is-call-tab .chat-call-tab-time
+{
+   display: inline;
+}
+
+.is-call-tab .chat-thread
+{
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+}
+
+.is-call-tab.is-call-chat .chat-thread
+{
+   grid-template-columns: minmax(0, 1fr) clamp(300px, 32%, 400px);
+}
+
+.is-call-tab .chat-thread-head
+{
+   grid-row: 1;
+   grid-column: 1 / -1;
+}
+
+.is-call-tab .chat-call,
+.is-call-tab .chat-call-idle
+{
+   grid-row: 2 / -1;
+   grid-column: 1;
+   min-height: 0;
+   margin: 0;
+   padding: 12px;
+   border: 0;
+   border-radius: 0;
+   background: var(--color-chat-bg-canvas);
+}
+
+.is-call-tab .chat-call .chat-call-videos
+{
+   display: block;
+}
+
+.is-call-tab .chat-call .chat-group-call-tech
+{
+   flex: none;
+   max-height: 30%;
+   overflow-y: auto;
+}
+
+.is-call-tab:not(.is-call-chat) .chat-thread > :not(.chat-thread-head):not(.chat-call):not(.chat-call-idle)
+{
+   display: none;
+}
+
+.is-call-chat .chat-thread > :where(:not(.chat-thread-head):not(.chat-call):not(.chat-call-idle))
+{
+   grid-row: 4;
+   grid-column: 2;
+   min-width: 0;
+   border-left: 1px solid var(--color-chat-border);
+}
+
+.is-call-chat .chat-thread > .chat-announcements
+{
+   grid-row: 2;
+}
+
+.is-call-chat .chat-thread > .chat-pinned-strip
+{
+   grid-row: 3;
+}
+
+.is-call-chat .chat-thread > .chat-held
+{
+   grid-row: 5;
+}
+
+.is-call-chat .chat-thread > .chat-composer
+{
+   grid-row: 6;
+}
+
+.chat-call-idle
+{
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   gap: 16px;
+   text-align: center;
+}
+
+.chat-call-idle[hidden],
+.chat-call-idle-actions[hidden]
+{
+   display: none;
+}
+
+.chat-call-idle p
+{
+   max-width: 40em;
+   margin: 0;
+   color: var(--color-chat-text-strong);
+   font-size: var(--font-size-chat-title);
+}
+
+.chat-call-idle-actions
+{
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: center;
+   gap: 8px;
+}
+
+.chat-call-idle-actions .chat-btn
+{
+   min-width: 110px;
+   height: 36px;
+   padding: 0 16px;
+   font-size: var(--font-size-chat-body);
+}
+
+/* NOTE: Shut, so not offered twice. */
+.is-call-chat #call_tab_chat
+{
+   display: none;
+}
+
+/* NOTE: What has come, on the corner of Chat. */
+.chat-call-chat .chat-call-disc
+{
+   position: relative;
+}
+
+.chat-call-chat .chat-head-badge
+{
+   position: absolute;
+   top: -5px;
+   right: -5px;
+}
+
+.chat-call-chat .chat-head-badge[hidden]
+{
+   display: none;
+}
+
+@media ( max-width: 760px )
+{
+   .is-call-tab.is-call-chat .chat-thread
+   {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto auto minmax(0, 1fr) auto auto;
+   }
+
+   .is-call-chat .chat-thread > .chat-call,
+   .is-call-chat .chat-thread > .chat-call-idle
+   {
+      grid-row: 2;
+   }
+
+   .is-call-chat .chat-thread > :where(:not(.chat-thread-head):not(.chat-call):not(.chat-call-idle))
+   {
+      grid-row: 5;
+      grid-column: 1;
+      border-left: 0;
+   }
+
+   .is-call-chat .chat-thread > .chat-messages
+   {
+      border-top: 1px solid var(--color-chat-border);
+   }
+
+   .is-call-chat .chat-thread > .chat-announcements
+   {
+      grid-row: 3;
+   }
+
+   .is-call-chat .chat-thread > .chat-pinned-strip
+   {
+      grid-row: 4;
+   }
+
+   .is-call-chat .chat-thread > .chat-held
+   {
+      grid-row: 6;
+   }
+
+   .is-call-chat .chat-thread > .chat-composer
+   {
+      grid-row: 7;
    }
 }

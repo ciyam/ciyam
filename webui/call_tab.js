@@ -12,6 +12,8 @@
 // While the call goes on its tab leaves a mark every 2 seconds: the other pages show it on the app rail, with a way to it, and the
 // chat in another tab doesn't ring or begin a second one.
 //
+// What that tab looks like - the call alone, the chat a button away - is "chat_call_tab.js".
+//
 // Used by every app's page. Needs "chat_parse.js", "notify.js" ("notify_is_mobile( )"), "signin.js" ("signin_desktop_app( )") and
 // "apps.js" ("apps_address( )"); the chat's own part of it is in "chat_call.js" ("call_tab_begin( )").
 
@@ -96,6 +98,9 @@ function call_tab_open( key, text, room )
       if( tab && ( typeof tab.unsent_work === "function" ) && ( tab.unsent_work( ) !== "" ) )
       {
          tab.name = c_tab_chat;
+
+         if( typeof tab.call_tab_layout === "function" )
+            tab.call_tab_layout( );
 
          tab = window.open( "", c_tab_call );
       }

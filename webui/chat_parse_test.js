@@ -474,6 +474,9 @@ check( "one past the highest unique",
 check( "padded to 13 digits",
  cp.next_start_point( [ { unique: "0000000000001" } ] ), "0000000000002" );
 check( "empty when nothing seen", cp.next_start_point( [ ] ), "" );
+check( "looking again starts from the last seen", cp.peek_start_point( "1757520000124" ), "1757520000123" );
+check( "- zero padded", cp.peek_start_point( "0000000000002" ), "0000000000001" );
+check( "- and from the start with nothing seen", cp.peek_start_point( "" ), "" );
 
 heading( "room ordering" );
 
@@ -1574,6 +1577,18 @@ check( "an answer for the call's own tab says so, any other not", JSON.stringify
  JSON.stringify( [ { room: "0000004", username: "maya", own_tab: true }, { room: "0000004", username: "maya" } ] ) );
 check( "where a call opens - its own tab unless chosen otherwise", [ cp.call_in_choice( null ), cp.call_in_choice( "tab" ), cp.call_in_choice( "here" ),
  cp.call_in_choice( "window" ) ], [ "tab", "tab", "here", "tab" ] );
+check( "the call's own tab titled by who it is with, or its room", [ cp.call_page_title( "Maya", false ), cp.call_page_title( "Plans", true ),
+ cp.call_page_title( "", false ) ], [ "Call with Maya", "Call in Plans", "CIYAM Call" ] );
+check( "a whole read made one that leaves the room unread, any other left", [ cp.unread_options( "from=0" ), cp.unread_options( "from=@0" ),
+ cp.unread_options( "from=@1765000000123" ), cp.unread_options( "" ) ], [ "from=1", "from=@1", "from=@1765000000123", "" ] );
+
+const since_rows = [ [ "1765000000001", false, true ], [ "1765000000002", false, true ], [ "1765000000003", false, false ], [ "1765000000004", false, true ] ]
+ .map( row => ( { unique: row[ 0 ], own: row[ 1 ], shown: row[ 2 ] } ) );
+
+check( "messages since one seen - others' alone, not those not shown", [ cp.messages_since( since_rows, "" ), cp.messages_since( since_rows, "1765000000001" ),
+ cp.messages_since( since_rows, "1765000000004" ), cp.messages_since( [ ], "" ) ], [ 3, 2, 0, 0 ] );
+check( "- and only those after this person's own last", cp.messages_since( since_rows.concat( [ { unique: "1765000000005", own: true, shown: true },
+ { unique: "1765000000006", own: false, shown: true } ] ), "1765000000001" ), 1 );
 check( "a call to be made in its own tab - taken as noted, not too late nor from anything else", JSON.stringify( [
  cp.call_start_take( cp.call_start_note( { room: "0000004", video: true, p2p: true }, "maya", 1000 ), 31000 ),
  cp.call_start_take( cp.call_start_note( { room: "0000005", group: true, join: true }, "maya", 1000 ), 1000 ),

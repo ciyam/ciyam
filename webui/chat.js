@@ -148,6 +148,8 @@ function chat( )
 
    call_tab_open_for( );
 
+   call_tab_layout( );
+
    window.addEventListener( "storage", function( event )
    {
       if( event.key === c_answer_key )
@@ -441,7 +443,8 @@ function enter_chat( )
    document.getElementById( "console_session" ).textContent = "inherits chat session " + ciyam.sessid;
 
    // NOTE: On a phone the chat opens on its rooms (2026-12-04), as every messaging app does - a room is opened from them.
-   chat_list_mode( apps_is_phone( ) );
+   // Not a call's own tab in a narrow window - it has no rooms to show.
+   chat_list_mode( apps_is_phone( ) && !call_tab_is_own( ) );
 
    begin_first_load( );
 
@@ -1410,7 +1413,10 @@ function update_drawer_toggles( )
 
    var waiting = badge_text( count );
 
-   document.title = page_title( c_chat_title, count );
+   if( call_tab_is_own( ) )
+      call_tab_title_show( );
+   else
+      document.title = page_title( c_chat_title, count );
 
    // NOTE: And on the app rail's Chat, and the phone's bar (2026-12-04).
    document.querySelectorAll( "[data-badge='chat']" ).forEach( function( item )
@@ -2290,7 +2296,7 @@ function set_text( node, text )
 // a room not yet joined without the token, and the node said "Unknown room ... (or not joined)"). The error still goes on to be seen.
 function select_room( room, token )
 {
-   if( room === "" )
+   if( ( room === "" ) || call_tab_room_away( room ) )
       return;
 
    // NOTE: As the entrance has them now - reading the room takes them off its count ("look_for_expired( )").
@@ -2303,7 +2309,7 @@ function select_room( room, token )
    }
    finally
    {
-      g_expired_due = ( g_room === room ) ? unread : 0;
+      g_expired_due = ( ( g_room === room ) && !call_tab_chat_closed( ) ) ? unread : 0;
       g_expired_due_at = g_rooms_read_at;
 
       // NOTE: A token is only supplied when joining from an invitation. It goes
@@ -2598,6 +2604,17 @@ function do_keys_offer_later( )
 // NOTE: The badge clicked - the details, where a phone has them out of sight brought in, with its row shown.
 function do_show_encryption( )
 {
+   // NOTE: A call's own tab has no details to open - said instead.
+   if( call_tab_is_own( ) )
+   {
+      var badge = chat_encryption_badge( );
+
+      if( badge !== null )
+         tell_dialog( { title: badge.label, text: badge.detail } );
+
+      return;
+   }
+
    var toggle = document.getElementById( "details_toggle" );
 
    if( ( toggle.offsetParent !== null ) && ( toggle.getAttribute( "aria-expanded" ) !== "true" ) )
@@ -4233,6 +4250,11 @@ function load_messages( options, replace, again )
 
    // NOTE: "extra=ENTIRE" puts each member's read point on the member line - the read markers - and the room key id they hold
    // ("chat_key_ids_read( )", 2026-11-11); "extra=ENHANCED" is that with their display names (2026-12-21).
+   //
+   // NOTE: In a call's own tab with its conversation closed, not marked read ("chat_call_tab.js").
+   if( call_tab_chat_closed( ) )
+      options = unread_options( options );
+
    var asked = ( options ? options + ";" : "" ) + "extra=ENHANCED";
 
    return serialised( function( )
@@ -4449,7 +4471,11 @@ function on_messages_response( response, asked_for, replace, again, posted )
       restore_list_anchor( document.getElementById( "message_list" ), anchor );
 
       if( replace )
+      {
          look_for_expired( result.messages );
+
+         call_tab_chat_note( false );
+      }
    }
 }
 
@@ -10062,6 +10088,14 @@ async function poll_once( )
 
    if( poll_ended( ) )
       return;
+
+   // NOTE: A call's own tab with its conversation closed - what is new alone, left unread ("chat_call_tab.js").
+   if( ( g_room !== "" ) && call_tab_chat_closed( ) )
+   {
+      await call_tab_chat_look( );
+
+      return;
+   }
 
    if( g_room !== "" )
    {

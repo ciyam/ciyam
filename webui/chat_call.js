@@ -916,12 +916,19 @@ function call_faces_draw( going )
        || ( document.getElementById( "call_camera" ).getAttribute( "aria-pressed" ) === "true" ) );
    }
 
+   // NOTE: In the call's own tab, the other shown from the first, until there is a picture of theirs ("chat_call_tab.js").
+   if( ( call !== null ) && call_tab_is_own( ) && !document.getElementById( "call_remote" ).srcObject )
+      theirs_off = true;
+
    var videos = document.querySelector( "#call_panel .chat-call-videos" );
    var their_face = document.getElementById( "call_their_face" );
    var my_face = document.getElementById( "call_my_face" );
 
    videos.classList.toggle( "is-their-off", theirs_off );
-   videos.classList.toggle( "is-mine-off", mine_off );
+   // NOTE: Nor an empty box for this person's own before there is one - a voice call's has only sound.
+   var mine = document.getElementById( "call_local" ).srcObject;
+
+   videos.classList.toggle( "is-mine-off", mine_off || ( !going && ( !mine || ( mine.getVideoTracks( ).length === 0 ) ) ) );
 
    their_face.hidden = !theirs_off;
    my_face.hidden = !mine_off;
@@ -933,7 +940,7 @@ function call_faces_draw( going )
    {
       call_avatar_fill( document.getElementById( "call_their_avatar" ), call.other );
 
-      document.getElementById( "call_their_name" ).textContent = call.other;
+      document.getElementById( "call_their_name" ).textContent = call_who( call.other );
    }
 
    if( mine_off )
@@ -965,21 +972,21 @@ async function do_start_call( how )
 
    if( !call_possible_here( ) )
    {
-      show_alert( "Calls are only in an encrypted direct message - exchange contact codes with them first.", "is-error" );
+      call_say( "Calls are only in an encrypted direct message - exchange contact codes with them first.", "is-error" );
 
       return;
    }
 
    if( !window.RTCPeerConnection || !window.CompressionStream )
    {
-      show_alert( "This browser can't make calls.", "is-error" );
+      call_say( "This browser can't make calls.", "is-error" );
 
       return;
    }
 
    if( !navigator.mediaDevices )
    {
-      show_alert( "This page can't make calls - the camera and microphone need the node over HTTPS (or localhost).", "is-error" );
+      call_say( "This page can't make calls - the camera and microphone need the node over HTTPS (or localhost).", "is-error" );
 
       return;
    }
@@ -1960,7 +1967,9 @@ function call_end_local( said )
    call_reset_controls( );
 
    if( said )
-      show_alert( said, "is-info" );
+      call_say( said );
+
+   call_tab_show( );
 
    if( call !== null )
       call_tab_ended( said, call.started !== 0 );
@@ -2053,7 +2062,9 @@ function call_tab_begin( )
       g_call_tab_for_call = false;
 
       if( too_late && ( asked.username === ciyam.username ) )
-         show_alert( ( asked.begin === null ) ? "That call has ended." : "The call wasn't started - try again.", "is-info" );
+         call_say( ( asked.begin === null ) ? "That call has ended." : "The call wasn't started - try again." );
+
+      call_tab_show( );
 
       return;
    }
@@ -2095,20 +2106,20 @@ function call_tab_begin( )
             g_call_answer = null;
             g_call_tab_for_call = false;
 
-            show_alert( "That call has ended.", "is-info" );
+            call_say( "That call has ended." );
          }
       }
       else if( !call_tab_ready( asked.begin ) )
       {
          g_call_tab_for_call = false;
 
-         show_alert( "The call couldn't be " + ( asked.begin.join ? "joined" : "started" ) + " - try again.", "is-info" );
+         call_say( "The call couldn't be " + ( asked.begin.join ? "joined" : "started" ) + " - try again." );
       }
       else if( asked.begin.join && !g_group_calls.hasOwnProperty( asked.room ) )
       {
          g_call_tab_for_call = false;
 
-         show_alert( "That call has ended.", "is-info" );
+         call_say( "That call has ended." );
       }
       else if( asked.begin.group )
          do_group_call( { video: asked.begin.video } );
@@ -2143,8 +2154,13 @@ function call_tab_ended( said, connected )
    {
       await g_call_tab_saying;
 
-      if( ( g_call === null ) && ( g_group_call === null ) && ( g_call_tab_asked === null ) && ( unsent_work( ) === "" ) )
+      if( ( g_call !== null ) || ( g_group_call !== null ) || ( g_call_tab_asked !== null ) )
+         return;
+
+      if( unsent_work( ) === "" )
          window.close( );
+      else if( call_tab_chat_closed( ) )
+         do_call_tab_chat( );
    }, said ? c_call_tab_close_said_ms : c_call_tab_close_ms );
 }
 
@@ -2834,6 +2850,8 @@ function call_show( status )
 
    call_ring_card( );
    group_call_invite_check( );
+
+   call_tab_show( );
 }
 
 // NOTE: A call ringing here where its panel can't be seen - on a phone with the rooms as the page, the panel being the room's (2026-12-19:
@@ -2891,6 +2909,8 @@ function call_show_time( )
       return;
 
    document.getElementById( "call_time" ).textContent = call_elapsed_text( ( Date.now( ) - g_call.started ) / 1000 );
+
+   call_tab_time_show( );
 
    call_devices_tick( );
 }

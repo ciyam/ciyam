@@ -107,6 +107,8 @@ function group_call_show_button( )
    button.setAttribute( "aria-label", title );
 
    group_call_show_open( );
+
+   call_tab_show( );
 }
 
 // NOTE: Asked of the node when not known, or known for longer than "c_group_call_setting_seconds" - in the background, the button
@@ -512,7 +514,7 @@ async function do_group_call( how )
       return;
 
    var call = { room: room, id: ( going !== null ) ? going.id : call_new_id( ), lk: null, worker: null, connected: false, started: 0, timer: null,
-    others: 0, url: "", connecting: false, encrypted: { }, undecrypted: { }, pinned: "", speaking: "", speaking_at: 0, speaking_timer: null, focus: "" };
+    video: video, others: 0, url: "", connecting: false, encrypted: { }, undecrypted: { }, pinned: "", speaking: "", speaking_at: 0, speaking_timer: null, focus: "" };
 
    g_group_call = call;
 
@@ -821,7 +823,11 @@ function group_call_end_local( said )
    document.getElementById( "group_call_panel" ).dataset.room = ( call !== null ) ? call.room : "";
 
    call_button_word( document.getElementById( "group_call_leave" ), said ? "Close" : "Leave" );
-   document.getElementById( "group_call_panel" ).hidden = !said;
+   document.getElementById( "group_call_panel" ).hidden = !said || call_tab_is_own( );
+
+   // NOTE: In the call's own tab, in place of the call.
+   if( said && call_tab_is_own( ) )
+      call_say( said );
 
    group_call_controls( );
    group_call_show_open( );
@@ -1258,6 +1264,8 @@ function group_call_show_time( )
       return;
 
    document.getElementById( "group_call_time" ).textContent = call_elapsed_text( ( Date.now( ) - g_group_call.started ) / 1000 );
+
+   call_tab_time_show( );
 
    group_call_facts_draw( );
 
