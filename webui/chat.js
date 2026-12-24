@@ -244,6 +244,8 @@ function chat( )
 
    window.addEventListener( "resize", resize_composer );
 
+   list_keep_end( );
+
    watch_drawer_widths( );
 
    // NOTE: Widened past a phone's width on the rooms (2026-12-04) - the page again, a room opened as at a computer's width.
@@ -2412,6 +2414,10 @@ function draw_room( room )
 
    document.getElementById( "message_list" ).textContent = "";
 
+   // NOTE: Opened at its last message, wherever the last room was left ("list_keep_end( )").
+   g_list_at_end = true;
+   g_list_top = 0;
+
    render_held( );
 
    render_rooms( true );
@@ -4477,6 +4483,66 @@ function on_messages_response( response, asked_for, replace, again, posted )
          call_tab_chat_note( false );
       }
    }
+}
+
+// NOTE: Whether the list is being read at its end, and where it was last scrolled to, how tall what is in it was ("list_keep_end( )").
+var g_list_at_end = true;
+var g_list_top = 0;
+var g_list_tall = 0;
+
+// NOTE: A list at its last message stays there as what is in it, or its own box, changes size (2026-12-24: a room opened again was left in
+// the middle, as its pictures came in and its encrypted messages were opened after it had gone to the end). Until scrolled up - lower than it
+// was with what is in it as tall as it was, as a picture's box shrinks for a moment as the picture is put in it.
+function list_keep_end( )
+{
+   var list = document.getElementById( "message_list" );
+
+   var noted = function( )
+   {
+      g_list_top = list.scrollTop;
+      g_list_tall = list.scrollHeight;
+   };
+
+   list.addEventListener( "scroll", function( )
+   {
+      if( list.scrollTop + list.clientHeight >= list.scrollHeight - 40 )
+         g_list_at_end = true;
+      else if( ( list.scrollTop < g_list_top - 1 ) && ( list.scrollHeight === g_list_tall ) )
+         g_list_at_end = false;
+
+      noted( );
+   }, { passive: true } );
+
+   if( typeof ResizeObserver !== "function" )
+      return;
+
+   var sizes = new ResizeObserver( function( )
+   {
+      if( g_list_at_end )
+         list.scrollTop = list.scrollHeight;
+
+      noted( );
+   } );
+
+   sizes.observe( list );
+
+   new MutationObserver( function( changes )
+   {
+      changes.forEach( function( change )
+      {
+         change.removedNodes.forEach( function( node )
+         {
+            if( ( node.nodeType === 1 ) && ( node.parentNode !== list ) )
+               sizes.unobserve( node );
+         } );
+
+         change.addedNodes.forEach( function( node )
+         {
+            if( ( node.nodeType === 1 ) && ( node.parentNode === list ) )
+               sizes.observe( node );
+         } );
+      } );
+   } ).observe( list, { childList: true } );
 }
 
 // NOTE: Where the reader is in the list - the first row in view and how far down it starts - so a room read whole again
