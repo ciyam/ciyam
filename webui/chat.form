@@ -285,7 +285,7 @@ http://www.opensource.org/licenses/mit-license.php.
                      </svg>
                      You're muted
                   </span>
-                  <button type="button" class="chat-call-link" id="call_open" onclick="do_call_box_back( )" hidden>Back to the call</button>
+                  <button type="button" class="chat-call-link" id="call_open" onclick="do_call_box_back( 'call_panel' )" hidden>Back to the call</button>
                </span>
                <span class="chat-call-actions">
                   <button type="button" class="chat-call-btn is-end" id="call_decline" onclick="do_decline_call( )">
@@ -447,7 +447,7 @@ http://www.opensource.org/licenses/mit-license.php.
                      </svg>
                      You're muted
                   </span>
-                  <button type="button" class="chat-call-link" id="group_call_open" onclick="do_call_box_back( )" hidden>Back to the call</button>
+                  <button type="button" class="chat-call-link" id="group_call_open" onclick="do_call_box_back( 'group_call_panel' )" hidden>Back to the call</button>
                   <!-- NOTE: For a browser that won't play the call by itself (2026-12-06, "do_play_group_call( )"). -->
                   <button type="button" class="chat-call-btn is-play" id="group_call_play" onclick="do_play_group_call( )" hidden></button>
                </span>

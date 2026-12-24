@@ -663,11 +663,15 @@ function chat_in_front( )
    return ( document.visibilityState === "visible" ) && document.hasFocus( );
 }
 
-// NOTE: A click brings the chat forward on the room, or on the invitation ("notify_send( )" in "notify.js").
+// NOTE: A click brings the chat forward on the room, or on the invitation ("notify_send( )" in "notify.js") - out from under another app
+// open over it, unless this person stays there for what isn't saved.
 function send_notification( note, silent )
 {
-   notify_send( note, silent, function( )
+   notify_send( note, silent, async function( )
    {
+      if( !await call_over_leave( note.invite ? "" : c_room_hash_prefix + note.room ) )
+         return;
+
       if( note.invite )
          select_invitation( note.room );
       else if( note.room !== g_room )

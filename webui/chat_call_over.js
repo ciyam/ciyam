@@ -153,10 +153,64 @@ function call_over_close( hash )
    window.focus( );
 }
 
+// NOTE: What the app over the chat would lose if it were taken away - "" for nothing, or a page with nothing to say of it.
+function call_over_unsent( )
+{
+   var page = ( g_call_over !== null ) ? g_call_over.frame.contentWindow : null;
+
+   return ( ( page !== null ) && ( typeof page.unsent_work === "function" ) ) ? page.unsent_work( ) : "";
+}
+
+// NOTE: The same, asked first if it would lose work not yet saved in the app over the chat, in that page's own dialog - as its switcher
+// does. False if this person stays there.
+async function call_over_leave( hash )
+{
+   var over = g_call_over;
+
+   if( over === null )
+      return true;
+
+   var page = over.frame.contentWindow;
+   var unsent = call_over_unsent( );
+
+   if( unsent !== "" )
+   {
+      if( over.asking )
+         return false;
+
+      over.asking = true;
+
+      page.focus( );
+
+      var yes = await page.ask_dialog( { title: "Leave for Chat?", text: unsent, yes: "Leave", no: "Stay", focus: "no" } );
+
+      over.asking = false;
+
+      if( yes !== true )
+         return false;
+   }
+
+   // NOTE: It may have gone while it was asked.
+   if( g_call_over === over )
+      call_over_close( hash );
+
+   return true;
+}
+
 window.addEventListener( "popstate", function( event )
 {
-   if( ( event.state === null ) || !event.state.over )
-      call_over_close( "" );
+   if( ( g_call_over === null ) || ( ( event.state !== null ) && event.state.over ) )
+      return;
+
+   // NOTE: The browser has gone back already - forward again, to be asked there.
+   if( call_over_unsent( ) !== "" )
+   {
+      history.pushState( { over: true }, "", window.location.href );
+
+      call_over_follow( );
+   }
+
+   call_over_leave( "" );
 } );
 
 // ---- The box
@@ -267,12 +321,13 @@ function call_box_install( )
          call_box_place( panel );
       } );
 
-      [ "pointerup", "pointercancel" ].forEach( function( kind )
+      // NOTE: "lostpointercapture" for a call that ends while its box is being moved.
+      [ "pointerup", "pointercancel", "lostpointercapture" ].forEach( function( kind )
       {
          panel.addEventListener( kind, function( )
          {
             // NOTE: As it was kept inside the window, not as far as the pointer went.
-            if( moved )
+            if( ( pull !== null ) && moved && !panel.hidden )
                g_call_box_at = { left: panel.offsetLeft, top: panel.offsetTop };
 
             pull = null;
@@ -296,7 +351,7 @@ function call_box_install( )
       panel.addEventListener( "dblclick", function( event )
       {
          if( movable( event ) )
-            do_call_box_back( );
+            do_call_box_back( id );
       } );
    } );
 
@@ -306,16 +361,16 @@ function call_box_install( )
    } );
 }
 
-// NOTE: The box's "Back to the call" - its room, from wherever this person is.
-function do_call_box_back( )
+// NOTE: The box's "Back to the call" - its room, from wherever this person is. By its panel, as another call may ring during one.
+function do_call_box_back( id )
 {
-   var call = ( g_call !== null ) ? g_call : g_group_call;
+   var call = ( id === "call_panel" ) ? g_call : g_group_call;
 
    if( call === null )
       return;
 
    if( g_call_over !== null )
-      call_over_close( c_room_hash_prefix + call.room );
+      call_over_leave( c_room_hash_prefix + call.room );
    else if( call.room !== g_room )
       select_room( call.room, "" );
 }
