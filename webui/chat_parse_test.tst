@@ -760,7 +760,7 @@ ok   no room open, no room asked for
 ok   the room asked for
 ok   a call answered from another page - its room and who
 ok   an answer for the call's own tab says so, any other not
-ok   where a call opens - its own tab unless chosen otherwise
+ok   where a call opens - in the page unless chosen otherwise
 ok   the call's own tab titled by who it is with, or its room
 ok   a whole read made one that leaves the room unread, any other left
 ok   messages since one seen - others' alone, not those not shown

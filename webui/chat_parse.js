@@ -4521,15 +4521,17 @@ function answer_take( text, now )
    return answer;
 }
 
-// NOTE: Where a call opens, kept for the device (2026-12-24, "call_tab.js") - its own tab where none is chosen.
+// NOTE: Where a call opens, kept for the device (2026-12-24) - in the page where none is chosen, a box over it elsewhere
+// ("chat_call_over.js"), or its own tab ("call_tab.js").
 const c_call_in_key = "cws.call_in";
 const c_call_in_tab = "tab";
+const c_call_in_here = "here";
 
-const c_call_in_choices = [ c_call_in_tab, "here" ];
+const c_call_in_choices = [ c_call_in_tab, c_call_in_here ];
 
 function call_in_choice( kept )
 {
-   return ( c_call_in_choices.indexOf( kept ) >= 0 ) ? kept : c_call_in_tab;
+   return ( c_call_in_choices.indexOf( kept ) >= 0 ) ? kept : c_call_in_here;
 }
 
 // NOTE: The call's own tab's title (2026-12-24) - "who" a person, or a room for a group call; "" with no call.

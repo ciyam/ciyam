@@ -197,22 +197,7 @@ function call_show_button( )
       call_relay_check( );
    }
 
-   call_show_open( );
-}
-
-// NOTE: The call's conversation offered to open, from anywhere else.
-function call_show_open( )
-{
-   var open = document.getElementById( "call_open" );
-
-   if( open !== null )
-      open.hidden = ( g_call === null ) || ( g_call.room === g_room );
-}
-
-function do_open_call_room( )
-{
-   if( ( g_call !== null ) && ( g_call.room !== g_room ) )
-      select_room( g_call.room, "" );
+   call_box_show( );
 }
 
 // ---- The call menu (2026-12-09)
@@ -1900,7 +1885,7 @@ function call_end_local( said )
 
    call_ring_sound( false );
 
-   call_show_open( );
+   call_box_show( );
    group_call_show_button( );
 
    render_rooms( false );
@@ -1962,6 +1947,8 @@ function call_end_local( said )
       call_leave_full_screen( );
 
    document.getElementById( "call_panel" ).hidden = true;
+
+   call_box_show( );
 
    // NOTE: The next call starts with its microphone and camera on - so do the buttons (found by review: a caller's stayed "Unmute").
    call_reset_controls( );
@@ -2213,6 +2200,8 @@ function call_sign_out( )
 {
    if( g_call !== null )
       call_end_local( "" );
+
+   call_over_drop( );
 
    // NOTE: Nor is what this tab was opened for done at a later sign in.
    g_call_tab_asked = null;
@@ -2822,7 +2811,8 @@ function call_show( status )
 
    document.getElementById( "call_status" ).textContent = status;
 
-   call_show_open( );
+   call_box_show( );
+
    document.getElementById( "call_accept" ).hidden = ( state !== "ringing" );
    document.getElementById( "call_accept_how" ).hidden = ( state !== "ringing" ) || !call_tab_possible( ) || ( g_group_call !== null );
    document.getElementById( "call_decline" ).hidden = ( state !== "ringing" );

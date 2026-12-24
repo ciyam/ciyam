@@ -1575,8 +1575,8 @@ check( "a call answered from another page - its room and who", JSON.stringify( [
 check( "an answer for the call's own tab says so, any other not", JSON.stringify( [ cp.answer_take( cp.answer_note( "0000004", "maya", 1000, true ), 1000 ),
  cp.answer_take( cp.answer_note( "0000004", "maya", 1000, false ), 1000 ) ] ),
  JSON.stringify( [ { room: "0000004", username: "maya", own_tab: true }, { room: "0000004", username: "maya" } ] ) );
-check( "where a call opens - its own tab unless chosen otherwise", [ cp.call_in_choice( null ), cp.call_in_choice( "tab" ), cp.call_in_choice( "here" ),
- cp.call_in_choice( "window" ) ], [ "tab", "tab", "here", "tab" ] );
+check( "where a call opens - in the page unless chosen otherwise", [ cp.call_in_choice( null ), cp.call_in_choice( "tab" ), cp.call_in_choice( "here" ),
+ cp.call_in_choice( "window" ) ], [ "here", "tab", "here", "here" ] );
 check( "the call's own tab titled by who it is with, or its room", [ cp.call_page_title( "Maya", false ), cp.call_page_title( "Plans", true ),
  cp.call_page_title( "", false ) ], [ "Call with Maya", "Call in Plans", "CIYAM Call" ] );
 check( "a whole read made one that leaves the room unread, any other left", [ cp.unread_options( "from=0" ), cp.unread_options( "from=@0" ),

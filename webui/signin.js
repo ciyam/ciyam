@@ -115,7 +115,13 @@ function signin_logo( motion )
 // every app loads this.
 function signin_desktop_app( )
 {
-   return ( ( typeof window.ciyam_app === "object" ) && ( window.ciyam_app !== null ) ) ? window.ciyam_app : null;
+   if( ( typeof window.ciyam_app === "object" ) && ( window.ciyam_app !== null ) )
+      return window.ciyam_app;
+
+   // NOTE: The app is there for a window's own page alone - an app over the chat asks through it.
+   var under = ( typeof apps_under === "function" ) ? apps_under( ) : null;
+
+   return ( under !== null ) ? under.signin_desktop_app( ) : null;
 }
 
 function signin_build( host, options )

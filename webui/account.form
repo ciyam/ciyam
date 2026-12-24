@@ -1035,14 +1035,14 @@ http://www.opensource.org/licenses/mit-license.php.
                   <div class="account-card account-form" id="mine_call_in">
                      <div>
                         <h2>Open calls in</h2>
-                        <p class="account-lede" id="mine_call_in_lede"></p>
+                        <p class="account-lede">Either way, a call goes on while you use Home or My account.</p>
                      </div>
 
                      <div class="account-theme-choices" role="radiogroup" aria-label="Open calls in">
+                        <label class="account-check"><input type="radio" name="mine_call_in" value="here"
+                         onchange="do_mine_call_in( this.value )"> <span>The chat, and a small box on other pages</span></label>
                         <label class="account-check"><input type="radio" name="mine_call_in" value="tab"
                          onchange="do_mine_call_in( this.value )"> <span id="mine_call_in_tab"></span></label>
-                        <label class="account-check"><input type="radio" name="mine_call_in" value="here"
-                         onchange="do_mine_call_in( this.value )"> <span id="mine_call_in_here"></span></label>
                      </div>
                   </div>
 

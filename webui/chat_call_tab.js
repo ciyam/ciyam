@@ -178,8 +178,8 @@ function call_tab_chat_count( )
    } );
 }
 
-// NOTE: The poll's read while the conversation is closed - what is new alone, and not marked read ("extra=PEEK"), so nobody is told it was
-// seen and it still waits for this person elsewhere.
+// NOTE: The poll's read while the conversation is closed, or under another app ("chat_unseen( )") - what is new alone, and not marked read
+// ("extra=PEEK"), so nobody is told it was seen and it still waits for this person elsewhere.
 async function call_tab_chat_look( )
 {
    var asked_for = g_room;
@@ -197,7 +197,7 @@ async function call_tab_chat_look( )
 
    await reading;
 
-   if( ( response === null ) || is_timeout_response( response ) || poll_ended( ) || ( asked_for !== g_room ) || !call_tab_chat_closed( ) )
+   if( ( response === null ) || is_timeout_response( response ) || poll_ended( ) || ( asked_for !== g_room ) || !chat_unseen( ) )
       return;
 
    var result = parse_fetch_response( response );

@@ -615,20 +615,31 @@ function apps_switch_to( app, hash )
    open_app_tab( app.tab, apps_address( app, hash ), ciyam.sessid );
 }
 
+// NOTE: The chat's page under this one, or null - this an app opened over it during a call (2026-12-24, "chat_call_over.js").
+const c_apps_over_id = "apps_over";
+
+function apps_under( )
+{
+   try
+   {
+      return ( ( window.frameElement !== null ) && ( window.frameElement.id === c_apps_over_id ) ) ? window.parent : null;
+   }
+   catch( e )
+   {
+      return null;
+   }
+}
+
 // NOTE: In this tab - asking first, in the panel, if leaving would lose work not yet sent.
 function apps_go_here( app, hash )
 {
-   // NOTE: A call going here would end with the page (2026-12-07) - the app offered in a new tab instead, the call kept here.
-   if( g_apps_options.in_call && g_apps_options.in_call( ) )
+   // NOTE: A call going here would end with the page (2026-12-07) - the app opened over it instead (2026-12-24: offered in a new tab until
+   // then), nothing here being lost.
+   if( apps_kept_by_call( ) )
    {
       apps_close( );
 
-      ask_dialog( { title: "You're in a call", text: "Leaving the chat would end it. Open " + app.title + " in a new tab and the call carries on"
-       + " here.", yes: "Open in a new tab", no: "Stay" } ).then( function( yes )
-      {
-         if( yes )
-            apps_switch_to( app, hash );
-      } );
+      g_apps_options.over( app, apps_hash( hash ) );
 
       return;
    }
@@ -668,9 +679,28 @@ function apps_go_here( app, hash )
 
 function apps_leave_for( app, hash )
 {
+   var under = apps_under( );
+
+   // NOTE: Over the chat - the chat is there already. After this has returned, as it takes this page away.
+   if( ( under !== null ) && ( app.key === "chat" ) )
+   {
+      under.setTimeout( under.call_over_close, 0, apps_hash( hash ) );
+
+      return;
+   }
+
    signin_keep_session( );
 
-   window.location.href = app.page + apps_hash( hash );
+   // NOTE: The call over - this tab the app's own again, unless the chat has something not sent yet.
+   if( ( under !== null ) && !under.chat_in_call( ) && ( under.unsent_work( ) === "" ) )
+      under.location.href = app.page + apps_hash( hash );
+   else
+      window.location.href = app.page + apps_hash( hash );
+}
+
+function apps_kept_by_call( )
+{
+   return !!g_apps_options.over && !!g_apps_options.in_call && g_apps_options.in_call( );
 }
 
 // NOTE: An app opened from elsewhere on the page - Home's tiles - by the switcher's rules: this tab, unless the event
@@ -682,7 +712,10 @@ function apps_go( key, hash, event )
    if( !app || app.current )
       return;
 
-   if( switch_wants_new_tab( event ) || apps_open_elsewhere( key ) )
+   // NOTE: During a call neither is gone to in another tab, though open there - the call would be left behind.
+   var stays = apps_kept_by_call( ) || ( ( key === "chat" ) && ( apps_under( ) !== null ) );
+
+   if( switch_wants_new_tab( event ) || ( !stays && apps_open_elsewhere( key ) ) )
       apps_switch_to( app, hash );
    else
       apps_go_here( app, hash );
@@ -692,6 +725,16 @@ function apps_go( key, hash, event )
 async function apps_sign_out_everywhere( )
 {
    apps_close( );
+
+   var under = apps_under( );
+
+   // NOTE: Over the chat - that page signs out, ending its call, and takes this one away.
+   if( under !== null )
+   {
+      under.setTimeout( under.apps_sign_out_everywhere, 0 );
+
+      return;
+   }
 
    if( ( g_apps_session_channel !== null ) && ( ciyam.sessid !== "" ) )
       g_apps_session_channel.postMessage( signed_out_message( ciyam.sessid ) );

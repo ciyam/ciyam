@@ -1267,9 +1267,7 @@ function show_mine_call_in( )
    var choice = call_in_get( );
 
    document.getElementById( "mine_call_in" ).hidden = notify_is_mobile( );
-   document.getElementById( "mine_call_in_lede" ).textContent = "In its own " + word + ", a call goes on while you use Home or My account.";
    document.getElementById( "mine_call_in_tab" ).textContent = "Their own " + word;
-   document.getElementById( "mine_call_in_here" ).textContent = "The " + word + " you're in";
 
    document.querySelectorAll( "input[name='mine_call_in']" ).forEach( function( radio ) { radio.checked = ( radio.value === choice ); } );
 }

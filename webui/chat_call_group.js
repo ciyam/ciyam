@@ -106,7 +106,7 @@ function group_call_show_button( )
    button.title = title;
    button.setAttribute( "aria-label", title );
 
-   group_call_show_open( );
+   call_box_show( );
 
    call_tab_show( );
 }
@@ -152,20 +152,6 @@ async function group_call_check_setting( )
       call_menu_p2p_draw( );
       call_ring_say( );
    }
-}
-
-function group_call_show_open( )
-{
-   var open = document.getElementById( "group_call_open" );
-
-   if( open !== null )
-      open.hidden = ( g_group_call === null ) || ( g_group_call.room === g_room );
-}
-
-function do_open_group_call_room( )
-{
-   if( ( g_group_call !== null ) && ( g_group_call.room !== g_room ) )
-      select_room( g_group_call.room, "" );
 }
 
 // ---- Told of a call begun (2026-12-19)
@@ -830,7 +816,7 @@ function group_call_end_local( said )
       call_say( said );
 
    group_call_controls( );
-   group_call_show_open( );
+   call_box_show( );
    group_call_show_button( );
    call_show_button( );
 
@@ -922,7 +908,7 @@ function group_call_show( status )
    document.getElementById( "group_call_status" ).classList.remove( "is-problem" );
    call_button_word( document.getElementById( "group_call_leave" ), "Leave" );
 
-   group_call_show_open( );
+   call_box_show( );
    group_call_controls( );
 
    var fold = document.getElementById( "group_call_tech" );

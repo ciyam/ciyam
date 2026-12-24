@@ -7440,3 +7440,224 @@ button.chat-reaction:hover
       grid-row: 7;
    }
 }
+
+/* ====================================================================
+   A call away from its room (2026-12-24, "chat_call_over.js") - its panel a small box over the page, which can be moved; and another app
+   opened over the chat during one, in a frame that fills the tab.
+   ==================================================================== */
+.chat-over-frame
+{
+   position: fixed;
+   inset: 0;
+   z-index: 62;
+   width: 100%;
+   height: 100%;
+   border: 0;
+   background: var(--color-chat-bg);
+}
+
+/* NOTE: The chat under it out of sight and out of the keyboard's way - but for the call, what is said of it, and a card that one rings. */
+.is-app-over .chat-app,
+.is-app-over .chat-app.is-list .chat-rail,
+.is-app-over .chat-app .chat-presence
+{
+   visibility: hidden;
+}
+
+.is-app-over .chat-call.is-box,
+.is-app-over .chat-call-invite,
+.is-app-over .chat-alert
+{
+   visibility: visible;
+}
+
+.is-app-over .chat-alert
+{
+   position: fixed;
+   top: max(16px, env(safe-area-inset-top, 0px));
+   left: 50%;
+   z-index: 66;
+   width: max-content;
+   max-width: min(560px, calc(100vw - 32px));
+   border: 1px solid var(--color-chat-border-strong);
+   border-radius: var(--radius-sm);
+   box-shadow: var(--shadow-chat-overlay);
+   transform: translateX(-50%);
+}
+
+.is-app-over .chat-alert[hidden]
+{
+   display: none;
+}
+
+/* NOTE: Clear of the box to write in, which is along the bottom. */
+.chat-call.is-box
+{
+   position: fixed;
+   right: max(16px, env(safe-area-inset-right, 0px));
+   bottom: 96px;
+   z-index: 64;
+   box-sizing: border-box;
+   gap: 6px;
+   width: 320px;
+   max-width: calc(100vw - 16px);
+   margin: 0;
+   box-shadow: var(--shadow-chat-overlay);
+   cursor: grab;
+   touch-action: none;
+   user-select: none;
+   -webkit-user-select: none;
+}
+
+.chat-call.is-box.is-moving
+{
+   cursor: grabbing;
+}
+
+.chat-call.is-box[hidden]
+{
+   display: none;
+}
+
+/* NOTE: One ringing - where a card that one rings is. */
+.chat-call.is-box-ringing
+{
+   top: max(16px, env(safe-area-inset-top, 0px));
+   bottom: auto;
+   border-color: var(--color-chat-online);
+   cursor: auto;
+}
+
+.chat-call.is-box .chat-call-videos
+{
+   overflow: hidden;
+   aspect-ratio: 16 / 9;
+   border-radius: var(--radius-sm);
+}
+
+.chat-call.is-box .chat-call-remote
+{
+   height: 100%;
+   max-height: none;
+   object-fit: contain;
+}
+
+.chat-call.is-box .chat-group-call-tiles,
+.chat-call.is-box .chat-group-call-tiles[data-layout="speaker"]
+{
+   width: 100%;
+}
+
+/* NOTE: The one speaking alone, and no more than four side by side - the rest are too small to tell apart. */
+.chat-call.is-box .chat-group-call-tiles[data-layout="speaker"] > .chat-group-call-tile:not(.is-focus):not(.is-corner),
+.chat-call.is-box .chat-group-call-tiles:not([data-layout="speaker"]) > .chat-group-call-tile:nth-child(n + 5):not(.is-corner)
+{
+   display: none;
+}
+
+.chat-call.is-box .chat-group-call-tile[role="button"]
+{
+   cursor: inherit;
+}
+
+.chat-call.is-box .chat-call-bar
+{
+   display: flex;
+   flex-direction: column;
+   align-items: stretch;
+   gap: 8px;
+}
+
+.chat-call.is-box .chat-call-bar::after,
+.chat-call.is-box .chat-call-corner,
+.chat-call.is-box .chat-call-devices,
+.chat-call.is-box .chat-group-call-tech,
+.chat-call.is-box #call_more,
+.chat-call.is-box #call_share,
+.chat-call.is-box #group_call_more,
+.chat-call.is-box #group_call_share
+{
+   display: none;
+}
+
+.chat-call.is-box .chat-call-said
+{
+   flex-flow: row wrap;
+   align-items: baseline;
+   justify-content: space-between;
+   gap: 2px 8px;
+   text-align: left;
+}
+
+.chat-call.is-box .chat-call-status
+{
+   overflow-wrap: anywhere;
+   font-size: var(--font-size-chat-small);
+}
+
+.chat-call.is-box .chat-call-bar .chat-call-actions
+{
+   justify-content: center;
+   gap: 10px;
+}
+
+.chat-call.is-box .chat-call-pair
+{
+   padding-bottom: 0;
+}
+
+.chat-call.is-box .chat-call-disc
+{
+   min-width: 40px;
+   height: 36px;
+   padding: 0 12px;
+   border-radius: var(--radius-pill);
+}
+
+.chat-call.is-box .chat-call-word
+{
+   position: absolute;
+   width: 1px;
+   height: 1px;
+   margin: -1px;
+   overflow: hidden;
+   clip: rect(0 0 0 0);
+}
+
+/* NOTE: Accept and Decline keep their words. */
+.chat-call.is-box-ringing .chat-call-word
+{
+   position: static;
+   width: auto;
+   height: auto;
+   margin: 0;
+   clip: auto;
+}
+
+@media ( max-width: 760px )
+{
+   .chat-call.is-box
+   {
+      width: 220px;
+      bottom: 80px;
+   }
+
+   .chat-call.is-box-ringing
+   {
+      left: 12px;
+      right: 12px;
+      bottom: auto;
+      width: auto;
+   }
+
+   /* NOTE: On the rooms, which are the page - the room's part of it there for the box alone. */
+   .chat-app.is-list.has-call-box .chat-thread
+   {
+      display: contents;
+   }
+
+   .chat-app.is-list.has-call-box .chat-thread > :not(.is-box)
+   {
+      display: none;
+   }
+}

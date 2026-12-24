@@ -212,7 +212,8 @@ function chat( )
          set_error( "signin_error", "You signed out in another tab." );
       },
       unsent: unsent_work,
-      in_call: chat_in_call
+      in_call: chat_in_call,
+      over: call_over_open
    } );
 
    // NOTE: The other apps' pages tell of new messages from here on ("notify.js").
@@ -245,6 +246,8 @@ function chat( )
    window.addEventListener( "resize", resize_composer );
 
    list_keep_end( );
+
+   call_box_install( );
 
    watch_drawer_widths( );
 
@@ -680,7 +683,7 @@ function notify_rooms( )
 
    // NOTE: Only the rooms the person is shown - not the Admin room for anyone else, whose count moves with a pin (found testing).
    var due = notifications_due( g_notify_seen, visible_rooms( g_rooms, ciyam.is_admin ), g_invitations, g_room,
-    ciyam.username, g_invitations_known, document.hidden, g_displays );
+    ciyam.username, g_invitations_known, document.hidden || ( g_call_over !== null ), g_displays );
 
    g_notify_seen = due.seen;
 
@@ -1417,7 +1420,7 @@ function update_drawer_toggles( )
 
    if( call_tab_is_own( ) )
       call_tab_title_show( );
-   else
+   else if( g_call_over === null )
       document.title = page_title( c_chat_title, count );
 
    // NOTE: And on the app rail's Chat, and the phone's bar (2026-12-04).
@@ -1515,6 +1518,9 @@ function show_thread_view( )
    document.getElementById( "announcements" ).hidden = loading || ( g_announcements.length === 0 );
 
    document.getElementById( "pinned" ).hidden = loading || !has_room || ( g_pinned.length === 0 );
+
+   // NOTE: Another room open, or none - a call going on is in its room, or a box over the page.
+   call_box_show( );
 }
 
 const c_sign_out_wait_ms = 6000;
@@ -2311,7 +2317,7 @@ function select_room( room, token )
    }
    finally
    {
-      g_expired_due = ( ( g_room === room ) && !call_tab_chat_closed( ) ) ? unread : 0;
+      g_expired_due = ( ( g_room === room ) && !chat_unseen( ) ) ? unread : 0;
       g_expired_due_at = g_rooms_read_at;
 
       // NOTE: A token is only supplied when joining from an invitation. It goes
@@ -4257,8 +4263,8 @@ function load_messages( options, replace, again )
    // NOTE: "extra=ENTIRE" puts each member's read point on the member line - the read markers - and the room key id they hold
    // ("chat_key_ids_read( )", 2026-11-11); "extra=ENHANCED" is that with their display names (2026-12-21).
    //
-   // NOTE: In a call's own tab with its conversation closed, not marked read ("chat_call_tab.js").
-   if( call_tab_chat_closed( ) )
+   // NOTE: Out of sight - another app over it, or in a call's own tab with its conversation closed - not marked read.
+   if( chat_unseen( ) )
       options = unread_options( options );
 
    var asked = ( options ? options + ";" : "" ) + "extra=ENHANCED";
@@ -10155,8 +10161,8 @@ async function poll_once( )
    if( poll_ended( ) )
       return;
 
-   // NOTE: A call's own tab with its conversation closed - what is new alone, left unread ("chat_call_tab.js").
-   if( ( g_room !== "" ) && call_tab_chat_closed( ) )
+   // NOTE: The open room out of sight ("chat_unseen( )") - what is new alone, left unread ("chat_call_tab.js").
+   if( ( g_room !== "" ) && chat_unseen( ) )
    {
       await call_tab_chat_look( );
 

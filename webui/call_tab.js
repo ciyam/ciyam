@@ -3,7 +3,7 @@
 // Distributed under the MIT/X11 software license, please refer to the file license.txt
 // in the root project directory or http://www.opensource.org/licenses/mit-license.php.
 
-// NOTE: A call in a tab of its own (2026-12-24) - so going from the chat to Home or My account doesn't end it. The tab is the chat,
+// NOTE: A call in a tab of its own (2026-12-24) - for who would rather that than a box over the page ("chat_call_over.js"). The tab is the chat,
 // opened on the call's conversation and on the session of the page it is opened from ("?source="), which answers or makes the call as
 // it is ready. Which call is noted in the browser's storage, as an answer always was ("answer_note( )") - never in the address, as a
 // link could then have a call made or answered unasked. Preferences chooses it for the device, and the call menu, or the arrow by
@@ -240,7 +240,9 @@ function call_tab_draw( )
 {
    var rail = document.getElementById( "apps_rail" );
    var bar = document.getElementById( "apps_bottombar" );
-   var call = call_elsewhere( );
+
+   // NOTE: Not over the chat - the call's own box is there ("chat_call_over.js").
+   var call = ( apps_under( ) === null ) ? call_elsewhere( ) : null;
 
    window.clearTimeout( g_call_tab_stale_timer );
 

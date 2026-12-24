@@ -470,8 +470,11 @@ async function ring_ask( )
 
    if( ring === null )
       g_ring_declined = { };
-   else if( call_elsewhere( ) !== null )
+   else if( ( call_elsewhere( ) !== null ) || ( apps_under( ) !== null ) )
+   {
+      // NOTE: In a call elsewhere, or over the chat - which rings for itself.
       ring = null;
+   }
    else if( g_ring_declined.hasOwnProperty( ring.room + " " + ring.caller ) )
       ring = null;
 
