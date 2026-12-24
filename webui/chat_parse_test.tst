@@ -761,7 +761,7 @@ ok   where a call opens - its own tab unless chosen otherwise
 ok   a call to be made in its own tab - taken as noted, not too late nor from anything else
 ok   a call going on in another tab - this person's, and marked lately
 ok   the call ringing for this person, as the node says it
-ok   the ring chosen - none or anything unknown the marimba
+ok   the ring chosen - none, one there no longer or anything unknown the marimba
 ok   the message sound chosen - none kept or anything unknown the chime
 ok   a message sound due - the first, or four seconds after the last
 ok   - and after the clock is put back

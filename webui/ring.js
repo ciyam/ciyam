@@ -89,27 +89,23 @@ function ring_gong( context, level, pitch, at, strikes, apart, loudest )
    } );
 }
 
-// NOTE: One tone at "at" into "level", held at "loudest" for "lasts" seconds - with its octave and twelfth, quieter, unless "plain", as a
-// tone this low by itself is hardly heard on a small speaker.
-function ring_tone( context, level, pitch, at, loudest, lasts, plain )
+// NOTE: One tone at "at" into "level", held at "loudest" for "lasts" seconds.
+function ring_tone( context, level, pitch, at, loudest, lasts )
 {
-   ( plain ? [ [ 1, 1 ] ] : [ [ 1, 1 ], [ 2, 0.3 ], [ 3, 0.12 ] ] ).forEach( function( partial )
-   {
-      var gain = context.createGain( );
-      var tone = context.createOscillator( );
+   var gain = context.createGain( );
+   var tone = context.createOscillator( );
 
-      gain.gain.setValueAtTime( 0, at );
-      gain.gain.linearRampToValueAtTime( loudest * partial[ 1 ], at + 0.02 );
-      gain.gain.setValueAtTime( loudest * partial[ 1 ], at + lasts );
-      gain.gain.linearRampToValueAtTime( 0, at + lasts + 0.05 );
-      gain.connect( level );
+   gain.gain.setValueAtTime( 0, at );
+   gain.gain.linearRampToValueAtTime( loudest, at + 0.02 );
+   gain.gain.setValueAtTime( loudest, at + lasts );
+   gain.gain.linearRampToValueAtTime( 0, at + lasts + 0.05 );
+   gain.connect( level );
 
-      tone.type = "sine";
-      tone.frequency.value = pitch * partial[ 0 ];
-      tone.connect( gain );
-      tone.start( at );
-      tone.stop( at + lasts + 0.1 );
-   } );
+   tone.type = "sine";
+   tone.frequency.value = pitch;
+   tone.connect( gain );
+   tone.start( at );
+   tone.stop( at + lasts + 0.1 );
 }
 
 // NOTE: The ring chosen for this device ("ring_choice( )") - read as each ring sounds, so a change is heard at the next.
@@ -143,7 +139,7 @@ function ring_back_telephone( context, level, at )
 {
    [ 0, 0.6 ].forEach( function( start )
    {
-      [ 400, 450 ].forEach( function( pitch ) { ring_tone( context, level, pitch, at + start, 0.06, 0.4, true ); } );
+      [ 400, 450 ].forEach( function( pitch ) { ring_tone( context, level, pitch, at + start, 0.06, 0.4 ); } );
    } );
 }
 
@@ -152,8 +148,7 @@ function ring_back_telephone( context, level, at )
 //   marimba - four notes, G and E twice, 0.16 s apart (2026-12-19); back, the same an octave lower and softer, G and E once.
 //   telephone - a 1950s telephone's bell (asked for, 2026-12-23): two gongs struck in turn, 25 times a second each, for 0.4 s and again after
 //    0.2 s; back, what its caller heard - 400 and 450 Hz together, twice.
-//   tones - the sounds until 2026-12-19 (asked for back, 2026-12-22): two tones of 440 Hz, louder than they were; back, a telephone's 400 and
-//    450 Hz together, twice, as it was.
+// The two tones of 440 Hz there were until 2026-12-19, asked for back on 2026-12-22, went on 2026-12-24 - the telephone's was the one meant.
 const c_ring_sounds =
 {
    marimba:
@@ -178,16 +173,6 @@ const c_ring_sounds =
             ring_gong( context, level, 1120, at + start, 10, 0.04, 0.2 );
             ring_gong( context, level, 1400, at + start + 0.02, 10, 0.04, 0.2 );
          } );
-      },
-
-      back: ring_back_telephone
-   },
-
-   tones:
-   {
-      ring: function( context, level, at )
-      {
-         [ 0, 0.5 ].forEach( function( start ) { ring_tone( context, level, 440, at + start, 0.45, 0.35 ); } );
       },
 
       back: ring_back_telephone

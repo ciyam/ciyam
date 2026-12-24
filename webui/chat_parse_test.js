@@ -1591,8 +1591,8 @@ check( "the call ringing for this person, as the node says it", JSON.stringify( 
  cp.parse_ring_reply( "0000012 tom-2 3" ), cp.parse_ring_reply( "[none]" ), cp.parse_ring_reply( "[error]Invalid" ),
  cp.parse_ring_reply( "0000004 Maya 85" ), cp.parse_ring_reply( "" ) ] ), JSON.stringify( [ { room: "0000004", caller: "maya", left: 85 },
  { room: "0000012", caller: "tom-2", left: 3 }, null, null, null, null ] ) );
-check( "the ring chosen - none or anything unknown the marimba", [ cp.ring_choice( null ), cp.ring_choice( "marimba" ), cp.ring_choice( "tones" ),
- cp.ring_choice( "telephone" ), cp.ring_choice( "gong" ) ], [ "marimba", "marimba", "tones", "telephone", "marimba" ] );
+check( "the ring chosen - none, one there no longer or anything unknown the marimba", [ cp.ring_choice( null ), cp.ring_choice( "marimba" ), cp.ring_choice( "tones" ),
+ cp.ring_choice( "telephone" ), cp.ring_choice( "gong" ) ], [ "marimba", "marimba", "marimba", "telephone", "marimba" ] );
 check( "the message sound chosen - none kept or anything unknown the chime", [ cp.chime_choice( null ), cp.chime_choice( "pop" ),
  cp.chime_choice( "none" ), cp.chime_choice( "gong" ) ], [ "chime", "pop", "none", "chime" ] );
 check( "a message sound due - the first, or four seconds after the last", [ cp.chime_due( null, 10000 ), cp.chime_due( "9000", 10000 ),
