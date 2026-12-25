@@ -883,6 +883,20 @@ function apps_desktop_user( name )
       desktop.user( name );
 }
 
+// NOTE: Whether the desktop app shows how many messages wait, in its tray (2026-12-26) - one from before doesn't, nor a browser.
+function apps_desktop_counts( )
+{
+   var desktop = signin_desktop_app( );
+
+   return ( desktop !== null ) && ( typeof desktop.unread === "function" );
+}
+
+function apps_desktop_unread( count )
+{
+   if( apps_desktop_counts( ) )
+      signin_desktop_app( ).unread( count );
+}
+
 // NOTE: Signing out ("signin_forget_session( )") - nothing of it left for whoever signs in next.
 function own_picture_forget( )
 {

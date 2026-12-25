@@ -416,6 +416,8 @@ function chat( )
    // NOTE: Back to the window too - shown behind another, then clicked, the tab was never hidden (2026-12-18).
    window.addEventListener( "focus", function( )
    {
+      tray_count_send( );
+
       read_room_now( );
    } );
 
@@ -727,6 +729,33 @@ function notify_missed( )
    g_notify_missed = true;
 
    show_notify_bar( );
+}
+
+// NOTE: The open room's newest message when it was last in front of this person - those after it count as waiting in the desktop app's tray.
+var g_tray_seen = { room: "", unique: "" };
+
+// NOTE: What waits, for the desktop app's tray (2026-12-26) - what the rail counts, and what has come in the open room while the chat is
+// not in front: read as it comes, so the node counts none of it.
+function tray_count_send( )
+{
+   if( !apps_desktop_counts( ) )
+      return;
+
+   if( ciyam.sessid === "" )
+   {
+      g_tray_seen = { room: "", unique: "" };
+
+      apps_desktop_unread( 0 );
+
+      return;
+   }
+
+   var rows = open_room_rows( );
+
+   if( ( chat_in_front( ) && !chat_unseen( ) ) || ( g_tray_seen.room !== g_room ) || ( g_tray_seen.unique === "" ) )
+      g_tray_seen = { room: g_room, unique: ( rows.length > 0 ) ? rows[ rows.length - 1 ].unique : "" };
+
+   apps_desktop_unread( unread_elsewhere( g_rooms, g_invitations, g_room, ciyam.is_admin ) + messages_since( rows, g_tray_seen.unique ) );
 }
 
 // NOTE: The open room's new messages - read by the chat as they come, so the room list never counts them as unread.
@@ -1439,6 +1468,8 @@ function update_drawer_toggles( )
    set_text( badge, waiting );
 
    badge.hidden = ( waiting === "" );
+
+   tray_count_send( );
 
    var rail = document.getElementById( "rail_toggle" );
 
@@ -4510,6 +4541,9 @@ function on_messages_response( response, asked_for, replace, again, posted )
       // is in it, and only what is after the start point is told of ("messages_notification( )") - found by review.
       if( !replace )
          notify_messages( result.messages );
+
+      // NOTE: Once those sealed have been opened - a call's own messages are not counted.
+      window.setTimeout( tray_count_send, 500 );
 
       apply_pinned( result.pinned );
 

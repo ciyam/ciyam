@@ -53,6 +53,8 @@ helper up itself.
   rail), in the tray's menu, and in the CIYAM menu (Alt shows it).
 - **Notifications** are on in the app unless turned off (My account, Notifications). Clicking one brings the window back, and a
   call ringing brings it up and flashes it on the taskbar, even from the tray.
+- **The tray's icon** has a dot on it while a message or invitation waits, and its tip says how many - so with more than one node open
+  you can see which it is.
 - **On Windows, run from here,** the app adds a **CIYAM** entry to your Start menu the first time - Windows takes the name and icon
   of its notifications from it ("Electron" without one). Remove it by hand if you like; an install makes its own.
 - **A new device** - the app keeps its own storage, apart from any browser's, so to the node it is a new device: sign in once with

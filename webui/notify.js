@@ -154,8 +154,9 @@ function notify_close( )
 
 // NOTE: Home and My account tell of new messages and invitations as the chat does - in the desktop app's one window the chat is not open
 // while they are. The entrance is read as Home reads it, in turn with the page's own requests ("request( )"; the console has none, so
-// doesn't) - only while notifications are on, and not while the chat is open in another tab, which tells of them itself - by the mark it
-// leaves ("notify_chat_mark( )"), as that tab may have signed in by itself and be on another session.
+// doesn't) - only while notifications are on, or for the desktop app's tray, which counts without them, and not while the chat is open in
+// another tab, which tells of them itself - by the mark it leaves ("notify_chat_mark( )"), as that tab may have signed in by itself and be
+// on another session.
 const c_notify_watch_ms = 5000;
 
 // NOTE: How long after a call rang its conversation's new messages are taken as the call's own.
@@ -297,7 +298,12 @@ async function notify_look( )
    if( ciyam.sessid === "" )
       notify_close( );
 
-   if( ( ciyam.sessid === "" ) || !notify_is_on( ) || notify_chat_open( ) )
+   // NOTE: The chat open in another of the desktop app's windows counts for its tray - this page no longer. One over the chat is in the chat's
+   // own window, so says nothing for it.
+   if( ( ciyam.sessid !== "" ) && notify_chat_open( ) && ( typeof window.ciyam_app === "object" ) )
+      apps_desktop_unread( 0 );
+
+   if( ( ciyam.sessid === "" ) || ( !notify_is_on( ) && !apps_desktop_counts( ) ) || notify_chat_open( ) )
       g_notify_last = null;
    else if( !g_notify_looking )
    {
@@ -366,6 +372,8 @@ async function notify_look_now( session )
 
    last.count = count;
 
+   apps_desktop_unread( count );
+
    document.querySelectorAll( "[data-badge='chat']" ).forEach( function( badge )
    {
       badge.textContent = badge_text( count );
@@ -375,6 +383,10 @@ async function notify_look_now( session )
    // NOTE: What the page says of the chat besides, as its tile on Home.
    if( ( moved || ( due.notes.length > 0 ) ) && ( typeof on_new_messages === "function" ) )
       on_new_messages( );
+
+   // NOTE: Looked for the tray's count alone.
+   if( !notify_is_on( ) )
+      return;
 
    // NOTE: A call's messages are not news - it rings, once the node is asked.
    if( due.notes.length > 0 )

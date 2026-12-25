@@ -155,11 +155,17 @@ function call_tab_chat_new( )
    if( !call_tab_chat_closed( ) || ( g_call_tab_seen.room !== g_room ) )
       return 0;
 
-   return messages_since( Array.from( document.querySelectorAll( "#message_list > .chat-message[data-unique]" ) ).map( function( row )
+   return messages_since( open_room_rows( ), g_call_tab_seen.unique );
+}
+
+// NOTE: The open room's messages as "messages_since( )" counts them - not a call's own, nor one deleted.
+function open_room_rows( )
+{
+   return Array.from( document.querySelectorAll( "#message_list > .chat-message[data-unique]" ) ).map( function( row )
    {
       return { unique: row.dataset.unique, own: row.classList.contains( "is-own" ),
        shown: !row.hidden && !row.classList.contains( "is-call" ) && !row.classList.contains( "is-deleted" ) };
-   } ), g_call_tab_seen.unique );
+   } );
 }
 
 function call_tab_chat_count( )

@@ -5,7 +5,7 @@
 
 // NOTE: The desktop app - a node's own pages, unchanged, in a window of their own. Everything it adds is here, in the main process:
 // which node (asked the first time, "start.html"), links kept to it, what its pages may be allowed, sharing the screen, and staying
-// open in the tray until Quit, which signs out. The pages get no Node at all; their preload ("node_preload.js") gives them three things
+// open in the tray until Quit, which signs out. The pages get no Node at all; their preload ("node_preload.js") gives them a few things
 // to ask of the app and nothing more, and the app's own first page has its own ("start_preload.js").
 
 "use strict";
@@ -72,6 +72,7 @@ const c_wait_tries_each = 12;
 var g_node = "";
 var g_tray = null;
 var g_user = "";
+var g_unread = 0;
 var g_window = null;
 var g_ringing = "";
 var g_waiting = null;
@@ -79,6 +80,7 @@ var g_quitting = false;
 var g_starting = false;
 var g_quit_ready = false;
 var g_start_window = null;
+var g_unread_by_window = new WeakMap( );
 
 // NOTE: The app's settings, kept where Electron keeps its data for it - the node chosen ("node"), whether closing the window keeps
 // it running in the tray ("close_to_tray", unless turned off) and whether that has been said ("tray_told").
@@ -206,11 +208,42 @@ function name_windows( )
    build_menus( );
 }
 
-// NOTE: The tray's tip is the window's title - but who is calling, while a call rings.
+// NOTE: The tray's tip is the window's title, with how many messages wait whichever page it is on - but who is calling, while a call rings.
 function name_tray( )
 {
-   if( g_tray !== null )
-      g_tray.setToolTip( ( g_ringing !== "" ) ? g_ringing : ( ( g_window !== null ) ? g_window.getTitle( ) : with_user( "CIYAM" ) ) );
+   if( g_tray === null )
+      return;
+
+   var said = ( g_window !== null ) ? g_window.getTitle( ) : with_user( "CIYAM" );
+
+   if( g_unread > 0 )
+      said = "(" + ( ( g_unread > 99 ) ? "99+" : g_unread ) + ") " + with_user( "CIYAM" );
+
+   g_tray.setToolTip( ( g_ringing !== "" ) ? g_ringing : said );
+}
+
+// NOTE: The tray's icon has a dot while a message waits (2026-12-26), to tell which of two apps running has it. The most any window says, as
+// a call's own window counts too - and one closed says nothing.
+function show_unread( )
+{
+   var most = 0;
+
+   BrowserWindow.getAllWindows( ).forEach( function( shown )
+   {
+      most = Math.max( most, g_unread_by_window.get( shown ) || 0 );
+   } );
+
+   if( most === g_unread )
+      return;
+
+   var changed = ( most > 0 ) !== ( g_unread > 0 );
+
+   g_unread = most;
+
+   if( changed && ( g_tray !== null ) )
+      g_tray.setImage( tray_image( most > 0 ) );
+
+   name_tray( );
 }
 
 // NOTE: A link away from the node goes to the system's browser - a web address only, anything else nowhere.
@@ -806,7 +839,31 @@ function app_user( event, name )
 
    g_user = name;
 
+   // NOTE: Signed out, nothing waits for anyone.
+   if( name === "" )
+   {
+      g_unread_by_window = new WeakMap( );
+
+      show_unread( );
+   }
+
    name_windows( );
+}
+
+// NOTE: How many messages wait, as the page in one of the app's windows counts them ("show_unread( )").
+function app_unread( event, count )
+{
+   var asking = asking_window( event );
+
+   if( asking === null )
+      return;
+
+   if( !g_unread_by_window.has( asking ) )
+      asking.once( "closed", show_unread );
+
+   g_unread_by_window.set( asking, ( count > 0 ) ? Math.floor( count ) : 0 );
+
+   show_unread( );
 }
 
 // NOTE: Whether the node's page is the first since the app opened it - said once, for the account last signed in to be signed in again
@@ -974,18 +1031,25 @@ function tray_icon( )
    return fs.existsSync( icon ) ? icon : app_icon( );
 }
 
+// NOTE: The icon as the tray takes it - with a dot on it for messages waiting ("tray_icon_unread.png").
+function tray_image( unread )
+{
+   var dotted = path.join( __dirname, "tray_icon_unread.png" );
+   var icon = ( unread && fs.existsSync( dotted ) ) ? dotted : tray_icon( );
+
+   return nativeImage.createFromPath( icon ).resize( { width: c_tray_icon_size, height: c_tray_icon_size, quality: "best" } );
+}
+
 // NOTE: On Linux the tray is an AppIndicator - Ubuntu and KDE show one, a plain GNOME or MATE may not, so closing asks first
 // ("tray_shown( )"). Starting the app again shows the window too. A click shows it where the system passes one on.
 function build_tray( )
 {
-   var icon = tray_icon( );
-
-   if( icon === undefined )
+   if( tray_icon( ) === undefined )
       return;
 
    try
    {
-      g_tray = new Tray( nativeImage.createFromPath( icon ).resize( { width: c_tray_icon_size, height: c_tray_icon_size, quality: "best" } ) );
+      g_tray = new Tray( tray_image( g_unread > 0 ) );
    }
    catch( e )
    {
@@ -1038,6 +1102,7 @@ function start( )
 
    ipcMain.on( "app_show", app_show );
    ipcMain.on( "app_user", app_user );
+   ipcMain.on( "app_unread", app_unread );
    ipcMain.on( "app_ringing", app_ringing );
    ipcMain.on( "app_change_node", app_change_node );
 
