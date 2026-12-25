@@ -755,8 +755,14 @@ function tray_count_send( whole )
 
    g_tray_seen = tray_seen_next( g_tray_seen, g_room, rows, chat_in_front( ) && !chat_unseen( ), whole === true );
 
-   apps_desktop_unread( unread_elsewhere( g_rooms, g_invitations, g_room, ciyam.is_admin )
-    + ( g_tray_seen.read ? messages_since( rows, g_tray_seen.unique ) : 0 ) );
+   var here = g_tray_seen.read ? messages_since( rows, g_tray_seen.unique ) : 0;
+
+   // NOTE: Out of sight ("chat_unseen( )") the room is looked at without being read - so once it is read anywhere, as in the app's own window
+   // during a call in another, none of it waits (found by review).
+   if( chat_unseen( ) )
+      here = Math.min( here, ( find_room( g_room ) || { } ).unread || 0 );
+
+   apps_desktop_unread( unread_elsewhere( g_rooms, g_invitations, g_room, ciyam.is_admin ) + here );
 }
 
 // NOTE: The open room's new messages - read by the chat as they come, so the room list never counts them as unread.
