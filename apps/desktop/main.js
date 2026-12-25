@@ -427,7 +427,7 @@ function open_start_window( node, said )
 function wait_for_node( failed, url, said )
 {
    if( g_waiting === null )
-      g_waiting = { failed: failed, url: url, tries: 0, timer: null };
+      g_waiting = { failed: failed, url: url, tries: 0, timer: null, held: false };
 
    failed.hide( );
 
@@ -443,7 +443,7 @@ async function try_waiting( )
 {
    var waiting = g_waiting;
 
-   if( waiting === null )
+   if( ( waiting === null ) || waiting.held )
       return;
 
    clearTimeout( waiting.timer );
@@ -452,7 +452,7 @@ async function try_waiting( )
 
    var answers = ( await node_answers( g_node ) === "" );
 
-   if( g_waiting !== waiting )
+   if( ( g_waiting !== waiting ) || waiting.held )
       return;
 
    // NOTE: Another went ahead of this one, as the computer woke.
@@ -469,12 +469,18 @@ async function load_waiting( )
 {
    var waiting = g_waiting;
 
+   waiting.timer = null;
+
    try
    {
       await waiting.failed.loadURL( waiting.url );
    }
    catch( e )
    {
+      // NOTE: Given up for another load, which "did-fail-load" says nothing of - waited for still.
+      if( ( g_waiting === waiting ) && ( waiting.timer === null ) && !waiting.failed.isDestroyed( ) )
+         wait_for_node( waiting.failed, waiting.url, "" );
+
       return;
    }
 
@@ -905,13 +911,18 @@ async function choose_node( event, text )
       return "";
    }
 
-   stop_waiting( );
+   // NOTE: Not tried again while the node is changed, but still waited for until it is - the first page closed meanwhile quits, as its window
+   // is out of sight.
+   if( g_waiting !== null )
+      g_waiting.held = true;
 
    // NOTE: Signed out of the node left first, as Quit does - while "g_node" is still that node.
    await sign_out_window( g_window );
 
    if( g_start_window === null )
       return "";
+
+   stop_waiting( );
 
    g_node = node;
 
