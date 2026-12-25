@@ -1078,6 +1078,10 @@ ok   a closed poll's outcome - the most votes, a tie, none
 ok   the node busy with another message - tried once more
 ok   - not a room's messages that only say the same words
 ok   the node too busy to answer - its lock, a script or the session's last request; not a session it doesn't know, nor a message
+ok   a session gone from the node told apart from any other refusal, or words in a message
+ok   a lost node tried every 5 seconds for a minute, then less often, to every 30
+ok   when the node started, from how long it has been up
+ok   the account last signed in here, only as it is kept
 ok   a message as drawn, but for its reactions - changed when edited, deleted or pinned since
 ok   - on someone else's message only, not deleted - one for some only too (2026-11-05)
 ok   - nor on one between two as a direct message is (2026-11-06)

@@ -128,6 +128,13 @@ function signin_build( host, options )
 {
    g_signin_options = options || { };
 
+   reconnect_watch( );
+
+   var desktop = signin_desktop_app( );
+
+   if( ( desktop !== null ) && ( typeof desktop.starting === "function" ) )
+      g_signin_starting = desktop.starting( ).catch( function( ) { return false; } );
+
    g_signin_ids = { access: ( g_signin_options.ids && g_signin_options.ids.access ) || "signin_access",
     submit: ( g_signin_options.ids && g_signin_options.ids.submit ) || "signin_submit" };
 
@@ -439,9 +446,20 @@ function signin_show( )
    recover_clear_words( );
 
    signin_check_locked( );
+
+   // NOTE: Why it is needed again, where something was found out as the page opened ("signin_resume( )", "signin_at_start( )").
+   if( g_signin_refused !== "" )
+   {
+      signin_show_refusal( g_signin_refused );
+
+      g_signin_refused = "";
+   }
 }
 
 var g_signin_plain = false;
+
+// NOTE: What refused a sign in made without the card - said on the card as it is next shown.
+var g_signin_refused = "";
 
 // NOTE: Whether the node is locked - "/system" names a locked one ":CIYAM:". A locked node offers recovery and not
 // "New here?", which cannot work on it. Answers whether it is; "(NONE)" there is a connection not encrypted.
@@ -976,6 +994,10 @@ function signin_fill_saved( )
    {
    }
 
+   // NOTE: This tab hasn't been signed in - the last account to on this device (2026-12-25).
+   if( last === null )
+      last = ( signin_last_account( ) || { pin: null } ).pin;
+
    select.selectedIndex = chosen_saved_index( ordered, last );
 
    // NOTE: The list only once there is an account saved here - with none, its one choice is "Enter a PIN…" (2026-10-28:
@@ -1169,15 +1191,22 @@ function signin_show_progress( stage, value )
 // NOTE: Whether the node answers at all ("/system" needs no session, and is never kept by the apps' service worker).
 async function signin_node_answers( )
 {
+   var stop = new AbortController( );
+   var timer = window.setTimeout( function( ) { stop.abort( ); }, c_reconnect_answer_ms );
+
    try
    {
-      await fetch( "/system", { cache: "no-store" } );
+      await fetch( "/system", { cache: "no-store", signal: stop.signal } );
 
       return true;
    }
    catch( e )
    {
       return false;
+   }
+   finally
+   {
+      window.clearTimeout( timer );
    }
 }
 
@@ -1207,6 +1236,77 @@ async function signin_connect( pin, hashed, password, on_progress )
 
       ( on_progress || signin_show_progress )( null, null );
    }
+}
+
+// NOTE: As "signin_connect( )", tried again while the node is too busy to start a session (2026-12-25: its lock over the chat's scripts held
+// a few seconds refused one, and the person was asked to try again). Longer apart than the node keeps sign ins for a PIN.
+const c_signin_busy_tries = 4;
+const c_signin_busy_wait_ms = 4000;
+
+async function signin_connect_patiently( pin, hashed, password )
+{
+   for( var tries = 1; ; tries++ )
+   {
+      await signin_connect( pin, hashed, password );
+
+      if( ( tries === c_signin_busy_tries ) || !( is_no_session_error( ciyam.error ) || is_busy_refusal( ciyam.error ) ) )
+         return;
+
+      signin_set_text( "signin_busy_text", "The node is busy - trying again…" );
+
+      await new Promise( function( done ) { window.setTimeout( done, c_signin_busy_wait_ms ); } );
+   }
+}
+
+// NOTE: Signed in again as "pin" with the password saved here, without the card (2026-12-25) - as the desktop app starts, or the node has. A
+// connection lost meanwhile is waited for. True once signed in; otherwise why not is kept for the card.
+async function signin_again( pin )
+{
+   var hashed = signin_saved_hash( pin );
+
+   signin_clear( );
+
+   ciyam.device = signin_stored_device( );
+
+   for( ; ; )
+   {
+      await signin_connect_patiently( pin, hashed, "" );
+
+      // NOTE: Its last answer lost on the way has a session and an error alike.
+      var cut_off = ( ciyam.error === c_connect_status_error ) || ( ( ciyam.error === "" ) && ( ciyam.sessid === "" ) );
+
+      if( !cut_off || await signin_node_answers( ) || !await reconnect_wait( ) )
+         break;
+
+      signin_clear( );
+   }
+
+   if( ( ciyam.error === "" ) && ( ciyam.sessid !== "" ) )
+   {
+      signin_remember_device( );
+
+      return true;
+   }
+
+   g_signin_refused = ciyam.error || "Error: No session was established.";
+
+   signin_clear( );
+
+   return false;
+}
+
+// NOTE: As the desktop app starts, the account last signed in there is signed in again (2026-12-25), if its password is saved - asked of the
+// app as the page opens, which says so once for each start. False anywhere else.
+var g_signin_starting = Promise.resolve( false );
+
+async function signin_at_start( )
+{
+   var starting = await g_signin_starting;
+   var last = signin_last_account( );
+
+   g_signin_starting = Promise.resolve( false );
+
+   return starting && ( last !== null ) && await signin_again( last.pin );
 }
 
 async function signin_submit( event )
@@ -1245,7 +1345,7 @@ async function signin_submit( event )
 
    ciyam.device = signin_stored_device( );
 
-   await signin_connect( pin, hashed, password );
+   await signin_connect_patiently( pin, hashed, password );
 
    // NOTE: The node has never seen this browser's device token - issued before the node was set up
    // again, or by another node at this address. A typed password does not depend on it, so a new one
@@ -1305,13 +1405,117 @@ const c_signin_lobby_room = "0000000";
 // ("chosen_saved_index( )").
 const c_signin_last_account_key = "ciyam.last_account";
 
+// NOTE: And for the device, whichever tab (2026-12-25) - the account last signed in, "out" once its user signed out ("parse_last_account( )").
+const c_signin_last_key = "cws.last_account";
+
+// NOTE: When this tab's session began, "<session> <time>" - whether the node has started since says why it is gone.
+const c_signin_began_key = "ciyam.session_began";
+
+// NOTE: Only an account saved here with its password, as it is there to be signed in again - null otherwise.
+function signin_last_account( )
+{
+   var last = parse_last_account( signin_storage_get( c_signin_last_key ) );
+
+   return ( ( last !== null ) && ( signin_saved_pins( ).indexOf( last.pin ) >= 0 ) && ( signin_saved_hash( last.pin ) !== null ) ) ? last : null;
+}
+
+function signin_note_last( pin, out )
+{
+   try
+   {
+      if( signin_saved_pins( ).indexOf( pin ) >= 0 )
+         localStorage.setItem( c_signin_last_key, JSON.stringify( { pin: pin, out: out } ) );
+      else
+         localStorage.removeItem( c_signin_last_key );
+   }
+   catch( e )
+   {
+   }
+}
+
+// NOTE: Its user is signing out - not signed in again but by them, or as the desktop app next starts.
+function signin_signing_out( )
+{
+   if( ciyam.sessid !== "" )
+      signin_note_last( ciyam.access, true );
+}
+
+// NOTE: Whether the node has started since this tab's session began - its sessions went with it. Otherwise one gone was ended, as by
+// signing this device out from another, and isn't begun again but by its user.
+async function signin_node_restarted( sessid )
+{
+   try
+   {
+      var began = String( sessionStorage.getItem( c_signin_began_key ) || "" ).split( " " );
+      var started = node_started_at( await ( await fetch( "/uptime", { cache: "no-store" } ) ).text( ), Date.now( ) );
+
+      return ( began[ 0 ] === sessid ) && ( started > Number( began[ 1 ] ) );
+   }
+   catch( e )
+   {
+      return false;
+   }
+}
+
+// NOTE: The session "sessid" of "pin" gone from the node - signed in again if the node restarted and the password is saved here, and true;
+// otherwise why not is kept for the card.
+async function signin_renew( pin, sessid )
+{
+   var last = signin_last_account( );
+
+   if( !await signin_node_restarted( sessid ) )
+   {
+      // NOTE: Nor as the desktop app next starts.
+      if( ( last !== null ) && ( last.pin === pin ) )
+         signin_forget_last( );
+
+      g_signin_refused = "Error: You've been signed out - sign in again.";
+
+      return false;
+   }
+
+   if( ( last !== null ) && ( last.pin === pin ) && !last.out )
+      return signin_again( pin );
+
+   g_signin_refused = "Error: The node restarted - sign in again.";
+
+   return false;
+}
+
+function signin_forget_last( )
+{
+   try
+   {
+      localStorage.removeItem( c_signin_last_key );
+   }
+   catch( e )
+   {
+   }
+}
+
+function signin_clear( )
+{
+   ciyam.sessid = "";
+   ciyam.unique = "";
+   ciyam.hashed = "";
+   ciyam.username = "";
+   ciyam.is_admin = false;
+}
+
 function signin_keep_session( )
 {
+   g_signin_starting = Promise.resolve( false );
+
    try
    {
       if( ciyam.sessid !== "" )
       {
          sessionStorage.setItem( c_tab_session_key, format_tab_session( ciyam ) );
+
+         if( String( sessionStorage.getItem( c_signin_began_key ) || "" ).split( " " )[ 0 ] !== ciyam.sessid )
+            sessionStorage.setItem( c_signin_began_key, ciyam.sessid + " " + Date.now( ) );
+
+         signin_note_last( ciyam.access, false );
 
          signin_forget_tab_keys( ciyam.access );
 
@@ -1330,6 +1534,8 @@ function signin_keep_session( )
 function signin_forget_session( )
 {
    g_signin_resumed = null;
+
+   reconnect_stop( );
 
    // NOTE: Your picture too (2026-12-01, "apps.js").
    if( typeof own_picture_forget === "function" )
@@ -1405,6 +1611,8 @@ const c_signin_resume_wait_ms = 1000;
 // someone in no rooms gets one (seen 2026-10-12 - tester-2, out of every room it could leave). The hashed password is
 // not kept for the tab, but where the person chose to save it on this device it is here already - the accounts page
 // needs it to check a password change.
+// NOTE: The node not there to ask is waited for, the session kept (2026-12-25: that was taken as refused too), and one that restarted is
+// signed in to again where it can be ("signin_renew( )").
 async function signin_resume( )
 {
    var kept = signin_kept_session( );
@@ -1424,27 +1632,47 @@ async function signin_resume( )
 
    var reply = "";
 
+   // NOTE: The answer itself - a page's own "request( )" says one that never came in words of its own.
    var issue = function( done )
    {
-      return ciyam.fetch_messages( c_signin_lobby_room, "", done );
+      return ciyam.fetch_messages( c_signin_lobby_room, "", function( response )
+      {
+         reply = String( response );
+
+         done( response );
+      } );
    };
 
    // NOTE: Asked again while the node is too busy to answer (2026-12-24 - that was taken as refused, and signed the tab out).
    for( var tries = 1; tries <= c_signin_resume_tries; tries++ )
    {
+      reply = "";
+
       try
       {
          if( g_signin_options.request )
-            reply = String( await g_signin_options.request( issue ) );
+            await g_signin_options.request( issue );
          else
-            await issue( function( response ) { reply = String( response ); } );
+            await issue( function( ) { } );
       }
       catch( e )
       {
-         reply = "";
       }
 
-      if( g_signin_leaving || !is_busy_refusal( reply ) || ( tries === c_signin_resume_tries ) )
+      if( g_signin_leaving )
+         break;
+
+      if( ( reply === "" ) && !await signin_node_answers( ) && !g_signin_leaving )
+      {
+         if( !await reconnect_wait( ) )
+            return false;
+
+         tries = 0;
+
+         continue;
+      }
+
+      if( ( ( reply !== "" ) && !is_busy_refusal( reply ) && !is_timeout_response( reply ) ) || ( tries === c_signin_resume_tries ) )
          break;
 
       await new Promise( function( done ) { window.setTimeout( done, c_signin_resume_wait_ms ); } );
@@ -1458,17 +1686,14 @@ async function signin_resume( )
 
    // NOTE: The chat not turned on refuses the lobby, though the session is good (2026-10-13) - so it is kept, and
    // the part says why it cannot go on. Nor is a node still too busy a refusal - the app asks again for itself.
-   if( ( reply.trim( ) === "" ) || ( is_error_response( reply ) && !irc_unavailable( reply ) && !is_busy_refusal( reply ) ) )
+   if( ( reply.trim( ) === "" ) || ( is_error_response( reply ) && !irc_unavailable( reply ) && !is_busy_refusal( reply )
+    && !is_timeout_response( reply ) ) )
    {
-      ciyam.sessid = "";
-      ciyam.unique = "";
-      ciyam.hashed = "";
-      ciyam.username = "";
-      ciyam.is_admin = false;
+      signin_clear( );
 
       signin_forget_session( );
 
-      return false;
+      return is_session_over( reply ) && await signin_renew( kept.access, kept.sessid );
    }
 
    g_signin_resumed = is_error_response( reply ) ? null : { at: Date.now( ), sessid: ciyam.sessid, reply: reply };

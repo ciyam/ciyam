@@ -2389,6 +2389,18 @@ check( "the node too busy to answer - its lock, a script or the session's last r
  + " (try again later)." ), cp.is_busy_refusal( "Error: Web session is currently busy (try again shortly)." ),
  cp.is_busy_refusal( "Error: This web session is not valid (or has expired)." ), cp.is_busy_refusal( "" ),
  cp.is_busy_refusal( "admin+1\n1793192805000 admin  Script 'irc_join' is busy" ) ], [ true, true, true, false, false, false ] );
+
+// NOTE: (2026-12-25) - the connection lost and found again.
+check( "a session gone from the node told apart from any other refusal, or words in a message", [ cp.is_session_over(
+ "Error: This web session is not valid (or has expired)." ), cp.is_session_over( "Error: No current session exists." ),
+ cp.is_session_over( "Error: Timed out waiting for web session response." ), cp.is_session_over( "" ), cp.is_session_over( null ),
+ cp.is_session_over( "admin+1\n1793192805000 admin  Error: This web session is not valid" ) ], [ true, true, false, false, false, false ] );
+check( "a lost node tried every 5 seconds for a minute, then less often, to every 30", [ 0, 11, 12, 23, 24, 36, 1000 ].map( cp.reconnect_wait_ms ),
+ [ 5000, 5000, 10000, 10000, 20000, 30000, 30000 ] );
+check( "when the node started, from how long it has been up", [ "29s", "10h 4m 29s\n", "2d 0h 0m 1s", "", "Error: no", null ].map(
+ function( text ) { return cp.node_started_at( text, 1000000000 ); } ), [ 999971000, 963731000, 827199000, 0, 0, 0 ] );
+check( "the account last signed in here, only as it is kept", [ "{\"pin\":\"20401\"}", "{\"pin\":\"20401\",\"out\":true}", "{\"pin\":\"x\"}", "20401",
+ "", null ].map( cp.parse_last_account ), [ { pin: "20401", out: false }, { pin: "20401", out: true }, null, null, null, null ] );
 check( "a message as drawn, but for its reactions - changed when edited, deleted or pinned since", [
  cp.message_state( { text: "hi", reactions: [ { code: "01", people: [ "4b573f" ] } ] } ) === cp.message_state( { text: "hi" } ),
  cp.message_state( { text: "hi" } ) === cp.message_state( { text: "hi!", edited: true } ),

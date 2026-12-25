@@ -2134,6 +2134,48 @@ function is_busy_refusal( response )
     && /^Error:\s*(Script '[^']*' is busy|Web session is currently busy)/.test( response ) );
 }
 
+// NOTE: The session gone from the node - it restarted, or this device was signed out from another (2026-12-25). A wrong password's refusal
+// says the same, so only for an answer to a session's own request.
+function is_session_over( response )
+{
+   return is_error_response( response ) && /^Error:\s*(This web session is not valid|No current session exists)/.test( response );
+}
+
+// NOTE: How long until a lost node is tried again, by how many times it has been - every five seconds for the first minute, then less
+// often, to every thirty.
+function reconnect_wait_ms( tries )
+{
+   return Math.min( 30000, 5000 * Math.pow( 2, Math.floor( Math.max( 0, tries || 0 ) / 12 ) ) );
+}
+
+// NOTE: When the node started by this device's clock, from "/uptime" ("2d 10h 4m 29s") - 0 if that isn't what it said.
+function node_started_at( uptime, now )
+{
+   var units = { w: 604800, d: 86400, h: 3600, m: 60, s: 1 };
+   var text = String( uptime || "" ).trim( );
+
+   if( !/^([0-9]+[wdhms] ?)+$/.test( text ) )
+      return 0;
+
+   return now - 1000 * text.split( " " ).reduce( function( sum, part ) { return sum + parseInt( part, 10 ) * units[ part.slice( -1 ) ]; }, 0 );
+}
+
+// NOTE: The account last signed in on this device, as kept ("signin_last_account( )") - { pin, out }, "out" once signed out of by its
+// user, or null.
+function parse_last_account( stored )
+{
+   try
+   {
+      var value = JSON.parse( stored );
+
+      return ( value && /^[0-9]{5}$/.test( value.pin ) ) ? { pin: String( value.pin ), out: ( value.out === true ) } : null;
+   }
+   catch( e )
+   {
+      return null;
+   }
+}
+
 // NOTE: How a message is drawn, but for its reactions (drawn on their own) - so a room read whole again redraws only a message
 // someone has edited or deleted since (2026-10-29: a poll brings only new messages).
 function message_state( entry )
@@ -6884,6 +6926,10 @@ if( typeof module !== "undefined" )
       parse_reactions: parse_reactions,
       is_irc_lock_refusal: is_irc_lock_refusal,
       is_busy_refusal: is_busy_refusal,
+      is_session_over: is_session_over,
+      reconnect_wait_ms: reconnect_wait_ms,
+      node_started_at: node_started_at,
+      parse_last_account: parse_last_account,
       message_state: message_state,
       reaction_chips: reaction_chips,
       apply_reaction: apply_reaction,

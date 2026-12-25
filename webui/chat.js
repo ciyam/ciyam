@@ -1928,6 +1928,13 @@ function on_rooms_response( response )
          return;
       }
 
+      if( is_session_over( response ) )
+      {
+         session_over( );
+
+         return;
+      }
+
       if( !is_timeout_response( response ) )
          show_alert( result.error, "is-error", true );
 
@@ -10094,9 +10101,10 @@ async function poll( )
 
 // NOTE: A poll goes no further once a sign out has begun - its next request went alongside the sign out's, two at once (ISS-005),
 // for a session going (found by review, 2026-11-13; "sign_out_poll" checks it).
+// NOTE: Nor while the node is lost ("reconnect.js") - each would only wait for no answer.
 function poll_ended( )
 {
-   return g_signing_out || ( ciyam.sessid === "" );
+   return g_signing_out || ( ciyam.sessid === "" ) || g_session_renewing || reconnect_lost( );
 }
 
 async function poll_once( )
@@ -10324,8 +10332,9 @@ function install_request_log( )
 // its late answer could reach the next request on the session. So after a time-out the
 // chat sends one request only to absorb a late answer, then re-reads the room list and the
 // open room whole, so nothing wrongly added stays on screen. A send that timed out may have
-// been sent: the re-read says whether it was. Three time-outs in a row and the session ends -
-// the server or the connection is in trouble. Agreed with 2026-09-28.
+// been sent: the re-read says whether it was. Three time-outs in a row and the chat stops
+// asking for a while - the server or the connection is in trouble. Agreed with 2026-09-28; it
+// ended the session until 2026-12-25, and now waits for the node, still signed in ("reconnect.js").
 var g_timeouts_in_row = 0;
 var g_resyncing = false;
 var g_uncertain_send = null;
@@ -10525,19 +10534,85 @@ async function lose_contact( )
 {
    g_losing_contact = true;
    g_resyncing = false;
-   g_uncertain_send = null;
+
+   if( document.getElementById( "chat_alert" ).dataset.resync === "1" )
+      do_dismiss_alert( );
 
    try
    {
-      await do_disconnect( );
+      await reconnect_wait( contact_found );
    }
    finally
    {
       g_losing_contact = false;
+      g_timeouts_in_row = 0;
    }
+}
 
-   set_error( "signin_error", "Lost contact with the server - it did not answer " + c_max_timeouts_in_row
-    + " times in a row. Please sign in again." );
+// NOTE: Whether the node answers for the session - any answer but too slow or too busy.
+async function contact_found( )
+{
+   var answer = null;
+
+   g_in_poll = true;
+
+   var asked = serialised( function( )
+   {
+      return ciyam.fetch_messages( c_lobby_room, "", function( response ) { answer = String( response ); } );
+   } );
+
+   g_in_poll = false;
+
+   await asked;
+
+   return ( answer !== null ) && !is_timeout_response( answer ) && !is_busy_refusal( answer );
+}
+
+// NOTE: The node found again ("reconnect.js") - the rooms and the open one read whole, as after a time-out, for what was missed.
+function on_reconnected( )
+{
+   if( g_signing_out || document.getElementById( "chat_view" ).hidden )
+      return;
+
+   g_resyncing = true;
+
+   resync_after_timeout( );
+}
+
+var g_session_renewing = false;
+
+// NOTE: The node no longer knows the session (2026-12-25) - signed in again where the page is, if it can be ("signin_renew( )"), so nothing
+// typed is lost; otherwise signed out, the sign in saying why. In its turn, so nothing else is asked meanwhile.
+async function session_over( )
+{
+   if( g_session_renewing || g_signing_out )
+      return;
+
+   g_session_renewing = true;
+
+   try
+   {
+      var renewed = await serialised( function( ) { return signin_renew( ciyam.access, ciyam.sessid ); } );
+
+      if( !renewed )
+      {
+         await do_disconnect( true );
+
+         return;
+      }
+
+      unlink_consoles( );
+
+      signin_keep_session( );
+
+      apps_refresh( );
+
+      on_reconnected( );
+   }
+   finally
+   {
+      g_session_renewing = false;
+   }
 }
 
 // NOTE: A linked console shares this session, and the server keeps one command slot and one

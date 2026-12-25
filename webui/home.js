@@ -308,6 +308,8 @@ async function read_system( recent )
 // NOTE: What the visitor arrives at, from the node's state.
 async function check_node( )
 {
+   reconnect_stop( );
+
    await read_system( );
 
    var screen = arriving_screen( g_system.state );
@@ -321,6 +323,13 @@ async function check_node( )
 
    // NOTE: A reload, or an app switched to Home in this tab - the session kept for the tab, if the node still knows it.
    if( ( screen === "signin" ) && await signin_resume( ) )
+   {
+      after_sign_in( );
+
+      return;
+   }
+
+   if( ( ( screen === "signin" ) || ( screen === "unlock" ) ) && await signin_at_start( ) )
    {
       after_sign_in( );
 
@@ -343,7 +352,13 @@ async function check_node( )
    else if( screen === "setup" )
       setup_open( );
    else
+   {
       show_view( "unreachable_view" );
+
+      // NOTE: Looked for again by itself (2026-12-25) - "Try again" does at once.
+      if( await reconnect_wait( async function( ) { return arriving_screen( ( await read_system( ) ).state ) !== screen; } ) )
+         check_node( );
+   }
 }
 
 function on_signed_in( )
@@ -4387,6 +4402,8 @@ function forget_admin( )
 // "Sign out").
 async function do_sign_out( )
 {
+   signin_signing_out( );
+
    stop_refresh( );
 
    notify_unwatch( );

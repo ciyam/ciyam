@@ -74,6 +74,10 @@ const c_sign_in_gap_ms = 3500;
 // NOTE: How long switching an account over waits for the node before keeping the older way.
 const c_switch_over_wait_ms = 20000;
 
+// NOTE: How long a request waits before it is taken as not answered (2026-12-25) - the node itself gives up after about 5.5 seconds, so
+// one still waiting is on a connection that has gone, as when a computer wakes: it could wait for many minutes, and all behind it.
+const c_no_answer_ms = 30000;
+
 const c_visible_ascii_chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 
 class CIYAM
@@ -123,6 +127,10 @@ class CIYAM
 
       // NOTE: Told how a password's hardening and a sign in are going, if a page sets it ("report_progress( )").
       this.on_progress = null;
+
+      // NOTE: Told of a request that had no answer, if a page sets it, and the requests still waiting for theirs ("ask( )").
+      this.on_no_answer = null;
+      this.asked = new Set( );
 
       this.user_callback = null;
 
@@ -534,19 +542,57 @@ class CIYAM
       return output;
    }
 
+   // NOTE: A request's answer as text - it throws where there is none, as after "c_no_answer_ms", or if given up on ("give_up( )").
+   async ask( url, options )
+   {
+      const stop = new AbortController( );
+      const asking = { at: Date.now( ), stop: stop };
+      const timer = setTimeout( ( ) => stop.abort( ), c_no_answer_ms );
+
+      this.asked.add( asking );
+
+      try
+      {
+         const response = await fetch( url, Object.assign( { signal: stop.signal }, options ) );
+
+         return await response.text( );
+      }
+      catch( error )
+      {
+         if( this.on_no_answer )
+            this.on_no_answer( );
+
+         throw error;
+      }
+      finally
+      {
+         clearTimeout( timer );
+
+         this.asked.delete( asking );
+      }
+   }
+
+   // NOTE: Every request that has waited longer than "waited_ms" given up on - as the computer wakes, say.
+   give_up( waited_ms )
+   {
+      this.asked.forEach( asking =>
+      {
+         if( Date.now( ) - asking.at > waited_ms )
+            asking.stop.abort( );
+      } );
+   }
+
    async post( url, text, callback )
    {
       if( this.debug )
          console.log( "POST " + url + " ==> " + text );
 
       if( this.format_type != c_format_type_json )
-         await fetch( url, { method: "POST", headers: { "Content-Type": "text/plain" }, body: text } )
-          .then( response => response.text( ) )
+         await this.ask( url, { method: "POST", headers: { "Content-Type": "text/plain" }, body: text } )
           .then( data => callback( data ) )
           .catch( error => console.error( "Error fetching data: ", error ) );
       else
-         await fetch( url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify( text ) } )
-          .then( response => response.text( ) )
+         await this.ask( url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify( text ) } )
           .then( data => callback( data ) )
           .catch( error => console.error( "Error fetching data: ", error ) );
    }
@@ -556,8 +602,7 @@ class CIYAM
       if( this.debug )
          console.log( request_type + " " + url );
 
-      await fetch( url, { method: request_type } )
-       .then( response => response.text( ) )
+      await this.ask( url, { method: request_type } )
        .then( data => callback( data ) )
        .catch( error => console.error( "Error fetching data: ", error ) );
    }
@@ -572,9 +617,8 @@ class CIYAM
 
       var target = new URL( url );
 
-      await fetch( target.origin + target.pathname, { method: "POST", headers: { "Content-Type": "application/ciyam" },
+      await this.ask( target.origin + target.pathname, { method: "POST", headers: { "Content-Type": "application/ciyam" },
        body: "plain\n" + request_type + " " + target.pathname + target.search + " HTTP/1.1" } )
-       .then( response => response.text( ) )
        .then( data => callback( data ) )
        .catch( error => console.error( "Error fetching data: ", error ) );
    }

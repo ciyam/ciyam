@@ -449,16 +449,21 @@ async function ring_ask( )
 
    var asked = ciyam.sessid;
    var ring = null;
+   var text = "";
 
    try
    {
       var answer = await fetch( ring_url( "" ) );
 
-      ring = answer.ok ? parse_ring_reply( await answer.text( ) ) : null;
+      text = answer.ok ? await answer.text( ) : "";
+
+      ring = answer.ok ? parse_ring_reply( text ) : null;
    }
    catch( e )
    {
       ring = null;
+
+      reconnect_suspect( );
    }
    finally
    {
@@ -467,6 +472,10 @@ async function ring_ask( )
 
    if( ciyam.sessid !== asked )
       return;
+
+   // NOTE: Asked every few seconds by every app's page but the chat's - so it is here that one finds its session gone (2026-12-25).
+   if( is_session_over( text ) )
+      reconnect_session_over( );
 
    if( ring === null )
       g_ring_declined = { };

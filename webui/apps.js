@@ -736,6 +736,8 @@ async function apps_sign_out_everywhere( )
       return;
    }
 
+   signin_signing_out( );
+
    if( ( g_apps_session_channel !== null ) && ( ciyam.sessid !== "" ) )
       g_apps_session_channel.postMessage( signed_out_message( ciyam.sessid ) );
 
