@@ -13,6 +13,7 @@
 //   reconnect_wait( [check] )  - true once "check( )" says it is back, or false if no longer waited for ("reconnect_stop( )")
 //   on_reconnected( )          - the page's own, if it has one, told as it comes back
 //   reconnect_session_over( )  - the node no longer knows the session (every app's but the chat's, which sees to its own)
+//   on_session_renewed( )      - the page's own, if it has one, told as it is on another
 //
 // Needs "chat_parse.js" and "signin.js", and the page's "ciyam".
 
@@ -214,17 +215,43 @@ function reconnect_watch( )
    } );
 }
 
-// NOTE: The page loaded again, which takes up the session if it can or signs in ("signin_resume( )") - but not over work not sent, nor
-// over the chat until the chat has a session again for it to take up.
-function reconnect_session_over( )
+var g_reconnect_renewing = false;
+
+// NOTE: On another session where the page is ("signin_renew( )"), so nothing typed is lost - or signed out, the card saying why. A console on
+// another page's only takes that page's, once it has it, and an app over the chat leaves signing out to the chat.
+async function reconnect_session_over( )
 {
-   var kept = signin_kept_session( );
-
-   if( ( apps_under( ) !== null ) && ( ( kept === null ) || ( kept.sessid === ciyam.sessid ) ) )
+   if( g_reconnect_renewing || ( ciyam.sessid === "" ) )
       return;
 
-   if( g_apps_options && g_apps_options.unsent && ( g_apps_options.unsent( ) !== "" ) )
-      return;
+   g_reconnect_renewing = true;
 
-   window.location.reload( );
+   var linked = !!( g_apps_options.linked && g_apps_options.linked( ) );
+
+   try
+   {
+      if( await signin_renew( ciyam.access, ciyam.sessid, linked ) )
+      {
+         if( !linked )
+            signin_keep_session( );
+
+         apps_refresh( );
+
+         if( typeof on_session_renewed === "function" )
+            on_session_renewed( );
+
+         if( typeof on_reconnected === "function" )
+            on_reconnected( );
+      }
+      else if( ( g_signin_refused !== "" ) && ( apps_under( ) === null ) && g_apps_options.signed_out )
+      {
+         await g_apps_options.signed_out( );
+
+         signin_say_refused( );
+      }
+   }
+   finally
+   {
+      g_reconnect_renewing = false;
+   }
 }

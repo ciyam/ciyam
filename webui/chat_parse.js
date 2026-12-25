@@ -3665,6 +3665,9 @@ function sign_in_progress( stage, value, retain )
    if( stage === "updating" )
       return { text: "Updating how your password is kept…", fraction: null };
 
+   if( stage === "busy" )
+      return { text: "The node is busy - trying again…", fraction: null };
+
    return { text: "Contacting the server…", fraction: null };
 }
 

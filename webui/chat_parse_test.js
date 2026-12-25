@@ -2391,6 +2391,7 @@ check( "the node too busy to answer - its lock, a script or the session's last r
  cp.is_busy_refusal( "admin+1\n1793192805000 admin  Script 'irc_join' is busy" ) ], [ true, true, true, false, false, false ] );
 
 // NOTE: (2026-12-25) - the connection lost and found again.
+check( "a sign in tried again as the node is busy - said", cp.sign_in_progress( "busy", null, "" ), { text: "The node is busy - trying again…", fraction: null } );
 check( "a session gone from the node told apart from any other refusal, or words in a message", [ cp.is_session_over(
  "Error: This web session is not valid (or has expired)." ), cp.is_session_over( "Error: No current session exists." ),
  cp.is_session_over( "Error: Timed out waiting for web session response." ), cp.is_session_over( "" ), cp.is_session_over( null ),

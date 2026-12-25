@@ -2062,6 +2062,37 @@ function start_refresh( )
    }, c_refresh_ms );
 }
 
+// NOTE: The node found again ("reconnect.js") - brought up to date at once, or unlocked first if it came back locked.
+async function on_reconnected( )
+{
+   await read_system( );
+
+   if( ciyam.sessid === "" )
+      return;
+
+   if( g_system.state !== "ready" )
+   {
+      check_node( );
+
+      return;
+   }
+
+   if( document.getElementById( "app_view" ).hidden )
+      return;
+
+   load_member_home( );
+   refresh_node_line( );
+
+   if( ciyam.is_admin && ( ( g_section === "overview" ) || ( g_section === "health" ) ) )
+      load_overview( );
+}
+
+// NOTE: On another session ("reconnect.js") - a console in the drawer was on the last.
+function on_session_renewed( )
+{
+   close_console( );
+}
+
 // NOTE: Told of by "notify.js" - the Chat tile and the rail's count brought up to date with it.
 function on_new_messages( )
 {

@@ -419,6 +419,15 @@ function do_popout_console( )
 }
 
 // NOTE: A console or chat opened from this session must not carry on under the next.
+// NOTE: On another session ("reconnect.js") - a console in the drawer was on the last.
+function on_session_renewed( )
+{
+   g_console_loaded = false;
+
+   document.getElementById( "console_drawer" ).hidden = true;
+   apps_console_frame_unload( );
+}
+
 function unlink_others( )
 {
    g_channel.postMessage( g_self );
@@ -514,6 +523,8 @@ function route( )
 
          // NOTE: As the shared sign in does - a node not set up says so, and points to Home (2026-10-13).
          signin_check_locked( );
+
+         signin_say_refused( );
       }
 
       return;

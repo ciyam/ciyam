@@ -1078,6 +1078,7 @@ ok   a closed poll's outcome - the most votes, a tie, none
 ok   the node busy with another message - tried once more
 ok   - not a room's messages that only say the same words
 ok   the node too busy to answer - its lock, a script or the session's last request; not a session it doesn't know, nor a message
+ok   a sign in tried again as the node is busy - said
 ok   a session gone from the node told apart from any other refusal, or words in a message
 ok   a lost node tried every 5 seconds for a minute, then less often, to every 30
 ok   when the node started, from how long it has been up

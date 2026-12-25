@@ -451,19 +451,16 @@ async function ring_ask( )
    var ring = null;
    var text = "";
 
+   // NOTE: Not waited for past what "ask( )" gives it, which also has a connection lost found out (2026-12-25).
    try
    {
-      var answer = await fetch( ring_url( "" ) );
+      text = await ciyam.ask( ring_url( "" ) );
 
-      text = answer.ok ? await answer.text( ) : "";
-
-      ring = answer.ok ? parse_ring_reply( text ) : null;
+      ring = parse_ring_reply( text );
    }
    catch( e )
    {
       ring = null;
-
-      reconnect_suspect( );
    }
    finally
    {

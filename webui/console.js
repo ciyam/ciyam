@@ -231,6 +231,7 @@ function console_main( )
                set_error( "signin_error", "You signed out in another tab." );
          },
          unsent: unsent_work,
+         linked: function( ) { return g_linked; },
          page_left: on_page_left
       } );
    }
@@ -613,6 +614,13 @@ function enter_unsigned( )
    update_status( );
 
    print_line( "CIYAM console · standalone · not signed in", "is-dim" );
+
+   // NOTE: Why, where its session had gone as it opened ("signin_renew( )").
+   if( g_signin_refused !== "" )
+      print_line( sign_in_error_text( g_signin_refused ), "is-dim" );
+
+   g_signin_refused = "";
+
    print_line( "init <name or PIN> signs in - init alone lists the accounts saved here. Type help for what works without a session.",
     "is-dim" );
 
@@ -1372,7 +1380,7 @@ async function run_init( target )
 
    ciyam.device = signin_stored_device( );
 
-   await signin_connect( pin, hashed, password, init_progress_for( signing ) );
+   await signin_connect_patiently( pin, hashed, password, init_progress_for( signing ) );
 
    // NOTE: As the sign in does - a typed password with a device token the node has never seen: a new token, once more.
    if( is_unknown_device_error( ciyam.error ) && ( password !== "" ) )

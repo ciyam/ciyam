@@ -1900,6 +1900,65 @@ function chat_turned_off( )
 
    end_first_load( );
    show_thread_view( );
+
+   window.clearTimeout( g_chat_off_timer );
+
+   g_chat_off_timer = window.setTimeout( chat_look_again, c_chat_off_look_ms );
+}
+
+// NOTE: Looked for again now and then (2026-12-25) - a node that has restarted hasn't its chat until it is unlocked and its messages are read.
+const c_chat_off_look_ms = 10000;
+
+var g_chat_off_timer = null;
+
+async function chat_look_again( )
+{
+   if( !g_chat_off || g_signing_out || ( ciyam.sessid === "" ) )
+      return;
+
+   var answer = "";
+
+   g_in_poll = true;
+
+   var asked = serialised( function( )
+   {
+      return ciyam.fetch_messages( c_lobby_room, "", function( response ) { answer = String( response ); } );
+   } );
+
+   g_in_poll = false;
+
+   await asked;
+
+   if( !g_chat_off || g_signing_out || ( ciyam.sessid === "" ) )
+      return;
+
+   if( is_session_over( answer ) )
+      await session_over( );
+
+   if( ( ciyam.sessid !== "" ) && ( ( answer === "" ) || is_error_response( answer ) ) )
+   {
+      window.clearTimeout( g_chat_off_timer );
+
+      g_chat_off_timer = window.setTimeout( chat_look_again, c_chat_off_look_ms );
+
+      return;
+   }
+
+   if( ciyam.sessid === "" )
+      return;
+
+   g_chat_off = false;
+
+   document.getElementById( "room_new" ).hidden = false;
+   document.getElementById( "dm_new" ).hidden = !dm_allowed( dm_me( ) );
+
+   show_thread_view( );
+
+   on_rooms_response( answer );
+
+   start_polling( );
+
+   g_last_whole_read = 0;
 }
 
 function on_rooms_response( response )
@@ -10571,7 +10630,7 @@ async function contact_found( )
 // NOTE: The node found again ("reconnect.js") - the rooms and the open one read whole, as after a time-out, for what was missed.
 function on_reconnected( )
 {
-   if( g_signing_out || document.getElementById( "chat_view" ).hidden )
+   if( g_signing_out || g_chat_off || document.getElementById( "chat_view" ).hidden )
       return;
 
    g_resyncing = true;
@@ -10596,12 +10655,20 @@ async function session_over( )
 
       if( !renewed )
       {
-         await do_disconnect( true );
+         // NOTE: Not if its user signed out meanwhile.
+         if( !g_signing_out && !document.getElementById( "chat_view" ).hidden )
+            await do_disconnect( true );
 
          return;
       }
 
-      unlink_consoles( );
+      // NOTE: The drawer's console was on the last session.
+      if( g_console_open )
+         do_toggle_console( );
+
+      g_console_loaded = false;
+
+      apps_console_frame_unload( );
 
       signin_keep_session( );
 
