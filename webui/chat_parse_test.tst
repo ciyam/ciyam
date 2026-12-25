@@ -812,8 +812,12 @@ ok   the button's name
 ok   an app not known - no name
 ok   signed out - the message
 ok   signed out - this session
-ok   signed out - another session
+ok   signed out - another account's session
+ok   signed out - the account's on another device
+ok   signed out - the same account, on a newer session
+ok   signed out - the same account, being signed in again
 ok   signed out - this tab signed in to nothing
+ok   signed out - no account told and none here
 ok   signed out - a channel string is not one
 ok   a row - opens here, a new tab at its right
 ok   a row - open in another tab, gone to

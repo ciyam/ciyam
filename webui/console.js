@@ -221,9 +221,12 @@ function console_main( )
          current: "console",
          self: function( ) { return g_self; },
          sign_out: do_disconnect,
-         signed_out: async function( )
+         signed_out: async function( said )
          {
             await do_disconnect( true );
+
+            if( said === true )
+               return;
 
             if( g_started_alone )
                print_line( "You signed out in another tab.", "is-dim" );
@@ -1380,15 +1383,7 @@ async function run_init( target )
 
    ciyam.device = signin_stored_device( );
 
-   await signin_connect_patiently( pin, hashed, password, init_progress_for( signing ) );
-
-   // NOTE: As the sign in does - a typed password with a device token the node has never seen: a new token, once more.
-   if( is_unknown_device_error( ciyam.error ) && ( password !== "" ) )
-   {
-      ciyam.device = "";
-
-      await signin_connect( pin, "", password, init_progress_for( signing ) );
-   }
+   await signin_connect_asked( pin, hashed, password, init_progress_for( signing ) );
 
    if( ( ciyam.error !== "" ) || ( ciyam.sessid === "" ) )
    {

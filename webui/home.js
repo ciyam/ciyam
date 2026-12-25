@@ -3440,7 +3440,7 @@ function install_admin( )
 }
 
 // NOTE: Another tab on this session signed out of every app - the session has gone, so nothing is asked of the node.
-function signed_out_elsewhere( )
+async function signed_out_elsewhere( said )
 {
    stop_refresh( );
    forget_shown_key( );
@@ -3453,10 +3453,10 @@ function signed_out_elsewhere( )
 
    history.replaceState( null, "", window.location.pathname + window.location.search );
 
-   check_node( ).then( function( )
-   {
+   await check_node( );
+
+   if( said !== true )
       signin_set_text( "signin_error", "You signed out in another tab." );
-   } );
 }
 
 // ====================================================================

@@ -1196,18 +1196,25 @@ function signin_show_progress( stage, value )
 // NOTE: Whether the node answers at all ("/system" needs no session, and is never kept by the apps' service worker).
 async function signin_node_answers( )
 {
+   return ( await signin_ask( "/system", c_reconnect_answer_ms ) ) !== null;
+}
+
+// NOTE: Asked of the node outside the page's own requests - { ok, text }, or null with no answer in time. Always with a limit, as one left
+// hanging would hold every page of the account's ("signin_by_itself( )").
+async function signin_ask( url, limit_ms )
+{
    var stop = new AbortController( );
-   var timer = window.setTimeout( function( ) { stop.abort( ); }, c_reconnect_answer_ms );
+   var timer = window.setTimeout( function( ) { stop.abort( ); }, limit_ms );
 
    try
    {
-      await fetch( "/system", { cache: "no-store", signal: stop.signal } );
+      var answer = await fetch( url, { cache: "no-store", signal: stop.signal } );
 
-      return true;
+      return { ok: answer.ok, text: await answer.text( ) };
    }
    catch( e )
    {
-      return false;
+      return null;
    }
    finally
    {
@@ -1342,7 +1349,7 @@ var g_signin_by_itself = null;
 // one would end the other's.
 async function signin_by_itself( pin, begin )
 {
-   g_signin_by_itself = ( navigator.locks ? navigator.locks.request( "ciyam_signin_" + pin, begin ) : begin( ) );
+   g_signin_by_itself = ( navigator.locks ? navigator.locks.request( c_signin_turn_prefix + pin, begin ) : begin( ) );
 
    try
    {
@@ -1352,6 +1359,59 @@ async function signin_by_itself( pin, begin )
    {
       g_signin_by_itself = null;
    }
+}
+
+// NOTE: A sign in its user asked for takes its turn too (2026-12-25) - it ends another page's session before there is the new one to share, and
+// that page, asking meanwhile, was signed out. Not waiting long, as a page may be waiting for the node in its turn.
+const c_signin_turn_prefix = "ciyam_signin_";
+const c_signin_turn_ms = 10000;
+
+async function signin_in_turn( pin, begin )
+{
+   if( !navigator.locks )
+      return begin( );
+
+   var stop = new AbortController( );
+   var timer = window.setTimeout( function( ) { stop.abort( ); }, c_signin_turn_ms );
+   var begun = false;
+
+   try
+   {
+      return await navigator.locks.request( c_signin_turn_prefix + pin, { signal: stop.signal }, function( )
+      {
+         begun = true;
+
+         window.clearTimeout( timer );
+
+         return begin( );
+      } );
+   }
+   catch( e )
+   {
+      if( begun )
+         throw e;
+
+      return begin( );
+   }
+}
+
+// NOTE: A sign in as its user asked, with the card or the console's "init".
+function signin_connect_asked( pin, hashed, password, on_progress )
+{
+   return signin_in_turn( pin, async function( )
+   {
+      await signin_connect_patiently( pin, hashed, password, on_progress );
+
+      // NOTE: The node has never seen this browser's device token - issued before the node was set up
+      // again, or by another node at this address. A typed password does not depend on it, so a new one
+      // is asked for and the sign in tried again. A saved password cannot be: it was hashed with the old.
+      if( is_unknown_device_error( ciyam.error ) && ( password !== "" ) )
+      {
+         ciyam.device = "";
+
+         await signin_connect( pin, "", password, on_progress );
+      }
+   } );
 }
 
 async function signin_submit( event )
@@ -1383,32 +1443,21 @@ async function signin_submit( event )
 
    submit.disabled = true;
 
-   // NOTE: One made without the card, signed out of before it was done, is let end first - or this one would be taken for it.
-   if( g_signin_by_itself !== null )
-   {
-      await g_signin_by_itself.catch( function( ) { } );
-
-      signin_clear( );
-   }
-
    document.getElementById( "signin_busy" ).hidden = false;
 
    if( g_signin_options.on_busy )
       g_signin_options.on_busy( true );
 
+   // NOTE: One made without the card, signed out of before it was done, is let end first - or this one would be taken for it.
+   if( g_signin_by_itself !== null )
+      await g_signin_by_itself.catch( function( ) { } );
+
+   // NOTE: Always, as a session still held is not begun again but gone on with - whatever PIN was given.
+   signin_clear( );
+
    ciyam.device = signin_stored_device( );
 
-   await signin_connect_patiently( pin, hashed, password );
-
-   // NOTE: The node has never seen this browser's device token - issued before the node was set up
-   // again, or by another node at this address. A typed password does not depend on it, so a new one
-   // is asked for and the sign in tried again. A saved password cannot be: it was hashed with the old.
-   if( is_unknown_device_error( ciyam.error ) && ( password !== "" ) )
-   {
-      ciyam.device = "";
-
-      await signin_connect( pin, "", password );
-   }
+   await signin_connect_asked( pin, hashed, password );
 
    submit.disabled = false;
 
@@ -1497,28 +1546,29 @@ function signin_signing_out( )
 // signing this device out from another, and isn't begun again but by its user. Null with no answer.
 async function signin_node_restarted( sessid )
 {
+   var answer = await signin_ask( "/uptime", c_reconnect_answer_ms );
+
+   if( ( answer === null ) || !answer.ok )
+      return null;
+
+   var began = [ ];
+
    try
    {
-      var answer = await fetch( "/uptime", { cache: "no-store" } );
-
-      if( !answer.ok )
-         return null;
-
-      var began = String( sessionStorage.getItem( c_signin_began_key ) || "" ).split( " " );
-      var started = node_started_at( await answer.text( ), Date.now( ) );
-
-      return ( began[ 0 ] === sessid ) && ( started > Number( began[ 1 ] ) );
+      began = String( sessionStorage.getItem( c_signin_began_key ) || "" ).split( " " );
    }
    catch( e )
    {
-      return null;
    }
+
+   return ( began[ 0 ] === sessid ) && ( node_started_at( answer.text, Date.now( ) ) > Number( began[ 1 ] ) );
 }
 
 // NOTE: A page whose session has gone asks the others for theirs (2026-12-25) - the node keeps one for an account on a device, so once one page
 // has begun another, that is every page's: each beginning its own ended the last. Between this browser's own pages only.
 const c_signin_share_channel = "ciyam_signin_share";
 const c_signin_share_wait_ms = 400;
+const c_signin_known_ms = 10000;
 
 var g_signin_share = null;
 var g_signin_shared = null;
@@ -1585,17 +1635,10 @@ async function signin_take_shared( pin, sessid )
 // NOTE: Asked with the least there is, which is kept apart from the page's own requests ("ring_ask( )").
 async function signin_session_known( session )
 {
-   try
-   {
-      var answer = await fetch( ciyam.get_cws_url( ) + "/ring?access=" + session.access + "&device=" + session.device + "&format=text&session="
-       + session.sessid );
+   var answer = await signin_ask( ciyam.get_cws_url( ) + "/ring?access=" + session.access + "&device=" + session.device + "&format=text&session="
+    + session.sessid, c_signin_known_ms );
 
-      return answer.ok && !is_session_over( await answer.text( ) );
-   }
-   catch( e )
-   {
-      return false;
-   }
+   return ( answer !== null ) && answer.ok && !is_session_over( answer.text );
 }
 
 // NOTE: The session "sessid" of "pin" gone from the node - true once on another: another page's, or one begun if the node restarted and the
@@ -1603,18 +1646,20 @@ async function signin_session_known( session )
 // signs in by itself, as a console on another page's session.
 function signin_renew( pin, sessid, only_shared )
 {
-   return signin_by_itself( pin, function( ) { return signin_renew_now( pin, sessid, only_shared ); } );
+   // NOTE: Counted from here, as another page may be signing in first, and this one be signed out while it waits its turn.
+   var sign_outs = g_signin_sign_outs;
+
+   return signin_by_itself( pin, function( ) { return signin_renew_now( pin, sessid, only_shared, sign_outs ); } );
 }
 
-async function signin_renew_now( pin, sessid, only_shared )
+async function signin_renew_now( pin, sessid, only_shared, sign_outs )
 {
-   var sign_outs = g_signin_sign_outs;
    var last = signin_last_account( );
    var restarted = null;
 
    while( restarted === null )
    {
-      var shared = await signin_take_shared( pin, sessid );
+      var shared = ( sign_outs === g_signin_sign_outs ) && await signin_take_shared( pin, sessid );
 
       if( !shared && !only_shared )
          restarted = await signin_node_restarted( sessid );

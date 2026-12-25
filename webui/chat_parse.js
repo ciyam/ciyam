@@ -4299,15 +4299,21 @@ function node_version_text( answer )
 // other message, or one for another session, is not for this tab.
 const c_session_channel_name = "ciyam_session";
 
-function signed_out_message( sessid )
+function signed_out_message( session )
 {
-   return { kind: "signed_out", sessid: String( sessid || "" ) };
+   return { kind: "signed_out", sessid: String( session.sessid || "" ), access: String( session.access || "" ),
+    device: String( session.device || "" ) };
 }
 
-function is_signed_out_here( data, sessid )
+// NOTE: Or of the same account on this device (2026-12-25), where the node keeps one session for it - this tab may have a newer one already,
+// or be "signing_in" for one.
+function is_signed_out_here( data, session, signing_in )
 {
-   return !!data && ( typeof data === "object" ) && ( data.kind === "signed_out" )
-    && ( typeof data.sessid === "string" ) && ( data.sessid !== "" ) && ( data.sessid === sessid );
+   if( !data || ( typeof data !== "object" ) || ( data.kind !== "signed_out" ) || ( ( session.sessid === "" ) && !signing_in ) )
+      return false;
+
+   return ( ( session.sessid !== "" ) && ( data.sessid === session.sessid ) )
+    || ( !!data.access && !!data.device && ( data.access === session.access ) && ( data.device === session.device ) );
 }
 
 // NOTE: The app's name beside the CIYAM mark on the switcher's button.

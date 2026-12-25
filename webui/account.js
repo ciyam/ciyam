@@ -125,7 +125,7 @@ function account_main( )
       current: "account",
       self: function( ) { return g_self; },
       sign_out: do_sign_out,
-      signed_out: function( )
+      signed_out: function( said )
       {
          clear_session( );
 
@@ -137,7 +137,8 @@ function account_main( )
 
          route( );
 
-         set_error( "signin_error", "You signed out in another tab." );
+         if( said !== true )
+            set_error( "signin_error", "You signed out in another tab." );
       },
       from: "accounts",
       unsent: unsent_work
@@ -418,7 +419,6 @@ function do_popout_console( )
       do_toggle_console( );
 }
 
-// NOTE: A console or chat opened from this session must not carry on under the next.
 // NOTE: On another session ("reconnect.js") - a console in the drawer was on the last.
 function on_session_renewed( )
 {
@@ -428,6 +428,7 @@ function on_session_renewed( )
    apps_console_frame_unload( );
 }
 
+// NOTE: A console or chat opened from this session must not carry on under the next.
 function unlink_others( )
 {
    g_channel.postMessage( g_self );

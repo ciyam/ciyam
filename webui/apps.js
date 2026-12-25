@@ -18,7 +18,8 @@
 //   options.current        the app this is - "home", "chat", "account" or "console"
 //   options.self           the page's id on the channel ("g_self"), for "?source=" to hand on its session
 //   options.sign_out       the page's own sign out - it ends the session on the node and clears the page
-//   options.signed_out     the page's own clearing, when another tab on the session signed out of every app
+//   options.signed_out     the page's own clearing, when another tab on the session signed out of every app - told true if the sign in
+//                          says why itself ("reconnect.js")
 //   options.from           optional - how the console names this page ("home", "accounts"; the chat by default)
 //   options.unsent         optional - what leaving this page would lose ("Your message isn't sent yet."), or ""
 //   options.page_left      optional - called with the id of a page on the session that has left (the console's)
@@ -321,7 +322,7 @@ function apps_listen( )
 
       g_apps_session_channel.addEventListener( "message", function( event )
       {
-         if( is_signed_out_here( event.data, ciyam.sessid ) && g_apps_options.signed_out )
+         if( is_signed_out_here( event.data, ciyam, g_signin_by_itself !== null ) && g_apps_options.signed_out )
          {
             apps_close( );
 
@@ -738,8 +739,8 @@ async function apps_sign_out_everywhere( )
 
    signin_signing_out( );
 
-   if( ( g_apps_session_channel !== null ) && ( ciyam.sessid !== "" ) )
-      g_apps_session_channel.postMessage( signed_out_message( ciyam.sessid ) );
+   if( ( g_apps_session_channel !== null ) && ( ( ciyam.sessid !== "" ) || ( g_signin_by_itself !== null ) ) )
+      g_apps_session_channel.postMessage( signed_out_message( ciyam ) );
 
    if( g_apps_options.sign_out )
       await g_apps_options.sign_out( );

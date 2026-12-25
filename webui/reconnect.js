@@ -38,21 +38,9 @@ function reconnect_lost( )
 
 async function reconnect_answers( )
 {
-   var stop = new AbortController( );
-   var timer = window.setTimeout( function( ) { stop.abort( ); }, c_reconnect_answer_ms );
+   var answer = await signin_ask( "/system", c_reconnect_answer_ms );
 
-   try
-   {
-      return ( await fetch( "/system", { cache: "no-store", signal: stop.signal } ) ).ok;
-   }
-   catch( e )
-   {
-      return false;
-   }
-   finally
-   {
-      window.clearTimeout( timer );
-   }
+   return ( answer !== null ) && answer.ok;
 }
 
 // NOTE: A request had no answer - only a node that doesn't answer at all is lost. Not as the page is left, which cuts its requests off.
@@ -245,7 +233,7 @@ async function reconnect_session_over( )
       }
       else if( ( g_signin_refused !== "" ) && ( apps_under( ) === null ) && g_apps_options.signed_out )
       {
-         await g_apps_options.signed_out( );
+         await g_apps_options.signed_out( true );
 
          signin_say_refused( );
       }

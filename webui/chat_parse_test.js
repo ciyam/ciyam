@@ -1688,11 +1688,21 @@ check( "the button's name", [ "home", "chat", "account", "console" ].map( functi
  [ "Home", "Chat", "My account", "Console" ] );
 check( "an app not known - no name", cp.switcher_title( "other", true ), "" );
 
-check( "signed out - the message", cp.signed_out_message( "4014a01afdf9" ), { kind: "signed_out", sessid: "4014a01afdf9" } );
-check( "signed out - this session", cp.is_signed_out_here( cp.signed_out_message( "4014a01afdf9" ), "4014a01afdf9" ), true );
-check( "signed out - another session", cp.is_signed_out_here( cp.signed_out_message( "4014a01afdf9" ), "99" ), false );
-check( "signed out - this tab signed in to nothing", cp.is_signed_out_here( cp.signed_out_message( "" ), "" ), false );
-check( "signed out - a channel string is not one", cp.is_signed_out_here( "1790900000000", "1790900000000" ), false );
+var out_of = { sessid: "4014a01afdf9", access: "20401", device: "d1" };
+check( "signed out - the message", cp.signed_out_message( out_of ), { kind: "signed_out", sessid: "4014a01afdf9", access: "20401", device: "d1" } );
+check( "signed out - this session", cp.is_signed_out_here( cp.signed_out_message( out_of ), out_of, false ), true );
+check( "signed out - another account's session", cp.is_signed_out_here( cp.signed_out_message( out_of ),
+ { sessid: "99", access: "20402", device: "d1" }, false ), false );
+check( "signed out - the account's on another device", cp.is_signed_out_here( cp.signed_out_message( out_of ),
+ { sessid: "99", access: "20401", device: "d2" }, false ), false );
+check( "signed out - the same account, on a newer session", cp.is_signed_out_here( cp.signed_out_message( out_of ),
+ { sessid: "99", access: "20401", device: "d1" }, false ), true );
+check( "signed out - the same account, being signed in again", cp.is_signed_out_here( cp.signed_out_message( out_of ),
+ { sessid: "", access: "20401", device: "d1" }, true ), true );
+check( "signed out - this tab signed in to nothing", cp.is_signed_out_here( cp.signed_out_message( out_of ),
+ { sessid: "", access: "20401", device: "d1" }, false ), false );
+check( "signed out - no account told and none here", cp.is_signed_out_here( cp.signed_out_message( { } ), { sessid: "99", access: "", device: "" }, false ), false );
+check( "signed out - a channel string is not one", cp.is_signed_out_here( "1790900000000", out_of, false ), false );
 
 var chat_app = cp.switcher_apps( false, false, "home" )[ 1 ];
 
@@ -1718,7 +1728,7 @@ check( "an app open - this session, and its page", cp.app_open_here( cp.app_open
 check( "an app open - another session", cp.app_open_here( cp.app_open_message( "4014a01afdf9", "console", "17" ), "99" ), null );
 check( "an app open - not a key", cp.app_open_here( cp.app_open_message( "4014a01afdf9", "<b>x</b>", "17" ), "4014a01afdf9" ), null );
 check( "an app open - no page", cp.app_open_here( cp.app_open_message( "4014a01afdf9", "chat" ), "4014a01afdf9" ), null );
-check( "an app open - a signed out message is not one", cp.app_open_here( cp.signed_out_message( "4014a01afdf9" ), "4014a01afdf9" ), null );
+check( "an app open - a signed out message is not one", cp.app_open_here( cp.signed_out_message( out_of ), "4014a01afdf9" ), null );
 
 check( "a page left - the message", cp.page_left_message( "4014a01afdf9", 17 ), { kind: "page_left", sessid: "4014a01afdf9", page: "17" } );
 check( "a page left - this session", cp.page_left_here( cp.page_left_message( "4014a01afdf9", "17" ), "4014a01afdf9" ), "17" );

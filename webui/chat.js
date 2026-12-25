@@ -10611,6 +10611,10 @@ async function lose_contact( )
 // NOTE: Whether the node answers for the session - any answer but too slow or too busy.
 async function contact_found( )
 {
+   // NOTE: Being signed in again, which has the queue and may itself be waiting for this.
+   if( g_session_renewing )
+      return reconnect_answers( );
+
    var answer = null;
 
    g_in_poll = true;
