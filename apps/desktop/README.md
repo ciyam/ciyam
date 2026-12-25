@@ -58,6 +58,9 @@ helper up itself.
 - **A new device** - the app keeps its own storage, apart from any browser's, so to the node it is a new device: sign in once with
   the PIN and password, as in a new browser. Encrypted messages need the keys brought across: on **My account**, **Add another
   device**, answered from a browser or phone that has them.
+- **As it starts** the app signs in as the account last signed in there, if its password is remembered ("Remember on this device" in the
+  sign in). Signed out of by hand, it stays signed out until the app is next started.
+- **A lost connection** - the computer woken, or the WiFi gone for a while - is waited for and taken up again by itself, still signed in.
 - **Closing the window** keeps the app running in the tray, so calls and messages still reach you; the first time, it says so.
   **Keep running when closed** (in the CIYAM menu and the tray's) turns it off. Where a Linux desktop shows no tray icons, the
   window is minimised instead. Starting the app again brings it back too.

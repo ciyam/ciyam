@@ -10,7 +10,8 @@
 
 "use strict";
 
-const { app, Menu, Tray, shell, dialog, ipcMain, session, nativeImage, BrowserWindow, desktopCapturer } = require( "electron" );
+const { app, Menu, Tray, shell, dialog, ipcMain, session, nativeImage, powerMonitor, BrowserWindow,
+ desktopCapturer } = require( "electron" );
 const fs = require( "fs" );
 const path = require( "path" );
 const { execFile } = require( "child_process" );
@@ -62,12 +63,20 @@ const c_web_preferences = { partition: c_partition, contextIsolation: true, sand
  spellcheck: ( process.platform !== "linux" ), backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required",
  preload: path.join( __dirname, "node_preload.js" ) };
 
+// NOTE: How long until a node that couldn't be reached is tried again - every five seconds for the first minute, then less often, to every
+// thirty, as its pages do ("reconnect_wait_ms( )" in "chat_parse.js").
+const c_wait_first_ms = 5000;
+const c_wait_longest_ms = 30000;
+const c_wait_tries_each = 12;
+
 var g_node = "";
 var g_tray = null;
 var g_user = "";
 var g_window = null;
 var g_ringing = "";
+var g_waiting = null;
 var g_quitting = false;
+var g_starting = false;
 var g_quit_ready = false;
 var g_start_window = null;
 
@@ -405,18 +414,94 @@ function open_start_window( node, said )
    {
       g_start_window = null;
 
-      // NOTE: Closed without a node chosen, and no node's window - nothing left to show.
-      if( g_window === null )
+      // NOTE: Closed without a node chosen, and no node's window, or one still waited for out of sight - nothing left to show.
+      if( ( g_window === null ) || ( g_waiting !== null ) )
          app.quit( );
    } );
 
    g_start_window.loadFile( path.join( __dirname, "start.html" ), { query: { node: node || "", said: said || "" } } );
 }
 
-// NOTE: The node's own Home, in the app's window. Not reached, the first page again, saying so - to try again or change node.
+// NOTE: The node couldn't be reached for "failed" to load "url" (2026-12-25: it was closed, and the node to be opened again by hand) - kept
+// out of sight with what its page had, and tried again until the node answers. The first page is shown meanwhile, to change node.
+function wait_for_node( failed, url, said )
+{
+   if( g_waiting === null )
+      g_waiting = { failed: failed, url: url, tries: 0, timer: null };
+
+   failed.hide( );
+
+   if( g_start_window === null )
+      open_start_window( g_node, "The node couldn't be reached (" + said + ") - trying again…" );
+
+   var wait_ms = Math.min( c_wait_longest_ms, c_wait_first_ms * Math.pow( 2, Math.floor( g_waiting.tries / c_wait_tries_each ) ) );
+
+   g_waiting.timer = setTimeout( try_waiting, wait_ms );
+}
+
+async function try_waiting( )
+{
+   var waiting = g_waiting;
+
+   if( waiting === null )
+      return;
+
+   clearTimeout( waiting.timer );
+
+   waiting.tries++;
+
+   var answers = ( await node_answers( g_node ) === "" );
+
+   if( g_waiting !== waiting )
+      return;
+
+   // NOTE: Another went ahead of this one, as the computer woke.
+   clearTimeout( waiting.timer );
+
+   if( answers )
+      load_waiting( );
+   else
+      wait_for_node( waiting.failed, waiting.url, "" );
+}
+
+// NOTE: The page loaded again - not reached after all, "did-fail-load" waits for it again.
+async function load_waiting( )
+{
+   var waiting = g_waiting;
+
+   try
+   {
+      await waiting.failed.loadURL( waiting.url );
+   }
+   catch( e )
+   {
+      return;
+   }
+
+   if( g_waiting !== waiting )
+      return;
+
+   stop_waiting( );
+
+   waiting.failed.show( );
+
+   if( g_start_window !== null )
+      g_start_window.destroy( );
+}
+
+function stop_waiting( )
+{
+   if( g_waiting !== null )
+      clearTimeout( g_waiting.timer );
+
+   g_waiting = null;
+}
+
+// NOTE: The node's own Home, in the app's window. Not reached, it is waited for ("wait_for_node( )").
 function open_node_window( )
 {
    g_user = "";
+   g_starting = true;
 
    g_window = new BrowserWindow( { width: 1280, height: 860, minWidth: 360, minHeight: 480, title: with_user( "CIYAM" ), icon: app_icon( ),
     autoHideMenuBar: true, show: false, webPreferences: c_web_preferences } );
@@ -426,7 +511,11 @@ function open_node_window( )
    // NOTE: The tray's menu names the node.
    build_menus( );
 
-   g_window.once( "ready-to-show", function( ) { g_window.show( ); } );
+   g_window.once( "ready-to-show", function( )
+   {
+      if( ( g_waiting === null ) && !mine.isDestroyed( ) )
+         mine.show( );
+   } );
 
    // NOTE: Only if it is still the window - one closed as another replaces it ("choose_node( )") leaves the new one be.
    var mine = g_window;
@@ -480,14 +569,11 @@ function open_node_window( )
       if( !is_main_frame || ( code === -3 ) )
          return;
 
-      var failed = g_window;
-
-      open_start_window( g_node, "The node couldn't be reached (" + description + ")." );
-
-      failed.destroy( );
+      if( g_window === mine )
+         wait_for_node( mine, url, description );
    } );
 
-   g_window.loadURL( g_node + c_home_page );
+   g_window.loadURL( g_node + c_home_page ).catch( function( ) { } );
 }
 
 // NOTE: Run in the node's page, not here - "sign_out_window( )" sends it as text. The rail's own "Sign out": every window on the
@@ -717,6 +803,20 @@ function app_user( event, name )
    name_windows( );
 }
 
+// NOTE: Whether the node's page is the first since the app opened it - said once, for the account last signed in to be signed in again
+// ("signin_at_start( )" in "signin.js").
+function app_starting( event )
+{
+   if( asking_window( event ) === null )
+      return false;
+
+   var starting = g_starting;
+
+   g_starting = false;
+
+   return starting;
+}
+
 function app_change_node( event )
 {
    if( asking_window( event ) !== null )
@@ -796,6 +896,16 @@ async function choose_node( event, text )
 
    if( said !== "" )
       return said;
+
+   // NOTE: The node being waited for - its page as it was, not a new one.
+   if( ( g_waiting !== null ) && ( node === g_node ) )
+   {
+      await load_waiting( );
+
+      return "";
+   }
+
+   stop_waiting( );
 
    // NOTE: Signed out of the node left first, as Quit does - while "g_node" is still that node.
    await sign_out_window( g_window );
@@ -911,6 +1021,9 @@ function start( )
    guard_session( );
 
    ipcMain.handle( "choose_node", choose_node );
+   ipcMain.handle( "app_starting", app_starting );
+
+   powerMonitor.on( "resume", try_waiting );
 
    ipcMain.on( "app_show", app_show );
    ipcMain.on( "app_user", app_user );
