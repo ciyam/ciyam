@@ -1589,6 +1589,21 @@ check( "messages since one seen - others' alone, not those not shown", [ cp.mess
  cp.messages_since( since_rows, "1765000000004" ), cp.messages_since( [ ], "" ) ], [ 3, 2, 0, 0 ] );
 check( "- and only those after this person's own last", cp.messages_since( since_rows.concat( [ { unique: "1765000000005", own: true, shown: true },
  { unique: "1765000000006", own: false, shown: true } ] ), "1765000000001" ), 1 );
+
+const seen_next = ( unique, read, room, rows, in_front, whole ) =>
+ cp.tray_seen_next( { room: "0000004", unique: unique, read: read }, room, rows, in_front, whole );
+const seen_as = ( room, unique, read ) => ( { room: room, unique: unique, read: read } );
+
+check( "a room opened - nothing counted until it is read, then all there is is seen", [ seen_next( "1765000000001", true, "0000005", [ ], false, false ),
+ seen_next( "", false, "0000004", since_rows, false, true ), seen_next( "", false, "0000004", [ ], false, true ) ],
+ [ seen_as( "0000005", "", false ), seen_as( "0000004", "1765000000004", true ), seen_as( "0000004", "", true ) ] );
+check( "- seen to its end while in front, and no further out of sight, nor when read afresh",
+ [ seen_next( "1765000000001", true, "0000004", since_rows, true, false ),
+ seen_next( "1765000000001", true, "0000004", since_rows, false, false ), seen_next( "1765000000001", true, "0000004", since_rows, false, true ) ],
+ [ seen_as( "0000004", "1765000000004", true ), seen_as( "0000004", "1765000000001", true ), seen_as( "0000004", "1765000000001", true ) ] );
+check( "- chosen again, its list emptied until it is read: what was seen kept", seen_next( "1765000000004", true, "0000004", [ ], true, false ),
+ seen_as( "0000004", "1765000000004", true ) );
+
 check( "a call to be made in its own tab - taken as noted, not too late nor from anything else", JSON.stringify( [
  cp.call_start_take( cp.call_start_note( { room: "0000004", video: true, p2p: true }, "maya", 1000 ), 31000 ),
  cp.call_start_take( cp.call_start_note( { room: "0000005", group: true, join: true }, "maya", 1000 ), 1000 ),

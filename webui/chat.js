@@ -731,19 +731,18 @@ function notify_missed( )
    show_notify_bar( );
 }
 
-// NOTE: The open room's newest message when it was last in front of this person - those after it count as waiting in the desktop app's tray,
-// once the room has been read ("read").
+// NOTE: What has been seen in the open room ("tray_seen_next( )") - what is after it counts as waiting in the desktop app's tray.
 var g_tray_seen = { room: "", unique: "", read: false };
 
 // NOTE: What waits, for the desktop app's tray (2026-12-26) - what the rail counts, and what has come in the open room while the chat is
-// not in front: read as it comes, so the node counts none of it. "whole" as the room is read from its start: opened, all there is
-// is seen, but not as it is read afresh, as after a lost connection.
+// not in front: read as it comes, so the node counts none of it. "whole" as the room is read from its start.
 function tray_count_send( whole )
 {
    if( !apps_desktop_counts( ) )
       return;
 
-   if( ciyam.sessid === "" )
+   // NOTE: Nothing waits once signed out, nor as it begins - the session is there until the node has answered (found by review).
+   if( g_signing_out || ( ciyam.sessid === "" ) )
    {
       g_tray_seen = { room: "", unique: "", read: false };
 
@@ -754,14 +753,7 @@ function tray_count_send( whole )
 
    var rows = open_room_rows( );
 
-   if( g_tray_seen.room !== g_room )
-      g_tray_seen = { room: g_room, unique: "", read: false };
-
-   if( ( chat_in_front( ) && !chat_unseen( ) ) || ( whole && !g_tray_seen.read ) )
-      g_tray_seen.unique = ( rows.length > 0 ) ? rows[ rows.length - 1 ].unique : "";
-
-   if( whole )
-      g_tray_seen.read = true;
+   g_tray_seen = tray_seen_next( g_tray_seen, g_room, rows, chat_in_front( ) && !chat_unseen( ), whole === true );
 
    apps_desktop_unread( unread_elsewhere( g_rooms, g_invitations, g_room, ciyam.is_admin )
     + ( g_tray_seen.read ? messages_since( rows, g_tray_seen.unique ) : 0 ) );

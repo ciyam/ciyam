@@ -4614,6 +4614,22 @@ function messages_since( rows, unique )
    return count;
 }
 
+// NOTE: What has been seen in the open room, for "messages_since( )" - { room, unique, read }: its newest message when last in front, once it has
+// been read ("whole", from its start) at all. Opened, all there is is seen; read afresh, as after a lost connection, only if in front. A room
+// chosen again has its list emptied until it is read, which is not a room with nothing in it.
+function tray_seen_next( seen, room, rows, in_front, whole )
+{
+   var next = ( seen.room === room ) ? { room: room, unique: seen.unique, read: seen.read } : { room: room, unique: "", read: false };
+
+   if( ( in_front && ( rows.length > 0 ) ) || ( whole && !next.read ) )
+      next.unique = ( rows.length > 0 ) ? rows[ rows.length - 1 ].unique : "";
+
+   if( whole )
+      next.read = true;
+
+   return next;
+}
+
 // NOTE: A call to be made in its own tab, noted as an answer is and for as long - { room, group, video, p2p, join }: a room's call rather
 // than a direct one, with the camera, peer to peer, and one going to be joined rather than one begun.
 const c_call_start_key = "cws.call_start";
@@ -7101,6 +7117,7 @@ if( typeof module !== "undefined" )
       c_answer_key: c_answer_key,
       call_in_choice: call_in_choice,
       messages_since: messages_since,
+      tray_seen_next: tray_seen_next,
       unread_options: unread_options,
       call_page_title: call_page_title,
       call_mark_note: call_mark_note,

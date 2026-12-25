@@ -28,6 +28,7 @@ const c_start_partition = "ciyam-start";
 
 // NOTE: The page a node opens on, and how long it has to answer when it is first chosen.
 const c_home_page = "/home.html";
+const c_chat_page = "/chat.html";
 const c_node_check_ms = 8000;
 
 // NOTE: All the node's pages may be allowed - calls (the camera and microphone, sharing the screen, choosing a speaker), alerts, full
@@ -208,7 +209,8 @@ function name_windows( )
    build_menus( );
 }
 
-// NOTE: The tray's tip is the window's title, with how many messages wait whichever page it is on - but who is calling, while a call rings.
+// NOTE: The tray's tip is the window's title, with how many messages wait even where the page's own title doesn't say - but who is calling,
+// while a call rings.
 function name_tray( )
 {
    if( g_tray === null )
@@ -222,15 +224,18 @@ function name_tray( )
    g_tray.setToolTip( ( g_ringing !== "" ) ? g_ringing : said );
 }
 
-// NOTE: The tray's icon has a dot while a message waits (2026-12-26), to tell which of two apps running has it. The most any window says, as
-// a call's own window counts too - and one closed says nothing.
+// NOTE: The tray's icon has a dot while a message waits (2026-12-26), to tell which of two apps running has it. The chat counts
+// for them all where the app's window is on it; elsewhere the most any window says, as a call's own window has the chat in it (found by
+// review: its conversation, closed there and read in the chat, was still counted). One closed says nothing.
 function show_unread( )
 {
    var most = 0;
+   var chat = ( g_window !== null ) && !g_window.isDestroyed( ) && g_window.webContents.getURL( ).startsWith( g_node + c_chat_page );
 
    BrowserWindow.getAllWindows( ).forEach( function( shown )
    {
-      most = Math.max( most, g_unread_by_window.get( shown ) || 0 );
+      if( !chat || ( shown === g_window ) )
+         most = Math.max( most, g_unread_by_window.get( shown ) || 0 );
    } );
 
    if( most === g_unread )

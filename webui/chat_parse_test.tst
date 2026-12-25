@@ -765,6 +765,9 @@ ok   the call's own tab titled by who it is with, or its room
 ok   a whole read made one that leaves the room unread, any other left
 ok   messages since one seen - others' alone, not those not shown
 ok   - and only those after this person's own last
+ok   a room opened - nothing counted until it is read, then all there is is seen
+ok   - seen to its end while in front, and no further out of sight, nor when read afresh
+ok   - chosen again, its list emptied until it is read: what was seen kept
 ok   a call to be made in its own tab - taken as noted, not too late nor from anything else
 ok   a call going on in another tab - this person's, and marked lately
 ok   the call ringing for this person, as the node says it
