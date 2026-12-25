@@ -86,6 +86,120 @@
 
          @ifdef $IRC_VARS_FILE
             <$IRC_VARS_DIR/$IRC_VARS_FILE
+
+            IRC_TEMP_FILE=/tmp/ciyam/.irc_store_or_restore.tmp
+
+            ; NOTE: Before permitting IRC usage will check for
+            ; several of the oldest "edit items" in every room
+            ; in order purge any items that are older than the
+            ; oldest queued message (except where "pinned").
+
+            .system_variable @irc_names_**
+            ALL_ROOMS=@strlit:$OUTPUT
+
+            @:PURGE_LOOP
+
+            @label NEXT_PURGE
+
+            NEXT_ROOM=%ALL_ROOMS:1%
+
+            @ifndef $NEXT_ROOM
+               @label END_PURGE_LOOP
+            @endif
+
+            @skip
+
+            @:NEXT_PURGE
+
+            NEXT_ROOM=@repstr:@irc_names_/@keyed_irc_:$NEXT_ROOM
+
+            NEXT_EDITS_ROOM=@strlit:%NEXT_ROOM%_ME
+            NEXT_PINNED_ROOM=@strlit:%NEXT_ROOM%_MP
+            NEXT_REACTS_ROOM=@strlit:%NEXT_ROOM%_MR
+
+            .session_variable @index_keyed_items 1
+            .session_variable @limit_keyed_items 100
+
+            .system_variable $NEXT_ROOM
+            MESSAGE_ITEMS=$OUTPUT
+
+            @ifdef $MESSAGE_ITEMS
+            @{
+               NEXT_QUEUE_PREFIX=@repstr:@keyed_/@queue_:$NEXT_ROOM
+
+               OLDEST_QUEUED_MESSAGE=
+
+               ; NOTE: Finds the oldest queued unix unique key value for any user.
+               .system_variable %NEXT_QUEUE_PREFIX%_***
+
+               @ifdef $OUTPUT
+               @{
+                  ~printf '%b\n' "$OUTPUT" | cut -c 1-13 | sort | head -c 13 >$IRC_TEMP_FILE
+                  OLDEST_QUEUED_MESSAGE=@file:$IRC_TEMP_FILE
+               @}
+               @endif
+
+               @:CHECK_ITEM_LOOP
+
+               @label NEXT_CHECK_ITEM
+
+               NEXT_ITEM=%MESSAGE_ITEMS:1%
+
+               @ifndef $NEXT_ITEM
+                  @label END_CHECK_ITEM_LOOP
+               @endif
+
+               @skip
+
+               @:NEXT_CHECK_ITEM
+
+               IS_PINNED=
+
+               .system_variable $NEXT_PINNED_ROOM:$NEXT_ITEM
+
+               @ifdef $OUTPUT
+                  IS_PINNED=1
+               @endif
+
+               @ifndef $IS_PINNED
+               @{
+                  PURGE_THIS_MESSAGE=
+
+                  @ifndef $OLDEST_QUEUED_MESSAGE
+                     PURGE_THIS_MESSAGE=1
+                  @else
+                  @{
+                     @if $NEXT_ITEM < $OLDEST_QUEUED_MESSAGE
+                        PURGE_THIS_MESSAGE=1
+                     @endif
+                  @}
+                  @endif
+
+                  @ifdef $PURGE_THIS_MESSAGE
+                  @{
+                     .system_variable $NEXT_ROOM:$NEXT_ITEM ""
+                     .system_variable $NEXT_EDITS_ROOM:$NEXT_ITEM ""
+                     .system_variable $NEXT_REACTS_ROOM:$NEXT_ITEM ""
+                  @}
+                  @endif
+               @}
+               @endif
+
+               MESSAGE_ITEMS=%MESSAGE_ITEMS:-1%
+
+               !!@:CHECK_ITEM_LOOP
+
+               @:END_CHECK_ITEM_LOOP
+            @}
+            @endif
+
+            ALL_ROOMS=%ALL_ROOMS:-1%
+
+            !!@:PURGE_LOOP
+
+            @:END_PURGE_LOOP
+
+            ~rm -f $IRC_TEMP_FILE
          @endif
 
          .system_variable @no_irc ""
@@ -93,120 +207,6 @@
       @}
       @else
       @{
-         IRC_TEMP_FILE=/tmp/ciyam/.irc_store_or_restore.tmp
-
-         ; NOTE: Before creating the "irc_variables.cin" file
-         ; will check a number of the oldest "edit items" for
-         ; each room in order purge items that are older than
-         ; the oldest queued message (except where "pinned").
-
-         .system_variable @irc_names_**
-         ALL_ROOMS=@strlit:$OUTPUT
-
-         @:PURGE_LOOP
-
-         @label NEXT_PURGE
-
-         NEXT_ROOM=%ALL_ROOMS:1%
-
-         @ifndef $NEXT_ROOM
-            @label END_PURGE_LOOP
-         @endif
-
-         @skip
-
-         @:NEXT_PURGE
-
-         NEXT_ROOM=@repstr:@irc_names_/@keyed_irc_:$NEXT_ROOM
-
-         NEXT_EDITS_ROOM=@strlit:%NEXT_ROOM%_ME
-         NEXT_PINNED_ROOM=@strlit:%NEXT_ROOM%_MP
-         NEXT_REACTS_ROOM=@strlit:%NEXT_ROOM%_MR
-
-         .session_variable @index_keyed_items 1
-         .session_variable @limit_keyed_items 100
-
-         .system_variable $NEXT_ROOM
-         MESSAGE_ITEMS=$OUTPUT
-
-         @ifdef $MESSAGE_ITEMS
-         @{
-            NEXT_QUEUE_PREFIX=@repstr:@keyed_/@queue_:$NEXT_ROOM
-
-            OLDEST_QUEUED_MESSAGE=
-
-            ; NOTE: Finds the oldest queued unix unique key value for any user.
-            .system_variable %NEXT_QUEUE_PREFIX%_***
-
-            @ifdef $OUTPUT
-            @{
-               ~printf '%b\n' "$OUTPUT" | cut -c 1-13 | sort | head -c 13 >$IRC_TEMP_FILE
-               OLDEST_QUEUED_MESSAGE=@file:$IRC_TEMP_FILE
-            @}
-            @endif
-
-            @:CHECK_ITEM_LOOP
-
-            @label NEXT_CHECK_ITEM
-
-            NEXT_ITEM=%MESSAGE_ITEMS:1%
-
-            @ifndef $NEXT_ITEM
-               @label END_CHECK_ITEM_LOOP
-            @endif
-
-            @skip
-
-            @:NEXT_CHECK_ITEM
-
-            IS_PINNED=
-
-            .system_variable $NEXT_PINNED_ROOM:$NEXT_ITEM
-
-            @ifdef $OUTPUT
-               IS_PINNED=1
-            @endif
-
-            @ifndef $IS_PINNED
-            @{
-               PURGE_THIS_MESSAGE=
-
-               @ifndef $OLDEST_QUEUED_MESSAGE
-                  PURGE_THIS_MESSAGE=1
-               @else
-               @{
-                  @if $NEXT_ITEM < $OLDEST_QUEUED_MESSAGE
-                     PURGE_THIS_MESSAGE=1
-                  @endif
-               @}
-               @endif
-
-               @ifdef $PURGE_THIS_MESSAGE
-               @{
-                  .system_variable $NEXT_ROOM:$NEXT_ITEM ""
-                  .system_variable $NEXT_EDITS_ROOM:$NEXT_ITEM ""
-                  .system_variable $NEXT_REACTS_ROOM:$NEXT_ITEM ""
-               @}
-               @endif
-            @}
-            @endif
-
-            MESSAGE_ITEMS=%MESSAGE_ITEMS:-1%
-
-            !!@:CHECK_ITEM_LOOP
-
-            @:END_CHECK_ITEM_LOOP
-         @}
-         @endif
-
-         ALL_ROOMS=%ALL_ROOMS:-1%
-
-         !!@:PURGE_LOOP
-
-         @:END_PURGE_LOOP
-
-         ~rm -f $IRC_TEMP_FILE
-
          ; NOTE: Creates "irc_variables.cin" which can
          ; then later be used for restoring all of the
          ; IRC system variables. Uses "$C" rather than
