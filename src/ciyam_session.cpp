@@ -10163,7 +10163,12 @@ void ciyam_session::on_start( )
       socket_command_handler cmd_handler( *up_socket, is_approved_for_rpc );
 
       if( is_local )
+      {
+         up_socket->set_quick( );
+         up_socket->set_no_delay( );
+
          cmd_handler.set_local_session( );
+      }
 
       cmd_handler.add_commands( 0,
        ciyam_session_command_functor_factory, ARRAY_PTR_AND_SIZE( ciyam_session_command_definitions ) );
