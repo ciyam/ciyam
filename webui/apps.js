@@ -1165,15 +1165,17 @@ async function pictures_load( names, redraw, send )
 // kept for the page and let go on signing out. A name drawn with "person_set( )" is drawn again as its display name comes.
 // ====================================================================
 
-// NOTE: { <name>: <display name> }, and when each name was last asked of the node.
+// NOTE: { <name>: <display name> }, when each name was last asked of the node, and which it has answered for.
 var g_displays = { };
 var g_displays_asked = { };
+var g_displays_answered = { };
 var g_displays_session = "";
 
 function displays_forget( )
 {
    g_displays = { };
    g_displays_asked = { };
+   g_displays_answered = { };
    g_displays_session = "";
 }
 
@@ -1181,6 +1183,8 @@ function displays_forget( )
 function displays_note( name, display )
 {
    var now = display || "";
+
+   g_displays_answered[ name ] = true;
 
    if( ( g_displays[ name ] || "" ) === now )
       return false;
@@ -1199,6 +1203,9 @@ const c_own_name_key = "cws.own_name";
 
 // NOTE: The session the node has said it for - not while it is being asked.
 var g_own_name_session = "";
+
+// NOTE: The asking of it going on now - a page asks twice as it opens, and the second took no answer yet as no display name (2026-12-25).
+var g_own_name_asking = null;
 
 function own_name( )
 {
@@ -1229,11 +1236,20 @@ async function own_name_load( )
       return;
 
    var asked = ciyam.sessid;
+
+   if( g_own_name_asking === asked )
+      return;
+
+   g_own_name_asking = asked;
+
    var before = own_name( );
 
    await displays_load( [ ciyam.username ] );
 
-   if( ( ciyam.sessid !== asked ) || !g_displays_asked[ ciyam.username ] )
+   if( g_own_name_asking === asked )
+      g_own_name_asking = null;
+
+   if( ( ciyam.sessid !== asked ) || !g_displays_answered[ ciyam.username ] )
       return;
 
    g_own_name_session = asked;
