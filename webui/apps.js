@@ -326,7 +326,11 @@ function apps_listen( )
          {
             apps_close( );
 
-            g_apps_options.signed_out( );
+            // NOTE: On a newer session than the one signed out of - the node still has it, so it is ended here.
+            if( ( ciyam.sessid !== "" ) && ( event.data.sessid !== ciyam.sessid ) && g_apps_options.sign_out )
+               g_apps_options.sign_out( );
+            else
+               g_apps_options.signed_out( );
          }
          else if( is_which_apps_here( event.data, ciyam.sessid ) )
             g_apps_session_channel.postMessage( app_open_message( ciyam.sessid, apps_open_as( ), apps_self( ) ) );
