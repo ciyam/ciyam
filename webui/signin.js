@@ -1251,7 +1251,8 @@ async function signin_connect( pin, hashed, password, on_progress )
 }
 
 // NOTE: As "signin_connect( )", tried again while the node is too busy to start a session (2026-12-25: its lock over the chat's scripts held
-// a few seconds refused one, and the person was asked to try again). Longer apart than the node keeps sign ins for a PIN.
+// a few seconds refused one, and the person was asked to try again) - or too slow to say it has (about one in twenty timed out, measured the
+// same day). Longer apart than the node keeps sign ins for a PIN.
 const c_signin_busy_tries = 4;
 const c_signin_busy_wait_ms = 4000;
 
@@ -1263,7 +1264,8 @@ async function signin_connect_patiently( pin, hashed, password, on_progress )
    {
       await signin_connect( pin, hashed, password, on_progress );
 
-      if( ( tries === c_signin_busy_tries ) || !( is_no_session_error( ciyam.error ) || is_busy_refusal( ciyam.error ) ) )
+      if( ( tries === c_signin_busy_tries )
+       || !( is_no_session_error( ciyam.error ) || is_busy_refusal( ciyam.error ) || is_timeout_response( ciyam.error ) ) )
          return;
 
       ( on_progress || signin_show_progress )( "busy", null );
@@ -1273,6 +1275,10 @@ async function signin_connect_patiently( pin, hashed, password, on_progress )
       // NOTE: Signed out while it waited.
       if( sign_outs !== g_signin_sign_outs )
          return;
+
+      // NOTE: One that timed out part way has its session already, and would not begin another.
+      ciyam.sessid = "";
+      ciyam.unique = "";
    }
 }
 
