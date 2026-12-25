@@ -644,6 +644,20 @@ bool tcp_socket::set_no_delay( )
    return set_option( IPPROTO_TCP, TCP_NODELAY, ( const char* )&val, sizeof( val ) );
 }
 
+bool tcp_socket::set_quick( )
+{
+   int val = 1;
+
+   return set_option( IPPROTO_TCP, TCP_QUICKACK, ( const char* )&val, sizeof( val ) );
+}
+
+bool tcp_socket::set_no_quick( )
+{
+   int val = 0;
+
+   return set_option( IPPROTO_TCP, TCP_QUICKACK, ( const char* )&val, sizeof( val ) );
+}
+
 int tcp_socket::read_line( string& str, size_t timeout, int max_chars, progress* p_progress )
 {
    if( max_chars )

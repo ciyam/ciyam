@@ -154,6 +154,9 @@ class tcp_socket : public socket_base
    bool set_delay( );
    bool set_no_delay( );
 
+   bool set_quick( );
+   bool set_no_quick( );
+
    int read_line( std::string& str,
     size_t timeout = 0, int max_chars = 0, progress* p_progress = 0 );
 
