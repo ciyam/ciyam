@@ -135,10 +135,11 @@ const size_t c_salted_hashed_password_length = 75;
 
 const int64_t c_max_rpc_seconds_difference = 60;
 
-
 constexpr const char* c_str_prefix = "c_str_";
 
 constexpr const char* c_user_suffix = "_user";
+
+constexpr const char* c_var_file_prefix = "[]";
 
 constexpr const char* c_ltf_extension = ".ltf";
 constexpr const char* c_map_extension = ".map";
@@ -1840,6 +1841,12 @@ class socket_command_handler : public command_handler
       }
    }
 
+   ~socket_command_handler( )
+   {
+      if( var_output_file )
+         var_output_file.close( );
+   }
+
 #ifdef SSL_SUPPORT
    ssl_socket& get_socket( ) { return socket; }
 #else
@@ -2160,6 +2167,39 @@ class socket_command_handler : public command_handler
       socket.write_line( string( c_response_message_prefix ) + message + extra, c_request_timeout, p_progress );
    }
 
+   bool has_var_output_file( ) const
+   {
+      bool retval = false;
+
+      if( var_output_file.is_open( ) )
+         retval = true;
+
+      return retval;
+   }
+
+   fstream& get_var_output_file( ) { return var_output_file; }
+
+   void close_var_output_file( )
+   {
+      var_output_file.close( );
+   }
+
+   void create_var_output_file( const string& name )
+   {
+      var_output_file.open( name.c_str( ), ios::out );
+
+      if( !var_output_file )
+         throw runtime_error( "unable to open '" + name + "' for output" );
+   }
+
+   void extend_var_output_file( const string& name )
+   {
+      var_output_file.open( name.c_str( ), ios::out | ios::app );
+
+      if( !var_output_file )
+         throw runtime_error( "unable to open '" + name + "' for append" );
+   }
+
    const string& get_restore_error( ) const { return restore_error; }
 
    void set_restore_error( const string& new_error ) { restore_error = new_error; }
@@ -2220,6 +2260,8 @@ class socket_command_handler : public command_handler
    bool locked_identity;
 
    bool local_session;
+
+   fstream var_output_file;
 
    int64_t lock_expires;
 
@@ -6469,6 +6511,14 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
          size_t limit_queue_items = 0;
 
          bool get_all_queue_items = false;
+         bool use_var_output_file = false;
+
+         if( name_or_expr.find( c_var_file_prefix ) == 0 )
+         {
+            name_or_expr.erase( 0, 2 );
+
+            use_var_output_file = true;
+         }
 
          string key_prefix;
          string key_suffix;
@@ -6533,6 +6583,33 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
          {
             if( !has_val )
                needs_response = true;
+            else if( name_or_expr.empty( ) )
+            {
+               if( !socket_handler.is_local_session( ) )
+                  throw runtime_error( "invalid variable usage" );
+
+               if( socket_handler.has_var_output_file( ) )
+                  socket_handler.close_var_output_file( );
+
+               if( !value.empty( ) )
+               {
+                  bool extend = false;
+
+                  if( value[ 0 ] == '*' )
+                  {
+                     extend = true;
+                     value.erase( 0, 1 );
+                  }
+
+                  if( !value.empty( ) )
+                  {
+                     if( !extend )
+                        socket_handler.create_var_output_file( value );
+                     else
+                        socket_handler.extend_var_output_file( value );
+                  }
+               }
+            }
             else
             {
                string null_value( get_special_var_name( e_special_var_null ) );
@@ -6578,7 +6655,14 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
             if( needs_response )
             {
-               if( !variable_expression::is_possible_expression( name_or_expr ) )
+               if( name_or_expr.empty( ) )
+               {
+                  use_var_output_file = false;
+
+                  if( socket_handler.has_var_output_file( ) )
+                     response = c_true_value;
+               }
+               else if( !variable_expression::is_possible_expression( name_or_expr ) )
                {
                   if( !get_all_queue_items )
                      response = get_session_variable( name_or_expr, sess_id );
@@ -6754,7 +6838,14 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                   response = join( lines, '\n' );
                }
 
-               check_is_valid_command_response( response );
+               if( use_var_output_file && socket_handler.has_var_output_file( ) )
+               {
+                  socket_handler.get_var_output_file( ) << response << endl;
+
+                  response.erase( );
+               }
+               else
+                  check_is_valid_command_response( response );
             }
          }
       }
@@ -8831,6 +8922,14 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
          size_t limit_queue_items = 0;
 
          bool get_all_queue_items = false;
+         bool use_var_output_file = false;
+
+         if( name_or_expr.find( c_var_file_prefix ) == 0 )
+         {
+            name_or_expr.erase( 0, 2 );
+
+            use_var_output_file = true;
+         }
 
          string limit_queue_items_name( get_special_var_name( e_special_var_limit_queue_items ) );
 
@@ -9056,7 +9155,14 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                response = join( lines, '\n' );
             }
 
-            check_is_valid_command_response( response );
+            if( use_var_output_file && socket_handler.has_var_output_file( ) )
+            {
+               socket_handler.get_var_output_file( ) << response << endl;
+
+               response.erase( );
+            }
+            else
+               check_is_valid_command_response( response );
          }
       }
       else if( command == c_cmd_ciyam_session_system_checkmail )
