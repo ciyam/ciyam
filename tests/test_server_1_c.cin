@@ -440,4 +440,25 @@ system_variable @secret_hash_yyy "abcdefghijklmnopqrstuvwxyz"
 system_variable @secret_hash_xxx
 system_variable @secret_hash_yyy
 system_variable @secret_hash_*
+system_variable test* ""
+session_variable "[]" xxx
+session_variable test xxx
+session_variable "[]test"
+session_variable "[]test"
+session_variable test ""
+session_variable "[]test"
+session_variable "[]"
+session_variable "[]" ""
+~cat xxx
+session_variable "[]" *xxx
+system_variable test yyy
+system_variable "[]test"
+system_variable "[]test"
+session_variable test ""
+session_variable "[]test"
+system_variable test1 111
+system_variable test2 222
+system_variable test3 333
+system_variable "[]test?***"
+~cat xxx
 .quit

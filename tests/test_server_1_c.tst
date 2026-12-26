@@ -675,3 +675,35 @@ abcdefghi...
 system_variable @secret_hash_*
 @secret_hash_xxx 123456789...
 @secret_hash_yyy abcdefghi...
+system_variable test* ""
+session_variable "[]" xxx
+session_variable test xxx
+session_variable "[]test"
+session_variable "[]test"
+session_variable test ""
+session_variable "[]test"
+session_variable "[]"
+1
+session_variable "[]" ""
+xxx
+xxx
+
+session_variable "[]" *xxx
+system_variable test yyy
+system_variable "[]test"
+system_variable "[]test"
+session_variable test ""
+session_variable "[]test"
+system_variable test1 111
+system_variable test2 222
+system_variable test3 333
+system_variable "[]test?***"
+xxx
+xxx
+
+yyy
+yyy
+
+111
+222
+333
