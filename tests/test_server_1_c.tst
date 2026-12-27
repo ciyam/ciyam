@@ -695,7 +695,6 @@ session_variable "[]"
 session_variable "[]" ""
 xxx
 xxx
-
 test1 111
 test2 222
 test3 333
@@ -713,13 +712,13 @@ system_variable test2 222
 system_variable test3 333
 system_variable "[]test?***"
 system_variable -p=[ -s=] "[]test?***"
+system_variable -p=[ -s=] "[]testxxx?***"
 system_variable @queue_test ddd
 system_variable @queue_test eee
 system_variable @queue_test fff
 system_variable "[]@queue_test" *
 xxx
 xxx
-
 test1 111
 test2 222
 test3 333
@@ -728,7 +727,6 @@ bbb
 ccc
 yyy
 yyy
-
 111
 222
 333

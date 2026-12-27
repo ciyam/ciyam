@@ -6874,7 +6874,10 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
                if( use_var_output_file )
                {
-                  *p_var_output_file << response << endl;
+                  if( response.empty( ) )
+                     p_var_output_file->flush( );
+                  else
+                     *p_var_output_file << response << endl;
 
                   response.erase( );
                }
@@ -9225,7 +9228,10 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
             if( use_var_output_file )
             {
-               *p_var_output_file << response << endl;
+               if( response.empty( ) )
+                  p_var_output_file->flush( );
+               else
+                  *p_var_output_file << response << endl;
 
                response.erase( );
             }

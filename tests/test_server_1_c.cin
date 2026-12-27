@@ -469,6 +469,7 @@ system_variable test2 222
 system_variable test3 333
 system_variable "[]test?***"
 system_variable -p=[ -s=] "[]test?***"
+system_variable -p=[ -s=] "[]testxxx?***"
 system_variable @queue_test ddd
 system_variable @queue_test eee
 system_variable @queue_test fff
