@@ -682,12 +682,19 @@ session_variable "[]test"
 session_variable "[]test"
 session_variable test ""
 session_variable "[]test"
+session_variable @queue_test aaa
+session_variable @queue_test bbb
+session_variable @queue_test ccc
+session_variable "[]@queue_test" *
 session_variable "[]"
 1
 session_variable "[]" ""
 xxx
 xxx
 
+aaa
+bbb
+ccc
 session_variable "[]" *xxx
 system_variable test yyy
 system_variable "[]test"
@@ -698,12 +705,22 @@ system_variable test1 111
 system_variable test2 222
 system_variable test3 333
 system_variable "[]test?***"
+system_variable @queue_test ddd
+system_variable @queue_test eee
+system_variable @queue_test fff
+system_variable "[]@queue_test" *
 xxx
 xxx
 
+aaa
+bbb
+ccc
 yyy
 yyy
 
 111
 222
 333
+ddd
+eee
+fff

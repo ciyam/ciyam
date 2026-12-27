@@ -447,6 +447,10 @@ session_variable "[]test"
 session_variable "[]test"
 session_variable test ""
 session_variable "[]test"
+session_variable @queue_test aaa
+session_variable @queue_test bbb
+session_variable @queue_test ccc
+session_variable "[]@queue_test" *
 session_variable "[]"
 session_variable "[]" ""
 ~cat xxx
@@ -460,5 +464,9 @@ system_variable test1 111
 system_variable test2 222
 system_variable test3 333
 system_variable "[]test?***"
+system_variable @queue_test ddd
+system_variable @queue_test eee
+system_variable @queue_test fff
+system_variable "[]@queue_test" *
 ~cat xxx
 .quit
