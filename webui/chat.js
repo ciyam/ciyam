@@ -10172,6 +10172,8 @@ async function read_room_now( )
 // looking. With desktop notifications on it reads the room list alone, which counts without reading, every few polls (found
 // by review, 2026-10-20 - hidden, nothing was ever notified). About every 15 seconds - by the clock, as a browser slows a tab long hidden
 // to one poll a minute (found by review, 2026-12-23: every fifth poll was then five minutes).
+// NOTE: In a call it reads the room list too, notifications on or not (2026-12-28) - the node ends a session that asks nothing for a
+// minute, so a phone locked in a call lost its own, and its person showed as away to the others.
 const c_hidden_read_ms = 14000;
 
 var g_hidden_read_at = 0;
@@ -10217,7 +10219,12 @@ async function poll_once( )
 
    if( document.hidden )
    {
-      if( !notify_is_on( ) || ( ( Date.now( ) - g_hidden_read_at ) < c_hidden_read_ms ) || is_dialog_open( ) )
+      var in_call = ( g_call !== null ) || ( g_group_call !== null );
+
+      if( ( Date.now( ) - g_hidden_read_at ) < c_hidden_read_ms )
+         return;
+
+      if( !in_call && ( !notify_is_on( ) || is_dialog_open( ) ) )
          return;
 
       g_hidden_read_at = Date.now( );
