@@ -10209,7 +10209,8 @@ string get_session_variable_for_slot( const string& name, size_t slot )
    return retval;
 }
 
-string get_session_variable( const var_name& var, size_t sess_id )
+string get_session_variable( const var_name& var,
+ size_t sess_id, var_local_output* p_local_output )
 {
    guard g( g_session_mutex );
 
@@ -10220,6 +10221,21 @@ string get_session_variable( const var_name& var, size_t sess_id )
    string name( var.name );
 
    unique_ptr< restorable< session* > > up_temp_session;
+
+   bool quoted = false;
+
+   string prefix, suffix;
+
+   fstream* p_var_output_file = 0;
+
+   if( p_local_output )
+   {
+      p_var_output_file = p_local_output->p_fstream;
+
+      prefix = p_local_output->prefix;
+      quoted = p_local_output->quoted;
+      suffix = p_local_output->suffix;
+   }
 
    if( sess_id )
       up_temp_session.reset( new restorable< session* >( gtp_session, get_session_pointer( sess_id ) ) );
@@ -10299,7 +10315,16 @@ string get_session_variable( const var_name& var, size_t sess_id )
                if( !sess_id || ( ci->first != get_special_var_name( e_special_var_shared_secret ) ) )
                {
                   if( !retval.empty( ) )
-                     retval += "\n";
+                  {
+                     if( !p_var_output_file )
+                        retval += '\n';
+                     else
+                     {
+                        *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+
+                        retval.erase( );
+                     }
+                  }
 
                   retval += ci->first + ' ' + ci->second;
                }
@@ -10313,7 +10338,16 @@ string get_session_variable( const var_name& var, size_t sess_id )
             if( wildcard_match( name, dci->first ) )
             {
                if( !retval.empty( ) )
-                  retval += "\n";
+               {
+                  if( !p_var_output_file )
+                     retval += '\n';
+                  else
+                  {
+                     *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+
+                     retval.erase( );
+                  }
+               }
 
                string front_value( dci->second.front( ) );
 
@@ -10336,11 +10370,23 @@ string get_session_variable( const var_name& var, size_t sess_id )
             if( wildcard_match( name, mci->first ) )
             {
                if( !retval.empty( ) )
-                  retval += "\n";
+               {
+                  if( !p_var_output_file )
+                     retval += '\n';
+                  else
+                  {
+                     *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+
+                     retval.erase( );
+                  }
+               }
 
                retval += mci->first + " (" + to_string( mci->second.size( ) ) + ")";
             }
          }
+
+         if( p_var_output_file )
+            retval = decorated_variable_output( retval, prefix, suffix, quoted );
       }
       else if( name.find( c_special_variable_keyed_prefix ) == 0 )
       {
@@ -10357,7 +10403,16 @@ string get_session_variable( const var_name& var, size_t sess_id )
                for( ci = gtp_session->mapped_variables[ name ].begin( ); ci != gtp_session->mapped_variables[ name ].end( ); ++ci )
                {
                   if( !retval.empty( ) )
-                     retval += '\n';
+                  {
+                     if( !p_var_output_file )
+                        retval += '\n';
+                     else
+                     {
+                        *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+
+                        retval.erase( );
+                     }
+                  }
 
                   retval += ci->first + ' ' + ci->second;
                }
@@ -10367,6 +10422,9 @@ string get_session_variable( const var_name& var, size_t sess_id )
                if( gtp_session->mapped_variables[ name.substr( 0, pos ) ].count( name.substr( pos + 1 ) ) )
                   retval = gtp_session->mapped_variables[ name.substr( 0, pos ) ][ name.substr( pos + 1 ) ];
             }
+
+            if( p_var_output_file )
+               retval = decorated_variable_output( retval, prefix, suffix, quoted );
          }
       }
       else if( name.find( c_special_variable_queue_prefix ) == 0 )
@@ -10393,6 +10451,9 @@ string get_session_variable( const var_name& var, size_t sess_id )
          // NOTE: Prevents access to "@shared_secret" value if is not the owning session.
          if( !sess_id || ( name != get_special_var_name( e_special_var_shared_secret ) ) )
             retval = gtp_session->variables[ name ];
+
+         if( p_var_output_file )
+            retval = decorated_variable_output( retval, prefix, suffix, quoted );
       }
    }
 
@@ -10436,7 +10497,16 @@ string get_session_variable( const var_name& var, size_t sess_id )
                            if( wildcard_match( value, *ci ) )
                            {
                               if( !retval.empty( ) )
-                                 retval += '\n';
+                              {
+                                 if( !p_var_output_file )
+                                    retval += '\n';
+                                 else
+                                 {
+                                    *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted, true ) << '\n';
+
+                                    retval.erase( );
+                                 }
+                              }
 
                               retval += *ci;
                            }
@@ -10452,11 +10522,23 @@ string get_session_variable( const var_name& var, size_t sess_id )
                    ci = gtp_session->set_items.begin( ); ci != gtp_session->set_items.end( ); ++ci )
                   {
                      if( !retval.empty( ) )
-                        retval += '\n';
+                     {
+                        if( !p_var_output_file )
+                           retval += '\n';
+                        else
+                        {
+                           *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted, true ) << '\n';
+
+                           retval.erase( );
+                        }
+                     }
 
                      retval += *ci;
                   }
                }
+
+               if( p_var_output_file )
+                  retval = decorated_variable_output( retval, prefix, suffix, quoted, true );
             }
          }
       }
@@ -10478,10 +10560,22 @@ string get_session_variable( const var_name& var, size_t sess_id )
                 ci = gtp_session->deque_items.begin( ); ci != gtp_session->deque_items.end( ); ++ci )
                {
                   if( !retval.empty( ) )
-                     retval += '\n';
+                  {
+                     if( !p_var_output_file )
+                        retval += '\n';
+                     else
+                     {
+                        *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted, true ) << '\n';
+
+                        retval.erase( );
+                     }
+                  }
 
                   retval += *ci;
                }
+
+               if( p_var_output_file )
+                  retval = decorated_variable_output( retval, prefix, suffix, quoted, true );
             }
          }
       }

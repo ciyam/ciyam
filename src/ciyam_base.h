@@ -647,9 +647,21 @@ void set_default_session_variables( int port = 0 );
 
 bool has_session_variable( const var_name& var, size_t sess_id = 0 );
 
+struct var_local_output
+{
+   var_local_output( ) : quoted( false ), p_fstream( 0 ) { }
+
+   bool quoted;
+
+   std::string prefix;
+   std::string suffix;
+
+   std::fstream* p_fstream;
+};
+
 std::string get_session_variable_for_slot( const std::string& name, size_t slot );
 
-std::string get_session_variable( const var_name& var, size_t sess_id = 0 );
+std::string get_session_variable( const var_name& var, size_t sess_id = 0, var_local_output* p_local_output = 0 );
 
 std::string get_session_variable( const expression& expr, size_t sess_id = 0 );
 
