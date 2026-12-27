@@ -6660,6 +6660,22 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
             if( needs_response )
             {
+               var_local_output local_output;
+               var_local_output* p_local_output = 0;
+
+               bool is_possible_expression = variable_expression::is_possible_expression( name_or_expr );
+
+               if( p_var_output_file && !get_all_queue_items && !is_possible_expression )
+               {
+                  local_output.p_fstream = p_var_output_file;
+
+                  local_output.prefix = prefix;
+                  local_output.quoted = quoted;
+                  local_output.suffix = suffix;
+
+                  p_local_output = &local_output;
+               }
+
                if( name_or_expr.empty( ) )
                {
                   use_var_output_file = false;
@@ -6667,10 +6683,10 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                   if( socket_handler.has_var_output_file( ) )
                      response = c_true_value;
                }
-               else if( !variable_expression::is_possible_expression( name_or_expr ) )
+               else if( !is_possible_expression )
                {
                   if( !get_all_queue_items )
-                     response = get_session_variable( name_or_expr, sess_id );
+                     response = get_session_variable( name_or_expr, sess_id, p_local_output );
                   else
                   {
                      if( quoted )
@@ -6823,7 +6839,7 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                else
                   response = get_session_variable( expression( name_or_expr ), sess_id );
 
-               if( !get_all_queue_items
+               if( !p_local_output && !get_all_queue_items
                 && !response.empty( ) && ( quoted || !prefix.empty( ) || !suffix.empty( ) ) )
                {
                   vector< string > lines;
@@ -9111,10 +9127,26 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
          }
          else
          {
-            if( !variable_expression::is_possible_expression( name_or_expr ) )
+            var_local_output local_output;
+            var_local_output* p_local_output = 0;
+
+            bool is_possible_expression = variable_expression::is_possible_expression( name_or_expr );
+
+            if( p_var_output_file && !get_all_queue_items && !is_possible_expression )
+            {
+               local_output.p_fstream = p_var_output_file;
+
+               local_output.prefix = prefix;
+               local_output.quoted = quoted;
+               local_output.suffix = suffix;
+
+               p_local_output = &local_output;
+            }
+
+            if( !is_possible_expression )
             {
                if( !get_all_queue_items )
-                  response = get_system_variable( name_or_expr, false );
+                  response = get_system_variable( name_or_expr, false, p_local_output );
                else
                {
                   if( quoted )
@@ -9158,7 +9190,7 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
             else
                response = get_system_variable( expression( name_or_expr ), false );
 
-            if( !get_all_queue_items
+            if( !p_local_output && !get_all_queue_items
              && !response.empty( ) && ( quoted || !prefix.empty( ) || !suffix.empty( ) ) )
             {
                vector< string > lines;
