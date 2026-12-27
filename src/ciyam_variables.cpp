@@ -1141,26 +1141,29 @@ string decorated_variable_output( const string& output,
 {
    string extra, retval;
 
-   if( quoted )
-      extra = "\"";
-
-   string::size_type pos = output.find( ' ' );
-
-   if( pos != string::npos )
+   if( !output.empty( ) )
    {
-      if( value_only )
-         retval = extra + prefix + output + suffix + extra;
-      else
-      {
-         string content( prefix
-          + output.substr( 0, pos + 1 ) + extra
-          + output.substr( pos + 1 ) + suffix + extra );
+      if( quoted )
+         extra = "\"";
 
-         retval = content;
+      string::size_type pos = output.find( ' ' );
+
+      if( pos != string::npos )
+      {
+         if( value_only )
+            retval = extra + prefix + output + suffix + extra;
+         else
+         {
+            string combined( prefix
+             + output.substr( 0, pos + 1 ) + extra
+             + output.substr( pos + 1 ) + suffix + extra );
+
+            retval = combined;
+         }
       }
+      else
+         retval = prefix + output + suffix;
    }
-   else
-      retval = prefix + output + suffix;
 
    return retval;
 }
