@@ -41,6 +41,9 @@ struct var_name
    std::string name;
 };
 
+std::string decorated_variable_output( const std::string& output,
+ const std::string& prefix, const std::string& suffix, bool quoted, bool value_only = false );
+
 class system_variable_lock
 {
    public:
@@ -58,7 +61,10 @@ class system_variable_lock
 
 bool has_system_variable( const var_name& var );
 
-std::string get_system_variable( const var_name& var, bool is_internal = true );
+struct var_local_output;
+
+std::string get_system_variable( const var_name& var,
+ bool is_internal = true, var_local_output* p_local_output = 0 );
 
 struct expression
 {

@@ -12,6 +12,7 @@
 #  include <map>
 #  include <deque>
 #  include <atomic>
+#  include <fstream>
 #  include <iostream>
 #  include <algorithm>
 #endif
@@ -1135,6 +1136,35 @@ string get_special_var_name( special_var var )
    return s;
 }
 
+string decorated_variable_output( const string& output,
+ const string& prefix, const string& suffix, bool quoted, bool value_only )
+{
+   string extra, retval;
+
+   if( quoted )
+      extra = "\"";
+
+   string::size_type pos = output.find( ' ' );
+
+   if( pos != string::npos )
+   {
+      if( value_only )
+         retval = extra + prefix + output + suffix + extra;
+      else
+      {
+         string content( prefix
+          + output.substr( 0, pos + 1 ) + extra
+          + output.substr( pos + 1 ) + suffix + extra );
+
+         retval = content;
+      }
+   }
+   else
+      retval = prefix + output + suffix;
+
+   return retval;
+}
+
 system_variable_lock::system_variable_lock( const string& name )
  :
  var( name )
@@ -1224,7 +1254,7 @@ bool has_system_variable( const var_name& var )
    return retval;
 }
 
-string get_system_variable( const var_name& var, bool is_internal )
+string get_system_variable( const var_name& var, bool is_internal, var_local_output* p_local_output )
 {
    string filter;
 
@@ -1269,6 +1299,21 @@ string get_system_variable( const var_name& var, bool is_internal )
    string retval;
 
    string variable( name );
+
+   bool quoted = false;
+
+   string prefix, suffix;
+
+   fstream* p_var_output_file = 0;
+
+   if( p_local_output )
+   {
+      p_var_output_file = p_local_output->p_fstream;
+
+      prefix = p_local_output->prefix;
+      quoted = p_local_output->quoted;
+      suffix = p_local_output->suffix;
+   }
 
    bool skip_name_output = false;
    bool skip_value_output = false;
@@ -1374,6 +1419,8 @@ string get_system_variable( const var_name& var, bool is_internal )
 
          ods_fs.list_files( expr, variable_files );
 
+         bool had_retval = false;
+
          for( size_t i = 0; i < variable_files.size( ); i++ )
          {
             string next( variable_files[ i ] );
@@ -1398,8 +1445,19 @@ string get_system_variable( const var_name& var, bool is_internal )
 
                   if( output_all_persistent_variables || ( value != next_value ) )
                   {
+                     had_retval = true;
+
                      if( !retval.empty( ) )
-                        retval += "\n";
+                     {
+                        if( !p_var_output_file )
+                           retval += '\n';
+                        else
+                        {
+                           *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+
+                           retval.erase( );
+                        }
+                     }
 
                      if( !is_internal )
                         truncate_value_for_secret_hash_prefixed_name( next, value );
@@ -1408,6 +1466,8 @@ string get_system_variable( const var_name& var, bool is_internal )
                         retval += value;
                      else if( skip_value_output )
                         retval += next;
+                     else if( p_var_output_file )
+                        retval += next + ' ' + value;
                      else
                         retval += quote_if_contains_white_space( next ) + ' ' + value;
                   }
@@ -1426,6 +1486,9 @@ string get_system_variable( const var_name& var, bool is_internal )
                   store_persistent( ods_fs, next, value );
             }
          }
+
+         if( had_retval && p_var_output_file )
+            retval = decorated_variable_output( retval, prefix, suffix, quoted );
       }
    }
    else if( variable.find_first_of( "?*" ) != string::npos )
@@ -1502,7 +1565,16 @@ string get_system_variable( const var_name& var, bool is_internal )
                continue;
 
             if( !retval.empty( ) )
-               retval += "\n";
+            {
+               if( !p_var_output_file )
+                  retval += '\n';
+               else
+               {
+                  *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+
+                  retval.erase( );
+               }
+            }
 
             if( !is_internal )
                truncate_value_for_secret_hash_prefixed_name( next, value );
@@ -1511,6 +1583,8 @@ string get_system_variable( const var_name& var, bool is_internal )
                retval += value;
             else if( skip_value_output )
                retval += next;
+            else if( p_var_output_file )
+               retval += next + ' ' + value;
             else
                retval += quote_if_contains_white_space( next ) + ' ' + value;
          }
@@ -1523,7 +1597,16 @@ string get_system_variable( const var_name& var, bool is_internal )
          if( wildcard_match( name, mci->first ) )
          {
             if( !retval.empty( ) )
-               retval += "\n";
+            {
+               if( !p_var_output_file )
+                  retval += '\n';
+               else
+               {
+                  *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+
+                  retval.erase( );
+               }
+            }
 
             retval += mci->first + " (" + to_string( mci->second.size( ) ) + ")";
          }
@@ -1536,7 +1619,16 @@ string get_system_variable( const var_name& var, bool is_internal )
          if( wildcard_match( variable, dci->first ) )
          {
             if( !retval.empty( ) )
-               retval += "\n";
+            {
+               if( !p_var_output_file )
+                  retval += '\n';
+               else
+               {
+                  *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+
+                  retval.erase( );
+               }
+            }
 
             string front_value( dci->second.front( ) );
 
@@ -1550,12 +1642,17 @@ string get_system_variable( const var_name& var, bool is_internal )
                retval += front_value;
             else if( skip_value_output )
                retval += dci->first;
+            else if( p_var_output_file )
+               retval += dci->first + ' ' + front_value;
             else
                retval += quote_if_contains_white_space( dci->first ) + ' ' + front_value;
 
             retval += " [+" + to_string( dci->second.size( ) - 1 ) + "]";
          }
       }
+
+      if( p_var_output_file )
+         retval = decorated_variable_output( retval, prefix, suffix, quoted );
    }
    else
    {
@@ -1642,7 +1739,16 @@ string get_system_variable( const var_name& var, bool is_internal )
                while( ci != end )
                {
                   if( !retval.empty( ) )
-                     retval += '\n';
+                  {
+                     if( !p_var_output_file )
+                        retval += '\n';
+                     else
+                     {
+                        *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+
+                        retval.erase( );
+                     }
+                  }
 
                   if( show_keyed_index_only )
                      retval += ci->first;
@@ -1661,6 +1767,9 @@ string get_system_variable( const var_name& var, bool is_internal )
                   retval = g_mapped_variables[ variable.substr( 0, pos ) ][ variable.substr( pos + 1 ) ];
             }
          }
+
+         if( p_var_output_file )
+            retval = decorated_variable_output( retval, prefix, suffix, quoted );
       }
       else if( variable.find( c_special_variable_queue_prefix ) == 0 )
       {
