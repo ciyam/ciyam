@@ -6513,11 +6513,16 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
          bool get_all_queue_items = false;
          bool use_var_output_file = false;
 
+         fstream* p_var_output_file = 0;
+
          if( name_or_expr.find( c_var_file_prefix ) == 0 )
          {
             name_or_expr.erase( 0, 2 );
 
-            use_var_output_file = true;
+            use_var_output_file = socket_handler.has_var_output_file( );
+
+            if( use_var_output_file )
+               p_var_output_file = &socket_handler.get_var_output_file( );
          }
 
          string key_prefix;
@@ -6676,6 +6681,8 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
                      size_t num_items = 0;
 
+                     bool had_response = false;
+
                      while( true )
                      {
                         string next( get_session_variable( name_or_expr, sess_id ) );
@@ -6785,8 +6792,19 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
                         if( !skip_response )
                         {
-                           if( !response.empty( ) )
+                           if( !had_response )
+                              had_response = true;
+                           else
+                           {
                               response += '\n';
+
+                              if( use_var_output_file )
+                              {
+                                 *p_var_output_file << response;
+
+                                 response.erase( );
+                              }
+                           }
 
                            response += prefix + next + suffix;
 
@@ -6838,9 +6856,9 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                   response = join( lines, '\n' );
                }
 
-               if( use_var_output_file && socket_handler.has_var_output_file( ) )
+               if( use_var_output_file )
                {
-                  socket_handler.get_var_output_file( ) << response << endl;
+                  *p_var_output_file << response << endl;
 
                   response.erase( );
                }
@@ -8924,11 +8942,16 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
          bool get_all_queue_items = false;
          bool use_var_output_file = false;
 
+         fstream* p_var_output_file = 0;
+
          if( name_or_expr.find( c_var_file_prefix ) == 0 )
          {
             name_or_expr.erase( 0, 2 );
 
-            use_var_output_file = true;
+            use_var_output_file = socket_handler.has_var_output_file( );
+
+            if( use_var_output_file )
+               p_var_output_file = &socket_handler.get_var_output_file( );
          }
 
          string limit_queue_items_name( get_special_var_name( e_special_var_limit_queue_items ) );
@@ -9099,6 +9122,8 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
                   size_t num_items = 0;
 
+                  bool had_response = false;
+
                   while( true )
                   {
                      string next( get_system_variable( name_or_expr, false ) );
@@ -9106,8 +9131,19 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                      if( next.empty( ) )
                         break;
 
-                     if( !response.empty( ) )
+                     if( !had_response )
+                        had_response = true;
+                     else
+                     {
                         response += '\n';
+
+                        if( use_var_output_file )
+                        {
+                           *p_var_output_file << response;
+
+                           response.erase( );
+                        }
+                     }
 
                      response += prefix + next + suffix;
 
@@ -9155,9 +9191,9 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                response = join( lines, '\n' );
             }
 
-            if( use_var_output_file && socket_handler.has_var_output_file( ) )
+            if( use_var_output_file )
             {
-               socket_handler.get_var_output_file( ) << response << endl;
+               *p_var_output_file << response << endl;
 
                response.erase( );
             }
