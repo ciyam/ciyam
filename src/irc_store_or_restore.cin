@@ -211,6 +211,12 @@
          ; then later be used for restoring all of the
          ; IRC system variables. Uses "$C" rather than
          ; "system_variable" in order to reduce space.
+         ;
+         ; After the first two lines the file is written
+         ; directly by the application server (using the
+         ; "variable output file" with the "[]" prefix).
+         ; This needs far fewer commands (and no limits)
+         ; so IRC usage is blocked for much less time.
 
          PREFIX=$$C$SP
 
@@ -220,28 +226,31 @@
          >$IRC_VARS_DIR/$IRC_VARS_FILE_NAME
          #;$RANDOM_CHARACTERS
          #C=system_variable
+         >
 
-         system_variable "-p=$PREFIX" @irc_rooms*
+         .session_variable "[]" "*$IRC_VARS_DIR/$IRC_VARS_FILE_NAME"
 
-         system_variable "-p=$PREFIX" @irc_close_*
-         system_variable "-p=$PREFIX" @irc_keyid_*
-         system_variable "-p=$PREFIX" @irc_lasts_*
-         system_variable "-p=$PREFIX" -quoted @irc_names_*
-         system_variable "-p=$PREFIX" @irc_owner_*
-         system_variable "-p=$PREFIX" @irc_posts_*
-         system_variable "-p=$PREFIX" @irc_prior_*
-         system_variable "-p=$PREFIX" @irc_start_*
-         system_variable "-p=$PREFIX" @irc_times_*
-         system_variable "-p=$PREFIX" @irc_users_*
-         system_variable "-p=$PREFIX" @irc_uuids_*
-         system_variable "-p=$PREFIX" @irc_xinvr_*
-         system_variable "-p=$PREFIX" @irc_xinvs_*
+         .system_variable "-p=$PREFIX" "[]@irc_rooms*"
 
-         system_variable "-p=$PREFIX" @qs_??_irc
+         .system_variable "-p=$PREFIX" "[]@irc_close_*"
+         .system_variable "-p=$PREFIX" "[]@irc_keyid_*"
+         .system_variable "-p=$PREFIX" "[]@irc_lasts_*"
+         .system_variable "-p=$PREFIX" -quoted "[]@irc_names_*"
+         .system_variable "-p=$PREFIX" "[]@irc_owner_*"
+         .system_variable "-p=$PREFIX" "[]@irc_posts_*"
+         .system_variable "-p=$PREFIX" "[]@irc_prior_*"
+         .system_variable "-p=$PREFIX" "[]@irc_start_*"
+         .system_variable "-p=$PREFIX" "[]@irc_times_*"
+         .system_variable "-p=$PREFIX" "[]@irc_users_*"
+         .system_variable "-p=$PREFIX" "[]@irc_uuids_*"
+         .system_variable "-p=$PREFIX" "[]@irc_xinvr_*"
+         .system_variable "-p=$PREFIX" "[]@irc_xinvs_*"
 
-         system_variable "-p=$PREFIX" @session_@queue_irc_*
+         .system_variable "-p=$PREFIX" "[]@qs_??_irc"
 
-         system_variable "-p=$PREFIX" @web.*.*.0*
+         .system_variable "-p=$PREFIX" "[]@session_@queue_irc_*"
+
+         .system_variable "-p=$PREFIX" "[]@web.*.*.0*"
 
          .system_variable @irc_names_**
          ALL_ROOMS=$OUTPUT
@@ -260,8 +269,6 @@
          @:LOOP
          NEXT_ROOM=%ALL_ROOMS:1%
 
-         ITEM_AFTER=
-
          @label NEXT
 
          @ifndef $NEXT_ROOM
@@ -276,41 +283,7 @@
 
          .system_variable @keyed_irc_$NEXT_ROOM*
          @ifdef $OUTPUT
-         @{
-            @label NEXT_KEY
-
-            @:KEY_LOOP
-
-            @ifdef $ITEM_AFTER
-               .session_variable @limit_keyed_after $ITEM_AFTER
-            @endif
-
-            .session_variable @limit_keyed_items 25
-
-            system_variable "-p=$PREFIX@keyed_irc_$NEXT_ROOM:" -quoted @keyed_irc_$NEXT_ROOM
-
-            @ifndef %OUTPUT:25%
-               @label END_KEY_LOOP
-            @else
-            @{
-               LAST_LINE=%OUTPUT:25%
-
-               POS=@strpos:\::$LAST_LINE
-               LAST_LINE=@substr:$POS+1:$LAST_LINE
-
-               POS=@strpos: :$LAST_LINE
-               ITEM_AFTER=@substr:0,$POS:$LAST_LINE
-            @}
-            @endif
-
-            @skip
-
-            @:NEXT_KEY
-
-            !!@:KEY_LOOP
-
-            @:END_KEY_LOOP
-         @}
+            .system_variable "-p=$PREFIX@keyed_irc_$NEXT_ROOM:" -quoted "[]@keyed_irc_$NEXT_ROOM"
          @endif
 
          ALL_ROOMS=%ALL_ROOMS:-1%
@@ -342,31 +315,7 @@
 
          .session_variable $NEXT_MESSAGE_QUEUE_NAME @system
 
-         @label INNER_NEXT
-
-         ; NOTE: In order to prevent overflow in "ciyam_client" for OUTPUT will
-         ; only output a limited number of queue items at a time using "@deque"
-         ; (in order to be able to determine when finished).
-
-         @:INNER_LOOP
-         .session_variable @limit_queue_items 1500
-         .session_variable "-p=$PREFIX" -quoted $NEXT_MESSAGE_QUEUE_NAME @deque
-
-         .session_variable @deque size
-         @ifeq "$OUTPUT" "0"
-            @label INNER_END_LOOP
-         @endif
-
-         @skip
-
-         @:INNER_NEXT
-
-         session_variable @deque
-         .session_variable @deque ""
-
-         !!@:INNER_LOOP
-
-         @:INNER_END_LOOP
+         .session_variable "-p=$PREFIX" -quoted "[]$NEXT_MESSAGE_QUEUE_NAME" *
 
          ALL_MESSAGE_QUEUE_INFO=@strlit:%ALL_MESSAGE_QUEUE_INFO:-1%
 
@@ -374,7 +323,8 @@
 
          @:OUTER_END_LOOP
 
-         >
+         .session_variable "[]" ""
+
          .system_variable @irc_amend 1
       @}
       @endif
