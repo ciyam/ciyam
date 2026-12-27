@@ -676,12 +676,16 @@ system_variable @secret_hash_*
 @secret_hash_xxx 123456789...
 @secret_hash_yyy abcdefghi...
 system_variable test* ""
-session_variable "[]" xxx
+session_variable "[]" /tmp/test.tmp
 session_variable test xxx
 session_variable "[]test"
 session_variable "[]test"
 session_variable test ""
 session_variable "[]test"
+session_variable test1 "111"
+session_variable test2 "222"
+session_variable test3 "333"
+session_variable "[]test?"
 session_variable @queue_test aaa
 session_variable @queue_test bbb
 session_variable @queue_test ccc
@@ -692,10 +696,13 @@ session_variable "[]" ""
 xxx
 xxx
 
+test1 111
+test2 222
+test3 333
 aaa
 bbb
 ccc
-session_variable "[]" *xxx
+session_variable "[]" */tmp/test.tmp
 system_variable test yyy
 system_variable "[]test"
 system_variable "[]test"
@@ -705,6 +712,7 @@ system_variable test1 111
 system_variable test2 222
 system_variable test3 333
 system_variable "[]test?***"
+system_variable -p=[ -s=] "[]test?***"
 system_variable @queue_test ddd
 system_variable @queue_test eee
 system_variable @queue_test fff
@@ -712,6 +720,9 @@ system_variable "[]@queue_test" *
 xxx
 xxx
 
+test1 111
+test2 222
+test3 333
 aaa
 bbb
 ccc
@@ -721,6 +732,44 @@ yyy
 111
 222
 333
+[111]
+[222]
+[333]
 ddd
 eee
 fff
+session_variable "[]" /tmp/test.tmp
+session_variable @deque ""
+session_variable @deque "push_back a a a"
+session_variable @deque "push_back b b b"
+session_variable @deque "push_back c c c"
+session_variable "[]@deque"
+session_variable -quoted "[]@deque"
+session_variable -p=[ -s=] -quoted "[]@deque"
+session_variable "[]" ""
+a a a
+b b b
+c c c
+"a a a"
+"b b b"
+"c c c"
+"[a a a]"
+"[b b b]"
+"[c c c]"
+session_variable "[]" /tmp/test.tmp
+session_variable @set ""
+session_variable @set "c c c"
+session_variable @set "b b b"
+session_variable @set "a a a"
+session_variable "[]@set"
+session_variable -quoted "[]@set"
+session_variable -p=[ -s=] -quoted "[]@set"
+a a a
+b b b
+c c c
+"a a a"
+"b b b"
+"c c c"
+"[a a a]"
+"[b b b]"
+"[c c c]"
