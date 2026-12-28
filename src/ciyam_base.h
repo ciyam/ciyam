@@ -661,7 +661,8 @@ struct var_local_output
 
 std::string get_session_variable_for_slot( const std::string& name, size_t slot );
 
-std::string get_session_variable( const var_name& var, size_t sess_id = 0, var_local_output* p_local_output = 0 );
+std::string get_session_variable( const var_name& var,
+ size_t sess_id = 0, bool* p_values_only = 0, var_local_output* p_local_output = 0 );
 
 std::string get_session_variable( const expression& expr, size_t sess_id = 0 );
 

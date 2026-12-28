@@ -1148,6 +1148,13 @@ string decorated_variable_output( const string& output,
 
       string::size_type pos = output.find( ' ' );
 
+      // NOTE: If not just values then only quote when
+      // a further space follows (without changing the
+      // position from being after the first space).
+      if( !value_only && ( pos != string::npos )
+       && ( output.find( ' ', pos + 1 ) == string::npos ) )
+         pos = string::npos;
+
       if( pos != string::npos )
       {
          if( value_only )
@@ -1257,7 +1264,9 @@ bool has_system_variable( const var_name& var )
    return retval;
 }
 
-string get_system_variable( const var_name& var, bool is_internal, var_local_output* p_local_output )
+string get_system_variable(
+ const var_name& var, bool is_internal,
+ bool* p_values_only, var_local_output* p_local_output )
 {
    string filter;
 
@@ -1327,6 +1336,9 @@ string get_system_variable( const var_name& var, bool is_internal, var_local_out
    if( variable.find( c_triple_asterisk ) != string::npos )
    {
       skip_name_output = true;
+
+      if( p_values_only )
+         *p_values_only = true;
 
       replace( variable, c_double_asterisk, "*" );
    }
@@ -1456,7 +1468,7 @@ string get_system_variable( const var_name& var, bool is_internal, var_local_out
                            retval += '\n';
                         else
                         {
-                           *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+                           *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted, skip_name_output ) << '\n';
 
                            retval.erase( );
                         }
@@ -1573,7 +1585,7 @@ string get_system_variable( const var_name& var, bool is_internal, var_local_out
                   retval += '\n';
                else
                {
-                  *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+                  *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted, skip_name_output ) << '\n';
 
                   retval.erase( );
                }
@@ -1627,7 +1639,7 @@ string get_system_variable( const var_name& var, bool is_internal, var_local_out
                   retval += '\n';
                else
                {
-                  *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted ) << '\n';
+                  *p_var_output_file << decorated_variable_output( retval, prefix, suffix, quoted, skip_name_output ) << '\n';
 
                   retval.erase( );
                }

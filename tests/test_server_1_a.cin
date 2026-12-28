@@ -999,7 +999,7 @@ soundex -skip psychology
 ;
 session_variable test1 xxx
 session_variable test2 yyy
-session_variable test3 yyy
+session_variable test3 "y y"
 session_variable -quoted test?
 session_variable -p=-> test*
 session_variable "-p=-- " -quoted test*
