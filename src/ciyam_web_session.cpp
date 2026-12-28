@@ -1395,6 +1395,128 @@ void remove_session_for_device_if_present( const string& access_token, const str
       remove_session_info( session );
 }
 
+// NOTE: What a request asks for becomes part of command lines that the web session's script runs, where a line break, a quote or one of
+// the script's own special characters would be taken as more than a value. So each may only have the characters it needs (2026-12-29) -
+// letters and digits, with "p_others" as well.
+bool has_only_chars( const string& value, const char* p_others )
+{
+   bool retval = true;
+
+   for( size_t i = 0; i < value.length( ); i++ )
+   {
+      char ch = value[ i ];
+
+      if( !( ( ch >= '0' ) && ( ch <= '9' ) ) && !( ( ch >= 'A' ) && ( ch <= 'Z' ) )
+       && !( ( ch >= 'a' ) && ( ch <= 'z' ) ) && ( !ch || !strchr( p_others, ch ) ) )
+      {
+         retval = false;
+
+         break;
+      }
+   }
+
+   return retval;
+}
+
+// NOTE: As "has_only_chars" for what is given to a storage (its fields' values, a search or a method's arguments), being any words - so
+// is instead refused for a control character, or one that the script would replace, or if starting with one that it would act upon.
+bool is_storage_text( const string& value, bool allow_quotes )
+{
+   bool retval = true;
+
+   if( !value.empty( ) && strchr( "@*~", value[ 0 ] ) )
+      retval = false;
+
+   for( size_t i = 0; retval && ( i < value.length( ) ); i++ )
+   {
+      unsigned char ch = value[ i ];
+
+      if( ( ch < ' ' ) || ( ch == 0x7f ) || ( ch == '$' ) || ( ch == '%' )
+       || ( !allow_quotes && ( ( ch == '"' ) || ( ch == '\\' ) ) ) )
+         retval = false;
+   }
+
+   return retval;
+}
+
+// NOTE: The first of a "messages" request's options unable to be used in a command, or empty if none are. A message's own "text" is not
+// one of these (as it is sent as base64) unless it is the name of a room being created.
+string invalid_messages_option( map< string, string >& options, bool is_adding_room )
+{
+   string retval;
+
+   for( auto i = options.begin( ); retval.empty( ) && ( i != options.end( ) ); ++i )
+   {
+      bool okay = true;
+
+      if( i->first == c_cws_request_messages_create_options_for )
+         okay = has_only_chars( i->second, "!#,-._" );
+      else if( i->first == c_cws_request_messages_review_options_from )
+      {
+         // NOTE: Can start with both of these (which are not then a part of the value).
+         size_t skip = 0;
+
+         if( i->second[ skip ] == c_omit_edits )
+            ++skip;
+
+         if( i->second[ skip ] == c_with_deletes )
+            ++skip;
+
+         okay = has_only_chars( i->second.substr( skip ), "+,-./=_" );
+      }
+      else if( i->first == c_cws_request_messages_update_options_name )
+         okay = has_only_chars( i->second, " &'()+-" );
+      else if( ( i->first == c_cws_request_messages_update_options_owner )
+       || ( i->first == c_cws_request_messages_update_options_posts )
+       || ( i->first == c_cws_request_messages_update_options_closes )
+       || ( i->first == c_cws_request_messages_update_options_expiry ) )
+         okay = has_only_chars( i->second, "-" );
+      else if( is_adding_room && ( i->first == c_cws_request_messages_create_options_text ) )
+         okay = has_only_chars( i->second, " #&'()+,-./=_" );
+
+      if( !okay )
+         retval = i->first;
+   }
+
+   return retval;
+}
+
+// NOTE: As above for the options of a "storage-instances" request.
+string invalid_instance_option( map< string, string >& options )
+{
+   string retval;
+
+   for( auto i = options.begin( ); retval.empty( ) && ( i != options.end( ) ); ++i )
+   {
+      bool okay = true;
+
+      if( i->first == c_storage_module_instance_options_num )
+         okay = has_only_chars( i->second, "+-" );
+      else if( i->first == c_storage_module_instance_options_path )
+         okay = has_only_chars( i->second, "+,-./:=_" );
+      else if( i->first == c_storage_module_instance_options_fields )
+         okay = has_only_chars( i->second, "+,-./:_" );
+      else if( i->first == c_storage_module_instance_options_query )
+         okay = is_storage_text( i->second, false );
+      else if( i->first == c_storage_module_instance_options_fv_pairs )
+         okay = is_storage_text( i->second, true );
+      else if( i->first == c_storage_module_instance_options_execute )
+      {
+         string::size_type pos = i->second.find( ' ' );
+
+         okay = has_only_chars( i->second.substr( 0, pos ), "-._" );
+
+         if( okay && ( pos != string::npos ) )
+            okay = is_storage_text( i->second.substr( pos + 1 ), true );
+      }
+
+      if( !okay )
+         retval = i->first;
+   }
+
+   return retval;
+}
+
 // NOTE: Waits for the script of this account and device's last session to have ended (2026-12-29) - the last thing it does is to clear
 // its "message" variable. One still ending as the next session's script starts would clear the message of that one (which then seems not
 // to be running), or take a command meant for it. Once ended the "check" left for it is cleared, as the next script would otherwise start
@@ -6602,6 +6724,26 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                      else
                         // FUTURE: This message should be handled as a server string message.
                         error = "Invalid CWS endpoint suffix '" + uri_suffix + "'.";
+                  }
+
+                  // NOTE: Everything from the request that the commands below are made from is checked here, before any are.
+                  if( error.empty( ) )
+                  {
+                     string invalid;
+
+                     if( is_messages_request )
+                        invalid = invalid_messages_option( option_parameters,
+                         is_post_request && ( room == c_web_session_entrance_room_number ) );
+                     else if( is_instance_fetch_request || is_instance_create_request
+                      || is_instance_update_request || is_instance_destroy_request )
+                        invalid = invalid_instance_option( option_parameters );
+
+                     // FUTURE: These messages should be handled as server string messages.
+                     if( !invalid.empty( ) )
+                        error = "Invalid characters in the value for '" + invalid + "'.";
+                     else if( !has_only_chars( module_id, "-_" ) || !has_only_chars( instance_module_id, "-_" )
+                      || !has_only_chars( instance_mclass_id, "-_" ) || !has_only_chars( instance_record_key, "+-.:_" ) )
+                        error = "Invalid characters in a storage identity or key.";
                   }
 
                   if( error.empty( ) )
