@@ -6639,6 +6639,253 @@ button.chat-reaction:hover
    text-decoration: line-through;
 }
 
+/* NOTE: A voice message being recorded, in place of the message box's row (2026-12-28, "chat_voice.js"). */
+.chat-composer.is-voice .chat-composer-row,
+.chat-composer.is-voice .chat-composer-foot
+{
+   display: none;
+}
+
+.chat-composer-voice
+{
+   display: flex;
+   align-items: center;
+   gap: 10px;
+   min-height: 44px;
+   white-space: nowrap;
+}
+
+.chat-composer-voice[ hidden ]
+{
+   display: none;
+}
+
+.chat-composer-voice-dot
+{
+   flex: none;
+   width: 10px;
+   height: 10px;
+   border-radius: 50%;
+   background: var(--color-chat-text-secondary);
+}
+
+.chat-composer-voice[ data-state="recording" ] .chat-composer-voice-dot
+{
+   background: var(--color-chat-critical);
+   animation: chat-voice-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes chat-voice-dot
+{
+   50%
+   {
+      opacity: 0.3;
+   }
+}
+
+@media ( prefers-reduced-motion: reduce )
+{
+   .chat-composer-voice[ data-state="recording" ] .chat-composer-voice-dot
+   {
+      animation: none;
+   }
+}
+
+.chat-composer-voice-time
+{
+   margin-right: auto;
+   font-variant-numeric: tabular-nums;
+   color: var(--color-chat-text-secondary);
+}
+
+/* NOTE: On a phone the dot says it is recording, and the time alone how long - the words still there for a screen reader. */
+@media ( max-width: 480px )
+{
+   .chat-composer-voice[ data-state="recording" ] #voice_state
+   {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset( 50% );
+   }
+
+   .chat-composer-voice-most
+   {
+      display: none;
+   }
+}
+
+/* NOTE: The player - in a message, and with the message box before it is sent. */
+.chat-audio
+{
+   display: flex;
+   align-items: center;
+   gap: 8px;
+   box-sizing: border-box;
+   width: 340px;
+   max-width: 100%;
+   padding: 6px 8px;
+   border: 1px solid var(--color-chat-border);
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-bg-raised);
+   color: var(--color-chat-text);
+}
+
+.chat-attachment.is-audio
+{
+   display: flex;
+   flex-direction: column;
+   align-items: flex-start;
+   gap: 6px;
+}
+
+.chat-composer-attachment-audio
+{
+   flex: 1;
+   min-width: 0;
+}
+
+.chat-composer-attachment-audio[ hidden ]
+{
+   display: none;
+}
+
+.chat-composer-attachment .chat-audio
+{
+   padding: 0;
+   border: 0;
+   background: transparent;
+}
+
+/* NOTE: A recording's player says all its name would. */
+.chat-composer-attachment.is-voice .chat-composer-attachment-icon,
+.chat-composer-attachment.is-voice .chat-composer-attachment-name,
+.chat-composer-attachment.is-voice .chat-composer-attachment-size
+{
+   display: none;
+}
+
+.chat-audio-play,
+.chat-audio-save,
+.chat-audio-rate
+{
+   display: inline-flex;
+   flex: none;
+   align-items: center;
+   justify-content: center;
+   min-width: 32px;
+   height: 32px;
+   padding: 0;
+   border: 0;
+   border-radius: var(--radius-sm);
+   background: transparent;
+   color: var(--color-chat-text-secondary);
+   font: inherit;
+   font-size: var(--font-size-chat-meta);
+   cursor: pointer;
+}
+
+.chat-audio-play
+{
+   border-radius: 50%;
+   background: var(--color-chat-accent);
+   color: #fff;
+}
+
+.chat-audio-rate
+{
+   min-width: 38px;
+}
+
+.chat-audio-rate[ hidden ]
+{
+   display: none;
+}
+
+.chat-audio-save:hover:not( :disabled ),
+.chat-audio-rate:hover
+{
+   background: var(--color-chat-bg-selected);
+   color: var(--color-chat-text-strong);
+}
+
+.chat-audio-play:disabled,
+.chat-audio-save:disabled
+{
+   opacity: 0.4;
+   cursor: default;
+}
+
+.chat-audio.is-loading .chat-audio-play
+{
+   opacity: 0.6;
+}
+
+/* NOTE: Its line drawn here, as the browser's own was white in the dark theme - "--chat-audio-at" is how far it has got. */
+.chat-audio-bar
+{
+   flex: 1;
+   min-width: 40px;
+   height: 20px;
+   margin: 0;
+   appearance: none;
+   background: linear-gradient( to right, var(--color-chat-accent) var(--chat-audio-at, 0%), var(--color-chat-border-strong) 0 ) center / 100% 4px no-repeat;
+   cursor: pointer;
+}
+
+.chat-audio-bar::-webkit-slider-runnable-track
+{
+   height: 20px;
+   background: transparent;
+}
+
+.chat-audio-bar::-moz-range-track
+{
+   background: transparent;
+}
+
+.chat-audio-bar::-webkit-slider-thumb
+{
+   width: 14px;
+   height: 14px;
+   margin-top: 3px;
+   border: 0;
+   border-radius: 50%;
+   appearance: none;
+   background: var(--color-chat-accent);
+}
+
+.chat-audio-bar::-moz-range-thumb
+{
+   width: 14px;
+   height: 14px;
+   border: 0;
+   border-radius: 50%;
+   background: var(--color-chat-accent);
+}
+
+.chat-audio-bar:disabled
+{
+   opacity: 0.5;
+   cursor: default;
+}
+
+.chat-audio-time
+{
+   flex: none;
+   font-size: var(--font-size-chat-tiny);
+   font-variant-numeric: tabular-nums;
+   color: var(--color-chat-text-secondary);
+}
+
+/* NOTE: Not yet played on this device - its length stands out. */
+.chat-audio.is-unplayed .chat-audio-time
+{
+   font-weight: 700;
+   color: var(--color-chat-accent-deep);
+}
+
 /* NOTE: The picture full size, over everything but a question ("dialog.js"). */
 .chat-attachment-viewer
 {

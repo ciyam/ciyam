@@ -949,6 +949,15 @@ ok   - read back, words with CRs of their own kept, and as opened (line breaks)
 ok   a message's attachment - plain, sealed, or none
 ok   - its own kind of message (2026-12-16) read back as before, plain or sealed; the old form as it was
 ok   - shown on one line, and not as a kind the chat can't show
+ok   a voice message - named by its length and kind, and its length read back
+ok   - any other file isn't one
+ok   - on one line, with its length
+ok   - recorded as AAC where the browser can, else what it can
+ok   a file played in the chat - by its extension, a webm only as a voice message
+ok   a length as a clock
+ok   the speed - round from one to the next, and as kept
+ok   the voice message played next - below it, someone else's, not yet played
+ok   those played, kept in mind - the last ones only
 ok   a message written - alerted for, private "for" its people; an edit not alerted (2026-12-09)
 ok   who may pin - the room's owner, any ordinary message (2026-10-30)
 ok   - in a direct message, either person their own only - its owner too (2026-12-16)

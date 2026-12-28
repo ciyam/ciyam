@@ -689,6 +689,14 @@ http://www.opensource.org/licenses/mit-license.php.
                   </svg>
                   <span class="chat-composer-menu-text">Attach a file&hellip;</span>
                </button>
+               <!-- NOTE: A voice message (2026-12-28, "chat_voice.js") - recorded in place of the row below, then kept as a file chosen is. -->
+               <button type="button" role="menuitem" id="more_voice" onclick="do_composer_more( 'voice' )">
+                  <svg class="chat-composer-menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                     <path d="M8 1.8a2 2 0 0 1 2 2v4a2 2 0 0 1-4 0v-4a2 2 0 0 1 2-2zM3.8 7.6a4.2 4.2 0 0 0 8.4 0M8 11.8v2.4M5.8 14.2h4.4" fill="none"
+                      stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="chat-composer-menu-text">Record a voice message</span>
+               </button>
                <button type="button" role="menuitem" id="more_private" data-scope="private" onclick="do_composer_more( 'private' )">
                   <svg class="chat-composer-menu-icon is-private" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                      <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.4"
@@ -733,14 +741,26 @@ http://www.opensource.org/licenses/mit-license.php.
                </svg>
                <span class="chat-composer-attachment-name" id="composer_attachment_name"></span>
                <span class="chat-composer-attachment-size" id="composer_attachment_size"></span>
+               <!-- NOTE: A recording, or another audio file, listened to before it is sent ("draw_composer_audio( )"). -->
+               <span class="chat-composer-attachment-audio" id="composer_attachment_audio" hidden></span>
                <progress class="chat-composer-attachment-progress" id="composer_attachment_progress" max="1" value="0" hidden></progress>
                <button type="button" class="chat-composer-attachment-remove" id="composer_attachment_remove" onclick="do_remove_attachment( )"
                 aria-label="Remove the file" title="Remove the file">&times;</button>
             </div>
             <input type="file" id="composer_file" hidden onchange="do_attach_chosen( this )">
+            <!-- NOTE: A voice message being recorded ("render_voice( )"). -->
+            <div class="chat-composer-voice" id="composer_voice" role="group" aria-label="Voice message" hidden>
+               <button type="button" class="chat-btn" id="voice_cancel" onclick="do_voice_cancel( )" title="Stop, and keep nothing">Delete</button>
+               <span class="chat-composer-voice-dot" aria-hidden="true"></span>
+               <span id="voice_state" role="status"></span>
+               <span class="chat-composer-voice-time"><span id="voice_time"></span><span class="chat-composer-voice-most" id="voice_most"></span></span>
+               <button type="button" class="chat-btn" id="voice_pause" onclick="do_voice_pause( )">Pause</button>
+               <button type="button" class="chat-btn chat-btn--primary" id="voice_stop" onclick="do_voice_stop( )"
+                title="Stop, and listen to it before sending">Stop</button>
+            </div>
             <div class="chat-composer-row">
                <button type="button" class="chat-btn chat-composer-more" id="composer_more" onclick="do_toggle_composer_more( )"
-                aria-label="More - attach a file, private message, scan, formatting" aria-haspopup="menu" aria-expanded="false"
+                aria-label="More - attach a file, voice message, private message, scan, formatting" aria-haspopup="menu" aria-expanded="false"
                 aria-controls="composer_more_menu">
                   <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
                      <path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>

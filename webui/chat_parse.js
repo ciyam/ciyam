@@ -1191,8 +1191,121 @@ function attachment_of( text )
 function attachment_line( attachment )
 {
    var words = strip_format( attachment.words || "" ).trim( );
+   var seconds = voice_seconds( attachment.name );
+   var line = ( seconds < 0 ) ? "\uD83D\uDCCE " + attachment.name : "\uD83C\uDFA4 Voice message (" + clock_text( seconds ) + ")";
 
-   return "\uD83D\uDCCE " + attachment.name + ( ( words !== "" ) ? " - " + words : "" );
+   return line + ( ( words !== "" ) ? " - " + words : "" );
+}
+
+// ---- Voice messages (2026-12-28, "chat_voice.js") - recorded in the chat and sent as any file is. Told from another by its name alone,
+// which has its length too, so that it is shown before the file is fetched - and reads well in the console and Your files.
+
+// NOTE: At most this long - five minutes, a few MB: a browser may take "c_voice_bits_per_second" as no more than a wish.
+const c_voice_most_seconds = 300;
+
+const c_voice_bits_per_second = 48000;
+
+// NOTE: What is asked of the browser, in this order - AAC first, as every phone and browser plays it; the rest where it can't be recorded.
+const c_voice_types = [ "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus" ];
+
+// NOTE: The files played in the chat, by extension - "webm" only as a voice message, as another is as likely a video.
+const c_audio_types = { aac: "audio/aac", flac: "audio/flac", m4a: "audio/mp4", mp3: "audio/mpeg", oga: "audio/ogg", ogg: "audio/ogg",
+ opus: "audio/ogg", wav: "audio/wav", weba: "audio/webm", webm: "audio/webm" };
+
+const c_voice_rates = [ 1, 1.5, 2 ];
+
+// NOTE: How many played ones are kept in mind on this device - the oldest forgotten first.
+const c_max_voice_played = 500;
+
+const c_storage_voice_rate = "cws.voice_rate";
+const c_storage_voice_played_by_name = "cws.voice_played@";
+
+// NOTE: Minutes and seconds - "0:42", "12:05".
+function clock_text( seconds )
+{
+   var whole = Math.max( 0, Math.floor( Number( seconds ) || 0 ) );
+
+   return Math.floor( whole / 60 ) + ":" + ( ( whole % 60 < 10 ) ? "0" : "" ) + ( whole % 60 );
+}
+
+// NOTE: The first of "c_voice_types" the browser can record ("can_record( type )"), or "" to leave it to the browser.
+function voice_type( can_record )
+{
+   var found = c_voice_types.filter( function( type ) { return can_record( type ); } );
+
+   return ( found.length > 0 ) ? found[ 0 ] : "";
+}
+
+function voice_file_name( seconds, type )
+{
+   var whole = Math.max( 1, Math.round( Number( seconds ) || 0 ) );
+   var kind = String( type || "" ).toLowerCase( );
+   var extension = ( kind.indexOf( "audio/webm" ) === 0 ) ? "webm" : ( ( kind.indexOf( "audio/ogg" ) === 0 ) ? "ogg" : "m4a" );
+
+   return "Voice message " + Math.floor( whole / 60 ) + "m" + ( ( whole % 60 < 10 ) ? "0" : "" ) + ( whole % 60 ) + "s." + extension;
+}
+
+// NOTE: How long the voice message of that name is, or -1 for any other file.
+function voice_seconds( name )
+{
+   var found = /^Voice message (\d{1,2})m([0-5]\d)s\.(m4a|webm|ogg)$/.exec( String( name || "" ) );
+
+   return found ? ( Number( found[ 1 ] ) * 60 ) + Number( found[ 2 ] ) : -1;
+}
+
+// NOTE: What a file is played as, or "" for one that is not.
+function audio_type( name )
+{
+   var found = /\.([a-z0-9]+)$/i.exec( String( name || "" ) );
+   var extension = found ? found[ 1 ].toLowerCase( ) : "";
+
+   if( !c_audio_types.hasOwnProperty( extension ) || ( ( extension === "webm" ) && ( voice_seconds( name ) < 0 ) ) )
+      return "";
+
+   return c_audio_types[ extension ];
+}
+
+function next_voice_rate( rate )
+{
+   return c_voice_rates[ ( c_voice_rates.indexOf( Number( rate ) ) + 1 ) % c_voice_rates.length ];
+}
+
+function parse_voice_rate( stored )
+{
+   return ( c_voice_rates.indexOf( Number( stored ) ) >= 0 ) ? Number( stored ) : 1;
+}
+
+// NOTE: The voice message to play after "key" - the next below it from someone else and not yet played - or "" for none. "voices" are
+// those in the conversation, in order: { key, mine }.
+function next_voice( voices, key, played )
+{
+   var at = voices.map( function( voice ) { return voice.key; } ).lastIndexOf( key );
+
+   if( at < 0 )
+      return "";
+
+   var left = voices.slice( at + 1 ).filter( function( voice ) { return !voice.mine && ( played.indexOf( voice.key ) < 0 ); } );
+
+   return ( left.length > 0 ) ? left[ 0 ].key : "";
+}
+
+function parse_voice_played( stored )
+{
+   try
+   {
+      var value = JSON.parse( stored );
+
+      return Array.isArray( value ) ? value.filter( function( key ) { return typeof key === "string"; } ) : [ ];
+   }
+   catch( e )
+   {
+      return [ ];
+   }
+}
+
+function with_voice_played( played, key )
+{
+   return played.filter( function( other ) { return other !== key; } ).concat( [ key ] ).slice( -c_max_voice_played );
 }
 
 // NOTE: Rooms arrive in allocation order. Sort unread first so that anything
@@ -7015,6 +7128,16 @@ if( typeof module !== "undefined" )
       attachment_stored_name: attachment_stored_name,
       attachment_text: attachment_text,
       attachment_clean_name: attachment_clean_name,
+      voice_type: voice_type,
+      audio_type: audio_type,
+      clock_text: clock_text,
+      next_voice: next_voice,
+      voice_seconds: voice_seconds,
+      voice_file_name: voice_file_name,
+      next_voice_rate: next_voice_rate,
+      parse_voice_rate: parse_voice_rate,
+      with_voice_played: with_voice_played,
+      parse_voice_played: parse_voice_played,
       attachment_details: attachment_details,
       attachment_of: attachment_of,
       attachment_line: attachment_line,

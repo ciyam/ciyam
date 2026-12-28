@@ -1999,6 +1999,28 @@ check( "- shown on one line, and not as a kind the chat can't show", [ cp.messag
  cp.message_plain_text( "F\r" + att_hash + ".pdf\r9\rplan.pdf\rthe plan" ), cp.message_unreadable_label( "F\r" + att_hash + "\r9\rplan.pdf\r" ),
  cp.message_unreadable_label( "F\rbroken" ) ],
  [ "\uD83D\uDCCE plan.pdf", "\uD83D\uDCCE plan.pdf - the plan", "", "A message of a kind this chat cannot show yet" ] );
+check( "a voice message - named by its length and kind, and its length read back", [ cp.voice_file_name( 42.4, "audio/mp4;codecs=mp4a.40.2" ),
+ cp.voice_file_name( 0.2, "audio/webm;codecs=opus" ), cp.voice_file_name( 300, "audio/ogg" ), cp.voice_file_name( 65, "" ),
+ cp.voice_seconds( "Voice message 0m42s.m4a" ), cp.voice_seconds( "Voice message 5m00s.ogg" ) ],
+ [ "Voice message 0m42s.m4a", "Voice message 0m01s.webm", "Voice message 5m00s.ogg", "Voice message 1m05s.m4a", 42, 300 ] );
+check( "- any other file isn't one", [ "song.mp3", "Voice message 0m42s.exe", "my Voice message 0m42s.m4a", "Voice message 0m72s.m4a", "", null ].map( cp.voice_seconds ),
+ [ -1, -1, -1, -1, -1, -1 ] );
+check( "- on one line, with its length", [ cp.message_plain_text( "F\r" + att_hash + ".m4a\r9\rVoice message 1m05s.m4a\r" ),
+ cp.message_plain_text( "F\r" + att_hash + ".m4a\r9\rVoice message 0m09s.m4a\rlisten" ) ],
+ [ "\uD83C\uDFA4 Voice message (1:05)", "\uD83C\uDFA4 Voice message (0:09) - listen" ] );
+check( "- recorded as AAC where the browser can, else what it can", [ cp.voice_type( function( ) { return true; } ),
+ cp.voice_type( function( type ) { return type.indexOf( "webm" ) > 0; } ), cp.voice_type( function( ) { return false; } ) ],
+ [ "audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "" ] );
+check( "a file played in the chat - by its extension, a webm only as a voice message", [ "a.mp3", "B.M4A", "c.ogg", "d.webm", "Voice message 0m05s.webm", "e.txt",
+ "mp3", "f.constructor", "" ].map( cp.audio_type ), [ "audio/mpeg", "audio/mp4", "audio/ogg", "", "audio/webm", "", "", "", "" ] );
+check( "a length as a clock", [ 0, 9.9, 65, 600, -3, NaN ].map( cp.clock_text ), [ "0:00", "0:09", "1:05", "10:00", "0:00", "0:00" ] );
+check( "the speed - round from one to the next, and as kept", [ cp.next_voice_rate( 1 ), cp.next_voice_rate( 1.5 ), cp.next_voice_rate( 2 ), cp.next_voice_rate( 7 ),
+ cp.parse_voice_rate( "1.5" ), cp.parse_voice_rate( "9" ), cp.parse_voice_rate( null ) ], [ 1.5, 2, 1, 1, 1.5, 1, 1 ] );
+var voices = [ { key: "a", mine: false }, { key: "b", mine: true }, { key: "c", mine: false }, { key: "d", mine: false } ];
+check( "the voice message played next - below it, someone else's, not yet played", [ cp.next_voice( voices, "a", [ ] ), cp.next_voice( voices, "a", [ "c" ] ),
+ cp.next_voice( voices, "d", [ ] ), cp.next_voice( voices, "b", [ "c", "d" ] ), cp.next_voice( voices, "gone", [ ] ) ], [ "c", "d", "", "", "" ] );
+check( "those played, kept in mind - the last ones only", [ cp.with_voice_played( [ "a", "b" ], "a" ), cp.parse_voice_played( "[\"a\",3]" ), cp.parse_voice_played( "{" ),
+ cp.with_voice_played( new Array( 500 ).fill( "x" ).map( function( x, i ) { return x + i; } ), "y" ).length ], [ [ "b", "a" ], [ "a" ], [ ], 500 ] );
 
 check( "a message written - alerted for, private \"for\" its people; an edit not alerted (2026-12-09)", [ cp.send_message_options( "hello", "", [ ] ),
  cp.send_message_options( "psst", "", [ "verify-a", "tester-1" ] ), cp.send_message_options( "fixed", "!1791951506000", [ "verify-a" ] ) ],

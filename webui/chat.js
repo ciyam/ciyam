@@ -806,6 +806,9 @@ function unsent_work( )
    if( ( document.getElementById( "composer_input" ).value.trim( ) !== "" ) || ( g_attachment !== null ) )
       return "Your message isn't sent yet.";
 
+   if( voice_is_kept( ) )
+      return "Your voice message isn't sent yet.";
+
    var held = Object.keys( g_dm_pending ).some( function( room ) { return g_dm_pending[ room ].texts.length > 0; } );
 
    return held ? "A message waiting for them to accept would be lost." : "";
@@ -2468,6 +2471,9 @@ function draw_room( room )
    if( ( g_typing_sent_at > 0 ) && ( g_room !== "" ) && ( room !== g_room ) )
       tell_typing( g_room, "DELETE" );
 
+   // NOTE: A recording stays with its room, sent or not ("chat_voice.js", 2026-12-28).
+   voice_leave_room( room );
+
    // NOTE: Nor a file chosen there (2026-12-15) - the words stay, but a file sent to the wrong room is worse.
    if( ( room !== g_room ) && ( g_attachment !== null ) )
    {
@@ -2486,6 +2492,8 @@ function draw_room( room )
    g_edit_draft = "";
    g_edit_original = "";
    g_recipients = [ ];
+
+   voice_enter_room( );
 
    // NOTE: The last room's pinned are not this one's - its first read brings its own; nor its Undo.
    clear_pinned( );
@@ -8266,32 +8274,39 @@ function do_attach_chosen( input )
    input.value = "";
 }
 
+// NOTE: Why a file, or a voice message, can't go with the message now - "" if it can, null where nothing can be sent at all.
+function attachment_refusal( )
+{
+   var refusal = "";
+
+   if( ( g_room === "" ) || document.getElementById( "composer_input" ).disabled )
+      refusal = null;
+   else if( g_edit_unique !== "" )
+      refusal = "A file can't be added to a message being edited - send it in a new one.";
+   else if( g_dm_pending[ g_room ] )
+      refusal = "A file can be sent once they've accepted the conversation.";
+   // NOTE: Not with a private message (2026-12-16) - those are mostly for giving room keys.
+   else if( g_recipients.length > 0 )
+      refusal = "A file can't be sent in a private message - send it to everyone.";
+
+   return refusal;
+}
+
 // NOTE: A file chosen, dropped or pasted - kept to send with the next message, or why not said. One a message.
 async function set_attachment( file )
 {
    var input = document.getElementById( "composer_input" );
+   var refusal = attachment_refusal( );
 
-   if( ( g_room === "" ) || input.disabled )
+   if( refusal === null )
       return;
 
-   if( g_edit_unique !== "" )
+   if( ( refusal === "" ) && voice_is_recording( ) )
+      refusal = "Finish the recording first.";
+
+   if( refusal !== "" )
    {
-      show_alert( "A file can't be added to a message being edited - send it in a new one.", "is-error" );
-
-      return;
-   }
-
-   if( g_dm_pending[ g_room ] )
-   {
-      show_alert( "A file can be sent once they've accepted the conversation.", "is-error" );
-
-      return;
-   }
-
-   // NOTE: Not with a private message (2026-12-16) - those are mostly for giving room keys.
-   if( g_recipients.length > 0 )
-   {
-      show_alert( "A file can't be sent in a private message - send it to everyone.", "is-error" );
+      show_alert( refusal, "is-error" );
 
       return;
    }
@@ -8329,6 +8344,9 @@ function render_attachment_chip( progress )
    var bar = document.getElementById( "composer_attachment_progress" );
 
    chip.hidden = ( g_attachment === null );
+   chip.classList.toggle( "is-voice", ( g_attachment !== null ) && ( voice_seconds( g_attachment.name ) >= 0 ) );
+
+   draw_composer_audio( );
 
    if( g_attachment !== null )
    {
@@ -8489,7 +8507,7 @@ function attachment_kind( name )
    var kinds = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif",
     svg: "image/svg+xml" };
 
-   return ( found && kinds[ found[ 1 ].toLowerCase( ) ] ) || "application/octet-stream";
+   return ( found && kinds[ found[ 1 ].toLowerCase( ) ] ) || audio_type( name ) || "application/octet-stream";
 }
 
 // NOTE: The file in a message, after its words - a picture drawn small (fetched now), or its name and size to save. "File
@@ -8538,14 +8556,20 @@ function draw_attachment( element, attachment )
    var removed = function( )
    {
       button.disabled = true;
-      button.classList.remove( "is-loading" );
-      button.classList.add( "is-removed" );
+      button.className = ( picture ? "chat-attachment-picture" : "chat-attachment-file" ) + " is-removed";
       button.replaceChildren( label, size );
       size.textContent = "File removed";
+
+      box.classList.remove( "is-audio" );
+      box.replaceChildren( button );
    };
 
    if( sender === "" )
       return;
+
+   // NOTE: Played in the message (2026-12-28) - a voice message, or another audio file.
+   if( audio_type( attachment.name ) !== "" )
+      draw_audio_attachment( box, sender, attachment, secrets, button, removed );
 
    if( picture )
    {
@@ -8635,6 +8659,8 @@ function do_save_viewed( )
 // NOTE: At sign out - the file chosen, and every copy fetched, let go.
 function forget_attachments( )
 {
+   voice_forget( );
+
    g_attachment = null;
    g_edit_attachment = null;
    g_post_limit = 0;
@@ -9968,6 +9994,7 @@ function do_toggle_composer_more( force )
 
       document.getElementById( "more_scan" ).hidden = document.getElementById( "composer_scan" ).hidden;
       document.getElementById( "more_attach" ).hidden = ( g_recipients.length > 0 );
+      document.getElementById( "more_voice" ).hidden = ( g_recipients.length > 0 );
       document.getElementById( "more_codes" ).setAttribute( "aria-checked", document.getElementById( "composer_codes" ).checked ? "true" : "false" );
    }
 
@@ -9989,6 +10016,8 @@ function do_composer_more( choice )
 
    if( choice === "attach" )
       do_attach_choose( );
+   else if( choice === "voice" )
+      do_voice_start( );
    else if( choice === "private" )
       do_toggle_scope( );
    else if( choice === "scan" )
