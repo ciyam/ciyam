@@ -2590,8 +2590,8 @@ check( "a voice call through LiveKit (2026-12-09) - its key after \"==\", read b
 check( "- peer to peer, a voice call's description has no video", [ cp.call_description_voice( "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n" ),
  cp.call_description_voice( "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n" ), cp.call_description_voice( "" ) ],
  [ true, false, true ] );
-check( "- crossing one's own: answered at once only if it asks for no more - a camera, or an address", [ [ false, false ], [ false, true ], [ true, false ], [ true, true ] ]
- .map( function( mine )
+check( "- crossing one's own: answered at once only if it asks for no more - a camera, or an address",
+ [ [ false, false ], [ false, true ], [ true, false ], [ true, true ] ].map( function( mine )
  {
     return [ [ false, false ], [ false, true ], [ true, false ], [ true, true ] ].map( function( theirs )
     {

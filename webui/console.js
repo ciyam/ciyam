@@ -502,9 +502,13 @@ function end_linked_session( )
 
    print_line( g_owner_page.subject + "'s session ended. This console is no longer connected.", "is-warn" );
 
+   ciyam.remove_all_variables( );
+
    end_log_session( );
 
    unload_server_scripts( );
+
+   reset_script_editor( );
 
    // NOTE: As the chat and the accounts page do - so a reload starts a console of its own rather
    // than waiting for a session that has gone.

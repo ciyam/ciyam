@@ -1599,6 +1599,8 @@ async function do_disconnect( already_ended )
 
    chat_keys_forget( );
 
+   g_rooms_peeked = { };
+
    signin_forget_session( );
 
    if( already_ended === true )
@@ -6922,6 +6924,14 @@ async function do_leave_room( )
 
    document.getElementById( "room_leave_go" ).disabled = true;
 
+   // NOTE: A call in it left first (found by review, 2026-12-29) - no longer a member, they would have stayed in it, and could not have said it has
+   // ended.
+   if( ( g_group_call !== null ) && ( g_group_call.room === room ) )
+      await do_leave_group_call( );
+
+   if( ( g_call !== null ) && ( g_call.room === room ) )
+      do_hang_up_call( );
+
    var response = String( await serialised( function( )
    {
       return answer_of( function( take ) { return ciyam.delete_message_room( room, take ); } );
@@ -6937,13 +6947,6 @@ async function do_leave_room( )
 
       return;
    }
-
-   // NOTE: A call in it left too (found by review, 2026-12-29) - no longer a member, they would otherwise have stayed in it.
-   if( ( g_group_call !== null ) && ( g_group_call.room === room ) )
-      group_call_end_local( "" );
-
-   if( ( g_call !== null ) && ( g_call.room === room ) )
-      call_end_local( "" );
 
    g_rooms = g_rooms.filter( function( entry ) { return entry.room !== room; } );
 
