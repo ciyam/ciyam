@@ -6444,11 +6444,13 @@ button.chat-reaction:hover
    own with "<" back to them ("chat_list_mode( )") - not the room with the rooms a drawer over it. */
 @media ( max-width: 760px )
 {
+   /* NOTE: No wider than the window (2026-12-29) - a long room name otherwise widened it, with '+ New' and the counts off its edge. */
    .chat-app.is-list .chat-rail
    {
       position: static;
       flex: 1;
       width: auto;
+      min-width: 0;
       transform: none;
       visibility: visible;
       box-shadow: none;
