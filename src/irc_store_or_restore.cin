@@ -232,19 +232,7 @@
 
          .system_variable "-p=$PREFIX" "[]@irc_rooms*"
 
-         .system_variable "-p=$PREFIX" "[]@irc_close_*"
-         .system_variable "-p=$PREFIX" "[]@irc_keyid_*"
-         .system_variable "-p=$PREFIX" "[]@irc_lasts_*"
-         .system_variable "-p=$PREFIX" -quoted "[]@irc_names_*"
-         .system_variable "-p=$PREFIX" "[]@irc_owner_*"
-         .system_variable "-p=$PREFIX" "[]@irc_posts_*"
-         .system_variable "-p=$PREFIX" "[]@irc_prior_*"
-         .system_variable "-p=$PREFIX" "[]@irc_start_*"
-         .system_variable "-p=$PREFIX" "[]@irc_times_*"
-         .system_variable "-p=$PREFIX" "[]@irc_users_*"
-         .system_variable "-p=$PREFIX" "[]@irc_uuids_*"
-         .system_variable "-p=$PREFIX" "[]@irc_xinvr_*"
-         .system_variable "-p=$PREFIX" "[]@irc_xinvs_*"
+         .system_variable "-p=$PREFIX" -quoted "[]@irc_?????_*"
 
          .system_variable "-p=$PREFIX" "[]@qs_??_irc"
 
