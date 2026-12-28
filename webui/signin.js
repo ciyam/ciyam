@@ -1541,9 +1541,41 @@ function signin_note_last( pin, out )
    }
 }
 
+// NOTE: The session this browser began last (2026-12-29) - for a tab whose own was ended by another's beginning, and that one since closed, so not there
+// to give its own ("signin_take_shared( )"): it said "You've been signed out" though nobody had. Only for an account whose password is saved here
+// too, and gone once its user signs out. One the node has ended - this device signed out from another - is no use to anyone.
+const c_signin_newest_key = "ciyam.session_newest";
+
+function signin_note_newest( )
+{
+   try
+   {
+      if( signin_saved_hash( ciyam.access ) !== null )
+         localStorage.setItem( c_signin_newest_key, format_tab_session( ciyam ) );
+      else
+         signin_forget_newest( );
+   }
+   catch( e )
+   {
+   }
+}
+
+function signin_forget_newest( )
+{
+   try
+   {
+      localStorage.removeItem( c_signin_newest_key );
+   }
+   catch( e )
+   {
+   }
+}
+
 // NOTE: Its user is signing out - not signed in again but by them, or as the desktop app next starts.
 function signin_signing_out( )
 {
+   signin_forget_newest( );
+
    if( ciyam.access !== "" )
       signin_note_last( ciyam.access, true );
 }
@@ -1601,21 +1633,26 @@ function signin_share_listen( )
    } );
 }
 
-// NOTE: True once this page is on another's session - one the node knows.
+// NOTE: True once this page is on another's session - one the node knows - or the last this browser began, its page closed since.
 async function signin_take_shared( pin, sessid )
 {
-   if( g_signin_share === null )
-      return false;
-
    var asked = { id: String( Math.random( ) ).slice( 2 ), sessions: [ ] };
 
-   g_signin_shared = asked;
+   if( g_signin_share !== null )
+   {
+      g_signin_shared = asked;
 
-   g_signin_share.postMessage( { kind: "asked", id: asked.id, access: pin, device: ciyam.device, sessid: sessid } );
+      g_signin_share.postMessage( { kind: "asked", id: asked.id, access: pin, device: ciyam.device, sessid: sessid } );
 
-   await new Promise( function( done ) { window.setTimeout( done, c_signin_share_wait_ms ); } );
+      await new Promise( function( done ) { window.setTimeout( done, c_signin_share_wait_ms ); } );
 
-   g_signin_shared = null;
+      g_signin_shared = null;
+   }
+
+   var newest = parse_tab_session( signin_storage_get( c_signin_newest_key ) );
+
+   if( ( newest !== null ) && ( newest.sessid !== sessid ) )
+      asked.sessions.push( newest );
 
    for( var i = 0; i < asked.sessions.length; i++ )
    {
@@ -1737,6 +1774,7 @@ function signin_keep_session( )
             sessionStorage.setItem( c_signin_began_key, ciyam.sessid + " " + Date.now( ) );
 
          signin_note_last( ciyam.access, false );
+         signin_note_newest( );
 
          signin_forget_tab_keys( ciyam.access );
 
