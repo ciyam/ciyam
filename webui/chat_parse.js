@@ -1200,8 +1200,8 @@ function attachment_line( attachment )
 // ---- Voice messages (2026-12-28, "chat_voice.js") - recorded in the chat and sent as any file is. Told from another by its name alone,
 // which has its length too, so that it is shown before the file is fetched - and reads well in the console and Your files.
 
-// NOTE: At most this long - five minutes, a few MB: a browser may take "c_voice_bits_per_second" as no more than a wish.
-const c_voice_most_seconds = 300;
+// NOTE: At most this long - two minutes, under 1 MB as asked for: a browser may take "c_voice_bits_per_second" as no more than a wish.
+const c_voice_most_seconds = 120;
 
 const c_voice_bits_per_second = 48000;
 
