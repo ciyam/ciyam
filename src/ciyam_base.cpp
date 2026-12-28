@@ -10209,8 +10209,9 @@ string get_session_variable_for_slot( const string& name, size_t slot )
    return retval;
 }
 
-string get_session_variable( const var_name& var,
- size_t sess_id, var_local_output* p_local_output )
+string get_session_variable(
+ const var_name& var, size_t sess_id,
+ bool* p_values_only, var_local_output* p_local_output )
 {
    guard g( g_session_mutex );
 
@@ -10463,6 +10464,9 @@ string get_session_variable( const var_name& var,
       {
          if( gtp_session )
          {
+            if( p_values_only )
+               *p_values_only = true;
+
             if( !gtp_session->last_set_item.empty( ) )
             {
                retval = gtp_session->last_set_item;
@@ -10548,6 +10552,9 @@ string get_session_variable( const var_name& var,
       {
          if( gtp_session )
          {
+            if( p_values_only )
+               *p_values_only = true;
+
             if( !gtp_session->last_deque_item.empty( ) )
             {
                retval = gtp_session->last_deque_item;
