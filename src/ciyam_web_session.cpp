@@ -70,6 +70,7 @@ const char c_peek_status = '?';
 const char c_with_deletes = '@';
 
 const char c_block_prefix = '~';
+const char c_paired_prefix = '~';
 
 const size_t c_cws_helpers = 5;
 
@@ -1450,7 +1451,12 @@ string invalid_messages_option( map< string, string >& options, bool is_adding_r
       bool okay = true;
 
       if( i->first == c_cws_request_messages_create_options_for )
-         okay = has_only_chars( i->second, "!#,-._" );
+      {
+         // NOTE: Can start with this (a message between just the sender and the one named).
+         size_t skip = ( i->second[ 0 ] == c_paired_prefix ) ? 1 : 0;
+
+         okay = has_only_chars( i->second.substr( skip ), "!#,-._" );
+      }
       else if( i->first == c_cws_request_messages_review_options_from )
       {
          // NOTE: Can start with both of these (which are not then a part of the value).
