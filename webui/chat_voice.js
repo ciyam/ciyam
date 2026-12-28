@@ -13,14 +13,15 @@ const c_voice_draw_ms = 200;
 // NOTE: Shorter than this is a slip - not kept.
 const c_voice_least_seconds = 1;
 
-// NOTE: Moments of nothing, to start the player's one "Audio" within the tap itself - an iPhone lets sound begin only then, and a file is
-// fetched first.
-const c_audio_silence = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+// NOTE: How far an arrow key moves through what is played, in seconds - less in a short one.
+const c_audio_step_seconds = 5;
+const c_audio_step_short_seconds = 1;
 
 const c_audio_icons = { play: "M4.5 2.8v10.4l8.6-5.2z", pause: "M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z" };
 
-// NOTE: The recording being made - { room, state, stream, recorder, pieces, began, before, timer } - or null. "state" is "asking" (for the
-// microphone), "recording", "paused" or "ending"; "before" the milliseconds recorded up to the last pause, "began" when it last went on.
+// NOTE: The recording being made - { room, state, stream, recorder, pieces, began, before, timer, seconds, said } - or null. "state" is "asking" (for
+// the microphone), "recording", "paused" or "ending"; "before" the milliseconds recorded up to the last pause, "began" when it last went on;
+// "seconds" and "said", once ending, its length and why it ended.
 var g_voice = null;
 
 // NOTE: A recording not sent, by its room - left there for another, or by a call; back at its message box once the room is.
@@ -28,7 +29,7 @@ var g_voice_kept = { };
 
 var g_voice_wake = null;
 
-// NOTE: What is played, one at a time - the "Audio" itself, kept as it may only be started by a tap once ("c_audio_silence"), and
+// NOTE: What is played, one at a time - the "Audio" itself, kept as it may only be started by a tap once ("audio_silence( )"), and
 // { key, player, ready, state } with "state" one of "loading", "playing" and "paused".
 var g_audio = null;
 var g_audio_element = null;
@@ -44,9 +45,10 @@ function voice_is_recording( )
    return ( g_voice !== null );
 }
 
+// NOTE: A call here, or in a tab of its own.
 function voice_in_a_call( )
 {
-   return ( ( g_call !== null ) && ( g_call.state !== "ringing" ) ) || ( g_group_call !== null );
+   return ( ( g_call !== null ) && ( g_call.state !== "ringing" ) ) || ( g_group_call !== null ) || ( call_elsewhere( ) !== null );
 }
 
 function voice_elapsed_ms( )
@@ -62,7 +64,7 @@ async function do_voice_start( )
    if( g_voice !== null )
       return;
 
-   var refusal = attachment_refusal( );
+   var refusal = attachment_refusal( "A voice message" );
 
    if( refusal === null )
       return;
@@ -83,11 +85,14 @@ async function do_voice_start( )
 
    audio_pause( );
 
-   var voice = { room: g_room, state: "asking", stream: null, recorder: null, pieces: [ ], began: 0, before: 0, timer: null };
+   var voice = { room: g_room, state: "asking", stream: null, recorder: null, pieces: [ ], began: 0, before: 0, timer: null,
+    seconds: 0, said: "" };
 
    g_voice = voice;
 
    render_voice( );
+
+   document.getElementById( "voice_cancel" ).focus( );
 
    try
    {
@@ -115,7 +120,13 @@ async function do_voice_start( )
             voice.pieces.push( event.data );
       } );
 
-      voice.recorder.addEventListener( "error", function( ) { voice_end( true, "The recording was stopped by the browser." ); } );
+      voice.recorder.addEventListener( "stop", function( ) { voice_finished( voice ); } );
+
+      voice.recorder.addEventListener( "error", function( )
+      {
+         if( g_voice === voice )
+            voice_end( true, "The recording was stopped by the browser." );
+      } );
 
       // NOTE: The microphone unplugged, or taken by a phone's own call - what was recorded is kept.
       voice.stream.getAudioTracks( ).forEach( function( track )
@@ -148,6 +159,8 @@ async function do_voice_start( )
 
       show_alert( refused ? "The browser didn't allow the microphone - allow it for this page, then try again."
        : ( missing ? "No microphone was found." : "The microphone couldn't be used - another app may have it." ), "is-error" );
+
+      document.getElementById( "composer_input" ).focus( );
 
       return;
    }
@@ -209,67 +222,70 @@ function do_voice_cancel( )
    document.getElementById( "composer_input" ).focus( );
 }
 
-// NOTE: Stopped - what was recorded kept with the message box ("voice_keep( )") if "keep", and "said", if anything, said.
+// NOTE: Stopped - what was recorded kept with the message box if "keep", and "said", if anything, said. The recorder gives the last of it
+// before its "stop", so the keeping waits for that ("voice_finished( )"). Dropped, even while that is waited for, without.
 function voice_end( keep, said )
 {
    var voice = g_voice;
 
-   if( ( voice === null ) || ( voice.state === "ending" ) )
+   if( ( voice === null ) || ( keep && ( voice.state === "ending" ) ) )
       return;
 
-   var seconds = voice_elapsed_ms( ) / 1000;
+   var going = ( voice.recorder !== null ) && ( voice.recorder.state !== "inactive" );
+
+   voice_note_end( voice, said );
+
+   if( !keep || ( voice.recorder === null ) )
+   {
+      g_voice = null;
+
+      voice_let_go( voice );
+   }
+
+   render_voice( );
+
+   if( going )
+      voice.recorder.stop( );
+}
+
+function voice_note_end( voice, said )
+{
+   voice.seconds = voice_elapsed_ms( ) / 1000;
+   voice.said = said;
+   voice.state = "ending";
 
    window.clearInterval( voice.timer );
 
    voice_wake( false );
+}
 
-   if( !keep || ( voice.recorder === null ) || ( voice.recorder.state === "inactive" && ( voice.pieces.length === 0 ) ) )
-   {
-      g_voice = null;
-
-      if( ( voice.recorder !== null ) && ( voice.recorder.state !== "inactive" ) )
-         voice.recorder.stop( );
-
-      voice_let_go( voice );
-      render_voice( );
-
+// NOTE: The recorder has stopped - asked to, or by itself, as when the microphone is unplugged.
+function voice_finished( voice )
+{
+   // NOTE: Dropped, or signed out, meanwhile.
+   if( g_voice !== voice )
       return;
-   }
 
-   voice.state = "ending";
+   if( voice.state !== "ending" )
+      voice_note_end( voice, "The recording was stopped - the microphone went away." );
 
+   g_voice = null;
+
+   voice_let_go( voice );
    render_voice( );
 
-   var finished = function( )
+   var type = voice.recorder.mimeType || ( ( voice.pieces.length > 0 ) ? voice.pieces[ 0 ].type : "" );
+
+   if( ( voice.seconds >= c_voice_least_seconds ) && ( voice.pieces.length > 0 ) )
+      voice_keep( voice.room, new File( voice.pieces, voice_file_name( voice.seconds, type ), { type: type } ), voice.said );
+   else if( voice.room === g_room )
    {
-      // NOTE: Signed out meanwhile.
-      if( g_voice !== voice )
-         return;
+      if( voice.seconds < c_voice_least_seconds )
+         show_alert( "That was too short to keep.", "is-info" );
+      else
+         show_alert( "The recording couldn't be kept - try again.", "is-error" );
 
-      g_voice = null;
-
-      voice_let_go( voice );
-      render_voice( );
-
-      var type = voice.recorder.mimeType || ( ( voice.pieces.length > 0 ) ? voice.pieces[ 0 ].type : "" );
-
-      if( ( seconds < c_voice_least_seconds ) || ( voice.pieces.length === 0 ) )
-      {
-         if( voice.room === g_room )
-            show_alert( "That was too short to keep.", "is-info" );
-
-         return;
-      }
-
-      voice_keep( voice.room, new File( voice.pieces, voice_file_name( seconds, type ), { type: type } ), said );
-   };
-
-   if( voice.recorder.state === "inactive" )
-      finished( );
-   else
-   {
-      voice.recorder.addEventListener( "stop", finished );
-      voice.recorder.stop( );
+      document.getElementById( "composer_input" ).focus( );
    }
 }
 
@@ -304,19 +320,55 @@ function voice_keep( room, file, said )
       show_alert( said, "is-info" );
 }
 
-// NOTE: Another room opened - before it is ("select_room( )"): a recording being made ends, one not sent stays with its room, and what is
-// played pauses, as nothing in the next room could stop it.
+// NOTE: Another room opened, or none ("" - the list of them on a phone, or an invitation) - before it is: a recording being made ends, one
+// not sent stays with its room, and what is played pauses, as nothing in the next room could stop it.
 function voice_leave_room( room )
 {
    if( room === g_room )
       return;
 
-   if( ( g_attachment !== null ) && g_attachment.voice_room )
-      g_voice_kept[ g_attachment.voice_room ] = g_attachment;
-
    audio_pause( );
 
+   if( ( g_attachment !== null ) && g_attachment.voice_room )
+   {
+      g_voice_kept[ g_attachment.voice_room ] = g_attachment;
+      g_attachment = null;
+
+      render_attachment_chip( );
+   }
+
    voice_end( true, "" );
+}
+
+// NOTE: This user no longer in the room - nowhere to send its recording.
+function voice_drop_room( room )
+{
+   if( ( g_voice !== null ) && ( g_voice.room === room ) )
+      voice_end( false, "" );
+
+   if( ( g_attachment !== null ) && ( g_attachment.voice_room === room ) )
+   {
+      g_attachment = null;
+
+      render_attachment_chip( );
+   }
+
+   if( g_voice_kept.hasOwnProperty( room ) )
+      voice_sent( g_voice_kept[ room ] );
+
+   if( g_room === room )
+      audio_pause( );
+}
+
+// NOTE: One sent, though its room was left as it went - no longer kept to send.
+function voice_sent( file )
+{
+   if( g_voice_kept[ file.voice_room ] !== file )
+      return;
+
+   delete g_voice_kept[ file.voice_room ];
+
+   audio_forget_url( file );
 }
 
 // NOTE: And once it is - its own recording back, if it has one.
@@ -354,21 +406,24 @@ function render_voice( )
    var paused = ( g_voice.state === "paused" );
    var ending = ( g_voice.state === "ending" );
    var pause = document.getElementById( "voice_pause" );
+   var seconds = ending ? g_voice.seconds : ( voice_elapsed_ms( ) / 1000 );
 
    document.getElementById( "composer_voice" ).dataset.state = g_voice.state;
-   document.getElementById( "voice_state" ).textContent = asking ? "Allow the microphone…"
-    : ( paused ? "Paused" : ( ending ? "Finishing…" : "Recording" ) );
 
-   document.getElementById( "voice_time" ).textContent = asking ? "" : clock_text( voice_elapsed_ms( ) / 1000 );
-   document.getElementById( "voice_most" ).textContent = asking ? "" : " / " + clock_text( c_voice_most_seconds );
+   // NOTE: Written only as each changes - drawn several times a second, a screen reader would say it each time.
+   set_text( document.getElementById( "voice_state" ), asking ? "Allow the microphone…" : ( paused ? "Paused" : ( ending ? "Finishing…" : "Recording" ) ) );
+   set_text( document.getElementById( "voice_time" ), asking ? "" : clock_text( seconds ) );
+   set_text( document.getElementById( "voice_most" ), asking ? "" : " / " + clock_text( c_voice_most_seconds ) );
+   set_text( document.getElementById( "voice_cancel" ), asking ? "Cancel" : "Delete" );
+   set_text( pause, paused ? "Resume" : "Pause" );
 
    pause.disabled = asking || ending;
-   pause.textContent = paused ? "Resume" : "Pause";
 
    document.getElementById( "voice_stop" ).disabled = asking || ending;
 }
 
-// NOTE: The screen kept on while recording - a phone that locks lets the microphone go. As a call's is ("call_wake( )").
+// NOTE: The screen kept on while recording - a phone that locks lets the microphone go. As a call's is ("call_wake( )"), and asked again as
+// the page shows, below.
 async function voice_wake( on )
 {
    if( g_voice_wake !== null )
@@ -385,7 +440,7 @@ async function voice_wake( on )
    {
       var lock = await navigator.wakeLock.request( "screen" );
 
-      if( g_voice === null )
+      if( ( g_voice === null ) || ( g_voice.state === "ending" ) )
          lock.release( ).catch( function( ) { } );
       else
          g_voice_wake = lock;
@@ -396,20 +451,20 @@ async function voice_wake( on )
    }
 }
 
+document.addEventListener( "visibilitychange", function( )
+{
+   if( ( document.visibilityState === "visible" ) && ( g_voice !== null ) && ( g_voice.state !== "ending" ) )
+      voice_wake( true );
+} );
+
 // NOTE: At sign out - the recording, those kept, and what is played, all let go.
 function voice_forget( )
 {
    voice_end( false, "" );
 
-   // NOTE: One that was finishing is dropped too.
-   if( g_voice !== null )
-   {
-      voice_let_go( g_voice );
-
-      g_voice = null;
-   }
-
    audio_pause( );
+
+   Object.keys( g_voice_kept ).forEach( function( room ) { audio_forget_url( g_voice_kept[ room ] ); } );
 
    g_audio = null;
    g_audio_places = { };
@@ -502,7 +557,7 @@ function audio_player( about )
    bar.className = "chat-audio-bar";
    bar.min = "0";
    bar.step = "0.1";
-   bar.setAttribute( "aria-label", "Move through it" );
+   bar.setAttribute( "aria-label", "Position" );
 
    time.className = "chat-audio-time";
 
@@ -511,6 +566,21 @@ function audio_player( about )
    play.addEventListener( "click", function( ) { audio_toggle( player ); } );
 
    bar.addEventListener( "input", function( ) { audio_move( player, Number( bar.value ) ); } );
+
+   bar.addEventListener( "keydown", function( event )
+   {
+      var way = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[ event.key ];
+
+      if( way === undefined )
+         return;
+
+      event.preventDefault( );
+
+      var most = Number( bar.max );
+      var step = ( most > 6 * c_audio_step_seconds ) ? c_audio_step_seconds : c_audio_step_short_seconds;
+
+      audio_move( player, Math.min( Math.max( Number( bar.value ) + ( way * step ), 0 ), most ) );
+   } );
 
    rate.addEventListener( "click", do_voice_rate );
 
@@ -532,6 +602,7 @@ function render_audio( player )
    var rate = player.querySelector( ".chat-audio-rate" );
    var what = ( player.audio_seconds >= 0 ) ? "voice message" : about.name;
    var failed = g_audio_failed.hasOwnProperty( about.key );
+   var unplayed = ( player.audio_seconds >= 0 ) && !about.mine && ( voice_played( ).indexOf( about.key ) < 0 );
 
    if( is_this && g_audio.ready && isFinite( g_audio_element.duration ) && ( g_audio_element.duration > 0 ) )
       player.audio_seconds_known = g_audio_element.duration;
@@ -546,7 +617,7 @@ function render_audio( player )
    }
 
    play.title = ( playing ? "Pause " : "Play " ) + what;
-   play.setAttribute( "aria-label", play.title + ( ( length > 0 ) ? ", " + clock_text( length ) : "" ) );
+   play.setAttribute( "aria-label", play.title + ( ( length > 0 ) ? ", " + clock_text( length ) : "" ) + ( unplayed ? ", not played yet" : "" ) );
    play.disabled = failed;
 
    bar.max = String( Math.max( length, place, 0.1 ) );
@@ -556,7 +627,7 @@ function render_audio( player )
    bar.setAttribute( "aria-valuetext", clock_text( place ) + " of " + clock_text( length ) );
 
    if( failed )
-      time.textContent = "Can't be played here - save it instead";
+      time.textContent = "Can't be played here" + ( about.composer ? "" : " - save it instead" );
    else if( is_this || ( place > 0 ) )
       time.textContent = clock_text( place ) + ( ( length > 0 ) ? " / " + clock_text( length ) : "" );
    else
@@ -568,7 +639,7 @@ function render_audio( player )
    rate.hidden = failed;
 
    player.classList.toggle( "is-loading", is_this && ( g_audio.state === "loading" ) );
-   player.classList.toggle( "is-unplayed", ( player.audio_seconds >= 0 ) && !about.mine && ( voice_played( ).indexOf( about.key ) < 0 ) );
+   player.classList.toggle( "is-unplayed", unplayed );
 }
 
 // NOTE: Each player of that key - the same message may be drawn more than once, or again as the room is read. All of them with none.
@@ -584,6 +655,32 @@ function render_audios( key )
 function audio_is_drawn( key )
 {
    return Array.prototype.some.call( document.querySelectorAll( ".chat-audio" ), function( player ) { return player.dataset.audio === key; } );
+}
+
+// NOTE: A tenth of a second of nothing, to start the player's one "Audio" within the tap itself - an iPhone lets sound begin only then, and
+// a file is fetched first.
+function audio_silence( )
+{
+   var rate = 8000;
+   var samples = rate / 10;
+   var bytes = new Uint8Array( 44 + samples ).fill( 128, 44 );
+   var view = new DataView( bytes.buffer );
+
+   bytes.set( new TextEncoder( ).encode( "RIFF" ), 0 );
+   bytes.set( new TextEncoder( ).encode( "WAVEfmt " ), 8 );
+   bytes.set( new TextEncoder( ).encode( "data" ), 36 );
+
+   view.setUint32( 4, 36 + samples, true );
+   view.setUint32( 16, 16, true );
+   view.setUint16( 20, 1, true );
+   view.setUint16( 22, 1, true );
+   view.setUint32( 24, rate, true );
+   view.setUint32( 28, rate, true );
+   view.setUint16( 32, 1, true );
+   view.setUint16( 34, 8, true );
+   view.setUint32( 40, samples, true );
+
+   return new Blob( [ bytes ], { type: "audio/wav" } );
 }
 
 function audio_prepare( )
@@ -638,8 +735,7 @@ function audio_prepare( )
       audio_play_next( was );
    } );
 
-   // NOTE: Started within the tap - see "c_audio_silence".
-   g_audio_element.src = c_audio_silence;
+   g_audio_element.src = URL.createObjectURL( audio_silence( ) );
 
    var started = g_audio_element.play( );
 
@@ -729,6 +825,12 @@ async function audio_play( player )
       if( g_audio !== now )
          return;
 
+      // NOTE: Safari may take a place only once it is playing.
+      place = g_audio_places[ about.key ] || 0;
+
+      if( Math.abs( g_audio_element.currentTime - place ) > 0.5 )
+         g_audio_element.currentTime = place;
+
       now.ready = true;
       now.state = "playing";
 
@@ -811,6 +913,14 @@ function audio_play_next( was )
       audio_play( next[ next.length - 1 ] );
 }
 
+function audio_forget_url( file )
+{
+   if( file.chat_url )
+      URL.revokeObjectURL( file.chat_url );
+
+   delete file.chat_url;
+}
+
 // ---- Where they are drawn
 
 // NOTE: An audio file in a message ("draw_attachment( )") - the player, with its name to save it by unless it is a voice message, which has
@@ -855,12 +965,8 @@ function draw_composer_audio( )
          g_audio = null;
       }
 
-      if( holder.audio_file.chat_url && ( g_voice_kept[ holder.audio_file.voice_room ] !== holder.audio_file ) )
-      {
-         URL.revokeObjectURL( holder.audio_file.chat_url );
-
-         delete holder.audio_file.chat_url;
-      }
+      if( g_voice_kept[ holder.audio_file.voice_room ] !== holder.audio_file )
+         audio_forget_url( holder.audio_file );
    }
 
    holder.audio_file = file;

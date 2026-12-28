@@ -1409,6 +1409,8 @@ function chat_show_rooms( )
    close_emoji_suggest( );
    close_drawers( false );
 
+   voice_leave_room( "" );
+
    g_room = "";
    g_start_point = "";
    g_selected_invite = "";
@@ -1585,6 +1587,9 @@ async function do_disconnect( already_ended )
    // NOTE: A call ends with the session - its camera and microphone let go ("chat_call.js").
    call_sign_out( );
    group_call_sign_out( );
+
+   // NOTE: As does a recording's ("chat_voice.js").
+   voice_forget( );
 
    chat_keys_forget( );
 
@@ -2798,6 +2803,8 @@ function select_invitation( room )
 
    if( g_edit_unique !== "" )
       do_abandon_edit( );
+
+   voice_leave_room( "" );
 
    g_room = "";
    g_start_point = "";
@@ -6924,6 +6931,8 @@ async function do_leave_room( )
 
    g_rooms = g_rooms.filter( function( entry ) { return entry.room !== room; } );
 
+   voice_drop_room( room );
+
    if( g_room === room )
    {
       g_room = "";
@@ -8274,20 +8283,20 @@ function do_attach_chosen( input )
    input.value = "";
 }
 
-// NOTE: Why a file, or a voice message, can't go with the message now - "" if it can, null where nothing can be sent at all.
-function attachment_refusal( )
+// NOTE: Why "what" - "A file" or "A voice message" - can't go with the message now: "" if it can, null where nothing can be sent at all.
+function attachment_refusal( what )
 {
    var refusal = "";
 
    if( ( g_room === "" ) || document.getElementById( "composer_input" ).disabled )
       refusal = null;
    else if( g_edit_unique !== "" )
-      refusal = "A file can't be added to a message being edited - send it in a new one.";
+      refusal = what + " can't be added to a message being edited - send it in a new one.";
    else if( g_dm_pending[ g_room ] )
-      refusal = "A file can be sent once they've accepted the conversation.";
+      refusal = what + " can be sent once they've accepted the conversation.";
    // NOTE: Not with a private message (2026-12-16) - those are mostly for giving room keys.
    else if( g_recipients.length > 0 )
-      refusal = "A file can't be sent in a private message - send it to everyone.";
+      refusal = what + " can't be sent in a private message - send it to everyone.";
 
    return refusal;
 }
@@ -8296,7 +8305,7 @@ function attachment_refusal( )
 async function set_attachment( file )
 {
    var input = document.getElementById( "composer_input" );
-   var refusal = attachment_refusal( );
+   var refusal = attachment_refusal( "A file" );
 
    if( refusal === null )
       return;
@@ -8327,6 +8336,22 @@ async function set_attachment( file )
    render_attachment_chip( );
 
    input.focus( );
+}
+
+// NOTE: Sent, or found to have been - only that one, as another may have been chosen since, in another room say.
+function attachment_sent( attachment )
+{
+   if( attachment === null )
+      return;
+
+   voice_sent( attachment );
+
+   if( g_attachment === attachment )
+   {
+      g_attachment = null;
+
+      render_attachment_chip( );
+   }
 }
 
 function do_remove_attachment( )
@@ -8558,6 +8583,8 @@ function draw_attachment( element, attachment )
       button.disabled = true;
       button.className = ( picture ? "chat-attachment-picture" : "chat-attachment-file" ) + " is-removed";
       button.replaceChildren( label, size );
+      button.removeAttribute( "aria-label" );
+      button.title = "";
       size.textContent = "File removed";
 
       box.classList.remove( "is-audio" );
@@ -9514,7 +9541,7 @@ async function do_send( )
       kept = ( sealing.sealed ? "X\r" : "" ) + c_attachment_prefix + "\r" + stored + "\r" + ( sealing.sealed ? sent.substring( 2 ) : body );
 
    var pending = { me: ciyam.username, text: kept, typed: text, after: later_start_point( g_start_point, drawn_start_point( ) ),
-    edit: editing, room: room };
+    edit: editing, room: room, attachment: attachment };
 
    var timed_out = false;
 
@@ -9600,8 +9627,10 @@ async function do_send( )
    // it is said to be checked there before being sent again (found by review, 2026-11-13).
    if( failed && ( room !== g_room ) )
    {
+      var unsent = ( ( text === "" ) && ( attachment !== null ) ) ? attachment.name : room_key_masked( text );
+
       show_alert( ( timed_out ? "Your message in the room you left may not have been sent - check there before sending it again: "
-       : "Your message in the room you left wasn't sent: " ) + "\u201C" + room_key_masked( text ) + "\u201D", "is-error" );
+       : "Your message in the room you left wasn't sent: " ) + "\u201C" + unsent + "\u201D", "is-error" );
 
       return;
    }
@@ -9634,12 +9663,7 @@ async function do_send( )
 
    update_composer_count( );
 
-   if( attachment !== null )
-   {
-      g_attachment = null;
-
-      render_attachment_chip( );
-   }
+   attachment_sent( attachment );
 
    if( was_edit )
       restore_edit_draft( );
@@ -9804,6 +9828,13 @@ function begin_edit( unique, text, is_private )
    if( g_attachment !== null )
    {
       show_alert( "Send or remove the file first, then edit.", "is-error", true );
+
+      return;
+   }
+
+   if( voice_is_recording( ) )
+   {
+      show_alert( "Finish the recording first.", "is-error", true );
 
       return;
    }
@@ -10647,6 +10678,8 @@ function resolve_uncertain_send( )
 
    if( arrived_after_timeout( rows, pending ) )
    {
+      attachment_sent( pending.attachment );
+
       var input = document.getElementById( "composer_input" );
 
       if( composer_message( ) === pending.typed )
