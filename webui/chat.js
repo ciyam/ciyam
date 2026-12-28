@@ -6938,6 +6938,13 @@ async function do_leave_room( )
       return;
    }
 
+   // NOTE: A call in it left too (found by review, 2026-12-29) - no longer a member, they would otherwise have stayed in it.
+   if( ( g_group_call !== null ) && ( g_group_call.room === room ) )
+      group_call_end_local( "" );
+
+   if( ( g_call !== null ) && ( g_call.room === room ) )
+      call_end_local( "" );
+
    g_rooms = g_rooms.filter( function( entry ) { return entry.room !== room; } );
 
    voice_drop_room( room );

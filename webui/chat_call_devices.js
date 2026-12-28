@@ -276,8 +276,25 @@ async function call_devices_direct_switch( kind, id )
 
    fresh.enabled = ( old !== null ) ? old.enabled : true;
 
-   if( sender )
-      await sender.replaceTrack( fresh );
+   try
+   {
+      if( sender )
+         await sender.replaceTrack( fresh );
+   }
+   catch( e )
+   {
+      fresh.stop( );
+
+      throw e;
+   }
+
+   // NOTE: Ended meanwhile - what was just opened is let go, as nothing else would (found by review, 2026-12-29).
+   if( ( g_call !== call ) || !call.local )
+   {
+      fresh.stop( );
+
+      return;
+   }
 
    if( old !== null )
    {

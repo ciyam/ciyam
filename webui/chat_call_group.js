@@ -156,6 +156,26 @@ async function group_call_check_setting( )
 
 // ---- Told of a call begun (2026-12-19)
 
+// NOTE: How long a press on the card is not taken for, once it has changed to another call.
+const c_call_invite_settle_ms = 1000;
+
+// NOTE: The card about to say another call - one shown already changes under a finger, so a press meant for the first would have been taken as
+// for the second, its microphone on (found by review, 2026-12-29).
+function call_invite_changing( invite, kind, room, id )
+{
+   var other = ( invite.dataset.kind !== kind ) || ( invite.dataset.room !== room ) || ( invite.dataset.call !== id );
+
+   if( invite.hidden )
+      invite.dataset.changed = "0";
+   else if( other )
+      invite.dataset.changed = String( Date.now( ) );
+}
+
+function call_invite_settling( invite )
+{
+   return ( Date.now( ) - Number( invite.dataset.changed || 0 ) ) < c_call_invite_settle_ms;
+}
+
 // NOTE: A call someone else began in a room ("group_call_announce( )") - one chime, a card offering to join, and a notification if the
 // chat isn't in front. A room's call doesn't ring: in a busy room a ring would go on for everyone until each answered it.
 function group_call_tell( room, going )
@@ -163,6 +183,8 @@ function group_call_tell( room, going )
    var entry = find_room( room );
    var text = going.from + " started a call in " + ( ( entry && entry.name ) ? entry.name : ( "#" + room ) );
    var invite = document.getElementById( "call_invite" );
+
+   call_invite_changing( invite, "group", room, going.id );
 
    document.getElementById( "call_invite_text" ).textContent = text;
    document.getElementById( "call_invite_dismiss" ).textContent = "Dismiss";
@@ -202,6 +224,9 @@ function do_dismiss_call_invite( )
    var invite = document.getElementById( "call_invite" );
    var ringing = ( invite.dataset.kind === "ringing" );
 
+   if( call_invite_settling( invite ) )
+      return;
+
    invite.dataset.kind = "";
    invite.hidden = true;
 
@@ -216,6 +241,9 @@ function do_join_call_invite( )
    var invite = document.getElementById( "call_invite" );
    var room = invite.dataset.room;
    var ringing = ( invite.dataset.kind === "ringing" );
+
+   if( call_invite_settling( invite ) )
+      return;
 
    invite.dataset.kind = "";
    invite.hidden = true;
@@ -580,6 +608,10 @@ async function do_group_call( how )
       }
       catch( e )
       {
+         // NOTE: Left meanwhile - nothing asked for again (found by review, 2026-12-29).
+         if( g_group_call !== call )
+            return;
+
          if( !video )
             show_alert( "In the call without your microphone - the browser didn't allow it.", "is-info" );
          else
@@ -623,6 +655,35 @@ async function do_group_call( how )
    }
 }
 
+// NOTE: Whether what "participant" sends as "publication" is to be heard or seen (found by review, 2026-12-29) - only if it is encrypted, as LiveKit plays
+// what is said not to be as it is, so one without the room's key, or the call server, could have been heard in the call.
+function group_call_sealed( call, participant, publication )
+{
+   return !!publication && ( publication.isEncrypted === true ) && ( call.encrypted[ participant.identity ] === true );
+}
+
+// NOTE: Everyone's sound played, or let go, as each is encrypted or not - said of them just before or after their sound comes.
+function group_call_sounds( call )
+{
+   var place = document.getElementById( "group_call_audio" );
+
+   call.lk.remoteParticipants.forEach( function( participant )
+   {
+      participant.trackPublications.forEach( function( publication )
+      {
+         var track = publication.track;
+
+         if( !track || ( track.kind !== "audio" ) )
+            return;
+
+         if( !group_call_sealed( call, participant, publication ) )
+            track.detach( ).forEach( function( element ) { element.remove( ); } );
+         else if( track.attachedElements.length === 0 )
+            place.appendChild( track.attach( ) );
+      } );
+   } );
+}
+
 function group_call_listen( call )
 {
    var lk_client = LivekitClient;
@@ -637,13 +698,16 @@ function group_call_listen( call )
       if( enabled && participant )
          delete call.undecrypted[ participant.identity ];
 
+      if( g_group_call === call )
+         group_call_sounds( call );
+
       redraw( );
    } );
 
-   call.lk.on( events.TrackSubscribed, function( track )
+   call.lk.on( events.TrackSubscribed, function( )
    {
-      if( ( g_group_call === call ) && ( track.kind === "audio" ) )
-         document.getElementById( "group_call_audio" ).appendChild( track.attach( ) );
+      if( g_group_call === call )
+         group_call_sounds( call );
 
       redraw( );
    } );
@@ -1066,7 +1130,8 @@ function group_call_draw( )
       var encrypted = ( call.encrypted[ participant.identity ] === true );
       var state = tile.querySelector( ".chat-group-call-state" );
       var camera = participant.getTrackPublication( lk_client.Track.Source.Camera );
-      var track = ( camera && camera.track && !camera.isMuted ) ? camera.track : null;
+      var seen = ( participant === me ) || group_call_sealed( call, participant, camera );
+      var track = ( camera && camera.track && !camera.isMuted && seen ) ? camera.track : null;
       var video = tile.querySelector( "video" );
 
       set_text( tile.querySelector( ".chat-group-call-name" ), ( participant.name || participant.identity ) + ( ( participant === me ) ? " (you)" : "" ) );
@@ -1109,7 +1174,10 @@ function group_call_draw( )
 
    // NOTE: A screen shared (2026-12-01) - a tile of its own, "<name>'s screen", shown whole; large unless someone is pinned. Your own
    // isn't a tile - it's shown you small, in the stage's corner ("call_sharing_draw( )", 2026-12-03).
-   var screen = call_screen_of( Array.from( call.lk.remoteParticipants.values( ) ) );
+   var screen = call_screen_of( Array.from( call.lk.remoteParticipants.values( ) ).filter( function( participant )
+   {
+      return group_call_sealed( call, participant, participant.getTrackPublication( lk_client.Track.Source.ScreenShare ) );
+   } ) );
    var screen_key = ( screen !== null ) ? screen.identity + "#screen" : "";
 
    if( screen !== null )

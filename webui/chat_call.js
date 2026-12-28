@@ -2892,6 +2892,8 @@ function call_ring_card( )
 
    if( ( g_call !== null ) && ( g_call.state === "ringing" ) && !panel.hidden && ( panel.getClientRects( ).length === 0 ) )
    {
+      call_invite_changing( invite, "ringing", g_call.room, "" );
+
       document.getElementById( "call_invite_text" ).textContent = document.getElementById( "call_status" ).textContent;
       document.getElementById( "call_invite_dismiss" ).textContent = "Decline";
       document.getElementById( "call_invite_join" ).textContent = "Answer";
