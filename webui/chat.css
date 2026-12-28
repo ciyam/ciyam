@@ -6799,7 +6799,8 @@ button.chat-reaction:hover
    min-width: 38px;
 }
 
-.chat-audio-rate[ hidden ]
+.chat-audio-rate[ hidden ],
+.chat-audio-speaker[ hidden ]
 {
    display: none;
 }

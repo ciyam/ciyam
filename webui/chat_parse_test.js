@@ -2014,6 +2014,8 @@ check( "- recorded as AAC where the browser can, else what it can", [ cp.voice_t
 check( "a file played in the chat - by its extension, a webm only as a voice message", [ "a.mp3", "B.M4A", "c.ogg", "d.webm", "Voice message 0m05s.webm", "e.txt",
  "mp3", "f.constructor", "" ].map( cp.audio_type ), [ "audio/mpeg", "audio/mp4", "audio/ogg", "", "audio/webm", "", "", "", "" ] );
 check( "a length as a clock", [ 0, 9.9, 65, 600, -3, NaN ].map( cp.clock_text ), [ "0:00", "0:09", "1:05", "10:00", "0:00", "0:00" ] );
+check( "an arrow key moves five seconds, or one in a short one, and not past either end", [ cp.audio_step( 10, 40, 1 ), cp.audio_step( 10, 40, -1 ),
+ cp.audio_step( 10, 30, 1 ), cp.audio_step( 38, 40, 1 ), cp.audio_step( 0.4, 5, -1 ) ], [ 15, 5, 11, 40, 0 ] );
 check( "the speed - round from one to the next, and as kept", [ cp.next_voice_rate( 1 ), cp.next_voice_rate( 1.5 ), cp.next_voice_rate( 2 ), cp.next_voice_rate( 7 ),
  cp.parse_voice_rate( "1.5" ), cp.parse_voice_rate( "9" ), cp.parse_voice_rate( null ) ], [ 1.5, 2, 1, 1, 1.5, 1, 1 ] );
 var voices = [ { key: "a", mine: false }, { key: "b", mine: true }, { key: "c", mine: false }, { key: "d", mine: false } ];
@@ -2785,9 +2787,16 @@ check( "a call's microphones - Chrome's own names left out, the default the one 
  [ { id: "m1", label: "Microphone Array (Realtek)", is_default: false, chosen: false }, { id: "m2", label: "Jabra Evolve2 65", is_default: true,
  chosen: true } ], [ { id: "m1", label: "Microphone Array (Realtek)", is_default: false, chosen: true }, { id: "m2", label: "Jabra Evolve2 65",
  is_default: true, chosen: false } ] ] );
-check( "- a speaker in use as none (the default); cameras not named yet numbered, the first the default", [
- cp.call_device_rows( chrome_devices, "audiooutput", "" ), cp.call_device_rows( chrome_devices, "videoinput", "c2" ) ], [
- [ { id: "s1", label: "Speakers (Realtek)", is_default: true, chosen: true } ], [ { id: "c1", label: "Camera 1", is_default: true, chosen: false },
+check( "- speakers begin with the system's own, chosen until one of them is", [ "", "default", "s1" ].map( function( in_use )
+{
+   return cp.call_device_rows( chrome_devices, "audiooutput", in_use );
+} ), [ true, true, false ].map( function( by_default )
+{
+   return [ { id: "", label: "System default", is_default: false, chosen: by_default },
+    { id: "s1", label: "Speakers (Realtek)", is_default: true, chosen: !by_default } ];
+} ) );
+check( "- cameras not named yet numbered, the first the default", [
+ cp.call_device_rows( chrome_devices, "videoinput", "c2" ) ], [ [ { id: "c1", label: "Camera 1", is_default: true, chosen: false },
  { id: "c2", label: "Camera 2", is_default: false, chosen: true } ] ] );
 check( "- \"default\" alone kept; none of a kind, or nothing, none", [
  cp.call_device_rows( [ { kind: "audioinput", deviceId: "default", label: "Default - Mic" } ], "audioinput", "default" ),

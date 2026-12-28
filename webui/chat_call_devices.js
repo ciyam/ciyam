@@ -40,12 +40,14 @@ function install_call_controls( )
    // NOTE: Before the call's own Escape, which leaves full screen.
    document.addEventListener( "keydown", call_pop_keys, true );
 
-   // NOTE: One over the page itself doesn't move with what it was opened from.
+   // NOTE: One over the page itself follows what it was opened from.
    document.addEventListener( "scroll", function( event )
    {
       if( ( g_call_pop !== null ) && ( g_call_pop.kind === "speaker" ) && !g_call_pop.menu.contains( event.target ) )
-         call_pop_close( null );
+         call_pop_follow( );
    }, true );
+
+   window.addEventListener( "resize", call_pop_follow );
 
    if( navigator.mediaDevices && navigator.mediaDevices.addEventListener )
       navigator.mediaDevices.addEventListener( "devicechange", function( )
@@ -193,6 +195,7 @@ const c_call_devices_failed = { audioinput: "That microphone couldn't be used - 
 
 // NOTE: A speaker is let go before it is chosen - the browser does nothing for the one it was last given, and the sound may not be there
 // (2026-12-28: a speaker chosen in a call and the sound not moved).
+// - each as "{ sound, was }", to be put back if the new one can't be used.
 async function call_devices_speaker_let_go( )
 {
    // NOTE: Not a picture with no sound of its own (through LiveKit) - the browser refuses that.
@@ -201,18 +204,23 @@ async function call_devices_speaker_let_go( )
       return !!sound.srcObject && ( sound.srcObject.getAudioTracks( ).length > 0 );
    } );
 
+   var moved = sounds.map( function( sound ) { return { sound: sound, was: sound.sinkId || "" }; } );
+
    await Promise.all( sounds.map( function( sound ) { return sound.setSinkId( "" ).catch( function( ) { } ); } ) );
+
+   return moved;
 }
 
 async function call_devices_choose( kind, id )
 {
    var room = call_devices_room( );
+   var moved = [ ];
    var done = true;
 
    try
    {
       if( kind === "audiooutput" )
-         await call_devices_speaker_let_go( );
+         moved = await call_devices_speaker_let_go( );
 
       if( room !== null )
          done = ( await room.switchActiveDevice( kind, id ) ) !== false;
@@ -227,7 +235,11 @@ async function call_devices_choose( kind, id )
    if( done )
       call_devices_save( kind, id );
    else
+   {
+      moved.forEach( function( each ) { each.sound.setSinkId( each.was ).catch( function( ) { } ); } );
+
       show_alert( c_call_devices_failed[ kind ], "is-info" );
+   }
 
    // NOTE: A new microphone's level read afresh.
    if( kind === "audioinput" )
@@ -555,6 +567,7 @@ async function call_devices_fill( )
       return;
 
    var had_focus = pop.menu.contains( document.activeElement );
+   var focused = Array.from( pop.menu.querySelectorAll( ".chat-call-pop-item" ) ).indexOf( document.activeElement );
 
    pop.menu.replaceChildren( );
 
@@ -575,8 +588,7 @@ async function call_devices_fill( )
 
    call_pop_place( );
 
-   if( !had_focus )
-      call_pop_focus( 0 );
+   call_pop_focus( had_focus ? Math.max( focused, 0 ) : 0 );
 
    if( pop.kind === "audio" )
       call_devices_meter( );
@@ -591,7 +603,8 @@ function call_devices_section( menu, heading, kind, devices )
 
    menu.appendChild( title );
 
-   var for_audio = ( g_call_pop.kind === "speaker" );
+   // NOTE: From a voice message's player - the call's own if one is going.
+   var for_audio = ( g_call_pop.kind === "speaker" ) && ( call_devices_call( ) === null );
    var in_use = for_audio ? call_device_there( devices, kind, call_devices_saved( )[ kind ] ) : call_devices_in_use( kind );
    var rows = call_device_rows( devices, kind, in_use );
 
@@ -741,6 +754,22 @@ function call_pop_place( )
       menu.style.bottom = ( panel.bottom - button.top + 6 ) + "px";
       menu.style.maxHeight = Math.max( 120, button.top - panel.top - 14 ) + "px";
    }
+}
+
+// NOTE: Closed once a message's player is scrolled out of the conversation.
+function call_pop_follow( )
+{
+   if( g_call_pop === null )
+      return;
+
+   var list = g_call_pop.button.closest( "#message_list" );
+   var shown = ( list !== null ) ? list.getBoundingClientRect( ) : null;
+   var button = g_call_pop.button.getBoundingClientRect( );
+
+   if( ( shown !== null ) && ( ( button.bottom < shown.top ) || ( button.top > shown.bottom ) ) )
+      call_pop_close( null );
+   else
+      call_pop_place( );
 }
 
 // NOTE: True if the menu closed was the button's own - its button pressed again.

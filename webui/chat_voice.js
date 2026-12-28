@@ -13,10 +13,6 @@ const c_voice_draw_ms = 200;
 // NOTE: Shorter than this is a slip - not kept.
 const c_voice_least_seconds = 1;
 
-// NOTE: How far an arrow key moves through what is played, in seconds - less in a short one.
-const c_audio_step_seconds = 5;
-const c_audio_step_short_seconds = 1;
-
 const c_audio_icons = { play: "M4.5 2.8v10.4l8.6-5.2z", pause: "M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z",
  speaker: "M2.2 6v4h2.6l3.4 2.9V3.1L4.8 6zM10.2 5.1v1.4a1.8 1.8 0 0 1 0 3v1.4a3.1 3.1 0 0 0 0-5.8z"
  + "M10.2 2.6v1.3a4.3 4.3 0 0 1 0 8.2v1.3a5.6 5.6 0 0 0 0-10.8z" };
@@ -35,6 +31,9 @@ var g_voice_wake = null;
 // { key, player, ready, state } with "state" one of "loading", "playing" and "paused".
 var g_audio = null;
 var g_audio_element = null;
+
+// NOTE: The speaker chosen and not there, already said so.
+var g_audio_speaker_told = "";
 
 // NOTE: Where each was left, in seconds, and those that could not be played - by key, until sign out.
 var g_audio_places = { };
@@ -150,10 +149,14 @@ async function do_voice_start( )
    }
    catch( e )
    {
-      if( g_voice === voice )
-         g_voice = null;
-
       voice_let_go( voice );
+
+      // NOTE: Cancelled meanwhile - nothing to say.
+      if( g_voice !== voice )
+         return;
+
+      g_voice = null;
+
       render_voice( );
 
       var refused = e && ( ( e.name === "NotAllowedError" ) || ( e.name === "SecurityError" ) );
@@ -455,7 +458,7 @@ async function voice_wake( on )
 
 document.addEventListener( "visibilitychange", function( )
 {
-   if( ( document.visibilityState === "visible" ) && ( g_voice !== null ) && ( g_voice.state !== "ending" ) )
+   if( ( document.visibilityState === "visible" ) && ( g_voice !== null ) && [ "recording", "paused" ].includes( g_voice.state ) )
       voice_wake( true );
 } );
 
@@ -591,10 +594,7 @@ function audio_player( about )
 
       event.preventDefault( );
 
-      var most = Number( bar.max );
-      var step = ( most > 6 * c_audio_step_seconds ) ? c_audio_step_seconds : c_audio_step_short_seconds;
-
-      audio_move( player, Math.min( Math.max( Number( bar.value ) + ( way * step ), 0 ), most ) );
+      audio_move( player, audio_step( Number( bar.value ), Number( bar.max ), way ) );
    } );
 
    rate.addEventListener( "click", do_voice_rate );
@@ -652,6 +652,11 @@ function render_audio( player )
    rate.title = "Speed - " + voice_rate( ) + " times";
    rate.setAttribute( "aria-label", rate.title );
    rate.hidden = failed;
+
+   var speaker = player.querySelector( ".chat-audio-speaker" );
+
+   if( speaker !== null )
+      speaker.hidden = failed;
 
    player.classList.toggle( "is-loading", is_this && ( g_audio.state === "loading" ) );
    player.classList.toggle( "is-unplayed", unplayed );
@@ -782,7 +787,10 @@ async function do_audio_speaker( button )
    }
    catch( e )
    {
-      show_alert( "Allow the microphone to choose a speaker - the browser lists them only then.", "is-info" );
+      var refused = e && ( ( e.name === "NotAllowedError" ) || ( e.name === "SecurityError" ) );
+
+      show_alert( refused ? "Allow the microphone to choose a speaker - the browser lists them only then."
+       : "The browser didn't list the speakers - it needs a microphone it can use for that.", "is-info" );
 
       return;
    }
@@ -796,6 +804,10 @@ async function do_audio_speaker( button )
 
 async function audio_speaker_choose( id )
 {
+   var was = ( g_audio_element !== null ) ? ( g_audio_element.sinkId || "" ) : "";
+
+   g_audio_speaker_told = "";
+
    try
    {
       // NOTE: Let go first, as a call's is ("call_devices_speaker_let_go( )").
@@ -809,11 +821,15 @@ async function audio_speaker_choose( id )
    }
    catch( e )
    {
+      if( g_audio_element !== null )
+         g_audio_element.setSinkId( was ).catch( function( ) { } );
+
       show_alert( c_call_devices_failed.audiooutput, "is-info" );
    }
 }
 
-// NOTE: Before each is played - the one chosen, or the browser's own if that has gone.
+// NOTE: Before each is played - the one chosen, or the system's own if it can't be used, which is said once. A browser that doesn't name
+// its speakers just now may still take the one it did before.
 async function audio_speaker_use( )
 {
    var id = call_devices_saved( ).audiooutput || "";
@@ -823,13 +839,23 @@ async function audio_speaker_use( )
 
    try
    {
-      id = call_device_there( await navigator.mediaDevices.enumerateDevices( ), "audiooutput", id );
+      var devices = await navigator.mediaDevices.enumerateDevices( );
+      var named = devices.some( function( device ) { return ( device.kind === "audiooutput" ) && ( device.deviceId !== "" ); } );
+      var use = named ? call_device_there( devices, "audiooutput", id ) : id;
 
-      if( g_audio_element.sinkId !== id )
-         await g_audio_element.setSinkId( id );
+      if( g_audio_element.sinkId !== use )
+         await g_audio_element.setSinkId( use );
    }
    catch( e )
    {
+      await g_audio_element.setSinkId( "" ).catch( function( ) { } );
+   }
+
+   if( ( id !== "" ) && ( g_audio_element.sinkId !== id ) && ( g_audio_speaker_told !== id ) )
+   {
+      g_audio_speaker_told = id;
+
+      show_alert( "The speaker you chose isn't there - playing through the system's default.", "is-info" );
    }
 }
 

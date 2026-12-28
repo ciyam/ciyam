@@ -955,6 +955,7 @@ ok   - on one line, with its length
 ok   - recorded as AAC where the browser can, else what it can
 ok   a file played in the chat - by its extension, a webm only as a voice message
 ok   a length as a clock
+ok   an arrow key moves five seconds, or one in a short one, and not past either end
 ok   the speed - round from one to the next, and as kept
 ok   the voice message played next - below it, someone else's, not yet played
 ok   those played, kept in mind - the last ones only
@@ -1180,7 +1181,8 @@ ok   - a join that failed, its media, its token refused, or a call lost, each na
 ok   - which, from what LiveKit threw - ICE a word, not in "device" or "service"
 ok   your screen shared, said on your small picture of it (2026-12-03) - what the browser says was picked, else your screen
 ok   a call's microphones - Chrome's own names left out, the default the one "default" names, the one in use chosen
-ok   - a speaker in use as none (the default); cameras not named yet numbered, the first the default
+ok   - speakers begin with the system's own, chosen until one of them is
+ok   - cameras not named yet numbered, the first the default
 ok   - "default" alone kept; none of a kind, or nothing, none
 ok   - the speaker kept, where it still is; else none, the browser's own choice
 ok   - "default" naming none of the others listed itself, first

@@ -1265,6 +1265,15 @@ function audio_type( name )
    return c_audio_types[ extension ];
 }
 
+// NOTE: Where an arrow key takes what is played ("way" -1 or 1), "at" and "length" in seconds - by less in a short one, and never past
+// either end.
+function audio_step( at, length, way )
+{
+   var step = ( length > 30 ) ? 5 : 1;
+
+   return Math.min( Math.max( at + ( way * step ), 0 ), length );
+}
+
 function next_voice_rate( rate )
 {
    return c_voice_rates[ ( c_voice_rates.indexOf( Number( rate ) ) + 1 ) % c_voice_rates.length ];
@@ -6785,7 +6794,8 @@ function call_sharing_text( surface )
 // "videoinput"), each { id, label, is_default, chosen }. Chrome's own "default" and "communications" are not devices but other names
 // for one: the default is the one "default" names ("Default - <label>"), else the first; "in_use" the id the call uses, where "default"
 // or none is the default - listed itself where it names none of the others (Chrome's own made-up devices, for testing). A device with
-// no label yet (before the browser was allowed it) is numbered.
+// no label yet (before the browser was allowed it) is numbered. Speakers begin with "System default" (id ""), chosen until one of them
+// is - so choosing the one it happens to be is still a choice (2026-12-28: the sound was elsewhere, and choosing that one did nothing).
 const c_call_device_nouns = { audioinput: "Microphone", audiooutput: "Speaker", videoinput: "Camera" };
 
 function call_device_rows( devices, kind, in_use )
@@ -6799,7 +6809,9 @@ function call_device_rows( devices, kind, in_use )
       return ( device.deviceId !== "default" ) && ( device.deviceId !== "communications" ) && !!device.deviceId;
    } );
 
-   if( ( real.length === 0 ) && ( named !== null ) )
+   var speakers = ( kind === "audiooutput" );
+
+   if( ( real.length === 0 ) && ( named !== null ) && !speakers )
       real = [ named ];
 
    var default_label = ( named !== null ) ? String( named.label || "" ).replace( /^Default - /, "" ) : null;
@@ -6811,19 +6823,25 @@ function call_device_rows( devices, kind, in_use )
          default_id = device.deviceId;
    } );
 
-   if( ( default_id === "" ) && ( named !== null ) )
+   if( ( default_id === "" ) && ( named !== null ) && !speakers )
    {
       real.unshift( named );
       default_id = named.deviceId;
    }
 
-   var using = ( !in_use || ( in_use === "default" ) ) ? default_id : in_use;
+   var by_default = !in_use || ( in_use === "default" );
+   var using = ( by_default && !speakers ) ? default_id : in_use;
 
-   return real.map( function( device, i )
+   var rows = real.map( function( device, i )
    {
       return { id: device.deviceId, label: String( device.label || "" ) || ( noun + " " + ( i + 1 ) ), is_default: device.deviceId === default_id,
        chosen: device.deviceId === using };
    } );
+
+   if( speakers && ( all.length > 0 ) )
+      rows.unshift( { id: "", label: "System default", is_default: false, chosen: by_default } );
+
+   return rows;
 }
 
 // NOTE: The device kept, if it is still there - else "", the browser's own choice.
@@ -7142,6 +7160,7 @@ if( typeof module !== "undefined" )
       next_voice: next_voice,
       voice_type: voice_type,
       voice_seconds: voice_seconds,
+      audio_step: audio_step,
       next_voice_rate: next_voice_rate,
       voice_file_name: voice_file_name,
       parse_voice_rate: parse_voice_rate,
