@@ -30,14 +30,14 @@ class ciyam_session : public thread
 
    ~ciyam_session( );
 
-   bool is_own_pid( ) const { return pid_is_self; }
-
    void on_start( );
 
    static void increment_session_count( );
    static void decrement_session_count( );
 
    private:
+   void init_connection( );
+
    bool is_local;
    bool using_tls;
    bool pid_is_self;

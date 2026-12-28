@@ -10254,12 +10254,27 @@ ciyam_session::ciyam_session( tcp_socket* p_socket, const string& ip_addr )
    if( !( *up_socket ) )
       throw runtime_error( "unexpected invalid socket in ciyam_session::ciyam_session" );
 
-   date_time dtm( date_time::standard( ) );
-
    // NOTE: This will be changed if
    // the first read is very slow.
    if( is_local_address( ip_addr ) )
       is_local = true;
+
+   increment_session_count( );
+}
+
+ciyam_session::~ciyam_session( )
+{
+   decrement_session_count( );
+}
+
+// NOTE: Is called from "on_start" rather than the
+// constructor so that a very slow (or completely
+// silent) connection will only hold up itself as
+// the constructor is executed by the thread that
+// is accepting new connections.
+void ciyam_session::init_connection( )
+{
+   date_time dtm( date_time::standard( ) );
 
 #ifdef SSL_SUPPORT
    if( this->up_socket->is_tls_handshake( ) )
@@ -10294,16 +10309,9 @@ ciyam_session::ciyam_session( tcp_socket* p_socket, const string& ip_addr )
    if( is_local && ( pid == to_string( get_pid( ) ) ) )
       pid_is_self = true;
 
-   increment_session_count( );
-
    // NOTE: Call "run_script" with "@none" in order
    // to reload "manuscript.sio" if it has changed.
    run_script( get_special_var_name( e_special_var_none ) );
-}
-
-ciyam_session::~ciyam_session( )
-{
-   decrement_session_count( );
 }
 
 void ciyam_session::on_start( )
@@ -10311,6 +10319,38 @@ void ciyam_session::on_start( )
 #ifdef DEBUG
    cerr << "started session..." << endl;
 #endif
+   bool okay = false;
+
+   try
+   {
+      init_connection( );
+
+      // NOTE: Even if the server is being shut down will still start sessions
+      // that were initiated by the server itself (so that operations that use
+      // a separate session for completion are correctly performed). Therefore
+      // non-essential scripts should not be executed by the server if already
+      // shutting down.
+      if( !g_server_shutdown || pid_is_self )
+         okay = true;
+   }
+   catch( exception& x )
+   {
+      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "init_connection: " ) + x.what( ) );
+   }
+   catch( ... )
+   {
+      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "init_connection: unexpected exception occurred" ) );
+   }
+
+   if( !okay )
+   {
+      up_socket->close( );
+
+      delete this;
+
+      return;
+   }
+
    bool possibly_expected_error = false;
 
    try
@@ -10456,15 +10496,7 @@ void init_ciyam_session( tcp_socket* p_socket, const char* p_address )
    {
       ciyam_session* p_session = new ciyam_session( p_socket, p_address );
 
-      // NOTE: Even if the server is being shut down will still start sessions
-      // that were initiated by the server itself (so that operations that use
-      // a separate session for completion are correctly performed). Therefore
-      // non-essential scripts should not be executed by the server if already
-      // shutting down.
-      if( g_server_shutdown && !p_session->is_own_pid( ) )
-         delete p_session;
-      else
-         p_session->start( );
+      p_session->start( );
    }
    catch( exception& x )
    {
