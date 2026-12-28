@@ -20,7 +20,7 @@ const c_call_over_follow_ms = 500;
 const c_call_box_margin = 8;
 const c_call_box_pull = 4;
 
-// NOTE: The app open over the chat - { frame, address, timer }, "address" the chat's own - or null.
+// NOTE: The app open over the chat - { frame, address, count, timer }, "address" the chat's own and "count" what it was last told waits - or null.
 var g_call_over = null;
 
 // NOTE: Where the box was last put, { left, top } - null for its usual corner.
@@ -61,7 +61,7 @@ function call_over_open( app, hash )
          frame.contentWindow.focus( );
    } );
 
-   g_call_over = { frame: frame, address: window.location.pathname + window.location.search + window.location.hash,
+   g_call_over = { frame: frame, address: window.location.pathname + window.location.search + window.location.hash, count: call_over_waiting( ),
     timer: window.setInterval( call_over_follow, c_call_over_follow_ms ) };
 
    // NOTE: So that Back comes back to the chat.
@@ -71,6 +71,34 @@ function call_over_open( app, hash )
    document.body.classList.add( "is-app-over" );
 
    call_box_show( );
+}
+
+// NOTE: What waits in the chat with another app over it - the open room's too, as it is out of sight.
+function call_over_waiting( )
+{
+   return unread_elsewhere( g_rooms, g_invitations, "", ciyam.is_admin );
+}
+
+// NOTE: The app told once that changes (2026-12-29) - Home read it itself but once a minute, and My account not at all.
+function call_over_count( page )
+{
+   var count = call_over_waiting( );
+
+   if( ( count === g_call_over.count ) || !page.ciyam || ( page.ciyam.sessid === "" ) )
+      return;
+
+   g_call_over.count = count;
+
+   if( typeof page.on_new_messages === "function" )
+      page.on_new_messages( );
+   else
+   {
+      page.document.querySelectorAll( "[data-badge='chat']" ).forEach( function( badge )
+      {
+         badge.textContent = badge_text( count );
+         badge.hidden = ( count === 0 );
+      } );
+   }
 }
 
 // NOTE: The tab's address and title kept as the app's - so a reload opens what is seen.
@@ -110,6 +138,8 @@ function call_over_follow( )
 
    if( ( title !== "" ) && ( document.title !== title ) )
       document.title = title;
+
+   call_over_count( g_call_over.frame.contentWindow );
 }
 
 // NOTE: Taken away with nothing read - as the chat signs out.
