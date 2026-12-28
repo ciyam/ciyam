@@ -93,6 +93,10 @@ const size_t c_cws_max_sessions_default = 100;
 // the maximum number of sessions already exist (2026-11-17: "at least 10 minutes" - see ISS-039).
 const int64_t c_cws_session_idle_seconds = 600;
 
+// NOTE: How often, and how many times, to look for the last session's script having ended ("wait_for_last_script").
+const size_t c_cws_last_script_checks = 80;
+const size_t c_cws_last_script_wait_ms = 25;
+
 // NOTE: A person's own key for their alerts - a random value kept on the node (persistent), from which their ntfy topic is made
 // ("ntfy_topic"). Not their name: the topic made from it would then be known to anyone who knew the identity (2026-11-17).
 constexpr const char* c_cws_alerts_key_prefix = "@cws_alerts_key_";
@@ -1389,6 +1393,25 @@ void remove_session_for_device_if_present( const string& access_token, const str
 
    if( !session.empty( ) )
       remove_session_info( session );
+}
+
+// NOTE: Waits for the script of this account and device's last session to have ended (2026-12-29) - the last thing it does is to clear
+// its "message" variable. One still ending as the next session's script starts would clear the message of that one (which then seems not
+// to be running), or take a command meant for it. Once ended the "check" left for it is cleared, as the next script would otherwise start
+// by taking that, and then clear a first command arriving just as it did. A script held up for longer than this is not waited for (it
+// finds that its session has gone after its current command).
+void wait_for_last_script( const string& message_var_name, const string& command_var_name )
+{
+   for( size_t i = 0; i < c_cws_last_script_checks; i++ )
+   {
+      if( !has_system_variable( message_var_name ) )
+         break;
+
+      msleep( c_cws_last_script_wait_ms );
+   }
+
+   if( !has_system_variable( message_var_name ) )
+      set_system_variable( command_var_name, "" );
 }
 
 // NOTE: A person's "@web.<username>.<device>.*" variables let go for all but their "c_cws_max_devices" devices used most recently
@@ -4215,6 +4238,8 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
             {
                if( has_system_variable( web_lock_name ) )
                {
+                  wait_for_last_script( web_message_var_name, web_command_var_name );
+
                   string when_locked( get_system_variable( web_lock_name ) );
 
                   set_system_variable( web_lock_name, "" );
@@ -4363,7 +4388,19 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                      remove_session_for_device_if_present( access, target );
 
-                     set_system_variable( var_prefix + username + '.' + target + ".*", "" );
+                     string target_prefix( var_prefix + username + '.' + target );
+
+                     string target_message( get_system_variable( target_prefix + c_web_message_suffix ) );
+
+                     set_system_variable( target_prefix + ".*", "" );
+
+                     // NOTE: If its script is running then have it finish now (2026-12-29) as for signing out, rather than be left waiting
+                     // (up to a minute) to take a command of the device's next session.
+                     if( !target_message.empty( ) )
+                     {
+                        set_system_variable( target_prefix + c_web_message_suffix, target_message );
+                        set_system_variable( target_prefix + c_web_command_suffix, g_web_session_check );
+                     }
                   }
                }
                else if( is_delete_request && HAS_CONST_CHAR_PREFIX( uri_suffix, c_cws_uri_suffix_sessions_prefix ) )
@@ -4383,11 +4420,10 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                   // "web_session" application protocol script to finish
                   // (as the command "@web_session_check" is harmless it
                   // will not matter if the script had already stopped).
+                  // Its "message" is left for it to clear (2026-12-29), so
+                  // that a sign in straight after knows it is still ending.
                   if( has_system_variable( web_message_var_name ) )
-                  {
-                     set_system_variable( web_message_var_name, "" );
                      set_system_variable( web_command_var_name, g_web_session_check );
-                  }
 
                   // NOTE: If an uploaded file was not deleted then will do that now.
                   file_remove( g_temporary_directory + '/' + session + c_tmp_file_ext );
