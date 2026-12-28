@@ -6566,6 +6566,7 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
          if( !session_id.empty( ) )
             sess_id = from_string< size_t >( session_id );
 
+         bool values_only = false;
          bool needs_response = false;
 
          possibly_expected_error = true;
@@ -6663,9 +6664,9 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                var_local_output local_output;
                var_local_output* p_local_output = 0;
 
-               bool is_possible_expression = variable_expression::is_possible_expression( name_or_expr );
+               bool is_expression = variable_expression::is_expression( name_or_expr );
 
-               if( p_var_output_file && !get_all_queue_items && !is_possible_expression )
+               if( !is_expression && p_var_output_file && !get_all_queue_items )
                {
                   local_output.p_fstream = p_var_output_file;
 
@@ -6683,10 +6684,10 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                   if( socket_handler.has_var_output_file( ) )
                      response = c_true_value;
                }
-               else if( !is_possible_expression )
+               else if( !is_expression )
                {
                   if( !get_all_queue_items )
-                     response = get_session_variable( name_or_expr, sess_id, p_local_output );
+                     response = get_session_variable( name_or_expr, sess_id, &values_only, p_local_output );
                   else
                   {
                      if( quoted )
@@ -6846,28 +6847,8 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
                   split( response, lines, '\n' );
 
-                  string extra;
-
-                  if( quoted )
-                     extra = "\"";
-
                   for( size_t i = 0; i < lines.size( ); i++ )
-                  {
-                     string next_line( lines[ i ] );
-
-                     string::size_type pos = next_line.find( ' ' );
-
-                     if( pos != string::npos )
-                     {
-                        string content( prefix
-                         + next_line.substr( 0, pos + 1 ) + extra
-                         + next_line.substr( pos + 1 ) + suffix + extra );
-
-                        lines[ i ] = content;
-                     }
-                     else
-                        lines[ i ] = prefix + next_line + suffix;
-                  }
+                     lines[ i ] = decorated_variable_output( lines[ i ], prefix, suffix, quoted, values_only );
 
                   response = join( lines, '\n' );
                }
@@ -8958,6 +8939,8 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
          size_t limit_queue_items = 0;
 
+         bool values_only = false;
+
          bool get_all_queue_items = false;
          bool use_var_output_file = false;
 
@@ -9133,9 +9116,9 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
             var_local_output local_output;
             var_local_output* p_local_output = 0;
 
-            bool is_possible_expression = variable_expression::is_possible_expression( name_or_expr );
+            bool is_expression = variable_expression::is_expression( name_or_expr );
 
-            if( p_var_output_file && !get_all_queue_items && !is_possible_expression )
+            if( !is_expression && p_var_output_file && !get_all_queue_items )
             {
                local_output.p_fstream = p_var_output_file;
 
@@ -9146,10 +9129,10 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
                p_local_output = &local_output;
             }
 
-            if( !is_possible_expression )
+            if( !is_expression )
             {
                if( !get_all_queue_items )
-                  response = get_system_variable( name_or_expr, false, p_local_output );
+                  response = get_system_variable( name_or_expr, false, &values_only, p_local_output );
                else
                {
                   if( quoted )
@@ -9200,28 +9183,8 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
                split( response, lines, '\n' );
 
-               string extra;
-
-               if( quoted )
-                  extra = "\"";
-
                for( size_t i = 0; i < lines.size( ); i++ )
-               {
-                  string next_line( lines[ i ] );
-
-                  string::size_type pos = next_line.find( ' ' );
-
-                  if( pos != string::npos )
-                  {
-                     string content( prefix
-                      + next_line.substr( 0, pos + 1 )
-                      + extra + next_line.substr( pos + 1 ) + suffix + extra );
-
-                     lines[ i ] = content;
-                  }
-                  else
-                     lines[ i ] = prefix + next_line + suffix;
-               }
+                  lines[ i ] = decorated_variable_output( lines[ i ], prefix, suffix, quoted, values_only );
 
                response = join( lines, '\n' );
             }
