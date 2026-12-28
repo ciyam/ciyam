@@ -1118,24 +1118,24 @@ soundex -skip psychology
 S242
 session_variable test1 xxx
 session_variable test2 yyy
-session_variable test3 yyy
+session_variable test3 "y y"
 session_variable -quoted test?
-test1 "xxx"
-test2 "yyy"
-test3 "yyy"
+test1 xxx
+test2 yyy
+test3 "y y"
 session_variable -p=-> test*
 ->test1 xxx
 ->test2 yyy
-->test3 yyy
+->test3 y y
 session_variable "-p=-- " -quoted test*
--- test1 "xxx"
--- test2 "yyy"
--- test3 "yyy"
+-- test1 xxx
+-- test2 yyy
+-- test3 "y y"
 session_rpc_unlock xxx
 session_variable test?
 test1 xxx
 test2 yyy
-test3 yyy
+test3 y y
 session_rpc_password yyy
 session_variable test?
 Error: Session RPC access denied.
@@ -1157,7 +1157,7 @@ session_rpc_unlock yyy
 session_variable test?
 test1 xxx
 test2 yyy
-test3 yyy
+test3 y y
 session_variable test (okay)
 Error: invalid response '(okay)' (could be confused with a protocol response)
 session_variable test
