@@ -52,6 +52,11 @@ var g_room_name = "";
 var g_room_owner = "";
 
 var g_start_point = "";
+
+// NOTE: The rooms looked at since the poll last read them (2026-12-29) - any read uses up what the node has waiting for the session, which is only
+// filled again when asked from another place than the last. So a look for a call took a new message, and the poll was given nothing until the
+// whole read, up to half a minute later. The poll after a look asks from the last message itself, which it has already ("peek_start_point( )").
+var g_rooms_peeked = { };
 var g_poll_timer = null;
 var g_last_poll = 0;
 
@@ -10355,8 +10360,12 @@ async function poll_once( )
    {
       g_in_poll = true;
 
+      var peeked = ( g_rooms_peeked[ g_room ] === true );
+
+      delete g_rooms_peeked[ g_room ];
+
       // NOTE: "@" - with deleted messages, which the node otherwise leaves out (2026-12-12): one already drawn is said deleted only so.
-      var messages = load_messages( "from=" + c_with_deletes + ( g_start_point || "" ), false );
+      var messages = load_messages( "from=" + c_with_deletes + ( peeked ? peek_start_point( g_start_point ) : g_start_point ), false );
 
       g_in_poll = false;
 

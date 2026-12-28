@@ -196,6 +196,8 @@ async function call_tab_chat_look( )
 
    var reading = serialised( function( )
    {
+      g_rooms_peeked[ asked_for ] = true;
+
       return ciyam.fetch_messages( asked_for, "from=" + c_with_deletes + peek_start_point( g_start_point || "" ) + ";extra=PEEK",
        function( text ) { response = String( text ); } );
    } );

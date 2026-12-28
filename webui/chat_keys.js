@@ -2042,6 +2042,8 @@ async function chat_room_read_quietly( room )
 
    var reading = serialised( function( )
    {
+      g_rooms_peeked[ room ] = true;
+
       return ciyam.fetch_messages( room, "from=1;extra=ENTIRE", function( text ) { response = String( text ); } );
    } );
 
