@@ -784,9 +784,18 @@ struct class_variable_getter : variable_getter
 
 struct variable_expression
 {
-   static bool is_possible_expression( const std::string& expr )
+   static bool is_expression( const std::string& expr )
    {
-      return expr.find_first_of( "?!&|" ) != std::string::npos;
+      bool retval = ( expr.find_first_of( "!&|" ) != std::string::npos );
+
+      // NOTE: As a '?' can be used for wildcard matches will
+      // only consider it being part of a variable expression
+      // if it's the first character but not also the second.
+      if( !retval && ( expr.length( ) >= 2 )
+       && ( ( expr[ 0 ] == '?' ) && ( expr[ 1 ] != '?' ) ) )
+         retval = true;
+
+      return retval;
    }
 
    variable_expression( const std::string& expr, const variable_getter& getter )
