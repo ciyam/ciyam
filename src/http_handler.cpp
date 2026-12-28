@@ -773,7 +773,9 @@ class http_request_handler : public thread
    void on_start( );
 
    private:
-   void init_connection( );
+   bool init_connection( );
+
+   void process_requests( );
 
    bool using_tls;
 
@@ -815,46 +817,41 @@ http_request_handler::~http_request_handler( )
 // silent) connection will only hold up itself as
 // the constructor is executed by the thread that
 // is accepting new connections.
-void http_request_handler::init_connection( )
-{
-#ifdef SSL_SUPPORT
-   if( this->up_socket->is_tls_handshake( ) )
-   {
-      this->up_socket->ssl_accept( c_ssl_accept_timeout );
-
-      using_tls = true;
-   }
-#endif
-}
-
-void http_request_handler::on_start( )
+bool http_request_handler::init_connection( )
 {
    bool okay = false;
 
    try
    {
-      init_connection( );
+#ifdef SSL_SUPPORT
+      if( this->up_socket->is_tls_handshake( ) )
+      {
+         this->up_socket->ssl_accept( c_ssl_accept_timeout );
 
-      okay = true;
+         using_tls = true;
+      }
+#endif
+
+      if( !g_server_shutdown )
+         okay = true;
    }
    catch( exception& x )
    {
-      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "init_connection: " ) + x.what( ) );
+      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "(http_request_handler) init_connection: " ) + x.what( ) );
    }
    catch( ... )
    {
-      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "init_connection: unexpected exception occurred" ) );
+      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "(http_request_handler) init_connection: unexpected exception occurred" ) );
    }
 
    if( !okay )
-   {
       up_socket->close( );
 
-      delete this;
+   return okay;
+}
 
-      return;
-   }
-
+void http_request_handler::process_requests( )
+{
    bool first = true;
    bool had_request = false;
 
@@ -2471,6 +2468,12 @@ void http_request_handler::on_start( )
 #ifdef DEBUG
    cerr << "\n*** finished request/response ***" << endl;
 #endif
+}
+
+void http_request_handler::on_start( )
+{
+   if( init_connection( ) )
+      process_requests( );
 
    delete this;
 }

@@ -86,6 +86,7 @@ namespace
 {
 
 mutex g_mutex;
+mutex g_scripts_mutex;
 
 set< int64_t > g_unix_used;
 
@@ -10272,58 +10273,53 @@ ciyam_session::~ciyam_session( )
 // silent) connection will only hold up itself as
 // the constructor is executed by the thread that
 // is accepting new connections.
-void ciyam_session::init_connection( )
+bool ciyam_session::init_connection( )
 {
-   date_time dtm( date_time::standard( ) );
-
-#ifdef SSL_SUPPORT
-   if( this->up_socket->is_tls_handshake( ) )
-   {
-      this->up_socket->ssl_accept( c_ssl_accept_timeout );
-
-      using_tls = true;
-   }
-#endif
-
-   string pid;
-
-   up_socket->read_line( pid, c_request_timeout );
-
-   string::size_type pos = pid.find( c_key_exchange_suffix );
-
-   if( pos != string::npos )
-   {
-      pid.erase( pos );
-
-      needs_key_exchange = true;
-   }
-
-   date_time now( date_time::standard( ) );
-
-   // NOTE: Is performing a "timing" check just in
-   // case a remote connection appears to be local
-   // (such as when using I2P with IPv6).
-   if( seconds_between( dtm, now ) > 0 )
-      is_local = false;
-
-   if( is_local && ( pid == to_string( get_pid( ) ) ) )
-      pid_is_self = true;
-
-   // NOTE: Call "run_script" with "@none" in order
-   // to reload "manuscript.sio" if it has changed.
-   run_script( get_special_var_name( e_special_var_none ) );
-}
-
-void ciyam_session::on_start( )
-{
-#ifdef DEBUG
-   cerr << "started session..." << endl;
-#endif
    bool okay = false;
 
    try
    {
-      init_connection( );
+      date_time dtm( date_time::standard( ) );
+
+#ifdef SSL_SUPPORT
+      if( this->up_socket->is_tls_handshake( ) )
+      {
+         this->up_socket->ssl_accept( c_ssl_accept_timeout );
+
+         using_tls = true;
+      }
+#endif
+
+      string pid;
+
+      up_socket->read_line( pid, c_request_timeout );
+
+      string::size_type pos = pid.find( c_key_exchange_suffix );
+
+      if( pos != string::npos )
+      {
+         pid.erase( pos );
+
+         needs_key_exchange = true;
+      }
+
+      date_time now( date_time::standard( ) );
+
+      // NOTE: Is performing a "timing" check just in
+      // case a remote connection appears to be local
+      // (such as when using I2P with IPv6).
+      if( seconds_between( dtm, now ) > 0 )
+         is_local = false;
+
+      if( is_local && ( pid == to_string( get_pid( ) ) ) )
+         pid_is_self = true;
+
+      // NOTE: Call "run_script" with "@none" in order
+      // to reload "manuscript.sio" if it has changed
+      // (only one session at a time can do this).
+      guard g( g_scripts_mutex );
+
+      run_script( get_special_var_name( e_special_var_none ) );
 
       // NOTE: Even if the server is being shut down will still start sessions
       // that were initiated by the server itself (so that operations that use
@@ -10335,22 +10331,21 @@ void ciyam_session::on_start( )
    }
    catch( exception& x )
    {
-      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "init_connection: " ) + x.what( ) );
+      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "(ciyam_session) init_connection: " ) + x.what( ) );
    }
    catch( ... )
    {
-      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "init_connection: unexpected exception occurred" ) );
+      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "(ciyam_session) init_connection: unexpected exception occurred" ) );
    }
 
    if( !okay )
-   {
       up_socket->close( );
 
-      delete this;
+   return okay;
+}
 
-      return;
-   }
-
+void ciyam_session::process_session( )
+{
    bool possibly_expected_error = false;
 
    try
@@ -10469,6 +10464,15 @@ void ciyam_session::on_start( )
 
       term_session( );
    }
+}
+
+void ciyam_session::on_start( )
+{
+#ifdef DEBUG
+   cerr << "started session..." << endl;
+#endif
+   if( init_connection( ) )
+      process_session( );
 
 #ifdef DEBUG
    cerr << "finished session..." << endl;

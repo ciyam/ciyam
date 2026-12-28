@@ -36,7 +36,9 @@ class ciyam_session : public thread
    static void decrement_session_count( );
 
    private:
-   void init_connection( );
+   bool init_connection( );
+
+   void process_session( );
 
    bool is_local;
    bool using_tls;
