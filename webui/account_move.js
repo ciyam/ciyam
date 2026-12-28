@@ -586,7 +586,8 @@ function move_later( moved )
 
 // ---- The new phone - arrived by the old phone's code
 
-async function move_arrive( )
+// NOTE: Begun only once asked to (2026-12-29) - a link someone else made would otherwise have put this device on their account.
+function move_arrive( )
 {
    var secret = g_move_arrived;
    var turn = ++g_move_turn;
@@ -598,8 +599,6 @@ async function move_arrive( )
 
    g_move = { side: "new", turn: turn, secret: secret };
 
-   move_draw( { title: "Moving to this device", busy: "Getting ready…" } );
-
    if( signin_saved_pins( ).length > 0 )
    {
       move_finish_new( { title: "This device already has accounts", lede: "Use a device with none, or clear this one with Reset this device." } );
@@ -607,7 +606,24 @@ async function move_arrive( )
       return;
    }
 
+   move_draw( { title: "Move your accounts here?", lede: "Continue only if the code or link came from your own old device.",
+    note: ( ciyam.sessid === "" ) ? "" : "You'll be signed out here first.",
+    go: { text: "Continue", act: function( ) { move_begin_new( turn ); } }, other: { text: "Cancel", act: move_cancel } } );
+}
+
+async function move_begin_new( turn )
+{
+   if( ( turn !== g_move_turn ) || ( g_move === null ) )
+      return;
+
+   var secret = g_move.secret;
+
+   move_draw( { title: "Moving to this device", busy: "Getting ready…" } );
+
    var sm = await move_secure( );
+
+   if( turn !== g_move_turn )
+      return;
 
    if( sm === null )
    {
