@@ -1182,6 +1182,7 @@ ok   your screen shared, said on your small picture of it (2026-12-03) - what th
 ok   a call's microphones - Chrome's own names left out, the default the one "default" names, the one in use chosen
 ok   - a speaker in use as none (the default); cameras not named yet numbered, the first the default
 ok   - "default" alone kept; none of a kind, or nothing, none
+ok   - the speaker kept, where it still is; else none, the browser's own choice
 ok   - "default" naming none of the others listed itself, first
 ok   a microphone's level in bars of ten - none for silence, all at -10 dB and over
 ok   - hearing anything at all - a working microphone's quiet room is heard, nothing not

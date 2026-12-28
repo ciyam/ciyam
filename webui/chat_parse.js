@@ -6826,6 +6826,14 @@ function call_device_rows( devices, kind, in_use )
    } );
 }
 
+// NOTE: The device kept, if it is still there - else "", the browser's own choice.
+function call_device_there( devices, kind, id )
+{
+   var there = !!id && ( devices || [ ] ).some( function( device ) { return ( device.kind === kind ) && ( device.deviceId === id ); } );
+
+   return there ? id : "";
+}
+
 // NOTE: A microphone's level as the bars lit under it, of ten - from its loudest sample ("peak", 0 to 1), -60 dB none and -10 dB all.
 // It hears something at all above "c_call_level_heard": a microphone that works gives some noise even in a quiet room, where one that
 // doesn't (the wrong one, or one switched off) gives nothing.
@@ -6941,6 +6949,7 @@ if( typeof module !== "undefined" )
       call_device_rows: call_device_rows,
       call_level_bars: call_level_bars,
       call_level_heard: call_level_heard,
+      call_device_there: call_device_there,
       call_devices_parse: call_devices_parse,
       group_call_failed_text: group_call_failed_text,
       group_call_tile_note: group_call_tile_note,

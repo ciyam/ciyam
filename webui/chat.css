@@ -6768,7 +6768,8 @@ button.chat-reaction:hover
 
 .chat-audio-play,
 .chat-audio-save,
-.chat-audio-rate
+.chat-audio-rate,
+.chat-audio-speaker
 {
    display: inline-flex;
    flex: none;
@@ -6804,7 +6805,9 @@ button.chat-reaction:hover
 }
 
 .chat-audio-save:hover:not( :disabled ),
-.chat-audio-rate:hover
+.chat-audio-rate:hover,
+.chat-audio-speaker:hover,
+.chat-audio-speaker[ aria-expanded="true" ]
 {
    background: var(--color-chat-bg-selected);
    color: var(--color-chat-text-strong);
@@ -7299,6 +7302,13 @@ button.chat-reaction:hover
    border-radius: var(--radius-md);
    background: var(--color-chat-bg-overlay);
    box-shadow: var(--shadow-chat-overlay);
+}
+
+/* NOTE: Not a call's - a voice message's list of speakers, over the page but below the dialogs. */
+.chat-call-pop.is-page
+{
+   position: fixed;
+   z-index: 30;
 }
 
 .chat-call-pop-heading

@@ -2794,6 +2794,9 @@ check( "- \"default\" alone kept; none of a kind, or nothing, none", [
  cp.call_device_rows( chrome_devices, "audiooutputs", "" ), cp.call_device_rows( null, "audioinput", "" ),
  cp.call_device_rows( [ { kind: "audioinput", deviceId: "", label: "" } ], "audioinput", "" ) ], [
  [ { id: "default", label: "Default - Mic", is_default: true, chosen: true } ], [ ], [ ], [ ] ] );
+check( "- the speaker kept, where it still is; else none, the browser's own choice", [ cp.call_device_there( chrome_devices, "audiooutput", "s1" ),
+ cp.call_device_there( chrome_devices, "audiooutput", "gone" ), cp.call_device_there( chrome_devices, "audiooutput", "m1" ),
+ cp.call_device_there( chrome_devices, "audiooutput", undefined ), cp.call_device_there( null, "audiooutput", "s1" ) ], [ "s1", "", "", "", "" ] );
 check( "- \"default\" naming none of the others listed itself, first", cp.call_device_rows( [ { kind: "audioinput", deviceId: "default",
  label: "Fake Default Audio Input" }, { kind: "audioinput", deviceId: "f1", label: "Fake Audio Input 1" } ], "audioinput", "default" ), [
  { id: "default", label: "Fake Default Audio Input", is_default: true, chosen: true }, { id: "f1", label: "Fake Audio Input 1", is_default: false,

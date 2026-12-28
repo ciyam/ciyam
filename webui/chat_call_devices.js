@@ -8,6 +8,8 @@
 // and, where the browser can, the speaker; the arrow by Camera the camera. A choice is made at once, in the call, and kept for the next
 // in this browser. Through LiveKit its own "switchActiveDevice( )" changes it; peer to peer the new track takes the old one's place in
 // the connection. More ("do_call_more( )") offers the corner's buttons again, and a group call's Technical details.
+//
+// The speaker chosen is the one for voice messages too, its list opened from their player ("chat_voice.js", 2026-12-28).
 
 const c_call_devices_key = "cws.call_devices";
 
@@ -16,7 +18,7 @@ const c_call_devices_key = "cws.call_devices";
 const c_call_level_ms = 100;
 const c_call_silent_ms = 5000;
 
-// NOTE: The menu open - "{ menu, button, kind, timer }", "kind" "audio", "video" or "more".
+// NOTE: The menu open - "{ menu, button, kind, timer }", "kind" "audio", "video", "speaker" (a voice message's), "how" or "more".
 var g_call_pop = null;
 
 // NOTE: The microphone's level - "{ track, context, source, analyser, data, peak, heard_at }", from a copy of its track, so nothing
@@ -38,10 +40,17 @@ function install_call_controls( )
    // NOTE: Before the call's own Escape, which leaves full screen.
    document.addEventListener( "keydown", call_pop_keys, true );
 
+   // NOTE: One over the page itself doesn't move with what it was opened from.
+   document.addEventListener( "scroll", function( event )
+   {
+      if( ( g_call_pop !== null ) && ( g_call_pop.kind === "speaker" ) && !g_call_pop.menu.contains( event.target ) )
+         call_pop_close( null );
+   }, true );
+
    if( navigator.mediaDevices && navigator.mediaDevices.addEventListener )
       navigator.mediaDevices.addEventListener( "devicechange", function( )
       {
-         if( ( g_call_pop !== null ) && ( g_call_pop.kind !== "more" ) )
+         if( ( g_call_pop !== null ) && [ "audio", "video", "speaker" ].includes( g_call_pop.kind ) )
             call_devices_fill( );
       } );
 }
@@ -182,6 +191,19 @@ function call_devices_can_choose_speaker( )
 const c_call_devices_failed = { audioinput: "That microphone couldn't be used - the browser may not allow it, or it's in use.",
  audiooutput: "The sound couldn't be moved to that speaker.", videoinput: "That camera couldn't be used - it may be in use elsewhere." };
 
+// NOTE: A speaker is let go before it is chosen - the browser does nothing for the one it was last given, and the sound may not be there
+// (2026-12-28: a speaker chosen in a call and the sound not moved).
+async function call_devices_speaker_let_go( )
+{
+   // NOTE: Not a picture with no sound of its own (through LiveKit) - the browser refuses that.
+   var sounds = Array.from( document.querySelectorAll( "#call_remote, #call_audio audio, #group_call_audio audio" ) ).filter( function( sound )
+   {
+      return !!sound.srcObject && ( sound.srcObject.getAudioTracks( ).length > 0 );
+   } );
+
+   await Promise.all( sounds.map( function( sound ) { return sound.setSinkId( "" ).catch( function( ) { } ); } ) );
+}
+
 async function call_devices_choose( kind, id )
 {
    var room = call_devices_room( );
@@ -189,6 +211,9 @@ async function call_devices_choose( kind, id )
 
    try
    {
+      if( kind === "audiooutput" )
+         await call_devices_speaker_let_go( );
+
       if( room !== null )
          done = ( await room.switchActiveDevice( kind, id ) ) !== false;
       else if( call_devices_direct( ) !== null )
@@ -280,9 +305,8 @@ async function call_devices_restore( )
    for( var i = 0; i < kinds.length; i++ )
    {
       var kind = kinds[ i ];
-      var there = devices.some( function( device ) { return ( device.kind === kind ) && ( device.deviceId === saved[ kind ] ); } );
 
-      if( !there || ( call_devices_in_use( kind ) === saved[ kind ] ) )
+      if( ( call_device_there( devices, kind, saved[ kind ] ) === "" ) || ( call_devices_in_use( kind ) === saved[ kind ] ) )
          continue;
 
       try
@@ -536,6 +560,8 @@ async function call_devices_fill( )
 
    if( pop.kind === "video" )
       call_devices_section( pop.menu, "Camera", "videoinput", devices );
+   else if( pop.kind === "speaker" )
+      call_devices_section( pop.menu, "Speaker", "audiooutput", devices );
    else
    {
       call_devices_section( pop.menu, "Microphone", "audioinput", devices );
@@ -565,7 +591,9 @@ function call_devices_section( menu, heading, kind, devices )
 
    menu.appendChild( title );
 
-   var rows = call_device_rows( devices, kind, call_devices_in_use( kind ) );
+   var for_audio = ( g_call_pop.kind === "speaker" );
+   var in_use = for_audio ? call_device_there( devices, kind, call_devices_saved( )[ kind ] ) : call_devices_in_use( kind );
+   var rows = call_device_rows( devices, kind, in_use );
 
    if( rows.length === 0 )
    {
@@ -581,10 +609,13 @@ function call_devices_section( menu, heading, kind, devices )
    {
       var item = call_pop_item( row.label, null, row.chosen, async function( )
       {
-         if( row.chosen )
+         if( row.chosen && ( kind !== "audiooutput" ) )
             return;
 
-         await call_devices_choose( kind, row.id );
+         if( for_audio )
+            await audio_speaker_choose( row.id );
+         else
+            await call_devices_choose( kind, row.id );
 
          if( g_call_pop !== null )
             call_devices_fill( );
@@ -660,11 +691,12 @@ function call_pop_open( button, kind )
    var panel = button.closest( ".chat-call" );
    var menu = document.createElement( "div" );
 
-   menu.className = "chat-call-pop";
+   // NOTE: One not from a call is over the page.
+   menu.className = "chat-call-pop" + ( ( panel === null ) ? " is-page" : "" );
    menu.setAttribute( "role", "menu" );
    menu.setAttribute( "aria-label", ( kind === "more" ) ? "More" : button.getAttribute( "aria-label" ) );
 
-   panel.appendChild( menu );
+   ( panel || document.body ).appendChild( menu );
 
    button.setAttribute( "aria-expanded", "true" );
 
@@ -679,15 +711,36 @@ function call_pop_place( )
    if( g_call_pop === null )
       return;
 
+   // NOTE: What it was opened from drawn again, or gone.
+   if( !g_call_pop.button.isConnected )
+   {
+      call_pop_close( null );
+
+      return;
+   }
+
    var menu = g_call_pop.menu;
-   var panel = menu.parentNode.getBoundingClientRect( );
+   var over_page = menu.classList.contains( "is-page" );
+   var panel = over_page ? new DOMRect( 0, 0, window.innerWidth, window.innerHeight ) : menu.parentNode.getBoundingClientRect( );
    var button = g_call_pop.button.getBoundingClientRect( );
    var width = menu.offsetWidth;
    var left = Math.max( 8, Math.min( button.left - panel.left, panel.width - width - 8 ) );
 
    menu.style.left = left + "px";
-   menu.style.bottom = ( panel.bottom - button.top + 6 ) + "px";
-   menu.style.maxHeight = Math.max( 120, button.top - panel.top - 14 ) + "px";
+
+   // NOTE: Under it, near the top of the page.
+   if( over_page && ( ( button.top - 14 ) < menu.scrollHeight ) && ( button.top < ( panel.height / 2 ) ) )
+   {
+      menu.style.top = ( button.bottom + 6 ) + "px";
+      menu.style.bottom = "auto";
+      menu.style.maxHeight = Math.max( 120, panel.height - button.bottom - 14 ) + "px";
+   }
+   else
+   {
+      menu.style.top = "auto";
+      menu.style.bottom = ( panel.bottom - button.top + 6 ) + "px";
+      menu.style.maxHeight = Math.max( 120, button.top - panel.top - 14 ) + "px";
+   }
 }
 
 // NOTE: True if the menu closed was the button's own - its button pressed again.
@@ -728,8 +781,9 @@ function call_pop_item( text, icon, chosen, chosen_by )
    if( icon )
       tick.appendChild( icon.cloneNode( true ) );
 
+   // NOTE: Its name in full too - a device's may be cut short.
    label.className = "chat-call-pop-label";
-   label.textContent = text;
+   label.textContent = label.title = text;
 
    item.appendChild( tick );
    item.appendChild( label );
@@ -750,6 +804,9 @@ function call_pop_rule( )
 
 function call_pop_focus( at )
 {
+   if( g_call_pop === null )
+      return;
+
    var items = Array.from( g_call_pop.menu.querySelectorAll( ".chat-call-pop-item" ) );
 
    if( items.length > 0 )

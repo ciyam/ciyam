@@ -17,7 +17,9 @@ const c_voice_least_seconds = 1;
 const c_audio_step_seconds = 5;
 const c_audio_step_short_seconds = 1;
 
-const c_audio_icons = { play: "M4.5 2.8v10.4l8.6-5.2z", pause: "M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z" };
+const c_audio_icons = { play: "M4.5 2.8v10.4l8.6-5.2z", pause: "M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z",
+ speaker: "M2.2 6v4h2.6l3.4 2.9V3.1L4.8 6zM10.2 5.1v1.4a1.8 1.8 0 0 1 0 3v1.4a3.1 3.1 0 0 0 0-5.8z"
+ + "M10.2 2.6v1.3a4.3 4.3 0 0 1 0 8.2v1.3a5.6 5.6 0 0 0 0-10.8z" };
 
 // NOTE: The recording being made - { room, state, stream, recorder, pieces, began, before, timer, seconds, said } - or null. "state" is "asking" (for
 // the microphone), "recording", "paused" or "ending"; "before" the milliseconds recorded up to the last pause, "began" when it last went on;
@@ -463,6 +465,7 @@ function voice_forget( )
    voice_end( false, "" );
 
    audio_pause( );
+   call_pop_close( null );
 
    Object.keys( g_voice_kept ).forEach( function( room ) { audio_forget_url( g_voice_kept[ room ] ); } );
 
@@ -562,6 +565,18 @@ function audio_player( about )
    time.className = "chat-audio-time";
 
    player.append( play, bar, time, rate );
+
+   if( audio_speaker_offered( ) )
+   {
+      var speaker = audio_button( "chat-audio-speaker", "Choose the speaker" );
+
+      speaker.setAttribute( "aria-haspopup", "menu" );
+      speaker.setAttribute( "aria-expanded", "false" );
+      speaker.appendChild( audio_icon( c_audio_icons.speaker ) );
+      speaker.addEventListener( "click", function( ) { do_audio_speaker( speaker ); } );
+
+      player.appendChild( speaker );
+   }
 
    play.addEventListener( "click", function( ) { audio_toggle( player ); } );
 
@@ -743,6 +758,81 @@ function audio_prepare( )
       started.catch( function( ) { } );
 }
 
+// ---- The speaker (2026-12-28: a voice message played through the wrong one, with no way to change it) - the one chosen for calls in this
+// browser, and chosen here for them too ("chat_call_devices.js").
+
+// NOTE: Not on a phone, which moves its sound itself.
+function audio_speaker_offered( )
+{
+   return !notify_is_mobile( ) && !!navigator.mediaDevices && call_devices_can_choose_speaker( );
+}
+
+// NOTE: A browser names its speakers only to a page that may use the microphone - asked for here, and let go at once.
+async function do_audio_speaker( button )
+{
+   if( call_pop_close( button ) )
+      return;
+
+   try
+   {
+      var devices = await navigator.mediaDevices.enumerateDevices( );
+
+      if( !devices.some( function( device ) { return ( device.kind === "audiooutput" ) && ( device.label !== "" ); } ) )
+         ( await navigator.mediaDevices.getUserMedia( { audio: true } ) ).getTracks( ).forEach( function( track ) { track.stop( ); } );
+   }
+   catch( e )
+   {
+      show_alert( "Allow the microphone to choose a speaker - the browser lists them only then.", "is-info" );
+
+      return;
+   }
+
+   if( !button.isConnected )
+      return;
+
+   call_pop_open( button, "speaker" );
+   call_devices_fill( );
+}
+
+async function audio_speaker_choose( id )
+{
+   try
+   {
+      // NOTE: Let go first, as a call's is ("call_devices_speaker_let_go( )").
+      if( g_audio_element !== null )
+      {
+         await g_audio_element.setSinkId( "" );
+         await g_audio_element.setSinkId( id );
+      }
+
+      call_devices_save( "audiooutput", id );
+   }
+   catch( e )
+   {
+      show_alert( c_call_devices_failed.audiooutput, "is-info" );
+   }
+}
+
+// NOTE: Before each is played - the one chosen, or the browser's own if that has gone.
+async function audio_speaker_use( )
+{
+   var id = call_devices_saved( ).audiooutput || "";
+
+   if( !audio_speaker_offered( ) || ( ( id === "" ) && !g_audio_element.sinkId ) )
+      return;
+
+   try
+   {
+      id = call_device_there( await navigator.mediaDevices.enumerateDevices( ), "audiooutput", id );
+
+      if( g_audio_element.sinkId !== id )
+         await g_audio_element.setSinkId( id );
+   }
+   catch( e )
+   {
+   }
+}
+
 function audio_pause( )
 {
    if( ( g_audio === null ) || ( g_audio.state === "paused" ) )
@@ -805,6 +895,11 @@ async function audio_play( player )
 
       return;
    }
+
+   await audio_speaker_use( );
+
+   if( g_audio !== now )
+      return;
 
    try
    {
