@@ -1668,11 +1668,10 @@ void remove_all_sessions_for_access( const string& access_token )
       set_system_variable( name_and_device + c_web_started_suffix, "" );
       set_system_variable( name_and_device + c_web_storage_suffix, "" );
 
+      // NOTE: Its "message" is left for it to clear (2026-12-29) so that
+      // a sign in straight after knows that it is still ending.
       if( has_system_variable( name_and_device + c_web_message_suffix ) )
-      {
-         set_system_variable( name_and_device + c_web_message_suffix, "" );
          set_system_variable( name_and_device + c_web_command_suffix, g_web_session_check );
-      }
 
       file_remove( g_temporary_directory + '/' + sessions[ i ] + c_tmp_file_ext );
 
