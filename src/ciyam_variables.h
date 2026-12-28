@@ -63,8 +63,9 @@ bool has_system_variable( const var_name& var );
 
 struct var_local_output;
 
-std::string get_system_variable( const var_name& var,
- bool is_internal = true, var_local_output* p_local_output = 0 );
+std::string get_system_variable(
+ const var_name& var, bool is_internal = true,
+ bool* p_values_only = 0, var_local_output* p_local_output = 0 );
 
 struct expression
 {
