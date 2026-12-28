@@ -2042,7 +2042,7 @@ async function chat_room_read_quietly( room )
 
    var reading = serialised( function( )
    {
-      g_rooms_peeked[ room ] = true;
+      g_rooms_peeked[ room ] = ( g_rooms_peeked[ room ] || 0 ) + 1;
 
       return ciyam.fetch_messages( room, "from=1;extra=ENTIRE", function( text ) { response = String( text ); } );
    } );

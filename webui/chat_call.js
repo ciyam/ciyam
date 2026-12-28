@@ -400,7 +400,7 @@ async function call_read_recent( room, since )
 
    var reading = serialised( function( )
    {
-      g_rooms_peeked[ room ] = true;
+      g_rooms_peeked[ room ] = ( g_rooms_peeked[ room ] || 0 ) + 1;
 
       return ciyam.fetch_messages( room, "from=" + since + ";extra=PEEK", function( text ) { response = String( text ); } );
    } );

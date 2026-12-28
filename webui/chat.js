@@ -55,7 +55,8 @@ var g_start_point = "";
 
 // NOTE: The rooms looked at since the poll last read them (2026-12-29) - any read uses up what the node has waiting for the session, which is only
 // filled again when asked from another place than the last. So a look for a call took a new message, and the poll was given nothing until the
-// whole read, up to half a minute later. The poll after a look asks from the last message itself, which it has already ("peek_start_point( )").
+// whole read, up to half a minute later. The poll after a look asks from the last message itself, which it has already ("peek_start_point( )") -
+// until one is answered, as one the node was too busy for brings nothing. Each is how many looks there have been.
 var g_rooms_peeked = { };
 var g_poll_timer = null;
 var g_last_poll = 0;
@@ -4378,7 +4379,7 @@ async function open_new_room( response )
 // Messages
 // ====================================================================
 
-// NOTE: "again" - the room read whole again to see what changed in it ("poll( )"): drawn in place, nothing notified.
+// NOTE: "again" - the room read whole again to see what changed in it ("poll( )"): drawn in place, nothing notified. True once answered.
 function load_messages( options, replace, again )
 {
    if( g_room === "" )
@@ -4396,11 +4397,14 @@ function load_messages( options, replace, again )
       options = unread_options( options );
 
    var asked = ( options ? options + ";" : "" ) + "extra=ENHANCED";
+   var answered = false;
 
    return serialised( function( )
    {
       return ciyam.fetch_messages( asked_for, asked, function( response )
       {
+         answered = !is_error_response( response ) && !is_timeout_response( response );
+
          // NOTE: Who is typing - from this read's members, asked with "extra=ENTIRE" (2026-12-14).
          var typing = ( asked_for === g_room ) ? typing_members( response ) : null;
 
@@ -4413,7 +4417,7 @@ function load_messages( options, replace, again )
 
          on_messages_response( response, asked_for, replace, again );
       } );
-   } );
+   } ).then( function( ) { return answered; } );
 }
 
 // NOTE: The display names of a read's members (asked with "extra=ENHANCED", 2026-12-21) - the names shown drawn again if any changed.
@@ -10360,16 +10364,16 @@ async function poll_once( )
    {
       g_in_poll = true;
 
-      var peeked = ( g_rooms_peeked[ g_room ] === true );
-
-      delete g_rooms_peeked[ g_room ];
+      var room = g_room;
+      var peeked = g_rooms_peeked[ room ] || 0;
 
       // NOTE: "@" - with deleted messages, which the node otherwise leaves out (2026-12-12): one already drawn is said deleted only so.
-      var messages = load_messages( "from=" + c_with_deletes + ( peeked ? peek_start_point( g_start_point ) : g_start_point ), false );
+      var messages = load_messages( "from=" + c_with_deletes + ( ( peeked > 0 ) ? peek_start_point( g_start_point ) : g_start_point ), false );
 
       g_in_poll = false;
 
-      await messages;
+      if( await messages && ( g_rooms_peeked[ room ] === peeked ) )
+         delete g_rooms_peeked[ room ];
    }
 
    if( poll_ended( ) )
