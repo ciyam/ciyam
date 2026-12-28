@@ -1983,6 +1983,12 @@ check( "- read back, words with CRs of their own kept, and as opened (line break
  cp.attachment_details( "2048\nb.txt\nhi\nthere" ), cp.attachment_details( "x\rb\r" ),
  cp.attachment_details( "5\r\rwords" ), cp.attachment_details( "5\rname" ) ],
  [ { size: 2048, name: "b.txt", words: "hi\rthere" }, { size: 2048, name: "b.txt", words: "hi\nthere" }, null, null, null ] );
+check( "- a name without what can't be seen in it, and with nothing else, one of its own", [ cp.attachment_details( "5\rinvoice\u202Efdp.exe\rhi" ).name,
+ cp.attachment_details( "5\r\u200B\u202E\r" ).name ], [ "invoicefdp.exe", "file" ] );
+check( "- drawn as a picture, but never an SVG", [ "a.png", "a.svg", "A.SVG", "a.txt" ].map( function( name )
+{
+   return cp.attachment_drawn( name, function( asked ) { return !/txt$/.test( asked ); } );
+} ), [ true, false, false, false ] );
 check( "a message's attachment - plain, sealed, or none", [ cp.attachment_of( "F\r" + att_hash + ".txt\r30\rhello.txt\rsee this" ),
  cp.attachment_of( "X\rF\r" + att_hash + "\rsalt\rcipher\rmac" ), cp.attachment_of( "F\rnot-a-hash\r1\ra\r" ), cp.attachment_of( "just words" ),
  cp.attachment_of( "X\rsalt\rcipher\rmac" ) ],
@@ -2584,6 +2590,15 @@ check( "a voice call through LiveKit (2026-12-09) - its key after \"==\", read b
 check( "- peer to peer, a voice call's description has no video", [ cp.call_description_voice( "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n" ),
  cp.call_description_voice( "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n" ), cp.call_description_voice( "" ) ],
  [ true, false, true ] );
+check( "- crossing one's own: answered at once only if it asks for no more - a camera, or an address", [ [ false, false ], [ false, true ], [ true, false ], [ true, true ] ]
+ .map( function( mine )
+ {
+    return [ [ false, false ], [ false, true ], [ true, false ], [ true, true ] ].map( function( theirs )
+    {
+       return cp.call_cross_answers( { video: mine[ 0 ], direct: mine[ 1 ] }, { video: theirs[ 0 ], direct: theirs[ 1 ] } );
+    } );
+ } ),
+ [ [ true, false, false, false ], [ true, true, false, false ], [ true, false, true, false ], [ true, true, true, true ] ] );
 check( "- the ring: voice or video, or not yet known; peer to peer said", [ cp.call_ring_text( "maya", true, false ), cp.call_ring_text( "maya", false, false ),
  cp.call_ring_text( "maya", null, false ), cp.call_ring_text( "maya", true, true ) ], [ "Voice call from maya", "Video call from maya", "maya is calling",
  "Voice call from maya - peer to peer" ] );

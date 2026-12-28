@@ -946,6 +946,8 @@ ok   - told from anything else
 ok   what goes with it - size, the name on one line, the words
 ok   - and the name alone, as a label gives it
 ok   - read back, words with CRs of their own kept, and as opened (line breaks)
+ok   - a name without what can't be seen in it, and with nothing else, one of its own
+ok   - drawn as a picture, but never an SVG
 ok   a message's attachment - plain, sealed, or none
 ok   - its own kind of message (2026-12-16) read back as before, plain or sealed; the old form as it was
 ok   - shown on one line, and not as a kind the chat can't show
@@ -1133,6 +1135,7 @@ ok   - a description (peer to peer) has no key, nor does a key of the wrong leng
 ok   - the offer and answer as call messages, read back whole
 ok   a voice call through LiveKit (2026-12-09) - its key after "==", read back whole; a video call's not voice
 ok   - peer to peer, a voice call's description has no video
+ok   - crossing one's own: answered at once only if it asks for no more - a camera, or an address
 ok   - the ring: voice or video, or not yet known; peer to peer said
 ok   - the caller's ringing: peer to peer said, and their phone rung
 ok   - the call menu: to begin a call, or join one going

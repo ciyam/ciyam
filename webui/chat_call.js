@@ -1315,15 +1315,45 @@ function call_crossing( room, other )
 }
 
 // NOTE: This one's own call given up for theirs, which is answered at once - each meant to call the other, so no ring. Its own ended as
-// crossed, so their other devices stop ringing for it and it has no line of its own in the conversation.
-function call_cross( room, other, call )
+// crossed, so their other devices stop ringing for it and it has no line of its own in the conversation. Rung instead where theirs asks
+// for more than this one's own did ("call_cross_answers( )", 2026-12-29) - so a call never turns on a camera, or gives an address, not chosen here.
+async function call_cross( room, other, call )
 {
    var mine = g_call;
+   var livekit = is_livekit_call_offer( call.offer );
+   var voice = false;
+
+   try
+   {
+      voice = livekit ? call_livekit_voice( call.offer ) : call_description_voice( await call_unpack( call.offer ) );
+   }
+   catch( e )
+   {
+      voice = false;
+   }
+
+   // NOTE: Answered or given up meanwhile - theirs then looked at again as any other.
+   if( ( g_call !== mine ) || !call_crossing( room, other ) )
+   {
+      delete g_call_handled[ call.id ];
+
+      return;
+   }
+
+   var direct = mine.p2p || ( mine.pc !== null ) || ( g_group_calls_set_up === false );
+   var answers = call_cross_answers( { video: mine.video, direct: direct }, { video: !voice, direct: !livekit } );
 
    if( mine.offered )
       call_send( mine.room, mine.other, mine.id, "end", c_call_end_crossed ).catch( function( ) { } );
 
    call_end_local( "" );
+
+   if( !answers )
+   {
+      call_ring( room, other, call );
+
+      return;
+   }
 
    g_call = call_as_callee( room, other, call );
 

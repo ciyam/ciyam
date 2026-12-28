@@ -8525,12 +8525,12 @@ async function fetch_attachment( sender, attachment, secrets )
    return blob;
 }
 
-// NOTE: A picture's kind from its name, for drawing it from a copy - an SVG only ever drawn by an "img", which runs nothing in it.
+// NOTE: A picture's kind from its name, for drawing it from a copy. Not an SVG's (2026-12-29) - it can hold a script, which an "img" doesn't run
+// but a copy opened in a tab of its own would, as this page's.
 function attachment_kind( name )
 {
    var found = /\.([a-z0-9]+)$/i.exec( String( name || "" ) );
-   var kinds = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif",
-    svg: "image/svg+xml" };
+   var kinds = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif" };
 
    return ( found && kinds[ found[ 1 ].toLowerCase( ) ] ) || audio_type( name ) || "application/octet-stream";
 }
@@ -8544,7 +8544,7 @@ function draw_attachment( element, attachment )
 
    box.className = "chat-attachment";
 
-   var picture = file_is_picture( attachment.name ) && ( attachment.size <= c_attachment_picture_most ) && ( sender !== "" );
+   var picture = attachment_drawn( attachment.name, file_is_picture ) && ( attachment.size <= c_attachment_picture_most ) && ( sender !== "" );
 
    var button = document.createElement( "button" );
 

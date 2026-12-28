@@ -1148,12 +1148,19 @@ function attachment_details( text )
       return null;
 
    var size = value.substring( 0, first );
-   var name = value.substring( first + 1, second );
+   // NOTE: As sent by another's client, so without what can't be seen (2026-12-29) - one turning the letters around made an ".exe" read as a ".pdf".
+   var name = value.substring( first + 1, second ).replace( new RegExp( c_display_hidden.source, "g" ), "" ).trim( );
 
-   if( !/^[0-9]+$/.test( size ) || ( name === "" ) )
+   if( !/^[0-9]+$/.test( size ) || ( second === first + 1 ) )
       return null;
 
-   return { size: Number( size ), name: name, words: value.substring( second + 1 ) };
+   return { size: Number( size ), name: name || "file", words: value.substring( second + 1 ) };
+}
+
+// NOTE: Whether a file in a message is drawn as a picture ("is_picture( name )" - "file_is_picture( )") - not an SVG, only ever saved.
+function attachment_drawn( name, is_picture )
+{
+   return !/\.svg$/i.test( String( name || "" ) ) && is_picture( name );
 }
 
 // NOTE: A message's attachment as { stored, sealed, size, name, words }, or null. "sealed" is the sealed part to open ("X\r...")
@@ -6351,6 +6358,13 @@ function call_description_voice( sdp )
    return !/^m=video /m.test( String( sdp || "" ) );
 }
 
+// NOTE: Whether a call that crosses this one's own is answered at once (2026-12-29) - only if it asks for no more than this one's own did: a
+// camera ("video"), or each having the other's address ("direct" - peer to peer).
+function call_cross_answers( mine, theirs )
+{
+   return ( mine.video || !theirs.video ) && ( mine.direct || !theirs.direct );
+}
+
 // NOTE: What a ringing call says (2026-12-09) - a voice or a video call ("voice" null while not yet known: "<name> is calling"), and
 // "peer to peer" where it is on a node that has LiveKit (2026-12-08: each then has the other's address, so the ring says so).
 function call_ring_text( other, voice, p2p )
@@ -6933,6 +6947,7 @@ if( typeof module !== "undefined" )
       call_livekit_voice: call_livekit_voice,
       call_description_voice: call_description_voice,
       call_ring_text: call_ring_text,
+      call_cross_answers: call_cross_answers,
       call_calling_text: call_calling_text,
       call_menu_texts: call_menu_texts,
       call_participant_is: call_participant_is,
@@ -7168,6 +7183,7 @@ if( typeof module !== "undefined" )
       parse_voice_played: parse_voice_played,
       attachment_details: attachment_details,
       attachment_of: attachment_of,
+      attachment_drawn: attachment_drawn,
       attachment_line: attachment_line,
       c_attachment_most_bytes: c_attachment_most_bytes,
       delete_options: delete_options,
