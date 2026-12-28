@@ -773,6 +773,8 @@ class http_request_handler : public thread
    void on_start( );
 
    private:
+   void init_connection( );
+
    bool using_tls;
 
    string ip_addr;
@@ -800,15 +802,6 @@ http_request_handler::http_request_handler( tcp_socket* p_socket, const string& 
 
    up_socket->set_no_delay( );
 
-#ifdef SSL_SUPPORT
-   if( this->up_socket->is_tls_handshake( ) )
-   {
-      this->up_socket->ssl_accept( c_ssl_accept_timeout );
-
-      using_tls = true;
-   }
-#endif
-
    increment_handlers( );
 }
 
@@ -817,8 +810,51 @@ http_request_handler::~http_request_handler( )
    deccrement_handlers( );
 }
 
+// NOTE: Is called from "on_start" rather than the
+// constructor so that a very slow (or completely
+// silent) connection will only hold up itself as
+// the constructor is executed by the thread that
+// is accepting new connections.
+void http_request_handler::init_connection( )
+{
+#ifdef SSL_SUPPORT
+   if( this->up_socket->is_tls_handshake( ) )
+   {
+      this->up_socket->ssl_accept( c_ssl_accept_timeout );
+
+      using_tls = true;
+   }
+#endif
+}
+
 void http_request_handler::on_start( )
 {
+   bool okay = false;
+
+   try
+   {
+      init_connection( );
+
+      okay = true;
+   }
+   catch( exception& x )
+   {
+      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "init_connection: " ) + x.what( ) );
+   }
+   catch( ... )
+   {
+      TRACE_LOG( TRACE_INITIAL | TRACE_SESSION, string( "init_connection: unexpected exception occurred" ) );
+   }
+
+   if( !okay )
+   {
+      up_socket->close( );
+
+      delete this;
+
+      return;
+   }
+
    bool first = true;
    bool had_request = false;
 
