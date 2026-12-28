@@ -436,6 +436,11 @@ heading( "storage" );
 check( "hashed password shortened", cp.summarise_storage_value( "cws.hashed_45679", "8dd2f1c70a4cf9a1f9be166e604aebdf" ),
  "8dd2f1c70a4cf9a..." );
 
+check( "- and the keys' access key, a code's seed, and a session", [ "cws.user_keys_45679", "cws.device_ask", "ciyam.session_newest" ].map( function( key )
+{
+   return cp.summarise_storage_value( key, "8dd2f1c70a4cf9a1f9be166e604aebdf" );
+} ), [ "8dd2f1c70a4cf9a...", "8dd2f1c70a4cf9a...", "8dd2f1c70a4cf9a..." ] );
+
 check( "other values whole", cp.summarise_storage_value( "cws.access", "45679,20101" ), "45679,20101" );
 
 // --------------------------------------------------------------------
@@ -488,6 +493,9 @@ check( "the call relay's password never kept - as text or JSON", [ cp.make_log_e
  "{\"username\":\"1794043200:verify-a\",\"credential\":\"AbCdEfGhIjKlMnOpQrStUvWx+/0=\",\"address\":\"\"}", t0, t1 ).response ],
  [ "1794043200:verify-a\n(the relay's password)\n192.168.0.12",
  "{\"username\":\"1794043200:verify-a\",\"credential\":\"(hidden)\",\"address\":\"\"}" ] );
+check( "a call's token never kept - its server still shown", cp.make_log_entry( "chat", "GET", "http://h/cws/call?options=room=0000004&session=ddd52e", null,
+ "wss://calls.example.net:7443\neyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ2ZXJpZnktYSJ9.AbCdEfGhIjKlMnOpQrStUvWx\n0123456789abcdef0123456789abcdef", t0, t1 ).response,
+ "wss://calls.example.net:7443\n(the call's token)\n0123456789abcdef0123456789abcdef" );
 check( "a person's alerts topic never kept - as text or JSON; the server still shown", [ cp.make_log_entry( "account", "GET",
  "http://h/cws/alerts?access=20401&device=c5588b&format=text&session=ddd52e", null, "upABCDEFGHIJ234567\nantares.local:8443", t0, t1 ).response,
  cp.make_log_entry( "account", "GET", "http://h/cws/alerts?access=20401&device=c5588b&session=ddd52e", null,

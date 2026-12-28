@@ -183,7 +183,12 @@ function console_main( )
 {
    var href = new URL( window.location.href );
 
+   // NOTE: The number it is, or none (found by review, 2026-12-29) - it is said to the other pages as it comes.
    g_source = href.searchParams.get( "source" ) || "";
+
+   if( !/^[0-9]+$/.test( g_source ) )
+      g_source = "";
+
    g_embedded = ( href.searchParams.get( "embedded" ) === "1" );
 
    g_linked = ( g_source !== "" );
@@ -469,6 +474,23 @@ function carry_on_alone( )
    update_status( );
 }
 
+// NOTE: Nothing of the one signed out left for whoever uses this tab next (found by review, 2026-12-29) - the account and its password's hash, which
+// "retain creds" would have saved, and the lines typed, which can hold a password.
+function forget_signed_out( )
+{
+   signin_clear( );
+
+   ciyam.access = "";
+
+   g_history = [ ];
+   g_history_at = 0;
+   g_history_draft = "";
+   g_output = "";
+
+   document.getElementById( "prompt_input" ).value = "";
+   document.getElementById( "scrollback" ).textContent = "";
+}
+
 function end_linked_session( )
 {
    g_connected = false;
@@ -476,9 +498,7 @@ function end_linked_session( )
    if( !g_embedded )
       signin_forget_session( );
 
-   ciyam.sessid = "";
-   ciyam.unique = "";
-   ciyam.hashed = "";
+   forget_signed_out( );
 
    print_line( g_owner_page.subject + "'s session ended. This console is no longer connected.", "is-warn" );
 
@@ -547,8 +567,7 @@ async function do_disconnect( already_ended )
          await ciyam.disconnect( function( ) { } );
    }
 
-   ciyam.sessid = "";
-   ciyam.unique = "";
+   forget_signed_out( );
 
    if( g_linked )
    {
@@ -565,8 +584,6 @@ async function do_disconnect( already_ended )
    g_server_lists = [ ];
    g_server_javascripts = [ ];
 
-   g_output = "";
-
    ciyam.remove_all_variables( );
 
    end_log_session( );
@@ -576,7 +593,6 @@ async function do_disconnect( already_ended )
    reset_script_editor( );
 
    document.getElementById( "main_view" ).hidden = true;
-   document.getElementById( "scrollback" ).textContent = "";
 
    update_title( );
    update_status( );
@@ -2379,6 +2395,9 @@ function run_creds( creds )
 
       return { ok: false };
    }
+
+   if( ( creds.verb === "remove" ) && ( pin === ciyam.access ) )
+      signin_forget_newest( );
 
    print_line( plan.message, "is-dim" );
 

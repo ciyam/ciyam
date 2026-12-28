@@ -4288,13 +4288,16 @@ function forget_people( )
    g_people_sort = c_people_sort_default;
    g_people_inactive = false;
 
-   document.getElementById( "people_search" ).value = "";
+   [ "add_pin", "add_username", "people_search" ].forEach( function( id ) { document.getElementById( id ).value = ""; } );
 
    forget_ready( );
    forget_handover( );
 
    document.getElementById( "people_rows" ).replaceChildren( );
+
+   // NOTE: Emptied, as it can hold a PIN (found by review, 2026-12-29).
    document.getElementById( "people_alert" ).hidden = true;
+   document.getElementById( "people_alert" ).textContent = "";
 
    set_text( "people_empty", "Loading..." );
 }

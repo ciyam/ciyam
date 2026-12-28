@@ -1111,13 +1111,18 @@ function first_placeholder( command )
    return { start: match.index, end: match.index + match[ 0 ].length };
 }
 
-// NOTE: A saved hashed password is shown truncated, as "get_all_variables( )" in
-// "ciyam.js" does - it is a credential for this device.
+// NOTE: What would let somebody in, or open messages - a saved password's hash, the keys' access key, a code's own seed, a session - is shown shortened, as
+// "get_all_variables( )" in "ciyam.js" shows a hash (all but the hash since 2026-12-29, found by review).
+const c_storage_secret_prefixes = [ "cws.hashed_", "ciyam.session", "cws.give_keys", "cws.device_ask", "cws.user_keys_", "cws.device_link",
+ "cws.pending_keys" ];
+
 function summarise_storage_value( key, value )
 {
    var text = String( value === null ? "" : value );
 
-   if( ( String( key ).indexOf( "cws.hashed_" ) === 0 ) && ( text.length > 15 ) )
+   var secret = c_storage_secret_prefixes.some( function( prefix ) { return String( key ).indexOf( prefix ) === 0; } );
+
+   if( secret && ( text.length > 15 ) )
       return text.substr( 0, 15 ) + "...";
 
    return text;
@@ -1297,6 +1302,10 @@ function make_log_entry( source, method, url, body, response, started, finished 
    // NOTE: The call relay's credentials ("relay") - its password is one, for as long as they last (found by review, 2026-11-15).
    if( /^\/cws\/relay\/?$/.test( endpoint.split( "?" )[ 0 ] ) )
       text = text.replace( /^([^\n]*\n)[A-Za-z0-9+\/=]+/, "$1(the relay's password)" ).replace( /("credential":")[^"]*/, "$1(hidden)" );
+
+   // NOTE: A call's token ("call") - it lets whoever has it into the call's room for as long as it lasts (found by review, 2026-12-29).
+   if( /^\/cws\/call\/?$/.test( endpoint.split( "?" )[ 0 ] ) )
+      text = text.replace( /[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{20,}/g, "(the call's token)" );
 
    // NOTE: A person's own alerts topic ("alerts") - a secret: anyone with it could read their alerts (found by review, 2026-11-17).
    if( /^\/cws\/alerts\/?$/.test( endpoint.split( "?" )[ 0 ] ) )

@@ -944,6 +944,7 @@ function signin_clear_moved( )
    {
    }
 
+   signin_forget_newest( );
    signin_forget_session( );
    signin_fill_saved( );
 }
@@ -1651,7 +1652,7 @@ async function signin_take_shared( pin, sessid )
 
    var newest = parse_tab_session( signin_storage_get( c_signin_newest_key ) );
 
-   if( ( newest !== null ) && ( newest.sessid !== sessid ) )
+   if( ( newest !== null ) && ( newest.sessid !== sessid ) && ( signin_saved_hash( pin ) !== null ) )
       asked.sessions.push( newest );
 
    for( var i = 0; i < asked.sessions.length; i++ )

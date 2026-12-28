@@ -826,6 +826,9 @@ function clear_session( )
 
    mine_alerts_hide( );
 
+   // NOTE: Nor a password typed and not sent (found by review, 2026-12-29).
+   [ "mine_current", "mine_confirm", "mine_password" ].forEach( function( id ) { document.getElementById( id ).value = ""; } );
+
    signin_forget_session( );
 
    g_viewers = { };
