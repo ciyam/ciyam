@@ -107,6 +107,8 @@ const size_t c_request_timeout = 10000; // i.e. 10 secs
 const size_t c_ssl_accept_timeout = 20000; // i.e. 20 secs
 #endif
 
+const int c_max_local_first_read_secs = 2;
+
 const size_t c_udp_wait_timeout = 50; // i.e. 1/20 sec
 const size_t c_udp_wait_repeats = 10;
 
@@ -10270,8 +10272,9 @@ bool ciyam_session::init_connection( )
 
       // NOTE: Is performing a "timing" check just in
       // case a remote connection appears to be local
-      // (such as when using I2P with IPv6).
-      if( seconds_between( dtm, now ) > 0 )
+      // (such as when using I2P with IPv6 which will
+      // typically take at least five seconds).
+      if( seconds_between( dtm, now ) >= c_max_local_first_read_secs )
          is_local = false;
 
       if( is_local && ( pid == to_string( get_pid( ) ) ) )
