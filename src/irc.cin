@@ -329,6 +329,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                      IS_SPECIAL_DM=
 
                      POS=@strpos:!:$EDIT_MSG_OWNER
+
                      @if "$POS" #> 0
                         IS_SPECIAL_DM=1
                      @endif
@@ -377,6 +378,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                         FILE_DEST=
                         FILE_SIZE=
                         FILE_TEXT=
+
                         PREFIX_LINE=
                         IS_ENCRYPTED_PREFIX=
 
@@ -396,8 +398,10 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                               FILE_TEXT=%EDIT_MSG_CONTENT:3%
 
                               FILE_DEST=@filename:$FILE_DEST
+                              FILE_DEST=@repstr:"/:$FILE_DEST
 
                               IS_IMAGE_FILE=
+                              IS_MEDIA_FILE=
 
                               POS=@strpos:.:$FILE_DEST
 
@@ -418,6 +422,8 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                     IS_IMAGE_FILE=1
                                  @elif "$FILE_EXT" = "png"
                                     IS_IMAGE_FILE=1
+                                 @elif "$FILE_EXT" = "webm"
+                                    IS_MEDIA_FILE=1
                                  @endif
 
                                  ~curl -s "$CIYAM_PROTOCOL://$CIYAM_HOST_NAME:$CIYAM_HOST_PORT/(0)/$EDIT_MSG_OWNER/$FILE_SRC?user=$USER&uuid=$SESSION_UUID" > $TEMP_DIRECTORY/$USER.file.tmp
@@ -430,6 +436,12 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                  @{
                                     @ifdef $IS_IMAGE_FILE
                                        ~display $TEMP_DIRECTORY/$USER.file.tmp &
+                                    @else
+                                    @{
+                                       @ifdef $IS_MEDIA_FILE
+                                          ~cvlc --play-and-exit $TEMP_DIRECTORY/$USER.file.tmp
+                                       @endif
+                                    @}
                                     @endif
 
                                     ~mkdir -p $LOCAL_FILES_DIR/.attached/$USER/$ROOM
@@ -447,7 +459,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                           FILE_FULL_DEST=$LOCAL_FILES_DIR/.attached/$USER/$ROOM/$FILE_DEST
                                        @endif
 
-                                       ~mv $TEMP_DIRECTORY/$USER.file.tmp $FILE_FULL_DEST
+                                       ~mv $TEMP_DIRECTORY/$USER.file.tmp "$FILE_FULL_DEST"
 
                                        FILE_DEST_PATH=@fullpath:$FILE_FULL_DEST
 
@@ -525,6 +537,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                  FILE_TEXT=%MESSAGE:3%
 
                                  FILE_DEST=@filename:$FILE_DEST
+                                 FILE_DEST=@repstr:"/:$FILE_DEST
 
                                  EDIT_MSG_CONTENT=$EDIT_MSG_PREFIX$FILE_DEST ($FILE_SIZE)
 
@@ -622,6 +635,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                            @ifdef $IS_ENCRYPTED_PREFIX
                            @{
                               IS_IMAGE_FILE=
+                              IS_MEDIA_FILE=
 
                               POS=@strpos:.:$FILE_DEST
 
@@ -637,6 +651,8 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                     IS_IMAGE_FILE=1
                                  @elif "$FILE_EXT" = "png"
                                     IS_IMAGE_FILE=1
+                                 @elif "$FILE_EXT" = "webm"
+                                    IS_MEDIA_FILE=1
                                  @endif
                               @}
                               @endif
@@ -685,6 +701,12 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
 
                                     @ifdef $IS_IMAGE_FILE
                                        ~display $TEMP_DIRECTORY/$USER.file.tmp &
+                                    @else
+                                    @{
+                                       @ifdef $IS_MEDIA_FILE
+                                          ~cvlc --play-and-exit $TEMP_DIRECTORY/$USER.file.tmp
+                                       @endif
+                                    @}
                                     @endif
 
                                     ~mkdir -p $LOCAL_FILES_DIR/.attached/$USER/$ROOM
@@ -704,7 +726,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                                           FILE_FULL_DEST=$LOCAL_FILES_DIR/.attached/$USER/$ROOM/$FILE_DEST
                                        @endif
 
-                                       ~mv $TEMP_DIRECTORY/$USER.file.tmp $FILE_FULL_DEST
+                                       ~mv $TEMP_DIRECTORY/$USER.file.tmp "$FILE_FULL_DEST"
 
                                        FILE_DEST_PATH=@fullpath:$FILE_FULL_DEST
 
@@ -943,10 +965,12 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             @else
             @{
                ~echo ""
+
                PPUB=@public:$PKEY
                USER_HEX=@aschex:$USER
                USER_HEX=%USER_HEX%I
                LEN=@strlen:$USER_HEX
+
                @if $LEN #< 25
                @{
                   APPEND=@25-$LEN
@@ -954,6 +978,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                   USER_HEX=$USER_HEX$RANDOM
                @}
                @endif
+
                #$USER_HEX:$PPUB
                ~qrencode -tANSI $USER_HEX:$~PPUB
 
@@ -989,6 +1014,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                @else
                @{
                   LEN=@strlen:$USER_FOR_PUB
+
                   @if $LEN #< 3
                   @{
                      #Error: User name has too few characters.
@@ -1198,6 +1224,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
             @endif
 
             LEN=@strlen:$ROOM
+
             @if $LEN #< $ROOM_LEN
                ROOM=@padlen:$ROOM_LEN,0:$ROOM
             @endif
@@ -1290,11 +1317,13 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                   @ifdef $INV_ROOM
                   @{
                      LEN=@strlen:$INV_ROOM
+
                      @if $LEN #< $ROOM_LEN
                         INV_ROOM=@padlen:$ROOM_LEN,0:$INV_ROOM
                      @endif
 
                      .run_script !irc_add_room @name=%INV_ROOM%_%DUMMY_JOIN_UUID%_$RESTRICT
+
                      @ifdef $ERROR
                         ERROR=
                      @endif
@@ -1739,8 +1768,6 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                FILE_DEST=%DECODED_MESSAGE:2%
                FILE_TEXT=%DECODED_MESSAGE:3%
 
-               FILE_DEST=@filename:$FILE_DEST
-
                CHECK_FILE=@files:$LOCAL_FILES_DIR/.attached/$USER/$ROOM:$FILE_SRC
 
                @ifdef $CHECK_FILE
@@ -1748,6 +1775,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                @endif
 
                FILE_DEST=@filename:$FILE_DEST
+               FILE_DEST=@repstr:"/:$FILE_DEST
 
                DECODED_MESSAGE=$FILE_DEST ($FILE_SIZE)
 
@@ -1808,6 +1836,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
                   @endif
 
                   FILE_NAME=@filename:$FILE_NAME
+                  FILE_DEST=@repstr:"/:$FILE_DEST
 
                   DECODED_MESSAGE=  $FILE_NAME ($FILE_SIZE)
                   @ifdef $FILE_TEXT
@@ -2015,6 +2044,7 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
       @ifdef $IS_PINNED
       @{
          KEEP_PINNED=
+
          @ifndef $PINNED_LAST_MSG_UNIX
             KEEP_PINNED=1
          @elif $LAST_MSG_UNIX #> $PINNED_LAST_MSG_UNIX
@@ -2036,7 +2066,28 @@ CHECK_LOCAL_SHARE_FILE=@files:/home/$LOCAL_USER/.local/share/ciyam/$CIYAM_HOST_N
          @ifneq "$ROOM" "$ENTRANCE_ROOM"
          @{
             NEW_START_POINT=@$KEEP_LAST_MSG_UNIX+1
-            ~echo -n $NEW_START_POINT>$LOCAL_FILES_DIR/.irc_%USER%_%ROOM%
+
+            @ifdef $PINNED_LAST_MSG_UNIX
+               @if $NEW_START_POINT #< $PINNED_LAST_MSG_UNIX
+                  NEW_START_POINT=@$PINNED_LAST_MSG_UNIX+1
+               @endif
+            @endif
+
+            CHECK_START_POINT=@files:$LOCAL_FILES_DIR:.irc_%USER%_%ROOM%
+
+            @ifdef $CHECK_START_POINT
+            @{
+               CURRENT_START_POINT=@file:$LOCAL_FILES_DIR/.irc_%USER%_%ROOM%
+
+               @if $NEW_START_POINT #< $CURRENT_START_POINT
+                  NEW_START_POINT=
+               @endif
+            @}
+            @endif
+
+            @ifdef $NEW_START_POINT
+               ~echo -n $NEW_START_POINT>$LOCAL_FILES_DIR/.irc_%USER%_%ROOM%
+            @endif
          @}
          @endif
       @}
