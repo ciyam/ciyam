@@ -206,6 +206,7 @@ constexpr const char* c_http_keep_alive_header_info = "Keep-Alive: timeout=10, m
 #endif
 
 constexpr const char* c_http_no_sniff_header_info = "X-Content-Type-Options: nosniff";
+constexpr const char* c_http_frame_self_header_info = "Content-Security-Policy: frame-ancestors 'self'";
 constexpr const char* c_http_attachment_header_info = "Content-Disposition: attachment";
 
 constexpr const char* c_http_gzip_header_info = "Content-Encoding: gzip";
@@ -1937,7 +1938,12 @@ void http_request_handler::process_requests( )
 
                   if( ( pos != string::npos ) && ( user_and_rest.find( private_prefix, pos + 1 ) == pos + 1 ) )
                   {
-                     string user_name( ( access == g_cws_admin_token ) ? string( c_admin ) : get_user_name( access ) );
+                     // NOTE: The "user" is only still set if it was verified (with its "uuid"), and "access" won't
+                     // then have been, so is not to be taken as whose session it is (2026-12-29).
+                     string user_name( user );
+
+                     if( user_name.empty( ) )
+                        user_name = ( access == g_cws_admin_token ) ? string( c_admin ) : get_user_name( access );
 
                      if( user_and_rest.substr( 0, pos ) != user_name )
                         found = false;
@@ -2102,6 +2108,11 @@ void http_request_handler::process_requests( )
 
                      if( is_compressible )
                         osstr << c_http_vary_header_info << c_crlf;
+
+                     // NOTE: The node's own pages can only be put in a frame by each other, so that no
+                     // other site can show one inside a page of its own (2026-12-29).
+                     if( ( extension == c_ext_htm ) || ( extension == c_ext_html ) )
+                        osstr << c_http_frame_self_header_info << c_crlf;
 
                      // NOTE: A user file is only ever the type it is served as, and is downloaded rather than opened
                      // (a picture aside) so an uploaded ".html", or an ".svg" (which can hold a script), can never be
