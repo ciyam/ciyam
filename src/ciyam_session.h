@@ -38,10 +38,13 @@ class ciyam_session : public thread
    private:
    bool init_connection( );
 
+   void finished_waiting( );
+
    void process_session( );
 
    bool is_local;
    bool using_tls;
+   bool is_waiting;
    bool pid_is_self;
    bool needs_key_exchange;
 

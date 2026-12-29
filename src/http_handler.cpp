@@ -271,6 +271,8 @@ const int c_minimum_timeout = 30;
 
 const int c_max_empty_chunks = 10;
 
+const size_t c_max_waiting_handlers = 100;
+
 const int c_accept_timeout = 250;
 
 const int c_shutdown_timeout = 150;
@@ -507,6 +509,7 @@ string g_version_string;
 string g_cws_endpoint_prefix;
 
 atomic< size_t > g_active_handlers;
+atomic< size_t > g_waiting_handlers;
 
 atomic< time_t > g_links_file_mod;
 atomic< time_t > g_redirects_file_mod;
@@ -778,6 +781,9 @@ class http_request_handler : public thread
 
    void process_requests( );
 
+   void finished_waiting( );
+
+   bool is_waiting;
    bool using_tls;
 
    string ip_addr;
@@ -795,6 +801,7 @@ http_request_handler::http_request_handler( ssl_socket* p_socket, const string& 
 http_request_handler::http_request_handler( tcp_socket* p_socket, const string& ip_addr )
 #endif
  :
+ is_waiting( true ),
  using_tls( false ),
  ip_addr( ip_addr )
 {
@@ -806,11 +813,25 @@ http_request_handler::http_request_handler( tcp_socket* p_socket, const string& 
    up_socket->set_no_delay( );
 
    increment_handlers( );
+
+   ++g_waiting_handlers;
 }
 
 http_request_handler::~http_request_handler( )
 {
+   finished_waiting( );
+
    deccrement_handlers( );
+}
+
+void http_request_handler::finished_waiting( )
+{
+   if( is_waiting )
+   {
+      is_waiting = false;
+
+      --g_waiting_handlers;
+   }
 }
 
 // NOTE: Is called from "on_start" rather than the
@@ -906,6 +927,8 @@ void http_request_handler::process_requests( )
             }
 
             first = false;
+
+            finished_waiting( );
 
             if( http_request.empty( ) )
             {
@@ -2499,8 +2522,14 @@ void init_request_handler( tcp_socket* p_socket, const string& address )
    {
       http_request_handler* p_handler = new http_request_handler( p_socket, address );
 
-      if( g_server_shutdown )
+      // NOTE: A connection that is yet to send its first line has a thread that
+      // is waiting for it so will not allow for too many of these at once.
+      if( g_server_shutdown || ( g_waiting_handlers > c_max_waiting_handlers ) )
+      {
+         p_socket->close( );
+
          delete p_handler;
+      }
       else
          p_handler->start( );
    }

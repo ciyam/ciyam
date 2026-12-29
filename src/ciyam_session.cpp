@@ -88,6 +88,8 @@ namespace
 mutex g_mutex;
 mutex g_scripts_mutex;
 
+atomic< size_t > g_waiting_sessions;
+
 set< int64_t > g_unix_used;
 
 #include "ciyam_constants.h"
@@ -108,6 +110,8 @@ const size_t c_ssl_accept_timeout = 20000; // i.e. 20 secs
 #endif
 
 const int c_max_local_first_read_secs = 2;
+
+const size_t c_max_waiting_sessions = 100;
 
 const size_t c_udp_wait_timeout = 50; // i.e. 1/20 sec
 const size_t c_udp_wait_repeats = 10;
@@ -10211,6 +10215,7 @@ ciyam_session::ciyam_session( tcp_socket* p_socket, const string& ip_addr )
  :
  is_local( false ),
  using_tls( false ),
+ is_waiting( true ),
  pid_is_self( false ),
  needs_key_exchange( false ),
  ip_addr( ip_addr )
@@ -10226,11 +10231,25 @@ ciyam_session::ciyam_session( tcp_socket* p_socket, const string& ip_addr )
       is_local = true;
 
    increment_session_count( );
+
+   ++g_waiting_sessions;
 }
 
 ciyam_session::~ciyam_session( )
 {
+   finished_waiting( );
+
    decrement_session_count( );
+}
+
+void ciyam_session::finished_waiting( )
+{
+   if( is_waiting )
+   {
+      is_waiting = false;
+
+      --g_waiting_sessions;
+   }
 }
 
 // NOTE: Is called from "on_start" rather than the
@@ -10258,6 +10277,8 @@ bool ciyam_session::init_connection( )
       string pid;
 
       up_socket->read_line( pid, c_request_timeout );
+
+      finished_waiting( );
 
       string::size_type pos = pid.find( c_key_exchange_suffix );
 
@@ -10466,7 +10487,17 @@ void init_ciyam_session( tcp_socket* p_socket, const char* p_address )
    {
       ciyam_session* p_session = new ciyam_session( p_socket, p_address );
 
-      p_session->start( );
+      // NOTE: A connection that is yet to send its first line has a thread that
+      // is waiting for it so will not allow for too many of these at once (with
+      // the exception being local connections as the server makes its own).
+      if( ( g_waiting_sessions > c_max_waiting_sessions ) && !is_local_address( p_address ) )
+      {
+         p_socket->close( );
+
+         delete p_session;
+      }
+      else
+         p_session->start( );
    }
    catch( exception& x )
    {
