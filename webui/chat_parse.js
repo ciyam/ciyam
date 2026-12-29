@@ -2279,8 +2279,15 @@ function is_room_refused_busy( response )
    return is_error_response( response ) && /^Error:\s*Script 'irc_add_room' is busy/.test( response );
 }
 
+// NOTE: Someone invited to a new room again - the node's own words, for one it has invited already.
+function is_already_invited( response )
+{
+   return is_error_response( response ) && /^Error:\s*Invalid attempt to invite /.test( response );
+}
+
 // NOTE: What a request refused as the node was busy leaves to do (2026-12-29) - "again" where nothing was done, so asking once more is safe,
-// "sent" where a message had gone in and only the reading after it was refused (said as not sent, it was sent twice), or "".
+// "sent" where a message had gone in, or a room been changed, and only what follows it was refused (said as not sent, it was sent twice),
+// or "". By the script the node runs first for each - "irc_send_message" for a message, "irc_add_room" for a change, "irc_join" to leave.
 // What is only new since the last read is not asked for again - the next poll does.
 function busy_refusal_next( response, method, url )
 {
@@ -2295,6 +2302,15 @@ function busy_refusal_next( response, method, url )
          else if( /^Error:\s*Script 'irc_(join|fetch_messages)'/.test( response ) )
             next = "sent";
       }
+      else if( method === "PATCH" )
+      {
+         if( is_irc_lock_refusal( response ) || is_room_refused_busy( response ) )
+            next = "again";
+         else if( /^Error:\s*Script 'irc_join'/.test( response ) )
+            next = "sent";
+      }
+      else if( method === "DELETE" )
+         next = "again";
       else if( ( method === "GET" ) && !/from(=|%3D)(@|%40)[1-9]/.test( url ) )
          next = "again";
    }
@@ -7147,6 +7163,7 @@ if( typeof module !== "undefined" )
       is_busy_refusal: is_busy_refusal,
       busy_refusal_next: busy_refusal_next,
       is_room_refused_busy: is_room_refused_busy,
+      is_already_invited: is_already_invited,
       is_session_over: is_session_over,
       reconnect_wait_ms: reconnect_wait_ms,
       node_started_at: node_started_at,

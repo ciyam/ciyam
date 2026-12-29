@@ -1101,7 +1101,9 @@ ok   the node too busy to answer - its lock, a script or the session's last requ
 ok   a message refused as the node was busy - tried again only where it had not gone in
 ok   - a join and a room's first read tried again; what is only new, and the rooms, left to the next poll
 ok   - a new room refused as the node was busy
-ok   - nothing else, nor for a room changed
+ok   - those invited to it already told apart
+ok   - a room changed or left tried again - but not one changed already
+ok   - nothing else
 ok   a sign in tried again as the node is busy - said
 ok   a session gone from the node told apart from any other refusal, or words in a message
 ok   a lost node tried every 5 seconds for a minute, then less often, to every 30

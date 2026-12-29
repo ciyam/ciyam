@@ -2460,7 +2460,12 @@ check( "- a join and a room's first read tried again; what is only new, and the 
  .map( url => cp.busy_refusal_next( busy_of( "irc_join" ), "GET", url ) ), [ "again", "again", "", "" ] );
 check( "- a new room refused as the node was busy", [ busy_of( "irc_add_room" ), busy_of( "irc_join" ), "0000123-abc", null ]
  .map( cp.is_room_refused_busy ), [ true, false, false, false ] );
-check( "- nothing else, nor for a room changed", [ cp.busy_refusal_next( "admin+1", "GET", busy_room ), cp.busy_refusal_next( null, "POST", busy_room ),
+check( "- those invited to it already told apart", [ "Error: Invalid attempt to invite 'user-b' to room '0000123'.", busy_of( "irc_add_room" ), "" ]
+ .map( cp.is_already_invited ), [ true, false, false ] );
+check( "- a room changed or left tried again - but not one changed already", [ [ "irc_add_room", "PATCH" ], [ "irc_join", "PATCH" ],
+ [ "irc_send_message", "PATCH" ], [ "irc_join", "DELETE" ] ].map( asked => cp.busy_refusal_next( busy_of( asked[ 0 ] ), asked[ 1 ], busy_room ) ),
+ [ "again", "sent", "", "again" ] );
+check( "- nothing else", [ cp.busy_refusal_next( "admin+1", "GET", busy_room ), cp.busy_refusal_next( null, "POST", busy_room ),
  cp.busy_refusal_next( busy_of( "irc_send_message" ), "PUT", busy_room ) ], [ "", "", "" ] );
 
 // NOTE: (2026-12-25) - the connection lost and found again.

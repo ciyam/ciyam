@@ -4337,7 +4337,20 @@ async function do_submit_room_dialog( )
    // NOTE: Opened once the create has answered - then keyed, the key sent to those invited (2026-10-28), which queues its own.
    var room = await open_new_room( made.created );
 
-   if( made.uninvited && ( invitees.length > 0 ) )
+   var uninvited = made.uninvited && ( invitees.length > 0 );
+
+   // NOTE: Those the node was too busy to invite as it made the room, invited now - unless it had after all.
+   if( uninvited && ( room !== "" ) )
+   {
+      var invited = String( await serialised( function( )
+      {
+         return answer_of( function( take ) { return ciyam.update_message_room( room, "for=" + invitees_option( invitees, "0" ), take ); } );
+      } ) );
+
+      uninvited = is_error_response( invited ) && !is_already_invited( invited );
+   }
+
+   if( uninvited )
       show_alert( "The room was made, but the node was too busy to invite anyone - invite them from the menu by its name.", "is-error" );
    else if( room !== "" )
       await chat_key_new_room( room, invitees );
@@ -10614,9 +10627,9 @@ function watch_timeouts( )
 
          var next = ( name === "fetch" ) ? busy_refusal_next( answer, arg, String( url ) ) : "";
 
-         // NOTE: A message, edit or reaction refused as the node handled another (the server's "@irc_lock", 2026-10-30), and anything
-         // refused as it stored its rooms (2026-12-29), is tried twice more after a moment - awaited here, so the queue sends nothing
-         // else meanwhile (ISS-005); refused again, it is said as before.
+         // NOTE: A message, edit or reaction - or a room changed or left - refused as the node handled another (the server's "@irc_lock",
+         // 2026-10-30), and anything refused as it stored its rooms (2026-12-29), is tried twice more after a moment - awaited here, so
+         // the queue sends nothing else meanwhile (ISS-005); refused again, it is said as before.
          for( var i = 0; ( next === "again" ) && ( i < c_busy_retry_ms.length ); i++ )
          {
             await new Promise( function( done ) { window.setTimeout( done, c_busy_retry_ms[ i ] ); } );
