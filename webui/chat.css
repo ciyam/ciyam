@@ -4896,6 +4896,40 @@ button.chat-reaction:hover
    the thread's head ("..." and "<").
    ==================================================================== */
 
+.chat-details-toggle
+{
+   display: inline-flex;
+}
+
+/* NOTE: With nothing open there are no details to show. */
+.chat-thread-head[data-view="empty"] .chat-details-toggle
+{
+   display: none;
+}
+
+/* NOTE: On a wide window room details are beside the thread, once asked for (2026-12-30) - closed, the messages have the room. */
+@media (min-width: 1101px)
+{
+   .chat-app:not( .is-details-open ) .chat-presence
+   {
+      display: none;
+   }
+
+   .chat-presence
+   {
+      position: relative;
+   }
+
+   .chat-presence .chat-drawer-close
+   {
+      display: inline-flex;
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 1;
+   }
+}
+
 /* NOTE: A panel slid out of sight is also hidden from the keyboard and screen readers - the
    "visibility" change waits for the slide to finish on the way out, and is immediate on the
    way in. The panels only slide over the thread; nothing is taken from it to make room. */
@@ -4943,17 +4977,6 @@ button.chat-reaction:hover
    .chat-thread-head[data-view="invite"]
    {
       display: flex;
-   }
-
-   .chat-details-toggle
-   {
-      display: inline-flex;
-   }
-
-   /* NOTE: With nothing open there are no details to show. */
-   .chat-thread-head[data-view="empty"] .chat-details-toggle
-   {
-      display: none;
    }
 
    .chat-drawer-scrim

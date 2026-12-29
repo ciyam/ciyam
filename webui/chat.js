@@ -1314,6 +1314,7 @@ function bind_emoji_suggest( )
 
 // NOTE: These match the widths in "chat.css" at which each panel leaves the page. One panel
 // is open at a time. Room details stay until closed; the rail also closes on picking a room.
+// Room details start closed on a wide window too (2026-12-30), to leave more room for the messages.
 const c_rail_width_query = "(max-width: 820px)";
 const c_details_width_query = "(max-width: 1100px)";
 
@@ -1443,15 +1444,15 @@ function do_toggle_details( )
    set_drawer( ( open_drawer( ) === "details" ) ? "" : "details", true );
 }
 
-// NOTE: A panel open when the window widens past its width is part of the page again, and
-// would come back as a drawer if the window narrowed later - so it is closed.
+// NOTE: The rail open when the window widens past its width is part of the page again, and would come back as a drawer if the window
+// narrowed later - so it is closed. Room details, beside the thread on a wide window, are closed either way - narrowed, they would cover it.
 function watch_drawer_widths( )
 {
    [ [ c_rail_width_query, "rail" ], [ c_details_width_query, "details" ] ].forEach( function( pair )
    {
       window.matchMedia( pair[ 0 ] ).addEventListener( "change", function( event )
       {
-         if( !event.matches && ( open_drawer( ) === pair[ 1 ] ) )
+         if( ( !event.matches || ( pair[ 1 ] === "details" ) ) && ( open_drawer( ) === pair[ 1 ] ) )
             close_drawers( false );
       } );
    } );
@@ -10159,15 +10160,12 @@ function do_toggle_scope( )
       return;
    }
 
-   if( window.matchMedia( c_details_width_query ).matches )
-   {
-      // NOTE: On a narrow screen the members are in Room Details, out of sight - open it.
+   // NOTE: The members are in Room Details, out of sight until opened.
+   if( open_drawer( ) !== "details" )
       set_drawer( "details", false );
 
-      show_scope_hint( "Pick members to send to privately." );
-   }
-   else
-      show_scope_hint( "Pick members from the list on the right to send privately." );
+   show_scope_hint( window.matchMedia( c_details_width_query ).matches ? "Pick members to send to privately."
+    : "Pick members from the list on the right to send privately." );
 
    render_composer( );
 }

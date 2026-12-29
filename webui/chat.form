@@ -206,9 +206,9 @@ http://www.opensource.org/licenses/mit-license.php.
             <button type="button" class="chat-head-btn chat-details-toggle" id="details_toggle" aria-controls="room_details"
              aria-expanded="false" aria-label="Show room details" title="Room details" onclick="do_toggle_details( )">
                <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false">
-                  <circle cx="3" cy="8" r="1.5" fill="currentColor"/>
-                  <circle cx="8" cy="8" r="1.5" fill="currentColor"/>
-                  <circle cx="13" cy="8" r="1.5" fill="currentColor"/>
+                  <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                  <circle cx="8" cy="4.9" r="1" fill="currentColor"/>
+                  <path d="M8 7.3v4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                </svg>
             </button>
          </div>
