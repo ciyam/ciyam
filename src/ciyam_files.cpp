@@ -52,6 +52,8 @@ using namespace std;
 namespace
 {
 
+#include "ciyam_strings.h"
+
 const int c_status_info_pad_len = 10;
 const int c_yyyymmmddhhmmss_len = 14;
 
@@ -1103,7 +1105,13 @@ void init_files_area( progress* p_progress, bool remove_invalid_tags )
 
       size_t num_seconds = 0;
 
+      string progress_msg( GS( c_str_processed_files ) );
+      string progress_num( GS( c_str_processed_files_num ) );
+
       session_progress_settings( num_seconds, p_progress );
+
+      string skipping_msg( GS( c_str_skipping_unexpected_file_tag ) );
+      string skipping_file( GS( c_str_skipping_unexpected_file_tag_file ) );
 
       do
       {
@@ -1135,8 +1143,11 @@ void init_files_area( progress* p_progress, bool remove_invalid_tags )
                      file_remove( fs.get_full_name( ) );
                   else
                   {
-                     // FUTURE: This message should be handled as a server string message.
-                     TRACE_LOG( TRACE_MINIMAL, "Skipping unexpected invalid tag file '" + fs.get_name( ) + "'." );
+                     string skipping( skipping_msg );
+
+                     replace( skipping_msg, skipping_file, fs.get_name( ) );
+
+                     TRACE_LOG( TRACE_MINIMAL, skipping );
                   }
                }
                else
@@ -1207,8 +1218,11 @@ void init_files_area( progress* p_progress, bool remove_invalid_tags )
                {
                   dtm = now;
 
-                  // FUTURE: This message should be handled as a server string message.
-                  p_progress->output_progress( "Processed " + to_string( g_total_files ) + " files..." );
+                  string progress( progress_msg );
+
+                  replace( progress, progress_num, to_string( g_total_files ) );
+
+                  p_progress->output_progress( progress );
                }
             }
          }
@@ -1613,6 +1627,9 @@ string file_type_info( const string& tag_or_hash,
 
    size_t num_seconds = 0;
 
+   string progress_msg( GS( c_str_processed_items ) );
+   string progress_num( GS( c_str_processed_items_num ) );
+
    session_progress_settings( num_seconds, p_progress );
 
    if( p_dtm )
@@ -1624,8 +1641,7 @@ string file_type_info( const string& tag_or_hash,
       if( !p_progress )
       {
          if( elapsed > 30 )
-            // FUTURE: This message should be handled as a server string message.
-            throw runtime_error( "Exceeded time limit for processing list items." );
+            throw runtime_error( GS( c_str_exceeded_time_limit_for_list ) );
       }
       else if( elapsed >= num_seconds )
       {
@@ -1634,8 +1650,13 @@ string file_type_info( const string& tag_or_hash,
          if( !p_total )
             p_progress->output_progress( "." );
          else
-            // FUTURE: This message should be handled as a server string message.
-            p_progress->output_progress( "Processed " + to_string( *p_total ) + " items..." );
+         {
+            string progress( progress_msg );
+
+            replace( progress, progress_num, to_string( *p_total ) );
+
+            p_progress->output_progress( progress );
+         }
       }
    }
 
@@ -1703,13 +1724,15 @@ string file_type_info( const string& tag_or_hash,
       if( ignore_not_found )
          return string( );
 
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "File '" + tag_or_hash + "' was not found." );
+      throw runtime_error( get_string_message(
+       GS( c_str_file_not_found ), make_pair( GS( c_str_file_not_found_file ), tag_or_hash ) ) );
    }
 
    if( !indent && has_been_archived )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "File '" + tag_or_hash + "' is in archive '" + archive + "'." );
+      throw runtime_error(
+       get_string_message( GS( c_str_file_is_in_archive ),
+       make_pair( GS( c_str_file_is_in_archive_file ), tag_or_hash ),
+       make_pair( GS( c_str_file_is_in_archive_archive ), archive ) ) );
 
    size_t file_size = 0;
    size_t max_to_buffer = 0;
@@ -2087,6 +2110,9 @@ void file_list_item_pos(
    if( is_top_level && !repository.empty( ) )
       set_session_variable( e_special_var_repo_entry_missing, "" );
 
+   string progress_msg( GS( c_str_processed_items ) );
+   string progress_num( GS( c_str_processed_items_num ) );
+
    if( is_list_file( hash ) )
    {
       string all_list_items( extract_file( hash, "" ) );
@@ -2111,8 +2137,11 @@ void file_list_item_pos(
             {
                *p_dtm = now;
 
-               // FUTURE: This message should be handled as a server string message.
-               p_progress->output_progress( "Processed " + to_string( total ) + " items..." );
+               string progress( progress_msg );
+
+               replace( progress, progress_num, to_string( total ) );
+
+               p_progress->output_progress( progress );
             }
          }
 
@@ -2358,6 +2387,7 @@ string create_raw_file( const string& data, bool compress,
       outf << final_data;
 
       outf.flush( );
+
       if( !outf.good( ) )
          throw runtime_error( "unexpected bad output stream creating output file '" + file_name + "'" );
 
@@ -2919,8 +2949,9 @@ void tag_file( const string& name, const string& hash, bool skip_tag_del, bool i
       if( pos == string::npos )
       {
          if( name != valid_file_name( name ) )
-            // FUTURE: This message should be handled as a server string message.
-            throw runtime_error( "Invalid file tag name '" + name + "'." );
+            throw runtime_error(
+             get_string_message( GS( c_str_invalid_file_tag ),
+             make_pair( GS( c_str_invalid_file_tag_name ), name ) ) );
 
          if( !skip_tag_del )
             tag_del( name );
@@ -2990,12 +3021,14 @@ void tag_file( const string& name, const string& hash, bool skip_tag_del, bool i
             string tag_file_name( prefix + "/" + tag_name );
 
             ofstream outf( tag_file_name.c_str( ) );
+
             if( !outf )
                throw runtime_error( "unable to open file '" + tag_file_name + "' for output" );
 
             outf << hash;
 
             outf.flush( );
+
             if( !outf.good( ) )
                throw runtime_error( "unexpected bad output stream" );
          }
@@ -3083,6 +3116,7 @@ string get_hash( const string& prefix )
       {
          if( next_hash.find( prefix ) == 0 )
             retval = next_hash;
+
          break;
       }
       else
@@ -3091,6 +3125,7 @@ string get_hash( const string& prefix )
          {
             if( !retval.empty( ) )
                retval += '\n';
+
             retval += next_hash;
 
             ++i;
@@ -3122,6 +3157,7 @@ string get_hash_tags( const string& hash )
    guard g( g_mutex );
 
    string retval;
+
    set< string > tags_found;
 
    multimap< file_hash_info, string >::iterator i = g_hash_tags.lower_bound( hash );
@@ -3164,6 +3200,7 @@ string tag_file_hash( const string& name, bool* p_rc )
       {
          if( i != hashes.begin( ) )
             retval += '\n';
+
          retval += *i;
       }
    }
@@ -3177,11 +3214,13 @@ string tag_file_hash( const string& name, bool* p_rc )
          if( p_rc )
          {
             *p_rc = false;
+
             return retval;
          }
 
-         // FUTURE: This message should be handled as a server string message.
-         throw runtime_error( "Tag '" + name + "' not found." );
+         throw runtime_error(
+          get_string_message( GS( c_str_tag_not_found ),
+          make_pair( GS( c_str_tag_not_found_name ), name ) ) );
       }
 
       if( p_rc )
@@ -3206,12 +3245,12 @@ string extract_tags_from_lists( const string& tag_or_hash,
       hash = tag_file_hash( tag_or_hash );
 
    if( !has_file( hash ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "File '" + tag_or_hash + "' not found." );
+      throw runtime_error(
+       get_string_message( GS( c_str_file_not_found ),
+       make_pair( GS( c_str_file_not_found_file ), tag_or_hash ) ) );
 
    if( depth == 0 )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Depth must not be equal to zero." );
+      throw runtime_error( GS( c_str_depth_must_not_be_zero ) );
 
    bool max_depth_only = false;
 
@@ -3227,8 +3266,9 @@ string extract_tags_from_lists( const string& tag_or_hash,
    string data( extract_file( hash, "", '\0', &is_list ) );
 
    if( !is_list && !level )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "File '" + tag_or_hash + "' is not a list." );
+      throw runtime_error(
+       get_string_message( GS( c_str_file_not_list ),
+       make_pair( GS( c_str_file_not_list_name ), tag_or_hash ) ) );
 
    size_t num_seconds = 0;
 
@@ -3239,6 +3279,9 @@ string extract_tags_from_lists( const string& tag_or_hash,
       vector< string > list_items;
 
       split_list_items( data, list_items );
+
+      string progress_msg( GS( c_str_processed_items ) );
+      string progress_num( GS( c_str_processed_items_num ) );
 
       for( size_t i = 0; i < list_items.size( ); i++ )
       {
@@ -3258,8 +3301,13 @@ string extract_tags_from_lists( const string& tag_or_hash,
                if( !p_total )
                   p_progress->output_progress( "." );
                else
-                  // FUTURE: This message should be handled as a server string message.
-                  p_progress->output_progress( "Processed " + to_string( *p_total ) + " items..." );
+               {
+                  string progress( progress_msg );
+
+                  replace( progress, progress_num, to_string( *p_total ) );
+
+                  p_progress->output_progress( progress );
+               }
             }
          }
 
@@ -3337,6 +3385,9 @@ string list_file_tags(
 
    session_progress_settings( num_seconds, p_progress );
 
+   string progress_msg( GS( c_str_processed_tags ) );
+   string progress_num( GS( c_str_processed_tags_num ) );
+
    if( !pat.empty( ) )
    {
       string::size_type pos = pat.find_first_of( "*?" );
@@ -3361,8 +3412,11 @@ string list_file_tags(
                else
                   *p_dtm = now;
 
-               // FUTURE: This message should be handled as a server string message.
-               p_progress->output_progress( "Processed " + to_string( pcount ) + " tags..." );
+               string progress( progress_msg );
+
+               replace( progress, progress_num, to_string( pcount ) );
+
+               p_progress->output_progress( progress );
             }
          }
 
@@ -3435,8 +3489,11 @@ string list_file_tags(
          {
             dtm = now;
 
-            // FUTURE: This message should be handled as a server string message.
-            p_progress->output_progress( "Processed " + to_string( pcount ) + " tags..." );
+            string progress( progress_msg );
+
+            replace( progress, progress_num, to_string( pcount ) );
+
+            p_progress->output_progress( progress );
          }
 
          bool is_excluded = false;
