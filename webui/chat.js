@@ -4097,7 +4097,8 @@ async function submit_invite( )
 
          if( is_error_response( response ) )
          {
-            set_error( "room_dialog_error", error_text( response ) );
+            set_error( "room_dialog_error", is_room_refused_busy( response ) ? "The node is busy, so no one was invited - try again."
+             : ( is_busy_refusal( response ) ? "The node is busy - they may not have been told. Check with them." : error_text( response ) ) );
 
             return;
          }
@@ -4337,27 +4338,52 @@ async function do_submit_room_dialog( )
    // NOTE: Opened once the create has answered - then keyed, the key sent to those invited (2026-10-28), which queues its own.
    var room = await open_new_room( made.created );
 
-   var uninvited = made.uninvited && ( invitees.length > 0 );
+   if( room === "" )
+      return;
 
-   // NOTE: Those the node was too busy to invite as it made the room, invited now - unless it had after all.
-   if( uninvited && ( room !== "" ) )
+   var missed = made.uninvited ? await invite_missed( room, invitees ) : "";
+
+   await chat_key_new_room( room, invitees );
+
+   if( missed !== "" )
+      show_alert( missed, "is-error" );
+}
+
+// NOTE: Those the node was too busy to invite as it made the room, invited now - what to say if they still may not have been, or "".
+async function invite_missed( room, invitees )
+{
+   if( invitees.length === 0 )
+      return "";
+
+   var invited = String( await serialised( function( )
    {
-      var invited = String( await serialised( function( )
-      {
-         return answer_of( function( take ) { return ciyam.update_message_room( room, "for=" + invitees_option( invitees, "0" ), take ); } );
-      } ) );
+      return answer_of( function( take ) { return ciyam.update_message_room( room, "for=" + invitees_option( invitees, "0" ), take ); } );
+   } ) );
 
-      uninvited = is_error_response( invited ) && !is_already_invited( invited );
-   }
+   if( !is_error_response( invited ) )
+      return "";
 
-   if( uninvited )
-      show_alert( "The room was made, but the node was too busy to invite anyone - invite them from the menu by its name.", "is-error" );
-   else if( room !== "" )
-      await chat_key_new_room( room, invitees );
+   // NOTE: Taken as invited by the node, though it was too busy to tell them - it refuses to invite them again.
+   if( is_already_invited( invited ) || ( is_busy_refusal( invited ) && !is_room_refused_busy( invited ) ) )
+      return "The room was made, but the node was busy and those invited may not have been told - check with them.";
+
+   return "The room was made, but the node was too busy to invite anyone - invite them from the menu by its name.";
+}
+
+// NOTE: The rooms as the node lists them now, or null where it doesn't say.
+async function listed_rooms( )
+{
+   var listing = String( await serialised( function( )
+   {
+      return answer_of( function( take ) { return ciyam.fetch_messages( c_lobby_room, "", take ); } );
+   } ) );
+
+   return is_error_response( listing ) ? null : parse_fetch_response( listing ).rooms;
 }
 
 // NOTE: A room asked for - { created, uninvited, problem }, "created" as the node answers it. Refused as the node was busy (2026-12-29),
-// either nothing was done or only those invited were missed, which the rooms tell - so asked for again only if it isn't there.
+// either nothing was done or only what follows - it being joined, or people invited - which the rooms tell, so asked for again only if it
+// isn't there.
 async function ask_for_room( name, options )
 {
    var known = g_rooms.map( function( entry ) { return entry.room; } );
@@ -4382,20 +4408,17 @@ async function ask_for_room( name, options )
       asked.problem = ( response === c_no_answer_error ) ? "The node didn't answer - check whether the room was made, then try again."
        : error_text( response );
 
-      if( !is_room_refused_busy( response ) )
+      if( !is_busy_refusal( response ) )
          break;
 
       asked.problem = "The node is busy - check whether the room was made, then try again.";
 
-      var listing = String( await serialised( function( )
-      {
-         return answer_of( function( take ) { return ciyam.fetch_messages( c_lobby_room, "", take ); } );
-      } ) );
+      var rooms = await listed_rooms( );
 
-      if( is_error_response( listing ) )
+      if( rooms === null )
          break;
 
-      var found = parse_fetch_response( listing ).rooms.filter( function( entry )
+      var found = rooms.filter( function( entry )
       {
          return ( entry.name === name ) && ( known.indexOf( entry.room ) < 0 );
       } );
@@ -4608,6 +4631,10 @@ function on_messages_response( response, asked_for, replace, again, posted )
 
       // NOTE: The user changed room while this was in flight.
       if( asked_for !== g_room )
+         return;
+
+      // NOTE: Sent, but the node was too busy to say what is new ("watch_timeouts( )") - the next poll does.
+      if( !replace && ( response === "" ) )
          return;
 
       var was_dm = room_is_dm( );
@@ -7009,11 +7036,22 @@ async function do_leave_room( )
       return answer_of( function( take ) { return ciyam.delete_message_room( room, take ); } );
    } ) );
 
+   var left = !is_error_response( response );
+
+   // NOTE: The lock refuses either the leaving or the telling of it ("busy_refusal_next( )") - the rooms say which, as leaving one already
+   // left stops its owner inviting them back (found by review, 2026-12-30).
+   if( is_irc_lock_refusal( response ) )
+   {
+      var rooms = await listed_rooms( );
+
+      left = ( rooms !== null ) && !rooms.some( function( entry ) { return entry.room === room; } );
+   }
+
    document.getElementById( "room_leave_go" ).disabled = false;
 
    disarm_leave( );
 
-   if( is_error_response( response ) )
+   if( !left )
    {
       show_alert( error_text( response ), "is-error" );
 
@@ -7917,22 +7955,21 @@ async function do_start_poll( )
 
    // NOTE: The room made first, those voting invited, and opened - keyed as any new room is, the key sent to them ("chat_key_new_room(
    // )") - then the poll started in it. Those invited join after it is posted, and see it pinned.
+   var missed = "";
+
    if( g_poll_new )
    {
-      var made = await poll_step( function( done )
-      {
-         return ciyam.create_message( c_lobby_room, "for=" + invitees_option( voters, "0" ) + ";text=" + name, done );
-      } );
+      var made = await ask_for_room( name, "for=" + invitees_option( voters, "0" ) + ";text=" + name );
 
-      if( is_error_response( made ) )
+      if( made.problem !== "" )
       {
          document.getElementById( "poll_dialog_submit" ).disabled = false;
-         error.textContent = "Its room could not be made: " + error_text( made );
+         error.textContent = made.problem;
 
          return;
       }
 
-      room = await open_new_room( made );
+      room = await open_new_room( made.created );
       entry = find_room( room );
 
       if( !entry )
@@ -7946,6 +7983,9 @@ async function do_start_poll( )
       g_poll_new = false;
       document.getElementById( "poll_new_part" ).hidden = true;
       document.getElementById( "poll_voters_part" ).hidden = true;
+
+      if( made.uninvited )
+         missed = await invite_missed( room, voters );
 
       await chat_key_new_room( room, voters );
    }
@@ -8018,10 +8058,26 @@ async function do_start_poll( )
 
    var posted = await poll_step( function( done ) { return ciyam.create_message( room, send_message_options( sent, "", [ ] ), done ); } );
 
+   // NOTE: In the room, but the node was too busy to give it back ("watch_timeouts( )") - read, or it was said not to be there and posted
+   // again (found by review, 2026-12-30).
+   var is_in_room = ( posted === "" );
+
+   if( is_in_room )
+      posted = await poll_step( function( done ) { return ciyam.fetch_messages( room, "from=0", done ); } );
+
    var mine = is_error_response( posted ) ? [ ] : parse_fetch_response( posted ).messages.filter( function( message )
    {
       return ( message.sender === ciyam.username ) && ( message.kind === c_kind_chat ) && !message.private;
    } );
+
+   if( ( mine.length === 0 ) && is_in_room )
+   {
+      do_close_poll_dialog( );
+
+      show_alert( "The poll was posted, but the node was too busy to set when voting closes - delete it and start it again.", "is-error" );
+
+      return;
+   }
 
    if( mine.length === 0 )
    {
@@ -8068,7 +8124,7 @@ async function do_start_poll( )
    {
       redraw_polls( );
 
-      show_alert( "The poll is started - voting closes " + when + ".", "is-info" );
+      show_alert( ( missed !== "" ) ? missed : ( "The poll is started - voting closes " + when + "." ), ( missed !== "" ) ? "is-error" : "is-info" );
 
       show_thread_title( );
       update_thread_meta( );
@@ -9674,9 +9730,13 @@ async function do_send( )
 
          var result = parse_fetch_response( response );
 
-         g_members = apply_presence( result.members );
+         // NOTE: No one named where the node was too busy to say what is new ("watch_timeouts( )") - those shown stay.
+         if( result.members.length > 0 )
+         {
+            g_members = apply_presence( result.members );
 
-         render_members( );
+            render_members( );
+         }
 
          // NOTE: An edit rewrites an existing line, so the whole thread is
          // reloaded rather than appended to.
@@ -10627,12 +10687,18 @@ function watch_timeouts( )
 
          var next = ( name === "fetch" ) ? busy_refusal_next( answer, arg, String( url ) ) : "";
 
+         var session = ciyam.sessid;
+
          // NOTE: A message, edit or reaction - or a room changed or left - refused as the node handled another (the server's "@irc_lock",
          // 2026-10-30), and anything refused as it stored its rooms (2026-12-29), is tried twice more after a moment - awaited here, so
          // the queue sends nothing else meanwhile (ISS-005); refused again, it is said as before.
          for( var i = 0; ( next === "again" ) && ( i < c_busy_retry_ms.length ); i++ )
          {
             await new Promise( function( done ) { window.setTimeout( done, c_busy_retry_ms[ i ] ); } );
+
+            // NOTE: Signed out meanwhile, or in again - not that session's to ask any more (found by review).
+            if( g_signing_out || ( ciyam.sessid !== session ) )
+               break;
 
             var refusal = answer;
 

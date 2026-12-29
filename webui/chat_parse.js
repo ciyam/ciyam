@@ -2258,7 +2258,7 @@ function poll_outcome( results )
 }
 
 // NOTE: The node refusing a message while it handles another (the server's "@irc_lock", "a658ef5b", 2026-10-30) - one at a time, the next
-// refused rather than kept waiting; the chat tries it once more ("watch_timeouts( )").
+// refused rather than kept waiting; the chat tries it twice more ("watch_timeouts( )").
 // The node's own error only - a message's answer brings the room's new messages, and one may say the same words (found by review).
 function is_irc_lock_refusal( response )
 {
@@ -2279,16 +2279,21 @@ function is_room_refused_busy( response )
    return is_error_response( response ) && /^Error:\s*Script 'irc_add_room' is busy/.test( response );
 }
 
-// NOTE: Someone invited to a new room again - the node's own words, for one it has invited already.
+// NOTE: Someone invited to a room again - the node's own words, for one it takes as invited already, though it may have been too busy to
+// tell them.
 function is_already_invited( response )
 {
    return is_error_response( response ) && /^Error:\s*Invalid attempt to invite /.test( response );
 }
 
 // NOTE: What a request refused as the node was busy leaves to do (2026-12-29) - "again" where nothing was done, so asking once more is safe,
-// "sent" where a message had gone in, or a room been changed, and only what follows it was refused (said as not sent, it was sent twice),
-// or "". By the script the node runs first for each - "irc_send_message" for a message, "irc_add_room" for a change, "irc_join" to leave.
-// What is only new since the last read is not asked for again - the next poll does.
+// "sent" where a message had gone in, or a room been changed or left, and only what follows it was refused (said as not sent, it was sent
+// twice), or "". By the script the node runs first for each - "irc_send_message" for a message, "irc_add_room" for a change, "irc_join" to
+// leave - as a change, once made, is told to the room by "irc_send_message". What is only new since the last read is not asked for again -
+// the next poll does.
+// The lock can refuse either the change or the telling, so a room is not changed or left again for that (found by review, 2026-12-30: left
+// twice, someone could not be invited back; its close time set twice, it was opened again). Nor are people invited again whose invitation
+// was not sent - the node takes them as invited.
 function busy_refusal_next( response, method, url )
 {
    var next = "";
@@ -2304,13 +2309,18 @@ function busy_refusal_next( response, method, url )
       }
       else if( method === "PATCH" )
       {
-         if( is_irc_lock_refusal( response ) || is_room_refused_busy( response ) )
+         if( is_room_refused_busy( response ) )
             next = "again";
-         else if( /^Error:\s*Script 'irc_join'/.test( response ) )
+         else if( /^Error:\s*Script 'irc_send_message'/.test( response ) && !/options=for(=|%3D)/.test( url ) )
             next = "sent";
       }
       else if( method === "DELETE" )
-         next = "again";
+      {
+         if( /^Error:\s*Script 'irc_join'/.test( response ) )
+            next = "again";
+         else if( /^Error:\s*Script 'irc_send_message'/.test( response ) )
+            next = "sent";
+      }
       else if( ( method === "GET" ) && !/from(=|%3D)(@|%40)[1-9]/.test( url ) )
          next = "again";
    }

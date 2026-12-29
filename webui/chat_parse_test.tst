@@ -1103,6 +1103,8 @@ ok   - a join and a room's first read tried again; what is only new, and the roo
 ok   - a new room refused as the node was busy
 ok   - those invited to it already told apart
 ok   - a room changed or left tried again - but not one changed already
+ok   - nor where the lock leaves it unknown
+ok   - people invited again only where none were
 ok   - nothing else
 ok   a sign in tried again as the node is busy - said
 ok   a session gone from the node told apart from any other refusal, or words in a message
