@@ -4315,44 +4315,93 @@ async function do_submit_room_dialog( )
        : ( "text=" + name );
    }
 
-   ciyam.error = "";
+   // NOTE: Only a create gets here - the other modes are sent above. Not pressed again while it is asked for.
+   var submit = document.getElementById( "room_dialog_submit" );
 
-   var created = null;
-   var answered = false;
+   submit.disabled = true;
 
-   // NOTE: Through the queue like every other request (ISS-005). Only a create gets here - the other modes are sent above.
-   await serialised( function( )
+   var made = await ask_for_room( name, options );
+
+   submit.disabled = false;
+
+   if( made.problem !== "" )
    {
-      return ciyam.create_message( c_lobby_room, options, function( response )
-      {
-         answered = true;
+      set_error( "room_dialog_error", made.problem );
 
-         if( is_error_response( response ) )
-         {
-            set_error( "room_dialog_error", error_text( response ) );
+      return;
+   }
 
-            return;
-         }
-
-         do_close_room_dialog( );
-
-         created = response;
-      } );
-   } );
-
-   if( ciyam.error !== "" )
-      set_error( "room_dialog_error", ciyam.error );
-   else if( !answered )
-      set_error( "room_dialog_error", "The node didn't answer - check whether the room was made, then try again." );
+   do_close_room_dialog( );
 
    // NOTE: Opened once the create has answered - then keyed, the key sent to those invited (2026-10-28), which queues its own.
-   if( created !== null )
-   {
-      var room = await open_new_room( created );
+   var room = await open_new_room( made.created );
 
-      if( room !== "" )
-         await chat_key_new_room( room, invitees );
+   if( made.uninvited && ( invitees.length > 0 ) )
+      show_alert( "The room was made, but the node was too busy to invite anyone - invite them from the menu by its name.", "is-error" );
+   else if( room !== "" )
+      await chat_key_new_room( room, invitees );
+}
+
+// NOTE: A room asked for - { created, uninvited, problem }, "created" as the node answers it. Refused as the node was busy (2026-12-29),
+// either nothing was done or only those invited were missed, which the rooms tell - so asked for again only if it isn't there.
+async function ask_for_room( name, options )
+{
+   var known = g_rooms.map( function( entry ) { return entry.room; } );
+   var asked = { created: "", uninvited: false, problem: "" };
+
+   for( var i = 0; i <= c_busy_retry_ms.length; i++ )
+   {
+      // NOTE: Through the queue like every other request (ISS-005).
+      var response = String( await serialised( function( )
+      {
+         return answer_of( function( take ) { return ciyam.create_message( c_lobby_room, options, take ); } );
+      } ) );
+
+      if( !is_error_response( response ) )
+      {
+         asked.created = response;
+         asked.problem = "";
+
+         break;
+      }
+
+      asked.problem = ( response === c_no_answer_error ) ? "The node didn't answer - check whether the room was made, then try again."
+       : error_text( response );
+
+      if( !is_room_refused_busy( response ) )
+         break;
+
+      asked.problem = "The node is busy - check whether the room was made, then try again.";
+
+      var listing = String( await serialised( function( )
+      {
+         return answer_of( function( take ) { return ciyam.fetch_messages( c_lobby_room, "", take ); } );
+      } ) );
+
+      if( is_error_response( listing ) )
+         break;
+
+      var found = parse_fetch_response( listing ).rooms.filter( function( entry )
+      {
+         return ( entry.name === name ) && ( known.indexOf( entry.room ) < 0 );
+      } );
+
+      if( found.length > 0 )
+      {
+         asked.created = found[ 0 ].room + "-";
+         asked.uninvited = true;
+         asked.problem = "";
+
+         break;
+      }
+
+      asked.problem = "The node was busy, so the room wasn't made - press Create again.";
+
+      if( i < c_busy_retry_ms.length )
+         await new Promise( function( done ) { window.setTimeout( done, c_busy_retry_ms[ i ] ); } );
    }
+
+   return asked;
 }
 
 // NOTE: Switches to the room just created, so the user ends up in it rather than having

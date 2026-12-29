@@ -2273,6 +2273,12 @@ function is_busy_refusal( response )
     && /^Error:\s*(Script '[^']*' is busy|Web session is currently busy)/.test( response ) );
 }
 
+// NOTE: A new room refused as the node was busy (2026-12-29) - by the script that makes it, which also invites people to it.
+function is_room_refused_busy( response )
+{
+   return is_error_response( response ) && /^Error:\s*Script 'irc_add_room' is busy/.test( response );
+}
+
 // NOTE: What a request refused as the node was busy leaves to do (2026-12-29) - "again" where nothing was done, so asking once more is safe,
 // "sent" where a message had gone in and only the reading after it was refused (said as not sent, it was sent twice), or "".
 // What is only new since the last read is not asked for again - the next poll does.
@@ -7140,6 +7146,7 @@ if( typeof module !== "undefined" )
       is_irc_lock_refusal: is_irc_lock_refusal,
       is_busy_refusal: is_busy_refusal,
       busy_refusal_next: busy_refusal_next,
+      is_room_refused_busy: is_room_refused_busy,
       is_session_over: is_session_over,
       reconnect_wait_ms: reconnect_wait_ms,
       node_started_at: node_started_at,

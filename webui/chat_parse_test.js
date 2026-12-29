@@ -2458,6 +2458,8 @@ check( "a message refused as the node was busy - tried again only where it had n
 check( "- a join and a room's first read tried again; what is only new, and the rooms, left to the next poll", [ busy_room + "&options=from%3Dabcdef",
  busy_room + "&options=from%3D%400%3Bextra%3DENHANCED", busy_room + "&options=from%3D%401798511012001", "http://node/ciyam/messages/0000000?format=text" ]
  .map( url => cp.busy_refusal_next( busy_of( "irc_join" ), "GET", url ) ), [ "again", "again", "", "" ] );
+check( "- a new room refused as the node was busy", [ busy_of( "irc_add_room" ), busy_of( "irc_join" ), "0000123-abc", null ]
+ .map( cp.is_room_refused_busy ), [ true, false, false, false ] );
 check( "- nothing else, nor for a room changed", [ cp.busy_refusal_next( "admin+1", "GET", busy_room ), cp.busy_refusal_next( null, "POST", busy_room ),
  cp.busy_refusal_next( busy_of( "irc_send_message" ), "PUT", busy_room ) ], [ "", "", "" ] );
 

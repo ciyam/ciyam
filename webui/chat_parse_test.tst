@@ -1100,6 +1100,7 @@ ok   - not a room's messages that only say the same words
 ok   the node too busy to answer - its lock, a script or the session's last request; not a session it doesn't know, nor a message
 ok   a message refused as the node was busy - tried again only where it had not gone in
 ok   - a join and a room's first read tried again; what is only new, and the rooms, left to the next poll
+ok   - a new room refused as the node was busy
 ok   - nothing else, nor for a room changed
 ok   a sign in tried again as the node is busy - said
 ok   a session gone from the node told apart from any other refusal, or words in a message
