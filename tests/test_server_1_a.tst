@@ -36,9 +36,11 @@ current_height_prefix Currently at height
 currently_locked Currently locked (please try again later).
 db_identity_mismatch DB identity mismatch with transaction log.
 decrypting Decrypting
+depth_must_not_be_zero Depth must not be equal to zero.
 encrypting Encrypting
 error @error.
 exceeded_maximum has exceeded the maximum size limit of @limit characters.
+exceeded_time_limit_for_list Exceeded time limit for processing list items
 external_service_unavailable External service @symbol does not appear to be currently available.
 failed_connect_to_peer Failed trying to connect to '@host' using port number @port.
 false False
@@ -72,6 +74,8 @@ field_must_not_be_empty @field must not be empty.
 field_must_not_be_zero @field must not be zero.
 field_not_comaptible This @field1 cannot be used with this @field2.
 field_types_must_match @field1 and @field2 types must match.
+file_is_in_archive File '@file' is in archive '@archive'.
+file_not_found File '@file' was not found.
 files_area_item_size_mismatch Unexpected files area item size mismatch.
 footer Copyright (c) 2012-2026 CIYAM Developers
 found_another_record_1 Another @tfield @class already exists.
@@ -97,6 +101,7 @@ invalid_day_type @field1 is not valid for this @field2.
 invalid_dom_for_yearly @field is not valid for this month.
 invalid_duplicate_field_value @field must not contain duplicates.
 invalid_dynamic_var_store Invalid attempt to store dynamic system variable '@name'.
+invalid_file_tag Invalid file tag name '@name'.
 invalid_filename is not a valid filename (cannot use '"', ':', '?', '*', '<', '>', '|', '/', '\' or extended ASCII characters).
 invalid_identifier is not a valid identifier ([a-zA-Z][_0-9a-zA-Z]*).
 invalid_label is not a valid label ([_0-9a-zA-Z]+).
@@ -131,8 +136,10 @@ permission_denied Permission denied.
 polling_at_height_prefix Polling at height 
 preparing Preparing
 preparing_at_height_prefix Preparing at height 
+processed_files Processed @num files
 processed_items Processed @num items
 processed_records Processed @num records...
+processed_tags Processed @num tags...
 processing_prefix Processing: 
 record_constrained This record cannot be deleted as it is being used by one or more @class records.
 record_exists This @class already exists or is not able to be created.
@@ -144,6 +151,7 @@ restoring_extra_meta_records Restoring additional Meta records...
 restoring_std_meta_records Restoring standard Meta records...
 session_rpc_access_denied Session RPC access denied.
 session_terminated Session was terminated by server.
+skipping_unexpected_file_tag Skipping unexpected invalid tag file '@file'.
 storage_backup_underway Application is being prepared for backup.
 storage_restore_underway Application is being prepared for restore.
 subtotal Subtotal
@@ -152,6 +160,7 @@ syncing_at_height_prefix Syncing at height
 syncing_for_height_prefix Syncing for height 
 system_identity_is_locked System identity needs to be unlocked.
 sytem_variable_is_in_use System variable '@name' is already in use.
+tag_not_found Tag '@name' was not found.
 timed_out_connecting_to_peer Timed out trying to connect to '@host' using port number @port.
 timed_out_waiting_for_verification Timed out waiting for peer verification.
 timeout_connecting_to_peer Timeout occurred trying to connect to peer.
