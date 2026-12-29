@@ -6671,6 +6671,34 @@ button.chat-reaction:hover
    background: var(--color-chat-text-secondary);
 }
 
+/* NOTE: To be seen where the beep isn't heard (2026-12-29) - the dot amber as it gets ready, then the bar filled as it begins. */
+.chat-composer-voice[ data-state="ready" ] .chat-composer-voice-dot
+{
+   width: 14px;
+   height: 14px;
+   background: var(--color-chat-warning);
+}
+
+.chat-composer-voice.is-speak
+{
+   margin: 0 -8px;
+   padding: 0 8px;
+   border-radius: var(--radius-sm);
+   background: var(--color-chat-critical);
+   color: #ffffff;
+   font-weight: 600;
+}
+
+.chat-composer-voice.is-speak .chat-composer-voice-time
+{
+   color: inherit;
+}
+
+.chat-composer-voice.is-speak[ data-state="recording" ] .chat-composer-voice-dot
+{
+   background: #ffffff;
+}
+
 .chat-composer-voice[ data-state="recording" ] .chat-composer-voice-dot
 {
    background: var(--color-chat-critical);
@@ -6703,7 +6731,7 @@ button.chat-reaction:hover
 /* NOTE: On a phone the dot says it is recording, and the time alone how long - the words still there for a screen reader. */
 @media ( max-width: 480px )
 {
-   .chat-composer-voice[ data-state="recording" ] #voice_state
+   .chat-composer-voice[ data-state="recording" ]:not( .is-speak ) #voice_state
    {
       position: absolute;
       width: 1px;
@@ -6715,6 +6743,17 @@ button.chat-reaction:hover
    .chat-composer-voice-most
    {
       display: none;
+   }
+
+   /* NOTE: No room for both - it has only just begun. */
+   .chat-composer-voice.is-speak .chat-composer-voice-time
+   {
+      display: none;
+   }
+
+   .chat-composer-voice.is-speak #voice_state
+   {
+      margin-right: auto;
    }
 }
 

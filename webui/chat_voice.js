@@ -10,6 +10,13 @@
 // NOTE: How often the time recorded is drawn, and what else would end a recording looked at (a call).
 const c_voice_draw_ms = 200;
 
+// NOTE: Before it records (2026-12-29) - a moment to get ready, then a beep, over before the recording begins so as not to be in it. Then said to
+// see as well, for this long, for where a beep can't be heard.
+const c_voice_ready_ms = 500;
+const c_voice_beep_ms = 160;
+const c_voice_beep_gap_ms = 120;
+const c_voice_speak_ms = 1500;
+
 // NOTE: Shorter than this is a slip - not kept.
 const c_voice_least_seconds = 1;
 
@@ -17,8 +24,9 @@ const c_audio_icons = { play: "M4.5 2.8v10.4l8.6-5.2z", pause: "M4.5 3h2.6v10H4.
  speaker: "M2.2 6v4h2.6l3.4 2.9V3.1L4.8 6zM10.2 5.1v1.4a1.8 1.8 0 0 1 0 3v1.4a3.1 3.1 0 0 0 0-5.8z"
  + "M10.2 2.6v1.3a4.3 4.3 0 0 1 0 8.2v1.3a5.6 5.6 0 0 0 0-10.8z" };
 
-// NOTE: The recording being made - { room, state, stream, recorder, pieces, began, before, timer, seconds, said } - or null. "state" is "asking" (for
-// the microphone), "recording", "paused" or "ending"; "before" the milliseconds recorded up to the last pause, "began" when it last went on;
+// NOTE: The recording being made - { room, state, stream, recorder, pieces, first, began, before, timer, seconds, said } - or null. "state" is "asking" (for
+// the microphone), "ready" (about to beep), "recording", "paused" or "ending"; "first" when it began,
+// "before" the milliseconds recorded up to the last pause, "began" when it last went on;
 // "seconds" and "said", once ending, its length and why it ended.
 var g_voice = null;
 
@@ -60,6 +68,36 @@ function voice_elapsed_ms( )
    return g_voice.before + ( ( g_voice.state === "recording" ) ? Date.now( ) - g_voice.began : 0 );
 }
 
+// NOTE: One short beep, as loud as a ring - none where the page can't make sound, which is what "Speak now" is for.
+function voice_beep( )
+{
+   var context = call_audio( );
+
+   if( ( context === null ) || ( context.state !== "running" ) )
+      return;
+
+   call_tone( context, context.destination, [ 880 ], context.currentTime, c_voice_beep_ms / 1000, 0.5, false );
+}
+
+// NOTE: Ready, then the beep - true if it is still wanted once that is over.
+async function voice_get_ready( voice )
+{
+   voice.state = "ready";
+
+   render_voice( );
+
+   await new Promise( function( resolve ) { window.setTimeout( resolve, c_voice_ready_ms ); } );
+
+   if( g_voice === voice )
+   {
+      voice_beep( );
+
+      await new Promise( function( resolve ) { window.setTimeout( resolve, c_voice_beep_ms + c_voice_beep_gap_ms ); } );
+   }
+
+   return ( g_voice === voice );
+}
+
 async function do_voice_start( )
 {
    if( g_voice !== null )
@@ -86,7 +124,7 @@ async function do_voice_start( )
 
    audio_pause( );
 
-   var voice = { room: g_room, state: "asking", stream: null, recorder: null, pieces: [ ], began: 0, before: 0, timer: null,
+   var voice = { room: g_room, state: "asking", stream: null, recorder: null, pieces: [ ], first: 0, began: 0, before: 0, timer: null,
     seconds: 0, said: "" };
 
    g_voice = voice;
@@ -145,6 +183,10 @@ async function do_voice_start( )
          } );
       } );
 
+      // NOTE: Cancelled, or anything else that ends one, while it was about to begin - the microphone is let go of by that.
+      if( !await voice_get_ready( voice ) )
+         return;
+
       voice.recorder.start( );
    }
    catch( e )
@@ -172,6 +214,7 @@ async function do_voice_start( )
 
    voice.state = "recording";
    voice.began = Date.now( );
+   voice.first = voice.began;
    voice.timer = window.setInterval( voice_tick, c_voice_draw_ms );
 
    voice_wake( true );
@@ -236,11 +279,13 @@ function voice_end( keep, said )
    if( ( voice === null ) || ( keep && ( voice.state === "ending" ) ) )
       return;
 
+   // NOTE: Nothing to keep before it has begun.
+   var begun = ( voice.recorder !== null ) && ( voice.state !== "ready" );
    var going = ( voice.recorder !== null ) && ( voice.recorder.state !== "inactive" );
 
    voice_note_end( voice, said );
 
-   if( !keep || ( voice.recorder === null ) )
+   if( !keep || !begun )
    {
       g_voice = null;
 
@@ -248,6 +293,9 @@ function voice_end( keep, said )
    }
 
    render_voice( );
+
+   if( keep && !begun && ( said !== "" ) )
+      show_alert( said, "is-error" );
 
    if( going )
       voice.recorder.stop( );
@@ -282,7 +330,7 @@ function voice_finished( voice )
    var type = voice.recorder.mimeType || ( ( voice.pieces.length > 0 ) ? voice.pieces[ 0 ].type : "" );
 
    if( ( voice.seconds >= c_voice_least_seconds ) && ( voice.pieces.length > 0 ) )
-      voice_keep( voice.room, new File( voice.pieces, voice_file_name( voice.seconds, type ), { type: type } ), voice.said );
+      voice_keep( voice.room, new File( voice.pieces, voice_file_name( voice.seconds, type, new Date( voice.first ) ), { type: type } ), voice.said );
    else if( voice.room === g_room )
    {
       if( voice.seconds < c_voice_least_seconds )
@@ -408,23 +456,27 @@ function render_voice( )
       return;
 
    var asking = ( g_voice.state === "asking" );
+   var ready = ( g_voice.state === "ready" );
+   var speak = ( g_voice.state === "recording" ) && ( ( Date.now( ) - g_voice.first ) < c_voice_speak_ms );
    var paused = ( g_voice.state === "paused" );
    var ending = ( g_voice.state === "ending" );
    var pause = document.getElementById( "voice_pause" );
    var seconds = ending ? g_voice.seconds : ( voice_elapsed_ms( ) / 1000 );
 
    document.getElementById( "composer_voice" ).dataset.state = g_voice.state;
+   document.getElementById( "composer_voice" ).classList.toggle( "is-speak", speak );
 
    // NOTE: Written only as each changes - drawn several times a second, a screen reader would say it each time.
-   set_text( document.getElementById( "voice_state" ), asking ? "Allow the microphone…" : ( paused ? "Paused" : ( ending ? "Finishing…" : "Recording" ) ) );
-   set_text( document.getElementById( "voice_time" ), asking ? "" : clock_text( seconds ) );
-   set_text( document.getElementById( "voice_most" ), asking ? "" : " / " + clock_text( c_voice_most_seconds ) );
-   set_text( document.getElementById( "voice_cancel" ), asking ? "Cancel" : "Delete" );
+   set_text( document.getElementById( "voice_state" ), asking ? "Allow the microphone…" : ( ready ? "Get ready…"
+    : ( paused ? "Paused" : ( ending ? "Finishing…" : ( speak ? "Speak now" : "Recording" ) ) ) ) );
+   set_text( document.getElementById( "voice_time" ), ( asking || ready ) ? "" : clock_text( seconds ) );
+   set_text( document.getElementById( "voice_most" ), ( asking || ready ) ? "" : " / " + clock_text( c_voice_most_seconds ) );
+   set_text( document.getElementById( "voice_cancel" ), ( asking || ready ) ? "Cancel" : "Delete" );
    set_text( pause, paused ? "Resume" : "Pause" );
 
-   pause.disabled = asking || ending;
+   pause.disabled = asking || ready || ending;
 
-   document.getElementById( "voice_stop" ).disabled = asking || ending;
+   document.getElementById( "voice_stop" ).disabled = asking || ready || ending;
 }
 
 // NOTE: The screen kept on while recording - a phone that locks lets the microphone go. As a call's is ("call_wake( )"), and asked again as

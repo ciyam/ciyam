@@ -2005,12 +2005,16 @@ check( "- shown on one line, and not as a kind the chat can't show", [ cp.messag
  cp.message_plain_text( "F\r" + att_hash + ".pdf\r9\rplan.pdf\rthe plan" ), cp.message_unreadable_label( "F\r" + att_hash + "\r9\rplan.pdf\r" ),
  cp.message_unreadable_label( "F\rbroken" ) ],
  [ "\uD83D\uDCCE plan.pdf", "\uD83D\uDCCE plan.pdf - the plan", "", "A message of a kind this chat cannot show yet" ] );
-check( "a voice message - named by its length and kind, and its length read back", [ cp.voice_file_name( 42.4, "audio/mp4;codecs=mp4a.40.2" ),
- cp.voice_file_name( 0.2, "audio/webm;codecs=opus" ), cp.voice_file_name( 300, "audio/ogg" ), cp.voice_file_name( 65, "" ),
- cp.voice_seconds( "Voice message 0m42s.m4a" ), cp.voice_seconds( "Voice message 5m00s.ogg" ) ],
- [ "Voice message 0m42s.m4a", "Voice message 0m01s.webm", "Voice message 5m00s.ogg", "Voice message 1m05s.m4a", 42, 300 ] );
-check( "- any other file isn't one", [ "song.mp3", "Voice message 0m42s.exe", "my Voice message 0m42s.m4a", "Voice message 0m72s.m4a", "", null ].map( cp.voice_seconds ),
- [ -1, -1, -1, -1, -1, -1 ] );
+var voice_when = new Date( 2026, 11, 9, 7, 5, 3 );
+check( "a voice message - named by when it was recorded, its length and kind", [ cp.voice_file_name( 42.4, "audio/mp4;codecs=mp4a.40.2", voice_when ),
+ cp.voice_file_name( 0.2, "audio/webm;codecs=opus", voice_when ), cp.voice_file_name( 300, "audio/ogg", voice_when ),
+ cp.voice_file_name( 65, "", new Date( 2026, 11, 29, 14, 32, 17 ) ) ],
+ [ "Voice message 2026-12-09 07-05-03 0m42s.m4a", "Voice message 2026-12-09 07-05-03 0m01s.webm", "Voice message 2026-12-09 07-05-03 5m00s.ogg",
+ "Voice message 2026-12-29 14-32-17 1m05s.m4a" ] );
+check( "- its length read back, from the first ones' names too", [ "Voice message 2026-12-09 07-05-03 0m42s.m4a", "Voice message 0m42s.m4a",
+ "Voice message 5m00s.ogg" ].map( cp.voice_seconds ), [ 42, 42, 300 ] );
+check( "- any other file isn't one", [ "song.mp3", "Voice message 0m42s.exe", "my Voice message 0m42s.m4a", "Voice message 0m72s.m4a",
+ "Voice message 2026-12-09 0m42s.m4a", "", null ].map( cp.voice_seconds ), [ -1, -1, -1, -1, -1, -1, -1 ] );
 check( "- on one line, with its length", [ cp.message_plain_text( "F\r" + att_hash + ".m4a\r9\rVoice message 1m05s.m4a\r" ),
  cp.message_plain_text( "F\r" + att_hash + ".m4a\r9\rVoice message 0m09s.m4a\rlisten" ) ],
  [ "\uD83C\uDFA4 Voice message (1:05)", "\uD83C\uDFA4 Voice message (0:09) - listen" ] );

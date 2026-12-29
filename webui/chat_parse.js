@@ -1243,19 +1243,29 @@ function voice_type( can_record )
    return ( found.length > 0 ) ? found[ 0 ] : "";
 }
 
-function voice_file_name( seconds, type )
+// NOTE: With when it was recorded ("when" a Date, 2026-12-29) - two of one length were otherwise saved under one name. No ":", which Windows
+// doesn't allow in a file's name.
+function voice_file_name( seconds, type, when )
 {
+   function pad( n )
+   {
+      return ( n < 10 ) ? ( "0" + n ) : String( n );
+   }
+
    var whole = Math.max( 1, Math.round( Number( seconds ) || 0 ) );
    var kind = String( type || "" ).toLowerCase( );
    var extension = ( kind.indexOf( "audio/webm" ) === 0 ) ? "webm" : ( ( kind.indexOf( "audio/ogg" ) === 0 ) ? "ogg" : "m4a" );
 
-   return "Voice message " + Math.floor( whole / 60 ) + "m" + ( ( whole % 60 < 10 ) ? "0" : "" ) + ( whole % 60 ) + "s." + extension;
+   var recorded = when.getFullYear( ) + "-" + pad( when.getMonth( ) + 1 ) + "-" + pad( when.getDate( ) ) + " " + pad( when.getHours( ) ) + "-"
+    + pad( when.getMinutes( ) ) + "-" + pad( when.getSeconds( ) );
+
+   return "Voice message " + recorded + " " + Math.floor( whole / 60 ) + "m" + pad( whole % 60 ) + "s." + extension;
 }
 
-// NOTE: How long the voice message of that name is, or -1 for any other file.
+// NOTE: How long the voice message of that name is, or -1 for any other file. The first ones sent have no date and time.
 function voice_seconds( name )
 {
-   var found = /^Voice message (\d{1,2})m([0-5]\d)s\.(m4a|webm|ogg)$/.exec( String( name || "" ) );
+   var found = /^Voice message (?:\d{4}-\d\d-\d\d \d\d-\d\d-\d\d )?(\d{1,2})m([0-5]\d)s\.(m4a|webm|ogg)$/.exec( String( name || "" ) );
 
    return found ? ( Number( found[ 1 ] ) * 60 ) + Number( found[ 2 ] ) : -1;
 }

@@ -951,7 +951,8 @@ ok   - drawn as a picture, but never an SVG
 ok   a message's attachment - plain, sealed, or none
 ok   - its own kind of message (2026-12-16) read back as before, plain or sealed; the old form as it was
 ok   - shown on one line, and not as a kind the chat can't show
-ok   a voice message - named by its length and kind, and its length read back
+ok   a voice message - named by when it was recorded, its length and kind
+ok   - its length read back, from the first ones' names too
 ok   - any other file isn't one
 ok   - on one line, with its length
 ok   - recorded as AAC where the browser can, else what it can
