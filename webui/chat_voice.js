@@ -17,6 +17,10 @@ const c_voice_beep_ms = 160;
 const c_voice_beep_gap_ms = 120;
 const c_voice_speak_ms = 1500;
 
+// NOTE: Recorded for this much longer once stopped (2026-12-30) - the sound reaches the page late, by a second on a slow machine, so the last
+// words said were lost.
+const c_voice_tail_ms = 1000;
+
 // NOTE: Shorter than this is a slip - not kept.
 const c_voice_least_seconds = 1;
 
@@ -24,9 +28,9 @@ const c_audio_icons = { play: "M4.5 2.8v10.4l8.6-5.2z", pause: "M4.5 3h2.6v10H4.
  speaker: "M2.2 6v4h2.6l3.4 2.9V3.1L4.8 6zM10.2 5.1v1.4a1.8 1.8 0 0 1 0 3v1.4a3.1 3.1 0 0 0 0-5.8z"
  + "M10.2 2.6v1.3a4.3 4.3 0 0 1 0 8.2v1.3a5.6 5.6 0 0 0 0-10.8z" };
 
-// NOTE: The recording being made - { room, state, stream, recorder, pieces, first, began, before, timer, seconds, said } - or null. "state" is "asking" (for
-// the microphone), "ready" (about to beep), "recording", "paused" or "ending"; "first" when it began,
-// "before" the milliseconds recorded up to the last pause, "began" when it last went on;
+// NOTE: The recording being made - { room, state, stream, recorder, pieces, first, began, before, timer, stopping, seconds, said } - or null.
+// "state" is "asking" (for the microphone), "ready" (about to beep), "recording", "paused" or "ending"; "first" when it began, "before" the
+// milliseconds recorded up to the last pause, "began" when it last went on; "stopping" once Stop is pressed, for what is still to come;
 // "seconds" and "said", once ending, its length and why it ended.
 var g_voice = null;
 
@@ -125,7 +129,7 @@ async function do_voice_start( )
    audio_pause( );
 
    var voice = { room: g_room, state: "asking", stream: null, recorder: null, pieces: [ ], first: 0, began: 0, before: 0, timer: null,
-    seconds: 0, said: "" };
+    stopping: false, seconds: 0, said: "" };
 
    g_voice = voice;
 
@@ -260,7 +264,28 @@ function do_voice_pause( )
 
 function do_voice_stop( )
 {
-   voice_end( true, "" );
+   var voice = g_voice;
+
+   if( ( voice === null ) || voice.stopping )
+      return;
+
+   // NOTE: Paused, there is no more to come - nor from a slip, which is not to be made long enough to keep.
+   if( ( voice.state !== "recording" ) || ( voice_elapsed_ms( ) < c_voice_least_seconds * 1000 ) )
+   {
+      voice_end( true, "" );
+
+      return;
+   }
+
+   voice.stopping = true;
+
+   render_voice( );
+
+   window.setTimeout( function( )
+   {
+      if( g_voice === voice )
+         voice_end( true, "" );
+   }, c_voice_tail_ms );
 }
 
 function do_voice_cancel( )
@@ -457,11 +482,12 @@ function render_voice( )
 
    var asking = ( g_voice.state === "asking" );
    var ready = ( g_voice.state === "ready" );
-   var speak = ( g_voice.state === "recording" ) && ( ( Date.now( ) - g_voice.first ) < c_voice_speak_ms );
+   var speak = ( g_voice.state === "recording" ) && !g_voice.stopping && ( ( Date.now( ) - g_voice.first ) < c_voice_speak_ms );
    var paused = ( g_voice.state === "paused" );
-   var ending = ( g_voice.state === "ending" );
+   var ended = ( g_voice.state === "ending" );
+   var ending = ended || g_voice.stopping;
    var pause = document.getElementById( "voice_pause" );
-   var seconds = ending ? g_voice.seconds : ( voice_elapsed_ms( ) / 1000 );
+   var seconds = ended ? g_voice.seconds : ( voice_elapsed_ms( ) / 1000 );
 
    document.getElementById( "composer_voice" ).dataset.state = g_voice.state;
    document.getElementById( "composer_voice" ).classList.toggle( "is-speak", speak );
