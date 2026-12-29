@@ -4815,8 +4815,9 @@ function render_seen_markers( )
 
       var target = row;
 
-      // NOTE: Read up to a deleted message, which isn't shown - marked on the last row shown before it (2026-12-01).
-      while( ( target.classList.contains( "is-deleted" ) || target.classList.contains( "chat-day" ) ) && target.previousElementSibling )
+      // NOTE: Read up to a deleted message, which isn't shown - marked on the last row shown before it (2026-12-01). Or up to one of a call's
+      // own, hidden as it is drawn (2026-12-30: whoever had read up to the end of a call had no mark at all).
+      while( ( target.hidden || target.classList.contains( "is-deleted" ) || target.classList.contains( "chat-day" ) ) && target.previousElementSibling )
          target = target.previousElementSibling;
 
       while( target.classList.contains( "is-folded" ) && target.previousElementSibling )
