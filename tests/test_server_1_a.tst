@@ -78,6 +78,7 @@ found_another_record_1 Another @tfield @class already exists.
 found_another_record_2 Another @tfield @class with the same @ofield already exists.
 found_child_record Found @class for @field.
 found_incorrect_hub_identity Found incorrect hub identity.
+found_invalid_mnemonic Found invalid mnemonic word '@word'.
 has_one_or_more_active_children This @class has one or more @cfield child @children.
 home_group_stats Your @group currently has @num @type
 home_stats You currently have @num @type
@@ -103,6 +104,7 @@ invalid_own_identity @field must not be your own.
 invalid_peer_handshake Invalid peer handshake.
 invalid_read_only_var_store Invalid attempt to store read-only system variable '@variable'.
 invalid_read_only_var_write Invalid attempt to change read-only system variable '@variable'.
+invalid_seed_mnemonics Invalid seed mnemonics (incorrect words or word order?).
 invalid_time_difference Invalid time difference (check system clocks).
 invalid_type @field is not a valid @label.
 key_invalid Key '@key' contains invalid characters.
@@ -130,6 +132,7 @@ polling_at_height_prefix Polling at height
 preparing Preparing
 preparing_at_height_prefix Preparing at height 
 processed_items Processed @num items
+processed_records Processed @num records...
 processing_prefix Processing: 
 record_constrained This record cannot be deleted as it is being used by one or more @class records.
 record_exists This @class already exists or is not able to be created.
@@ -158,6 +161,7 @@ unable_to_create_using_external Unable to create @class for @symbol (external se
 unable_to_determine_address Unable to determine address for domain name '@domain'.
 unable_to_start_peerchain Unable to start peerchain using port number @port.
 unexpected_blockchain_fork Unexpected blockchain fork detected.
+unexpected_seed_mnemonics_num Unexpected number of seed mnemonics is not twelve.
 unknown (unknown)
 value_must_be_in_range must contain a value in the range @from to @to.
 version_mismatch Version mismatch (found @found but expected @expected).
