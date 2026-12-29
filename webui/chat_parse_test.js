@@ -2449,6 +2449,18 @@ check( "the node too busy to answer - its lock, a script or the session's last r
  cp.is_busy_refusal( "Error: This web session is not valid (or has expired)." ), cp.is_busy_refusal( "" ),
  cp.is_busy_refusal( "admin+1\n1793192805000 admin  Script 'irc_join' is busy" ) ], [ true, true, true, false, false, false ] );
 
+const busy_of = ( script ) => "Error: Script '" + script + "' is busy or currently unavailable.";
+const busy_room = "http://node/ciyam/messages/0000123?format=text";
+check( "a message refused as the node was busy - tried again only where it had not gone in", [ "irc_send_message", "irc_join", "irc_fetch_messages",
+ "irc_add_room" ].map( script => cp.busy_refusal_next( busy_of( script ), "POST", busy_room ) )
+ .concat( cp.busy_refusal_next( "Error: Unable to obtain the system IRC lock (try again later).", "POST", busy_room ) ),
+ [ "again", "sent", "sent", "", "again" ] );
+check( "- a join and a room's first read tried again; what is only new, and the rooms, left to the next poll", [ busy_room + "&options=from%3Dabcdef",
+ busy_room + "&options=from%3D%400%3Bextra%3DENHANCED", busy_room + "&options=from%3D%401798511012001", "http://node/ciyam/messages/0000000?format=text" ]
+ .map( url => cp.busy_refusal_next( busy_of( "irc_join" ), "GET", url ) ), [ "again", "again", "", "" ] );
+check( "- nothing else, nor for a room changed", [ cp.busy_refusal_next( "admin+1", "GET", busy_room ), cp.busy_refusal_next( null, "POST", busy_room ),
+ cp.busy_refusal_next( busy_of( "irc_send_message" ), "PUT", busy_room ) ], [ "", "", "" ] );
+
 // NOTE: (2026-12-25) - the connection lost and found again.
 check( "a sign in tried again as the node is busy - said", cp.sign_in_progress( "busy", null, "" ), { text: "The node is busy - trying again…", fraction: null } );
 check( "a session gone from the node told apart from any other refusal, or words in a message", [ cp.is_session_over(

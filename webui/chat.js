@@ -2048,7 +2048,7 @@ function on_rooms_response( response )
          return;
       }
 
-      if( !is_timeout_response( response ) )
+      if( !is_timeout_response( response ) && !busy_passed_over( response, false ) )
          show_alert( result.error, "is-error", true );
 
       return;
@@ -2982,13 +2982,21 @@ function do_join_invitation( )
 var g_joining = "";
 
 // NOTE: A join the node refused (2026-12-06: an invitation to a room since closed, or no longer taking its people, opened as an empty
-// room with the node's own error over it) - back to the invitation, saying it can't be used, Decline left to take it away.
-function join_refused( room )
+// room with the node's own error over it) - back to the invitation, saying it can't be used, Decline left to take it away. Only busy
+// (2026-12-29), the invitation is still good.
+function join_refused( room, busy )
 {
    if( find_invitation( room ) === null )
       return;
 
    select_invitation( room );
+
+   if( busy )
+   {
+      show_alert( "The node was busy - press Join again.", "is-info" );
+
+      return;
+   }
 
    document.getElementById( "invite_text" ).textContent = "This invitation can't be used any more - the room may have been closed. "
     + "Decline it to take it away.";
@@ -4522,8 +4530,8 @@ function on_messages_response( response, asked_for, replace, again, posted )
       if( result.error !== "" )
       {
          if( joining && !is_timeout_response( response ) && ( asked_for === g_room ) )
-            join_refused( asked_for );
-         else if( !is_timeout_response( response ) && ( asked_for === g_room ) )
+            join_refused( asked_for, is_busy_refusal( response ) );
+         else if( !is_timeout_response( response ) && ( asked_for === g_room ) && !busy_passed_over( response, replace ) )
             show_alert( result.error, "is-error", true );
 
          return;
@@ -10533,8 +10541,12 @@ var g_resyncing = false;
 var g_uncertain_send = null;
 var g_losing_contact = false;
 
-// NOTE: How long before a message the node refused while handling another is tried again ("is_irc_lock_refusal( )").
-const c_irc_lock_retry_ms = 400;
+// NOTE: How long before a request the node was too busy for is tried again ("busy_refusal_next( )"), each time it is - and how many polls
+// refused in a row are not said. Storing its rooms can take a large node four seconds, and it waits over two before it refuses.
+const c_busy_retry_ms = [ 400, 800 ];
+const c_busy_unsaid = 2;
+
+var g_busy_in_row = 0;
 
 // NOTE: Every response passes here first, whatever asked for it - polls, sends, the linked
 // console's requests. The callbacks are otherwise untouched.
@@ -10552,11 +10564,14 @@ function watch_timeouts( )
 
          await original( url, arg, take );
 
-         // NOTE: A message, edit or reaction refused as the node handled another (the server's "@irc_lock", 2026-10-30) is tried once more
-         // after a moment - awaited here, so the queue sends nothing else meanwhile (ISS-005); refused again, it is said as before.
-         if( ( name === "fetch" ) && ( arg === "POST" ) && ( String( url ).indexOf( "/messages/" ) >= 0 ) && is_irc_lock_refusal( answer ) )
+         var next = ( name === "fetch" ) ? busy_refusal_next( answer, arg, String( url ) ) : "";
+
+         // NOTE: A message, edit or reaction refused as the node handled another (the server's "@irc_lock", 2026-10-30), and anything
+         // refused as it stored its rooms (2026-12-29), is tried twice more after a moment - awaited here, so the queue sends nothing
+         // else meanwhile (ISS-005); refused again, it is said as before.
+         for( var i = 0; ( next === "again" ) && ( i < c_busy_retry_ms.length ); i++ )
          {
-            await new Promise( function( done ) { window.setTimeout( done, c_irc_lock_retry_ms ); } );
+            await new Promise( function( done ) { window.setTimeout( done, c_busy_retry_ms[ i ] ); } );
 
             var refusal = answer;
 
@@ -10564,10 +10579,17 @@ function watch_timeouts( )
 
             await original( url, arg, take );
 
-            // NOTE: The second try lost on the way - the refusal is said, so the words are not lost with it (found by review).
+            next = busy_refusal_next( answer, arg, String( url ) );
+
+            // NOTE: A later try lost on the way - the refusal is said, so the words are not lost with it (found by review). Not tried
+            // again, as it may have gone in.
             if( answer === null )
                answer = refusal;
          }
+
+         // NOTE: The message is in the room - the next poll draws it.
+         if( next === "sent" )
+            answer = "";
 
          // NOTE: No answer - the request failed - is passed on as before: not at all.
          if( answer === null )
@@ -10592,10 +10614,24 @@ function watch_timeouts( )
 
 function note_response( response )
 {
+   g_busy_in_row = is_busy_refusal( response ) ? ( g_busy_in_row + 1 ) : 0;
+
    if( is_timeout_response( response ) )
       note_timeout( );
    else if( typeof response === "string" )
       g_timeouts_in_row = 0;
+}
+
+// NOTE: A read the node was too busy for (2026-12-29) - the next poll asks again, so it is said only where the person waits for it, or
+// once it goes on. False for any other answer.
+function busy_passed_over( response, waited_for )
+{
+   var busy = is_busy_refusal( response );
+
+   if( busy && ( waited_for || ( g_busy_in_row > c_busy_unsaid ) ) )
+      show_alert( "The node is busy - trying again…", "is-info", true );
+
+   return busy;
 }
 
 function note_timeout( )

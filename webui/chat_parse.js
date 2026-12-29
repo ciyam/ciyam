@@ -2273,6 +2273,29 @@ function is_busy_refusal( response )
     && /^Error:\s*(Script '[^']*' is busy|Web session is currently busy)/.test( response ) );
 }
 
+// NOTE: What a request refused as the node was busy leaves to do (2026-12-29) - "again" where nothing was done, so asking once more is safe,
+// "sent" where a message had gone in and only the reading after it was refused (said as not sent, it was sent twice), or "".
+// What is only new since the last read is not asked for again - the next poll does.
+function busy_refusal_next( response, method, url )
+{
+   var next = "";
+
+   if( is_busy_refusal( response ) && /\/messages\/\d{7}/.test( url ) && !/\/messages\/0000000/.test( url ) )
+   {
+      if( method === "POST" )
+      {
+         if( is_irc_lock_refusal( response ) || /^Error:\s*Script 'irc_send_message'/.test( response ) )
+            next = "again";
+         else if( /^Error:\s*Script 'irc_(join|fetch_messages)'/.test( response ) )
+            next = "sent";
+      }
+      else if( ( method === "GET" ) && !/from(=|%3D)(@|%40)[1-9]/.test( url ) )
+         next = "again";
+   }
+
+   return next;
+}
+
 // NOTE: The session gone from the node - it restarted, or this device was signed out from another (2026-12-25). A wrong password's refusal
 // says the same, so only for an answer to a session's own request.
 function is_session_over( response )
@@ -7116,6 +7139,7 @@ if( typeof module !== "undefined" )
       parse_reactions: parse_reactions,
       is_irc_lock_refusal: is_irc_lock_refusal,
       is_busy_refusal: is_busy_refusal,
+      busy_refusal_next: busy_refusal_next,
       is_session_over: is_session_over,
       reconnect_wait_ms: reconnect_wait_ms,
       node_started_at: node_started_at,
