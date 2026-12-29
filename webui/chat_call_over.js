@@ -20,7 +20,7 @@ const c_call_over_follow_ms = 500;
 const c_call_box_margin = 8;
 const c_call_box_pull = 4;
 
-// NOTE: The app open over the chat - { frame, address, count, timer }, "address" the chat's own and "count" what it was last told waits - or null.
+// NOTE: The app open over the chat - { frame, address, told, timer }, "address" the chat's own and "told" what it last knew to wait - or null.
 var g_call_over = null;
 
 // NOTE: Where the box was last put, { left, top } - null for its usual corner.
@@ -61,7 +61,7 @@ function call_over_open( app, hash )
          frame.contentWindow.focus( );
    } );
 
-   g_call_over = { frame: frame, address: window.location.pathname + window.location.search + window.location.hash, count: call_over_waiting( ),
+   g_call_over = { frame: frame, address: window.location.pathname + window.location.search + window.location.hash, told: "",
     timer: window.setInterval( call_over_follow, c_call_over_follow_ms ) };
 
    // NOTE: So that Back comes back to the chat.
@@ -73,26 +73,32 @@ function call_over_open( app, hash )
    call_box_show( );
 }
 
-// NOTE: What waits in the chat with another app over it - the open room's too, as it is out of sight.
+// NOTE: What waits in the chat - by each room's total too, as one read just as another comes leaves the number as it was.
 function call_over_waiting( )
 {
-   return unread_elsewhere( g_rooms, g_invitations, "", ciyam.is_admin );
+   return JSON.stringify( [ ( g_invitations || [ ] ).length, visible_rooms( g_rooms, ciyam.is_admin ).map( function( entry )
+   {
+      return [ entry.room, entry.unread, entry.total ];
+   } ) ] );
 }
 
 // NOTE: The app told once that changes (2026-12-29) - Home read it itself but once a minute, and My account not at all.
 function call_over_count( page )
 {
-   var count = call_over_waiting( );
+   var waiting = call_over_waiting( );
 
-   if( ( count === g_call_over.count ) || !page.ciyam || ( page.ciyam.sessid === "" ) )
+   if( ( waiting === g_call_over.told ) || !page.ciyam || ( page.ciyam.sessid === "" ) )
       return;
 
-   g_call_over.count = count;
+   g_call_over.told = waiting;
 
    if( typeof page.on_new_messages === "function" )
       page.on_new_messages( );
    else
    {
+      // NOTE: The open room's too, as it is out of sight.
+      var count = unread_elsewhere( g_rooms, g_invitations, "", ciyam.is_admin );
+
       page.document.querySelectorAll( "[data-badge='chat']" ).forEach( function( badge )
       {
          badge.textContent = badge_text( count );
