@@ -4893,7 +4893,7 @@ button.chat-reaction:hover
 
    NOTE: The presence panel is the first to go, then the room rail -
    each becomes a drawer over the thread, brought back by a button in
-   the thread's head ("..." and "<").
+   the thread's head (an "i" in a circle and "<").
    ==================================================================== */
 
 .chat-details-toggle
