@@ -3015,10 +3015,16 @@ struct procedure_progress::impl
    impl( )
    {
       ts = time_t( 0 );
+
+      progress_msg = GS( c_str_processed_records );
+      progress_num = GS( c_str_processed_records_num );
    }
 
    time_t ts;
    size_t seconds;
+
+   string progress_msg;
+   string progress_num;
 };
 
 procedure_progress::procedure_progress( size_t seconds )
@@ -3036,12 +3042,17 @@ procedure_progress::~procedure_progress( )
 
 void procedure_progress::check_progress( size_t amount )
 {
-   if( ( time( 0 ) - p_impl->ts ) >= p_impl->seconds )
-   {
-      p_impl->ts = time( 0 );
+   time_t now = time( 0 );
 
-      // FUTURE: This message should be handled as a server string message.
-      output_progress_message( "Processed " + to_string( amount ) + " records..." );
+   if( ( now - p_impl->ts ) >= p_impl->seconds )
+   {
+      p_impl->ts = now;
+
+      string next_progress( p_impl->progress_msg );
+
+      replace( next_progress, p_impl->progress_num, to_string( amount ) );
+
+      output_progress_message( next_progress );
    }
 }
 
@@ -4070,7 +4081,7 @@ void install_gpg_key( const string& key_file,
          {
             result = first_line.substr( pos + len + 1 );
 
-            if( result == "imported" || result == "not changed" )
+            if( ( result == "imported" ) || ( result == "not changed" ) )
             {
                pos = first_line.find( " key " );
 
@@ -4683,6 +4694,7 @@ string shared_secret( const string& identity_for_peer,
    }
 
    sha256 hash( secret );
+
    string digest( hash.get_digest_as_string( ) );
 
    // NOTE: It is not expected that enough entropy
@@ -4868,7 +4880,6 @@ string seconds_from_now( const string& unix_time_str, bool append_secs_char )
          secs = ( then - now );
    }
 
-   // FUTURE: A module string should be used for the 'append_secs_char'.
    return to_string( secs ) + ( !append_secs_char ? "" : "s" );
 }
 
@@ -6285,6 +6296,7 @@ void save_attachment( const string& encoding, const string& data, const string& 
          throw runtime_error( "unable to open file '" + output_file + "' for output" );
 
       vector< string > lines;
+
       raw_split( data, lines, '\n' );
 
       outf << base64::decode( raw_join( lines ) );
@@ -6325,6 +6337,7 @@ string remove_html_scripts( const string& html )
    while( true )
    {
       string::size_type len;
+
       vector< string > refs;
 
       string::size_type pos = html_tag_pair.search( old_html, &len, &refs );
@@ -6339,6 +6352,7 @@ string remove_html_scripts( const string& html )
          throw runtime_error( "unexpected missing refs for html_tag_pair" );
 
       string tag( lower( refs[ 0 ] ) );
+
       string::size_type skip_len = refs[ 0 ].size( ) + 2;
 
       bool extend_len = false;
@@ -6348,6 +6362,7 @@ string remove_html_scripts( const string& html )
       else
       {
          string data;
+
          if( refs.size( ) > 1 )
             data += refs[ 1 ];
          if( refs.size( ) > 2 )
@@ -6387,11 +6402,13 @@ string convert_html_to_text( const string& html )
 string create_html_embedded_image( const string& source_file )
 {
    string s, file_ext;
+
    string::size_type pos = source_file.find( "." );
 
    if( pos != string::npos )
    {
       file_ext = source_file.substr( pos + 1 );
+
       string buffer( buffer_file( source_file ) );
 
       s = "data:image/" + file_ext + ";base64," + base64::encode( buffer );
@@ -6441,6 +6458,7 @@ string crypto_digest( const string& data,
    else
    {
       vector< unsigned char > buffer( data.size( ) / 2, 0 );
+
       hex_decode( data, &buffer[ 0 ], buffer.size( ) );
 
       if( !use_sha512 )
@@ -6695,6 +6713,7 @@ bool any_session_backup_blockchains( )
          if( any_session_has_blockchain( extra_identity ) )
          {
             retval = true;
+
             break;
          }
       }
@@ -7338,6 +7357,7 @@ void get_mnemonics_or_hex_seed( string& s, const string& mnemonics_or_hex_seed )
    string seed( mnemonics_or_hex_seed );
 
    bool space_separated = false;
+
    string::size_type pos = seed.find( ' ' );
 
    if( pos == string::npos )
@@ -7351,8 +7371,7 @@ void get_mnemonics_or_hex_seed( string& s, const string& mnemonics_or_hex_seed )
       split( seed, mnemonics, ( space_separated ? ' ' : ',' ) );
 
       if( mnemonics.size( ) != 12 )
-         // FUTURE: This message should be handled as a server string message.
-         throw runtime_error( "Unexpected number of seed mnemonics is not twelve." );
+         throw runtime_error( GS( c_str_unexpected_seed_mnemonics_num ) );
       else
       {
          for( size_t i = 0; i < 12; i++ )
@@ -7360,8 +7379,8 @@ void get_mnemonics_or_hex_seed( string& s, const string& mnemonics_or_hex_seed )
             string next( mnemonics[ i ] );
 
             if( !g_mnemonic_values.count( next ) )
-               // FUTURE: This message should be handled as a server string message.
-               throw runtime_error( "Found invalid mnemonic word '" + next + "'." );
+               throw runtime_error( get_string_message(
+                GS( c_str_found_invalid_mnemonic ), make_pair( c_str_found_invalid_mnemonic_word, next ) ) );
 
             int bit = 1024;
             int val = g_mnemonic_values[ next ];
@@ -7411,11 +7430,11 @@ void get_mnemonics_or_hex_seed( string& s, const string& mnemonics_or_hex_seed )
          }
 
          string digest( hash.get_digest_as_string( ) );
+
          unsigned char first_nibble = hex_nibble( digest[ 0 ] );
 
          if( byte != first_nibble )
-            // FUTURE: This message should be handled as a server string message.
-            throw runtime_error( "Invalid seed mnemonics (one or more incorrect words?)." );
+            throw runtime_error( GS( c_str_invalid_seed_mnemonics ) );
 
          s = osstr.str( );
       }
@@ -7877,10 +7896,12 @@ string send_funds_to_address( const string& ext_key, const string& address, cons
       if( !error.empty( ) )
       {
          pos = error.find_first_of( "\r\n" );
+
          throw runtime_error( error.substr( 0, pos ) );
       }
 
       pos = content.find_first_of( "\r\n" );
+
       s = content.substr( 0, pos );
    }
 
@@ -7989,6 +8010,7 @@ void load_address_information( const string& ext_key, const string& file_name )
          file_remove( file_name );
 
          pos = error.find_first_of( "\r\n" );
+
          throw runtime_error( error.substr( 0, pos ) );
       }
    }
@@ -8029,9 +8051,11 @@ void parse_address_information( const string& file_name, vector< address_info >&
       else if( had_left_bracket )
       {
          string::size_type pos = next.find( '"' );
+
          if( !had_address && pos != string::npos )
          {
             string::size_type epos = next.find( '"', pos + 1 );
+
             if( epos != string::npos )
             {
                had_address = true;
@@ -8050,6 +8074,7 @@ void parse_address_information( const string& file_name, vector< address_info >&
                if( pos != string::npos )
                {
                   string::size_type epos = next.find( '"', pos + 1 );
+
                   if( epos != string::npos )
                      label = next.substr( pos + 1, epos - pos - 1 );
                }
@@ -8076,6 +8101,7 @@ void load_utxo_information( const string& ext_key, const string& source_addresse
       string comma_sep_addresses( replaced( source_addresses, " ", ",", "|", "," ) );
 
       vector< string > addresses;
+
       split( comma_sep_addresses, addresses );
 
       if( source_addresses.empty( ) || source_addresses == "*" )
@@ -8128,6 +8154,7 @@ void load_utxo_information( const string& ext_key, const string& source_addresse
          file_remove( file_name );
 
          pos = error.find_first_of( "\r\n" );
+
          throw runtime_error( error.substr( 0, pos ) );
       }
    }
@@ -8136,6 +8163,7 @@ void load_utxo_information( const string& ext_key, const string& source_addresse
 void parse_utxo_information( const string& file_name, vector< utxo_info >& utxos )
 {
    ifstream inpf( file_name.c_str( ) );
+
    if( !inpf )
       throw runtime_error( "unable to open '" + file_name + "' for input in parse_utxo_information" );
 
@@ -8215,6 +8243,7 @@ string construct_raw_transaction( const string& ext_key, bool change_type_is_aut
                throw runtime_error( new_change_address );
 
             pos = raw_tx_request.rfind( change_address );
+
             if( pos == string::npos )
                throw runtime_error( "unexpected failure to find change address in raw_tx_request output" );
 
@@ -8311,6 +8340,7 @@ string retreive_p2sh_redeem_extra_info(
             string next( lines[ i ] );
 
             string::size_type pos = next.find( "\"address\"" );
+
             if( pos != string::npos )
             {
                pos = next.find( check_address );
@@ -8324,20 +8354,24 @@ string retreive_p2sh_redeem_extra_info(
             if( matches )
             {
                pos = next.find( "\"txid\"" );
+
                if( pos != string::npos )
                {
                   next.erase( 0, pos + 6 );
 
                   pos = next.find( "\"" );
+
                   if( pos != string::npos )
                   {
                      next.erase( 0, pos + 1 );
+
                      pos = next.find( "\"" );
 
                      if( pos != string::npos )
                      {
                         next.erase( pos );
                         txid = next;
+
                         break;
                      }
                   }
@@ -8361,6 +8395,7 @@ string retreive_p2sh_redeem_extra_info(
             if( file_exists( tmp ) )
             {
                string raw_tx( buffer_file( tmp ) );
+
                file_remove( tmp );
 
                string::size_type pos = raw_tx.find( c_error_message_prefix );
@@ -8372,6 +8407,7 @@ string retreive_p2sh_redeem_extra_info(
                   throw runtime_error( raw_tx );
 
                pos = raw_tx.find_first_not_of( "0123456789abcdef" );
+
                if( pos != string::npos )
                   raw_tx.erase( pos );
 
@@ -8389,6 +8425,7 @@ string retreive_p2sh_redeem_extra_info(
                if( file_exists( tmp ) )
                {
                   string all_lines( buffer_file( tmp ) );
+
                   file_remove( tmp );
 
                   string::size_type pos = raw_tx.find( c_error_message_prefix );
@@ -8400,9 +8437,11 @@ string retreive_p2sh_redeem_extra_info(
                      throw runtime_error( all_lines );
 
                   vector< string > lines;
+
                   split( all_lines, lines, '\n' );
 
                   bool found_script_sig = false;
+
                   for( size_t i = 0; i < lines.size( ); i++ )
                   {
                      string next( lines[ i ] );
@@ -8420,6 +8459,7 @@ string retreive_p2sh_redeem_extra_info(
                            next.erase( 0, pos + 5 );
 
                            pos = next.find( "\"" );
+
                            if( pos != string::npos )
                            {
                               next.erase( 0, pos + 1 );
@@ -8430,11 +8470,13 @@ string retreive_p2sh_redeem_extra_info(
                                  next.erase( pos );
 
                                  vector< string > parts;
+
                                  split( next, parts, ' ' );
 
                                  if( parts.size( ) == count )
                                  {
                                     extra_info = parts[ offset ];
+
                                     break;
                                  }
                               }
@@ -8467,7 +8509,9 @@ string create_or_sign_raw_transaction( const string& ext_key, const string& raw_
    get_external_client_info( ext_key, client_info );
 
    bool is_sign_raw_tx = false;
+
    string::size_type pos = raw_tx_cmd.find( "signrawtransaction" );
+
    if( pos == 0 )
       is_sign_raw_tx = true;
 
@@ -8551,6 +8595,7 @@ string create_or_sign_raw_transaction( const string& ext_key, const string& raw_
       if( file_exists( tmp ) )
       {
          retval = trim( buffer_file( tmp ) );
+
          file_remove( tmp );
 
          if( retval.find( "error:" ) == string::npos && retval.find( c_error_message_prefix ) == string::npos )
@@ -8599,17 +8644,21 @@ bool raw_transaction_was_signed( const string& tx_info, string& raw_tx )
    if( !tx_info.empty( ) )
    {
       string::size_type pos = tx_info.find( "\"hex\"" );
+
       if( pos != string::npos )
       {
          pos = tx_info.find( '"', pos + 5 );
+
          if( pos != string::npos && pos != tx_info.length( ) - 1 )
          {
             string::size_type epos = tx_info.find( "\"", ++pos );
+
             if( epos != string::npos )
             {
                if( tx_info.find( "true" ) != string::npos )
                {
                   okay = true;
+
                   raw_tx = tx_info.substr( pos, epos - pos );
                }
             }
@@ -8618,6 +8667,7 @@ bool raw_transaction_was_signed( const string& tx_info, string& raw_tx )
       else if( tx_info.find_first_not_of( "0123456789abcdef" ) == string::npos )
       {
          okay = true;
+
          raw_tx = tx_info;
       }
    }
@@ -8630,12 +8680,15 @@ string send_raw_transaction( const string& ext_key, const string& tx )
    string txid;
 
    string data( hex_decode( tx ) );
+
    sha256 hash( ( const unsigned char* )data.c_str( ), data.length( ) );
 
    unsigned char buf[ 32 ];
+
    hash.copy_digest_to_buffer( buf );
 
    hash.update( buf, 32 );
+
    string input( hash.get_digest_as_string( ) );
 
    for( int i = input.length( ) - 1; i >= 0; i -= 2 )
@@ -8722,11 +8775,13 @@ string send_raw_transaction( const string& ext_key, const string& tx )
          string marker( "&#034;hash&#034;:&#034;" );
 
          string::size_type pos = s.rfind( marker );
+
          if( pos != string::npos )
          {
             s.erase( 0, pos + marker.length( ) );
 
             pos = s.find( '&' );
+
             if( pos != string::npos )
             {
                s.erase( pos );
@@ -8739,6 +8794,7 @@ string send_raw_transaction( const string& ext_key, const string& tx )
                   throw runtime_error( "unexpected system failure for send_raw_transaction" );
 
                string ss( trim( buffer_file( tmp ) ) );
+
                file_remove( tmp );
 
                if( lower( ss ) != "transaction submitted" )
@@ -8898,6 +8954,7 @@ string meta_field_type_name( int primitive,
  bool mandatory, const string& parent_class_name, const string& model_name, bool* p_is_customised )
 {
    string type;
+
    bool custom = false;
 
    if( !parent_class_name.empty( ) )
