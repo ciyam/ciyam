@@ -10465,6 +10465,9 @@ function render_composer( )
       row.appendChild( node );
    }
 
+   // NOTE: The button to record (2026-12-31) - shown only while the box is empty and not being typed in ("chat.css").
+   document.getElementById( "composer_record" ).hidden = ( g_edit_unique !== "" ) || ( g_recipients.length > 0 ) || !voice_possible( );
+
    var input = document.getElementById( "composer_input" );
 
    if( g_recipients.length > 0 )

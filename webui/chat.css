@@ -3980,6 +3980,25 @@ button.chat-reaction:hover
    border-color: var(--color-chat-accent);
 }
 
+/* NOTE: Only with the box empty, not being typed in, and nothing attached (2026-12-31) - the box takes its room otherwise. */
+.chat-composer-record
+{
+   flex: none;
+   display: none;
+   align-items: center;
+   justify-content: center;
+   width: 44px;
+   height: 44px;
+   padding: 0;
+   color: var(--color-chat-text-secondary);
+}
+
+.chat-composer:not(:has(#composer_attachment:not([hidden]))) .chat-input-wrap:has(.chat-input:placeholder-shown:not(:focus):not(:disabled))
+ + .chat-composer-record:not([hidden])
+{
+   display: inline-flex;
+}
+
 /* NOTE: Above the box at its left, over the conversation - as the emoji panel opens at its right. */
 .chat-composer-menu
 {

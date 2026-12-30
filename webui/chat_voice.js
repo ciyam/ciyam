@@ -3,7 +3,7 @@
 // Distributed under the MIT/X11 software license, please refer to the file license.txt
 // in the root project directory or http://www.opensource.org/licenses/mit-license.php.
 
-// NOTE: Voice messages (2026-12-28) - recorded from the message box's "+", then kept with it as a file chosen is: listened to there, taken off
+// NOTE: Voice messages (2026-12-28) - recorded from the message box, then kept with it as a file chosen is: listened to there, taken off
 // again or sent with Send, sealed where files are. And the player for one, or any other audio file, in the conversation. What is only
 // working out - the names, the kinds, which is played next - is in "chat_parse.js".
 
@@ -59,6 +59,11 @@ function voice_is_recording( )
 }
 
 // NOTE: A call here, or in a tab of its own.
+function voice_possible( )
+{
+   return !!window.MediaRecorder && !!navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
+}
+
 function voice_in_a_call( )
 {
    return ( ( g_call !== null ) && ( g_call.state !== "ringing" ) ) || ( g_group_call !== null ) || ( call_elsewhere( ) !== null );
@@ -116,7 +121,7 @@ async function do_voice_start( )
       refusal = "Send the file with this message first, or remove it - one goes with each.";
    else if( ( refusal === "" ) && voice_in_a_call( ) )
       refusal = "A voice message can't be recorded during a call.";
-   else if( ( refusal === "" ) && ( !window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ) )
+   else if( ( refusal === "" ) && !voice_possible( ) )
       refusal = "This page can't record - the microphone needs the node over HTTPS (or localhost).";
 
    if( refusal !== "" )
