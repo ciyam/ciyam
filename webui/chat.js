@@ -4614,11 +4614,12 @@ async function open_new_room( response )
 // Messages
 // ====================================================================
 
-// NOTE: "again" - the room read whole again to see what changed in it ("poll( )"): drawn in place, nothing notified. True once answered.
-function load_messages( options, replace, again )
+// NOTE: "again" - the room read whole again to see what changed in it ("poll( )"): drawn in place, nothing notified.
+// NOTE: Resolves to how it went - "read", "refused", "timeout", or "" for no answer. "unsaid" to leave a refusal to a read that follows.
+function load_messages( options, replace, again, unsaid )
 {
    if( g_room === "" )
-      return Promise.resolve( );
+      return Promise.resolve( "" );
 
    // NOTE: Captured so a response arriving after the user has moved on is discarded
    // rather than written into whatever room is now open.
@@ -4632,13 +4633,16 @@ function load_messages( options, replace, again )
       options = unread_options( options );
 
    var asked = ( options ? options + ";" : "" ) + "extra=ENHANCED";
-   var answered = false;
+   var answer = "";
 
    return serialised( function( )
    {
       return ciyam.fetch_messages( asked_for, asked, function( response )
       {
-         answered = !is_error_response( response ) && !is_timeout_response( response );
+         answer = is_timeout_response( response ) ? "timeout" : ( is_error_response( response ) ? "refused" : "read" );
+
+         if( unsaid && ( answer === "refused" ) )
+            return;
 
          // NOTE: Who is typing - from this read's members, asked with "extra=ENTIRE" (2026-12-14).
          var typing = ( asked_for === g_room ) ? typing_members( response ) : null;
@@ -4652,7 +4656,7 @@ function load_messages( options, replace, again )
 
          on_messages_response( response, asked_for, replace, again );
       } );
-   } ).then( function( ) { return answered; } );
+   } ).then( function( ) { return answer; } );
 }
 
 // NOTE: The display names of a read's members (asked with "extra=ENHANCED", 2026-12-21) - the names shown drawn again if any changed.
@@ -10608,6 +10612,13 @@ async function poll_once( )
    if( is_dialog_open( ) )
       return;
 
+   // NOTE: The open room before the list (2026-12-31) - the list draws the mark for a new message, and a node storing its rooms can hold up
+   // each request after it for seconds, so in a call the mark was there long before the message. Refused, it is read again below.
+   var read = chat_unseen( ) ? "" : await poll_open_room( true );
+
+   if( poll_ended( ) )
+      return;
+
    // NOTE: Awaited in turn rather than issued together - see the serialiser above. The
    // flag is only up while each request is queued, so nothing the user does in between is
    // mistaken for polling.
@@ -10650,21 +10661,8 @@ async function poll_once( )
       return;
    }
 
-   if( g_room !== "" )
-   {
-      g_in_poll = true;
-
-      var room = g_room;
-      var peeked = g_rooms_peeked[ room ] || 0;
-
-      // NOTE: "@" - with deleted messages, which the node otherwise leaves out (2026-12-12): one already drawn is said deleted only so.
-      var messages = load_messages( "from=" + c_with_deletes + ( ( peeked > 0 ) ? peek_start_point( g_start_point ) : g_start_point ), false );
-
-      g_in_poll = false;
-
-      if( await messages && ( g_rooms_peeked[ room ] === peeked ) )
-         delete g_rooms_peeked[ room ];
-   }
+   if( g_room !== read )
+      await poll_open_room( false );
 
    if( poll_ended( ) )
       return;
@@ -10684,6 +10682,32 @@ async function poll_once( )
 
       await whole;
    }
+}
+
+// NOTE: What is new in the open room, read and drawn. The room if that is done with, else "" - "first" for the read a poll begins with, whose
+// refusal is not said, as it is read again. A time-out is done with: another at once would be one nearer the three that lose the node.
+async function poll_open_room( first )
+{
+   var room = g_room;
+
+   if( room === "" )
+      return "";
+
+   var peeked = g_rooms_peeked[ room ] || 0;
+
+   g_in_poll = true;
+
+   // NOTE: "@" - with deleted messages, which the node otherwise leaves out (2026-12-12): one already drawn is said deleted only so.
+   var messages = load_messages( "from=" + c_with_deletes + ( ( peeked > 0 ) ? peek_start_point( g_start_point ) : g_start_point ), false, false, first );
+
+   g_in_poll = false;
+
+   var answer = await messages;
+
+   if( ( answer === "read" ) && ( g_rooms_peeked[ room ] === peeked ) )
+      delete g_rooms_peeked[ room ];
+
+   return ( answer === "refused" ) ? "" : room;
 }
 
 const c_whole_read_every_ms = 30000;
@@ -10813,10 +10837,10 @@ var g_resyncing = false;
 var g_uncertain_send = null;
 var g_losing_contact = false;
 
-// NOTE: How long before a request the node was too busy for is tried again ("busy_refusal_next( )"), each time it is - and how many polls
-// refused in a row are not said. Storing its rooms can take a large node four seconds, and it waits over two before it refuses.
+// NOTE: How long before a request the node was too busy for is tried again ("busy_refusal_next( )"), each time it is - and how many
+// refused in a row are not said, about a poll's. Storing its rooms can take a large node four seconds, and it waits over two before it refuses.
 const c_busy_retry_ms = [ 400, 800 ];
-const c_busy_unsaid = 2;
+const c_busy_unsaid = 3;
 
 var g_busy_in_row = 0;
 
