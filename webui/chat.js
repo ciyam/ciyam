@@ -10700,7 +10700,10 @@ async function poll_once( )
       return;
    }
 
-   if( g_room !== read )
+   // NOTE: Or one that came as the list was being answered, which the list has then marked (found by review).
+   var open = find_room( g_room );
+
+   if( ( g_room !== read ) || ( ( open !== null ) && ( open.unread > 0 ) ) )
       await poll_open_room( false );
 
    if( poll_ended( ) )

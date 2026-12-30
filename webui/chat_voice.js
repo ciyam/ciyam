@@ -58,12 +58,12 @@ function voice_is_recording( )
    return ( g_voice !== null );
 }
 
-// NOTE: A call here, or in a tab of its own.
 function voice_possible( )
 {
    return !!window.MediaRecorder && !!navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia;
 }
 
+// NOTE: A call here, or in a tab of its own.
 function voice_in_a_call( )
 {
    return ( ( g_call !== null ) && ( g_call.state !== "ringing" ) ) || ( g_group_call !== null ) || ( call_elsewhere( ) !== null );
