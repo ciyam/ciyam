@@ -7637,6 +7637,14 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                                  response = trim( response, false, false, "\n" );
 
+                                 pos = response.find( '\n' );
+
+                                 // NOTE: A room is joined before its messages are fetched, so where only the fetch was refused (such as while
+                                 // the rooms are being stored) the error follows the members - it is the answer, or the room looks empty.
+                                 if( is_messages_request && !is_adding_room
+                                  && ( pos != string::npos ) && has_error_prefix( response.substr( pos + 1 ) ) )
+                                    response.erase( 0, pos + 1 );
+
                                  if( !response.empty( ) && !has_error_prefix( response ) )
                                  {
                                     response += response_suffix;
