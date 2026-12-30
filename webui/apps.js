@@ -1411,6 +1411,9 @@ function pictures_paint( avatar, name )
    image.alt = "";
    image.src = known.url;
 
+   // NOTE: Not dragged by the browser (2026-12-31) - a call's box taken hold of by someone's picture stayed where it was.
+   image.draggable = false;
+
    avatar.replaceChildren( image );
    avatar.style.background = "";
    avatar.classList.add( "has-picture" );
