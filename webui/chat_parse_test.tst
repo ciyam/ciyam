@@ -230,6 +230,10 @@ ok   empty when nothing seen
 ok   looking again starts from the last seen
 ok   - zero padded
 ok   - and from the start with nothing seen
+ok   a keyboard over the page - it goes in what is left
+ok   - none, nor for the browser's own bars
+ok   - nor zoomed into
+ok   - never above the page, as it springs back
 
 == room ordering ===============================================
 ok   unread first, then by number

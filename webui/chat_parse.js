@@ -4233,6 +4233,20 @@ function later_start_point( current, next )
    return next;
 }
 
+// NOTE: Where the page goes while a phone's keyboard is over it (2026-12-31) - { top, height } in what is left to see, or null with no keyboard.
+// Less hidden than "c_keyboard_least" is the browser's own bars, and a page zoomed into is the person's to move about.
+const c_keyboard_least = 120;
+
+function keyboard_fit( page_height, seen )
+{
+   var hidden = page_height - seen.height;
+
+   if( ( hidden < c_keyboard_least ) || ( Math.abs( seen.scale - 1 ) > 0.02 ) )
+      return null;
+
+   return { top: Math.max( 0, Math.round( seen.top ) ), height: Math.round( seen.height ) };
+}
+
 // NOTE: Where to look again from without taking anything as read - the last message itself, seen already, and not the one after it
 // (2026-12-24): asked from there twice, the node answers with only what has come since any other read of the room, so a message the
 // call's own look had been given was never given here.
@@ -7139,6 +7153,7 @@ if( typeof module !== "undefined" )
       apply_presence: apply_presence,
       next_start_point: next_start_point,
       peek_start_point: peek_start_point,
+      keyboard_fit: keyboard_fit,
       unique_to_time: unique_to_time,
       unique_to_date: unique_to_date,
       unique_to_full: unique_to_full,

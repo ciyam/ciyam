@@ -77,6 +77,14 @@ textarea
    background: var(--color-chat-bg);
 }
 
+/* NOTE: In what is seen above a phone's keyboard - its top and height set as that changes ("keyboard_follow( )"). */
+.chat-app.is-over-keyboard
+{
+   position: fixed;
+   left: 0;
+   right: 0;
+}
+
 .chat-column
 {
    flex: 1;

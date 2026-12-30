@@ -255,6 +255,8 @@ function chat( )
 
    call_box_install( );
 
+   keyboard_follow( );
+
    watch_drawer_widths( );
 
    // NOTE: Widened past a phone's width on the rooms (2026-12-04) - the page again, a room opened as at a computer's width.
@@ -4930,6 +4932,43 @@ function list_keep_end( )
          } );
       } );
    } ).observe( list, { childList: true } );
+}
+
+// NOTE: A phone's keyboard comes up over the page, which the browser slides up for the message box to be seen - the room's name off the top, and
+// on an iPhone its messages with it (2026-12-31). The chat is put in what is left above the keyboard instead.
+function keyboard_follow( )
+{
+   var seen = window.visualViewport;
+
+   if( !seen )
+      return;
+
+   var view = document.getElementById( "chat_view" );
+   var was = false;
+
+   var follow = function( )
+   {
+      // NOTE: Begun by the message box, and then until the keyboard has gone - not as the box is left, which moved what was being tapped.
+      var typing = was || document.getElementById( "composer" ).contains( document.activeElement );
+      var fit = !typing ? null : keyboard_fit( document.documentElement.clientHeight, { top: seen.offsetTop, height: seen.height, scale: seen.scale } );
+
+      view.classList.toggle( "is-over-keyboard", fit !== null );
+
+      view.style.top = ( fit !== null ) ? ( fit.top + "px" ) : "";
+      view.style.height = ( fit !== null ) ? ( fit.height + "px" ) : "";
+
+      // NOTE: Once, as it comes up - back to the top of the page, if the browser lets it, or "top" keeps the chat where it is seen.
+      if( ( fit !== null ) && !was )
+         window.scrollTo( 0, 0 );
+
+      was = ( fit !== null );
+   };
+
+   seen.addEventListener( "resize", follow );
+   seen.addEventListener( "scroll", follow );
+
+   // NOTE: From one box to another the keyboard stays, and nothing changes size.
+   document.addEventListener( "focusin", follow );
 }
 
 // NOTE: Where the reader is in the list - the first row in view and how far down it starts - so a room read whole again

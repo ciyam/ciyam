@@ -478,6 +478,12 @@ check( "looking again starts from the last seen", cp.peek_start_point( "17575200
 check( "- zero padded", cp.peek_start_point( "0000000000002" ), "0000000000001" );
 check( "- and from the start with nothing seen", cp.peek_start_point( "" ), "" );
 
+check( "a keyboard over the page - it goes in what is left", cp.keyboard_fit( 740, { top: 280.4, height: 420.6, scale: 1 } ), { top: 280, height: 421 } );
+check( "- none, nor for the browser's own bars", [ cp.keyboard_fit( 740, { top: 0, height: 740, scale: 1 } ),
+ cp.keyboard_fit( 740, { top: 0, height: 660, scale: 1 } ), cp.keyboard_fit( 660, { top: 0, height: 740, scale: 1 } ) ], [ null, null, null ] );
+check( "- nor zoomed into", cp.keyboard_fit( 740, { top: 100, height: 420, scale: 1.14 } ), null );
+check( "- never above the page, as it springs back", cp.keyboard_fit( 740, { top: -12, height: 420, scale: 1 } ), { top: 0, height: 420 } );
+
 heading( "room ordering" );
 
 var listed = cp.derive_room_list( [
