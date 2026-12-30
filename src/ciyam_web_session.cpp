@@ -6766,6 +6766,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                         response_suffix += username;
 
                      bool running = has_system_variable( web_message_var_name );
+                     bool was_running = running;
 
                      if( !running )
                      {
@@ -7599,7 +7600,15 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            {
                               file_remove( output_file_name );
 
-                              set_system_variable( web_command_var_name, '#' + unique_for_commands + '\n' + web_session_commands );
+                              string commands( '#' + unique_for_commands + '\n' + web_session_commands );
+
+                              // NOTE: The session script joins the entrance room as it starts, and if that was refused (such as while the
+                              // rooms are being stored) its error is still set, which would skip all but the first of these - a status then
+                              // being answered with only "[okay]", so not whose session it is (2026-12-30).
+                              if( !was_running )
+                                 commands = "ERROR=\n" + commands;
+
+                              set_system_variable( web_command_var_name, commands );
                            }
 
                            bool found_response = false;
