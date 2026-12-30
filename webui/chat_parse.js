@@ -2279,6 +2279,35 @@ function is_room_refused_busy( response )
    return is_error_response( response ) && /^Error:\s*Script 'irc_add_room' is busy/.test( response );
 }
 
+// NOTE: A room's name taken - which may be by the room just asked for, where the node was too busy to say it was made.
+function is_room_name_taken( response )
+{
+   return is_error_response( response ) && /^Error:\s*Room '.*' already exists/.test( response );
+}
+
+// NOTE: The error after the first line of an answer to a new room being asked for, or "" - the room was made, but what came next was not done:
+// it being joined, or people being invited.
+function error_after_first_line( response )
+{
+   var lines = String( response || "" ).split( "\n" );
+
+   return ( !is_error_response( lines[ 0 ] ) && is_error_response( lines[ 1 ] ) ) ? lines[ 1 ] : "";
+}
+
+// NOTE: People in groups the node will invite at once - all in one invitation, those of a large node are over the size it allows, and are taken
+// as invited though none is told (found by the suites, 2026-12-30: 257 people). Three thousand characters, and names of up to twelve.
+const c_invited_at_once = 40;
+
+function invite_groups( names )
+{
+   var groups = [ ];
+
+   for( var i = 0; i < names.length; i += c_invited_at_once )
+      groups.push( names.slice( i, i + c_invited_at_once ) );
+
+   return groups;
+}
+
 // NOTE: Someone invited to a room again - the node's own words, for one it takes as invited already, though it may have been too busy to
 // tell them.
 function is_already_invited( response )
@@ -7173,6 +7202,9 @@ if( typeof module !== "undefined" )
       is_busy_refusal: is_busy_refusal,
       busy_refusal_next: busy_refusal_next,
       is_room_refused_busy: is_room_refused_busy,
+      is_room_name_taken: is_room_name_taken,
+      error_after_first_line: error_after_first_line,
+      invite_groups: invite_groups,
       is_already_invited: is_already_invited,
       is_session_over: is_session_over,
       reconnect_wait_ms: reconnect_wait_ms,

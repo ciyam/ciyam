@@ -2460,6 +2460,13 @@ check( "- a join and a room's first read tried again; what is only new, and the 
  .map( url => cp.busy_refusal_next( busy_of( "irc_join" ), "GET", url ) ), [ "again", "again", "", "" ] );
 check( "- a new room refused as the node was busy", [ busy_of( "irc_add_room" ), busy_of( "irc_join" ), "0000123-abc", null ]
  .map( cp.is_room_refused_busy ), [ true, false, false, false ] );
+check( "- its name taken told apart", [ "Error: Room 'Lunch' already exists.", busy_of( "irc_add_room" ), "" ].map( cp.is_room_name_taken ),
+ [ true, false, false ] );
+check( "- made, but not all that follows done", [ "0000123-abc\nError: Maximum size for 'irc' items may not be exceeded.", "0000123-abc",
+ busy_of( "irc_add_room" ), "" ].map( cp.error_after_first_line ), [ "Error: Maximum size for 'irc' items may not be exceeded.", "", "", "" ] );
+check( "people invited in groups the node takes", [ 0, 1, 40, 41, 257 ].map( count =>
+ cp.invite_groups( Array.from( { length: count }, ( x, i ) => "u" + i ) ).map( group => group.length ).join( "," ) ),
+ [ "", "1", "40", "40,1", "40,40,40,40,40,40,17" ] );
 check( "- those invited to it already told apart", [ "Error: Invalid attempt to invite 'user-b' to room '0000123'.", busy_of( "irc_add_room" ), "" ]
  .map( cp.is_already_invited ), [ true, false, false ] );
 check( "- a room changed or left tried again - but not one changed already", [ [ "irc_add_room", "PATCH" ], [ "irc_join", "PATCH" ],

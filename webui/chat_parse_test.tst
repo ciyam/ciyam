@@ -1101,6 +1101,9 @@ ok   the node too busy to answer - its lock, a script or the session's last requ
 ok   a message refused as the node was busy - tried again only where it had not gone in
 ok   - a join and a room's first read tried again; what is only new, and the rooms, left to the next poll
 ok   - a new room refused as the node was busy
+ok   - its name taken told apart
+ok   - made, but not all that follows done
+ok   people invited in groups the node takes
 ok   - those invited to it already told apart
 ok   - a room changed or left tried again - but not one changed already
 ok   - nor where the lock leaves it unknown
