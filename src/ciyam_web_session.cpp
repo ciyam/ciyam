@@ -831,6 +831,36 @@ bool is_message_gone( const string&, const string& room, const string& unique, c
    return false;
 }
 
+// NOTE: The unique of the last message "user" sent in "room" with the file "name" attached, or "" - as the node keeps it, a line for each
+// message as "<unique> <user> <message>", the message in base64 (2026-12-30).
+string attached_message_unique( const string& room, const string& user, const string& name )
+{
+   string retval;
+
+   vector< string > lines;
+
+   split( get_system_variable( "@keyed_irc_" + room ), lines, '\n' );
+
+   for( size_t i = lines.size( ); i > 0; i-- )
+   {
+      vector< string > parts;
+
+      split( lines[ i - 1 ], parts, ' ' );
+
+      if( ( parts.size( ) < 3 ) || ( parts[ 1 ] != user ) )
+         continue;
+
+      if( base64::valid_characters( parts[ 2 ], true ) && ( base64::decode( parts[ 2 ], true ).find( name ) != string::npos ) )
+      {
+         retval = parts[ 0 ];
+
+         break;
+      }
+   }
+
+   return retval;
+}
+
 // NOTE: The uses of a person's files by messages now gone, taken away - and a file no message uses any longer deleted - so a file is
 // not kept for ever by a message its sender didn't delete (2026-12-16). Only while IRC is up: until its rooms are restored after a
 // restart, every message would look gone.
@@ -7694,6 +7724,15 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                               if( !deleted_unique.empty( ) )
                                  remove_attachment_use( user_files, room, deleted_unique );
+
+                              // NOTE: Otherwise found in the answer below - without either, the file would outlive its message.
+                              if( !attached_file.empty( ) && has_error_prefix( response ) )
+                              {
+                                 string unique( attached_message_unique( room, username, attached_file ) );
+
+                                 if( !unique.empty( ) )
+                                    add_attachment_use( user_files, attached_file, room, unique, attached_label );
+                              }
                            }
 
                            if( !found_response || has_error_prefix( response ) )
