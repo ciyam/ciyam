@@ -964,14 +964,17 @@ void output_repository_progress( progress* p_progress,
       if( !other.empty( ) && ( other != extra ) )
          extra += '/' + other;
 
-      extra = " at height " + extra;
+      extra = ' ' + GS( c_str_at_height ) + ' ' + extra;
    }
 
-   // FUTURE: These messages should be handled as a server string message.
    if( !is_remove )
-      progress += "Tallying" + extra + " - " + value + "...";
+      progress += get_string_message( GS( c_str_tallying_for ),
+       make_pair( GS( c_str_tallying_for_extra ), extra ),
+       make_pair( GS( c_str_tallying_for_value ), value ) );
    else
-      progress += "Trimming" + extra + " - " + value + "...";
+      progress += get_string_message( GS( c_str_trimming_for ),
+       make_pair( GS( c_str_trimming_for_extra ), extra ),
+       make_pair( GS( c_str_trimming_for_value ), value ) );
 
    if( set_session_progress )
    {
@@ -1263,6 +1266,9 @@ void init_archive_info( progress* p_progress, bool has_restored_system )
 
    string all_archives( list_file_archives( e_archive_list_type_minimal, &paths ) );
 
+   string progress_msg( GS( c_str_processed_archive_files ) );
+   string progress_num( GS( c_str_processed_archive_files_num ) );
+
    if( !all_archives.empty( ) )
    {
       vector< string > archives;
@@ -1347,8 +1353,11 @@ void init_archive_info( progress* p_progress, bool has_restored_system )
                {
                   dtm = now;
 
-                  // FUTURE: This message should be handled as a server string message.
-                  p_progress->output_progress( "Processed " + to_string( total_files ) + " archive files..." );
+                  string progress( progress_msg );
+
+                  replace( progress, progress_num, to_string( total_files ) );
+
+                  p_progress->output_progress( progress );
                }
             }
          }
@@ -1582,6 +1591,7 @@ int64_t file_bytes( const string& hash, bool blobs_for_lists )
             throw runtime_error( "invalid content for '" + hash + "' (bad compressed or uncompressed too large)" );
 
          final_data.erase( 1 );
+
          final_data += string( ( const char* )file_buffer.get_buffer( ), usize );
 
          validate_hash_with_uncompressed_content( hash, ( unsigned char* )final_data.data( ), final_data.length( ) );
@@ -1597,6 +1607,7 @@ int64_t file_bytes( const string& hash, bool blobs_for_lists )
          for( size_t i = 0; i < list_items.size( ); i++ )
          {
             string next( list_items[ i ] );
+
             string::size_type pos = next.find( ' ' );
 
             size += file_bytes( next.substr( 0, pos ), true );
@@ -1625,10 +1636,10 @@ string file_type_info( const string& tag_or_hash,
    string use_tag_or_hash( tag_or_hash );
    string files_area_path( get_files_area_path( ) );
 
-   size_t num_seconds = 0;
-
    string progress_msg( GS( c_str_processed_items ) );
    string progress_num( GS( c_str_processed_items_num ) );
+
+   size_t num_seconds = 0;
 
    session_progress_settings( num_seconds, p_progress );
 
@@ -1725,7 +1736,7 @@ string file_type_info( const string& tag_or_hash,
          return string( );
 
       throw runtime_error( get_string_message(
-       GS( c_str_file_not_found ), make_pair( GS( c_str_file_not_found_file ), tag_or_hash ) ) );
+       GS( c_str_file_not_found ), make_pair( GS( c_str_file_not_found_name ), tag_or_hash ) ) );
    }
 
    if( !indent && has_been_archived )
@@ -2657,17 +2668,20 @@ string create_list_tree( const string& add_tags, const string& del_items,
       if( tag_and_branches[ length - 1 ] == '*' )
       {
          --length;
+
          use_parts = true;
       }
 
       if( length )
       {
          vector< string > branches;
+
          split( tag_and_branches.substr( 0, length ), branches, ':' );
 
          string hash, name, root;
 
          vector< string > items;
+
          deque< string > found_lists;
 
          for( size_t i = 0; i < branches.size( ); i++ )
@@ -2705,13 +2719,16 @@ string create_list_tree( const string& add_tags, const string& del_items,
                for( size_t j = 0; j < items.size( ); j++ )
                {
                   string next_item( items[ j ] );
+
                   string::size_type pos = next_item.find( ' ' );
 
                   if( pos != string::npos
                    && ( next_branch == next_item.substr( pos + 1 ) ) )
                   {
                      hash = next_item.substr( 0, pos );
+
                      found_lists.push_back( hash );
+
                      break;
                   }
                }
@@ -2723,6 +2740,7 @@ string create_list_tree( const string& add_tags, const string& del_items,
                else
                {
                   bool is_list = false;
+
                   string data( extract_file( hash, "", '\0', &is_list ) );
 
                   if( !is_list )
@@ -2752,6 +2770,7 @@ string create_list_tree( const string& add_tags, const string& del_items,
                string last_item( items.back( ) );
 
                string::size_type pos = last_item.find( ' ' );
+
                if( pos == string::npos )
                   throw runtime_error( "unexpected list item '" + last_item + "' found in create_list_tree" );
 
@@ -2772,9 +2791,11 @@ string create_list_tree( const string& add_tags, const string& del_items,
                split_list_items( data, items );
 
                vector< string > new_tags;
+
                split( add_tags, new_tags );
 
                vector< string > del_item_names;
+
                split( del_items, del_item_names );
 
                size_t num_to_be_added = new_tags.size( );
@@ -2832,11 +2853,13 @@ string create_list_tree( const string& add_tags, const string& del_items,
             size_t offset = i - 1;
 
             string new_item( hash + ' ' + name );
+
             string list_hash;
 
             if( i == found_lists.size( ) )
             {
                list_hash = found_lists[ offset ];
+
                found_lists.pop_back( );
             }
 
@@ -2896,6 +2919,7 @@ void tag_del( const string& name, bool unlink, bool auto_tag_with_time )
          throw runtime_error( "invalid attempt to delete all file system tags (use ** if really wanting to do this)" );
 
       string prefix( name.substr( 0, pos ) );
+
       map< string, file_hash_info >::iterator i = g_tag_hashes.lower_bound( prefix );
 
       vector< string > matching_tag_names;
@@ -2934,8 +2958,8 @@ void tag_file( const string& name, const string& hash, bool skip_tag_del, bool i
       string file_name( construct_file_name_from_hash( hash ) );
 
       if( !file_exists( file_name ) )
-         // FUTURE: This message should be handled as a server string message.
-         throw runtime_error( "File '" + hash + "' was not found." );
+         throw runtime_error( get_string_message(
+          GS( c_str_file_not_found ), make_pair( GS( c_str_file_not_found_name ), hash ) ) );
 
       string tag_name;
 
@@ -2962,19 +2986,19 @@ void tag_file( const string& name, const string& hash, bool skip_tag_del, bool i
       {
          // NOTE: If a question mark preceeds the asterisk then only the exact tag
          // will be removed.
-         if( pos > 1 && name[ pos - 1 ] == '?' )
+         if( ( pos > 1 ) && ( name[ pos - 1 ] == '?' ) )
             remove_file_tags( hash, name.substr( 0, pos - 1 ) );
          else
             remove_file_tags( hash, name.substr( 0, pos + 1 ) );
 
          if( pos != name.length( ) - 1 )
             tag_name = name.substr( 0, pos ) + name.substr( pos + 1 );
-         else if( pos > 1 && name[ pos - 1 ] == '*' )
+         else if( ( pos > 1 ) && ( name[ pos - 1 ] == '*' ) )
             tag_name = name.substr( 0, pos - 1 );
 
          // NOTE: If a question mark as found at the end then the tag will become
          // instead a "current time-stamp" tag.
-         if( tag_name.length( ) && tag_name[ tag_name.length( ) - 1 ] == '?' )
+         if( tag_name.length( ) && ( tag_name[ tag_name.length( ) - 1 ] == '?' ) )
             tag_name = current_time_stamp_tag( );
       }
 
@@ -2983,6 +3007,7 @@ void tag_file( const string& name, const string& hash, bool skip_tag_del, bool i
          string all_tags( get_hash_tags( hash ) );
 
          string ts_tag_to_remove;
+
          vector< string > tags;
 
          // NOTE: If the file has just a time-stamp tag then this will be removed.
@@ -3207,6 +3232,7 @@ string tag_file_hash( const string& name, bool* p_rc )
    else
    {
       string::size_type pos = name.rfind( '*' );
+
       map< string, file_hash_info >::iterator i = g_tag_hashes.lower_bound( name.substr( 0, pos ) );
 
       if( i == g_tag_hashes.end( ) || ( pos == string::npos && i->first != name ) )
@@ -3245,9 +3271,8 @@ string extract_tags_from_lists( const string& tag_or_hash,
       hash = tag_file_hash( tag_or_hash );
 
    if( !has_file( hash ) )
-      throw runtime_error(
-       get_string_message( GS( c_str_file_not_found ),
-       make_pair( GS( c_str_file_not_found_file ), tag_or_hash ) ) );
+      throw runtime_error( get_string_message(
+       GS( c_str_file_not_found ), make_pair( GS( c_str_file_not_found_name ), tag_or_hash ) ) );
 
    if( depth == 0 )
       throw runtime_error( GS( c_str_depth_must_not_be_zero ) );
@@ -3322,6 +3347,7 @@ string extract_tags_from_lists( const string& tag_or_hash,
          string next_name( next_item.substr( pos + 1 ) );
 
          string check_prefix( prefix );
+
          if( check_prefix.length( ) > next_name.size( ) )
             check_prefix.erase( next_name.size( ) );
 
@@ -3334,6 +3360,7 @@ string extract_tags_from_lists( const string& tag_or_hash,
 
             if( !retval.empty( ) )
                retval += '\n';
+
             retval += next_name;
          }
 
@@ -3346,6 +3373,7 @@ string extract_tags_from_lists( const string& tag_or_hash,
             {
                if( !retval.empty( ) )
                   retval += '\n';
+
                retval += extra;
             }
          }
@@ -3429,6 +3457,7 @@ string list_file_tags(
                if( wildcard_match( excludes[ j ], i->first ) )
                {
                   is_excluded = true;
+
                   break;
                }
             }
@@ -3462,13 +3491,14 @@ string list_file_tags(
 
             if( !retval.empty( ) )
                retval += "\n";
+
             retval += i->first;
 
             if( p_hashes )
                p_hashes->push_back( i->second.get_hash_string( ) );
          }
 
-         if( max_tags && num_tags >= max_tags )
+         if( max_tags && ( num_tags >= max_tags ) )
             break;
 
          if( i->first.length( ) < prefix.length( ) || i->first.substr( 0, prefix.length( ) ) != prefix )
@@ -3503,6 +3533,7 @@ string list_file_tags(
             if( wildcard_match( excludes[ j ], i->first ) )
             {
                is_excluded = true;
+
                break;
             }
          }
@@ -3536,12 +3567,13 @@ string list_file_tags(
 
          if( !retval.empty( ) )
             retval += "\n";
+
          retval += i->first;
 
          if( p_hashes )
             p_hashes->push_back( i->second.get_hash_string( ) );
 
-         if( max_tags && num_tags >= max_tags )
+         if( max_tags && ( num_tags >= max_tags ) )
             break;
       }
    }
@@ -3556,6 +3588,7 @@ void remove_file_tags( const string& hash, const string& pat )
    if( !tags.empty( ) )
    {
       vector< string > all_tags;
+
       split( tags, all_tags, '\n' );
 
       for( size_t i = 0; i < all_tags.size( ); i++ )
@@ -3574,6 +3607,7 @@ string hash_with_nonce( const string& hash, const string& nonce )
 
    if( !nonce.empty( ) )
       temp_hash.update( nonce );
+
    temp_hash.update( file_name, true );
 
    return temp_hash.get_digest_as_string( );
@@ -3597,8 +3631,8 @@ void crypt_file( const string& repository,
     hash, false, false, ( archive_path.empty( ) ? 0 : &archive_path ) ) );
 
    if( !file_exists( file_name ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( hash + " was not found." );
+      throw runtime_error( get_string_message(
+       GS( c_str_file_not_found ), make_pair( GS( c_str_file_not_found_name ), hash ) ) );
 
    bool read_from_file = false;
 
@@ -3611,12 +3645,12 @@ void crypt_file( const string& repository,
    bool is_no_encrypt = ( type_and_extra & c_file_type_val_no_encrypt );
 
    if( is_no_encrypt )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Attempt to encrypt file flagged with 'no encrypt'." );
+      throw runtime_error( GS( c_str_is_no_encrypt_file ) );
 
-   if( recurse && ( target == e_crypt_target_all ) && ( operation == e_crypt_operation_recrypt ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Attempt to recrypt recursively when not 'blobs only'." );
+   if( recurse
+    && ( target == e_crypt_target_all )
+    && ( operation == e_crypt_operation_recrypt ) )
+      throw runtime_error( GS( c_str_is_not_blobs_only ) );
 
    size_t num_seconds = 0;
 
@@ -3653,8 +3687,9 @@ void crypt_file( const string& repository,
           || ( operation == e_crypt_operation_encrypt ) )
             p_progress->output_progress( "." );
          else
-            // FUTURE: This message should be handled as a server string message.
-            p_progress->output_progress( "Processed " + to_string( *p_total ) + " files..." );
+            p_progress->output_progress(
+             get_string_message( GS( c_str_processed_files ),
+             make_pair( GS( c_str_processed_files_num ), to_string( *p_total ) ) ) );
       }
    }
 
@@ -3686,8 +3721,9 @@ void crypt_file( const string& repository,
        && ( ( target == e_crypt_target_all ) || ( file_type == c_file_type_val_blob ) ) )
       {
          if( operation == e_crypt_operation_recrypt )
-            // FUTURE: This message should be handled as a server string message.
-            throw runtime_error( "Cannot recrypt the unencrypted file '" + tag_or_hash + "'." );
+            throw runtime_error(
+             get_string_message( GS( c_str_cannot_recrypt ),
+             make_pair( GS( c_str_cannot_recrypt_name ), tag_or_hash ) ) );
 
          stringstream ss( file_data.substr( 1 ) );
 
@@ -3745,8 +3781,9 @@ void crypt_file( const string& repository,
    else
    {
       if( recurse && ( file_type == c_file_type_val_list ) && ( operation == e_crypt_operation_recrypt ) )
-         // FUTURE: This message should be handled as a server string message.
-         throw runtime_error( "Invalid recrypt attempted on encrypted list file '" + tag_or_hash + "'" );
+         throw runtime_error(
+          get_string_message( GS( c_str_invalid_list_recrypt ),
+          make_pair( GS( c_str_invalid_list_recrypt_name ), tag_or_hash ) ) );
 
       string uncompressed_data;
 
@@ -3765,8 +3802,8 @@ void crypt_file( const string& repository,
 
          uncompressed_data = file_data;
 
-         // FUTURE: This message should be handled as a server string message.
-         string bad_hash_error( "Invalid cipher/password to decrypt file '" + tag_or_hash + "'." );
+         string bad_hash_error( get_string_message(
+          GS( c_str_invalid_decryption ), make_pair( GS( c_str_invalid_decryption_name ), tag_or_hash ) ) );
 
          bool recrypt = ( operation == e_crypt_operation_recrypt );
 
@@ -3798,6 +3835,7 @@ void crypt_file( const string& repository,
             if( operation == e_crypt_operation_recrypt )
             {
                recrypt = false;
+
                throw runtime_error( "unexpected recrypt has decrypted (same password as when encrypted?)" );
             }
          }
@@ -3861,8 +3899,8 @@ void fetch_file( const string& hash, tcp_socket& socket, progress* p_sock_progre
       guard g( g_mutex, "fetch_file" );
 
       if( !file_exists( file_name ) )
-         // FUTURE: This message should be handled as a server string message.
-         throw runtime_error( "File '" + hash + "' was not found." );
+         throw runtime_error( get_string_message(
+          GS( c_str_file_not_found ), make_pair( GS( c_str_file_not_found_name ), hash ) ) );
 
       string content( buffer_file( file_name ) );
 
@@ -4169,8 +4207,7 @@ bool store_file( const string& hash,
                   relegate_one_or_num_oldest_files( "", "", 1, 0, true );
 
                   if( g_total_files + g_files_constructing.size( ) > get_files_area_item_max_num( ) )
-                     // FUTURE: This message should be handled as a server string message.
-                     throw runtime_error( "Maximum files area item limit has been reached." );
+                     throw runtime_error( GS( c_str_exceeded_max_files ) );
                }
             }
 
@@ -4297,6 +4334,7 @@ bool store_file( const string& hash,
                            else
                            {
                               string file_data;
+
                               file_buffer.copy_to_string( file_data, size, csize + 1 );
 
                               create_raw_file_in_archive( archive, hash, file_data );
@@ -4324,6 +4362,7 @@ bool store_file( const string& hash,
                      else
                      {
                         string file_data;
+
                         file_buffer.copy_to_string( file_data, 0, total_bytes );
 
                         create_raw_file_in_archive( archive, hash, file_data );
@@ -4332,6 +4371,7 @@ bool store_file( const string& hash,
                   else
                   {
                      *p_file_data = string( total_bytes, '\0' );
+
                      memcpy( &( *p_file_data )[ 0 ], &file_buffer.get_buffer( )[ 0 ], total_bytes );
                   }
                }
@@ -4392,8 +4432,8 @@ void delete_file( const string& hash, bool even_if_tagged, bool ignore_not_found
          if( ignore_not_found )
             return;
          else
-            // FUTURE: This message should be handled as a server string message.
-            throw runtime_error( "File '" + file_name + "' not found." );
+            throw runtime_error( get_string_message(
+             GS( c_str_file_not_found ), make_pair( GS( c_str_file_not_found_name ), file_name ) ) );
       }
 
       if( !tags.empty( ) )
@@ -4457,6 +4497,9 @@ void delete_files_for_tags( const string& pat, progress* p_progress, const char*
 
       session_progress_settings( num_seconds, p_progress );
 
+      string progress_msg( GS( c_str_processed_files ) );
+      string progress_num( GS( c_str_processed_files_num ) );
+
       size_t num = 0;
 
       for( set< string >::iterator i = hashes.begin( ); i != hashes.end( ); ++i )
@@ -4473,8 +4516,11 @@ void delete_files_for_tags( const string& pat, progress* p_progress, const char*
             {
                dtm = now;
 
-               // FUTURE: This message should be handled as a server string message.
-               p_progress->output_progress( "Processed " + to_string( num ) + " files..." );
+               string progress( progress_msg );
+
+               replace( progress, progress_num, to_string( num ) );
+
+               p_progress->output_progress( progress );
             }
          }
 
@@ -4490,8 +4536,8 @@ void copy_raw_file( const string& hash, const string& dest_file_name )
    string file_name( construct_file_name_from_hash( hash ) );
 
    if( !file_exists( file_name ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "File '" + file_name + "' not found." );
+      throw runtime_error( get_string_message(
+       GS( c_str_file_not_found ), make_pair( GS( c_str_file_not_found_name ), file_name ) ) );
 
    file_copy( file_name, dest_file_name );
 }
@@ -4648,18 +4694,18 @@ void add_file_archive( const string& name, const string& path, int64_t size_limi
 
    if( path.empty( )
     || path[ path.length( ) - 1 ] == '\\' || path[ path.length( ) - 1 ] == '/' )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Invalid path '" + path + "' for 'add_file_archive'." );
+      throw runtime_error( get_string_message(
+       GS( c_str_invalid_archive_path ), make_pair( GS( c_str_invalid_archive_path_name ), path ) ) );
 
    if( path_already_used_in_archive( path ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "An archive with the path '" + path + "' already exists." );
+      throw runtime_error( get_string_message(
+       GS( c_str_already_existing_archive ), make_pair( GS( c_str_already_existing_archive_path ), path ) ) );
 
    int64_t min_limit = get_files_area_item_max_size( );
 
    if( size_limit < min_limit )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Archive minimum size must be at least " + format_bytes( min_limit ) + " bytes." );
+      throw runtime_error( get_string_message( GS( c_str_invalid_archive_size ),
+       make_pair( GS( c_str_invalid_archive_size_bytes ), format_bytes( min_limit ) ) ) );
 
    string status_info( get_archive_status( path ) );
 
@@ -4672,8 +4718,8 @@ void add_file_archive( const string& name, const string& path, int64_t size_limi
    ods_fs.set_root_folder( c_system_archives_folder );
 
    if( ods_fs.has_folder( name ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Archive '" + name + "' already exists." );
+      throw runtime_error( get_string_message(
+       GS( c_str_archive_exists ), make_pair( GS( c_str_archive_exists_name ), name ) ) );
 
    ods_fs.add_folder( name );
    ods_fs.set_folder( name );
@@ -4712,8 +4758,8 @@ void clear_file_archive( const string& name )
    ods_fs.set_root_folder( c_system_archives_folder );
 
    if( !ods_fs.has_folder( name ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Archive '" + name + "' not found." );
+      throw runtime_error( get_string_message(
+       GS( c_str_archive_not_found ), make_pair( GS( c_str_archive_not_found_name ), name ) ) );
    else
    {
       ods::transaction ods_tx( system_ods_instance( ) );
@@ -4771,8 +4817,8 @@ void remove_file_archive( const string& name, bool destroy_files, bool remove_di
    ods_fs.set_root_folder( c_system_archives_folder );
 
    if( !ods_fs.has_folder( name ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Archive '" + name + "' not found." );
+      throw runtime_error( get_string_message(
+       GS( c_str_archive_not_found ), make_pair( GS( c_str_archive_not_found_name ), name ) ) );
    else
    {
       ods::transaction ods_tx( system_ods_instance( ) );
@@ -4856,8 +4902,8 @@ void repair_file_archive( const string& name, progress* p_progress )
    ods_fs.set_root_folder( c_system_archives_folder );
 
    if( !ods_fs.has_folder( name ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Archive '" + name + "' not found." );
+      throw runtime_error( get_string_message(
+       GS( c_str_archive_not_found ), make_pair( GS( c_str_archive_not_found_name ), name ) ) );
    else
    {
       ods::transaction ods_tx( system_ods_instance( ) );
@@ -4944,8 +4990,8 @@ void resize_file_archive( const string& name, int64_t new_size_limit, progress* 
    int64_t min_limit = get_files_area_item_max_size( );
 
    if( new_size_limit && ( new_size_limit < min_limit ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Archive minimum size must be at least " + format_bytes( min_limit ) + " bytes." );
+      throw runtime_error( get_string_message( GS( c_str_invalid_archive_size ),
+       make_pair( GS( c_str_invalid_archive_size_bytes ), format_bytes( min_limit ) ) ) );
 
    system_ods_bulk_write ods_bulk_write( p_progress );
 
@@ -4954,8 +5000,8 @@ void resize_file_archive( const string& name, int64_t new_size_limit, progress* 
    ods_fs.set_root_folder( c_system_archives_folder );
 
    if( !ods_fs.has_folder( name ) )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Archive '" + name + "' not found." );
+      throw runtime_error( get_string_message(
+       GS( c_str_archive_not_found ), make_pair( GS( c_str_archive_not_found_name ), name ) ) );
    else
    {
       ods::transaction ods_tx( system_ods_instance( ) );
@@ -5164,6 +5210,7 @@ string list_file_archives( archive_list_type list_type,
       ods_fs.set_folder( next );
 
       string path;
+
       ods_fs.fetch_from_text_file( c_file_archive_path, path );
 
       path = dir_archive_path( path );
@@ -5328,8 +5375,8 @@ void create_raw_file_in_archive( const string& archive,
       }
 
       if( !found )
-         // FUTURE: This message should be handled as a server string message.
-         throw runtime_error( "File archive '" + archive + "' was not found." );
+         throw runtime_error( get_string_message(
+          GS( c_str_archive_not_found ), make_pair( GS( c_str_archive_not_found_name ), archive ) ) );
 
       if( has_changed )
       {
@@ -5407,6 +5454,7 @@ string relegate_one_or_num_oldest_files( const string& hash,
          ods_fs.set_folder( next_archive );
 
          int64_t avail = 0;
+
          ods_fs.fetch_from_text_file( c_file_archive_size_avail, avail );
 
          while( !file_hashes.empty( ) )
@@ -5445,6 +5493,7 @@ string relegate_one_or_num_oldest_files( const string& hash,
             else
             {
                avail -= num_bytes;
+
                ods_fs.store_as_text_file( c_file_archive_size_avail, avail );
 
                g_archive_file_info[ next_archive ].add_file( next_hash, tm_val );
@@ -5471,7 +5520,9 @@ string relegate_one_or_num_oldest_files( const string& hash,
       while( !file_hashes.empty( ) )
       {
          string next_hash( file_hashes.front( ) );
+
          delete_file( next_hash, true );
+
          file_hashes.pop_front( );
       }
    }
@@ -5498,6 +5549,7 @@ bool has_file_been_archived( const string& hash, string* p_archive_name, bool in
    bool retval = false;
 
    string archive;
+
    map< string, archive_file_info >::const_iterator ci = g_archive_file_info.begin( );
 
    while( ci != g_archive_file_info.end( ) )
@@ -5518,6 +5570,7 @@ bool has_file_been_archived( const string& hash, string* p_archive_name, bool in
             *p_archive_name = archive;
 
          retval = true;
+
          break;
       }
 
@@ -5582,8 +5635,8 @@ string retrieve_file_from_archive( const string& hash, const string& tag, size_t
       }
 
       if( retval.empty( ) )
-         // FUTURE: This message should be handled as a server string message.
-         throw runtime_error( "Unable to retrieve file " + hash + " from archival." );
+         throw runtime_error( get_string_message(
+          GS( c_str_archive_file_not_found ), make_pair( GS( c_str_archive_file_not_found_hash ), hash ) ) );
    }
 
    return retval;
@@ -5654,8 +5707,8 @@ void delete_file_from_archive( const string& hash, const string& archive, bool a
    regex expr( c_regex_hash_256, true, true );
 
    if( expr.search( hash ) == string::npos )
-      // FUTURE: This message should be handled as a server string message.
-      throw runtime_error( "Invalid file hash '" + hash + "'." );
+      throw runtime_error( get_string_message(
+       GS( c_str_invalid_file_hash ), make_pair( GS( c_str_invalid_file_hash_digest ), hash ) ) );
 
    vector< string > paths;
    vector< string > archives;
@@ -5690,9 +5743,11 @@ void delete_file_from_archive( const string& hash, const string& archive, bool a
          ods_fs.set_folder( next_archive );
 
          int64_t avail = 0;
+
          ods_fs.fetch_from_text_file( c_file_archive_size_avail, avail );
 
          int64_t limit = 0;
+
          ods_fs.fetch_from_text_file( c_file_archive_size_limit, limit );
 
          if( g_archive_file_info[ next_archive ].has_file( hash ) )
@@ -5702,6 +5757,7 @@ void delete_file_from_archive( const string& hash, const string& archive, bool a
             if( file_exists( src_file ) )
             {
                avail += file_size( src_file );
+
                file_remove( src_file );
 
                if( avail > limit )
@@ -5779,6 +5835,7 @@ bool fetch_repository_entry_record(
    string file_name( repository + '.' + base64::encode( hex_decode( hash ), true ) );
 
    string suffix;
+
    bool has_file = ods_fs.has_file( file_name, true, &suffix );
 
    if( !has_file && !must_exist )
@@ -5827,6 +5884,7 @@ bool fetch_repository_entry_record( const string& repository, const string& hash
    string file_name( repository + '.' + base64::encode( hex_decode( hash ), true ) );
 
    string suffix;
+
    bool has_file = ods_fs.has_file( file_name, true, &suffix );
 
    if( !has_file && !must_exist )
@@ -5835,6 +5893,7 @@ bool fetch_repository_entry_record( const string& repository, const string& hash
    try
    {
       stringstream sio_data;
+
       ods_fs.get_file( file_name + suffix, &sio_data );
 
       sio_reader reader( sio_data );
@@ -5911,6 +5970,7 @@ bool destroy_repository_entry_record( const string& repository, const string& ha
    string file_name( repository + '.' + base64::encode( hex_decode( hash ), true ) );
 
    string suffix;
+
    bool has_file = ods_fs.has_file( file_name, true, &suffix );
 
    if( !has_file && !must_exist )
