@@ -4956,6 +4956,7 @@ function keyboard_follow( )
 
       view.style.top = ( fit !== null ) ? ( fit.top + "px" ) : "";
       view.style.height = ( fit !== null ) ? ( fit.height + "px" ) : "";
+      view.style.setProperty( "--chat-seen-height", ( fit !== null ) ? ( fit.height + "px" ) : "" );
 
       // NOTE: Once, as it comes up - back to the top of the page, if the browser lets it, or "top" keeps the chat where it is seen.
       if( ( fit !== null ) && !was )

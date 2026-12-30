@@ -85,6 +85,12 @@ textarea
    right: 0;
 }
 
+/* NOTE: No taller than there is room for between the room's name and the message box, or its search was off the top (found by review). */
+.chat-app.is-over-keyboard .chat-emoji-panel
+{
+   height: min(45vh, calc(var(--chat-seen-height) - 130px));
+}
+
 .chat-column
 {
    flex: 1;
