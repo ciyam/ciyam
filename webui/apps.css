@@ -823,3 +823,16 @@
       color: var(--color-chat-accent-deep);
    }
 }
+
+/* NOTE: An iPhone zooms in on a field whose text is under 16px as it is tapped, and stays so - Send was off the screen (2026-12-31). For
+   it alone, by a property only its browsers have. The message box's styled copy too, which is drawn over it letter for letter. */
+@supports (-webkit-touch-callout: none)
+{
+   input,
+   select,
+   textarea,
+   .chat-composer .chat-input-mirror
+   {
+      font-size: 16px !important;
+   }
+}
