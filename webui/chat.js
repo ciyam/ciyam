@@ -3381,14 +3381,24 @@ async function start_dm( others )
       return { room: "", reply: "", problem: "The conversation could not be started - the server answered: " + reply.trim( ) };
 
    // NOTE: Made, but the other not told of it - so they are now. There is only the one conversation between two, so no other to start.
-   var missed = ( error_after_first_line( reply ) !== "" ) ? ( await invite_all( room, others, "0" ) ).problem : "";
+   var missed = ( error_after_first_line( reply ) !== "" ) ? ( await invite_all( room, others, "0" ) ) : { problem: "", barred: [ ] };
 
    if( read !== g_chat_keys_read )
       return { room: "", reply: "", problem: "" };
 
-   if( missed !== "" )
-      return { room: "", reply: "", problem: "The node was too busy to tell " + name_list( others ) + " of the conversation"
-       + ( is_room_refused_busy( missed ) ? "." : ", and can't tell them again." ) + " Make a room for it instead." };
+   if( missed.problem !== "" )
+   {
+      var untold = "The node was too busy to tell " + name_list( others ) + " of the conversation";
+
+      if( ( missed.barred.length > 0 ) || is_already_invited( missed.problem ) )
+         untold += ", and can't tell them again.";
+      else if( is_room_refused_busy( missed.problem ) )
+         untold += ".";
+      else
+         untold = "The conversation was made, but " + name_list( others ) + " may not have been told of it.";
+
+      return { room: "", reply: "", problem: untold + " Make a room for it instead." };
+   }
 
    reply = reply.trim( ).split( "\n" )[ 0 ];
 
@@ -4105,8 +4115,15 @@ async function submit_invite( )
    // NOTE: To read the room from the next message on - what they would have seen had they joined now ("invitees_option( )").
    var start = g_start_point || "0";
 
+   // NOTE: Not pressed again while they are asked for - the second time is refused, as they are invited by then (found by review, 2026-12-30).
+   var submit = document.getElementById( "room_dialog_submit" );
+
+   submit.disabled = true;
+
    // NOTE: Through the queue like every other request (ISS-005).
    var asked = await invite_all( room, names, start );
+
+   submit.disabled = false;
 
    if( asked.gone )
       return;
@@ -4162,7 +4179,7 @@ async function submit_invite( )
       var sent = await chat_send_key_to_invited( room, asked.told );
 
       if( sent !== "" )
-         chat_room_key_sent( room, sent, invited );
+         chat_room_key_sent( room, sent, ( invited !== "" ) ? invited : ( is_open ? "" : problem ) );
    }
 }
 

@@ -616,6 +616,13 @@ inline string escaped_json( const string& s )
    return retval;
 }
 
+// NOTE: A message goes in before its room is joined, so the joining being refused (such as while the rooms are being stored) says nothing
+// against the message. The refusal by the lock is not taken so, as either can be refused by that.
+bool only_join_was_busy( const string& response )
+{
+   return response.find( string( c_error_output_prefix ) + "Script 'irc_join' is busy" ) == 0;
+}
+
 bool has_error_prefix( const string& s )
 {
    bool retval = false;
@@ -7669,8 +7676,9 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                            string user_files( g_html_dir + '/' + string( c_user_files_dir ) + '/' + username );
 
-                           // NOTE: A message is taken even where its room could not be fetched after.
-                           if( found_response && ( only_fetch_failed || !has_error_prefix( response ) ) )
+                           // NOTE: A message is taken even where its room could not be joined or fetched after.
+                           if( found_response
+                            && ( only_fetch_failed || only_join_was_busy( response ) || !has_error_prefix( response ) ) )
                            {
                               if( !alert_people.empty( ) )
                                  send_message_alerts( username, room, alert_people, now );
