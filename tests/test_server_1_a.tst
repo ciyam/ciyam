@@ -22,10 +22,16 @@ arg_1 = test...
 arg_2 = 
 arg_3 = 
 strings
+already_existing_archive An archive with the path '@path' already exists.
 and and
+archive_exists Archive '@name' already exists.
+archive_file_not_found Unable to retrieve file @hash from archival.
+archive_not_found Archive '@name' not found.
+at_height at height
 at_height_suffix  at height
 cannot_destroy Delete not permitted for this @class record.
 cannot_link_to_self @class cannot be linked to itself.
+cannot_recrypt Cannot recrypt the unencrypted file '@name'.
 cannot_update Update not permitted for this @class record.
 checking_at_height_prefix Checking at height 
 checking_peer_status Checking peer status...
@@ -39,6 +45,7 @@ decrypting Decrypting
 depth_must_not_be_zero Depth must not be equal to zero.
 encrypting Encrypting
 error @error.
+exceeded_max_files Maximum files area item limit has been reached.
 exceeded_maximum has exceeded the maximum size limit of @limit characters.
 exceeded_time_limit_for_list Exceeded time limit for processing list items
 external_service_unavailable External service @symbol does not appear to be currently available.
@@ -97,14 +104,18 @@ incorrect_password Incorrect or invalid password.
 incorrect_shared_secret Found invalid/corrupt peer data (incorrect shared secret?).
 index_duplicate This @field [val: @value] is already being used by another @class record.
 invalid Invalid @field.
+invalid_archive_path Invalid path '@name' for archive.
 invalid_day_type @field1 is not valid for this @field2.
+invalid_decryption Invalid cipher/password to decrypt file '@name'.
 invalid_dom_for_yearly @field is not valid for this month.
 invalid_duplicate_field_value @field must not contain duplicates.
 invalid_dynamic_var_store Invalid attempt to store dynamic system variable '@name'.
+invalid_file_hash Invalid file hash '@digest'.
 invalid_file_tag Invalid file tag name '@name'.
 invalid_filename is not a valid filename (cannot use '"', ':', '?', '*', '<', '>', '|', '/', '\' or extended ASCII characters).
 invalid_identifier is not a valid identifier ([a-zA-Z][_0-9a-zA-Z]*).
 invalid_label is not a valid label ([_0-9a-zA-Z]+).
+invalid_list_recrypt Invalid recrypt attempted on encrypted list file '@name'.
 invalid_own_identity @field must not be your own.
 invalid_peer_handshake Invalid peer handshake.
 invalid_read_only_var_store Invalid attempt to store read-only system variable '@variable'.
@@ -112,6 +123,8 @@ invalid_read_only_var_write Invalid attempt to change read-only system variable 
 invalid_seed_mnemonics Invalid seed mnemonics (incorrect words or word order?).
 invalid_time_difference Invalid time difference (check system clocks).
 invalid_type @field is not a valid @label.
+is_no_encrypt_file Attempt to encrypt file flagged with 'no encrypt'.
+is_not_blobs_only Attempt to recrypt recursively when not 'blobs only'.
 key_invalid Key '@key' contains invalid characters.
 linking_to_class_prohibited Linking to this @class is prohibited.
 list_begin @item
@@ -136,6 +149,7 @@ permission_denied Permission denied.
 polling_at_height_prefix Polling at height 
 preparing Preparing
 preparing_at_height_prefix Preparing at height 
+processed_archive_files Processed @num archive files...
 processed_files Processed @num files
 processed_items Processed @num items
 processed_records Processed @num records...
@@ -161,10 +175,12 @@ syncing_for_height_prefix Syncing for height
 system_identity_is_locked System identity needs to be unlocked.
 sytem_variable_is_in_use System variable '@name' is already in use.
 tag_not_found Tag '@name' was not found.
+tallying_for Tallying@extra - @value...
 timed_out_connecting_to_peer Timed out trying to connect to '@host' using port number @port.
 timed_out_waiting_for_verification Timed out waiting for peer verification.
 timeout_connecting_to_peer Timeout occurred trying to connect to peer.
 total Total
+trimming_for Trimming@extra - @value...
 true True
 unable_to_create_using_external Unable to create @class for @symbol (external service not available?).
 unable_to_determine_address Unable to determine address for domain name '@domain'.

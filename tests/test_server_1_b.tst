@@ -662,7 +662,7 @@ Error: Invalid cipher/password to decrypt file 'test'.
 file_crypt -recrypt -recurse test xxx
 Error: Attempt to recrypt recursively when not 'blobs only'.
 file_crypt -recrypt -recurse -blobs_only test xxx
-Error: Invalid recrypt attempted on encrypted list file 'test'
+Error: Invalid recrypt attempted on encrypted list file 'test'.
 file_crypt -recurse test abc
 file_crypt -recurse -blobs_only test abc
 file_info -content test
