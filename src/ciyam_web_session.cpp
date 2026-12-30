@@ -7596,6 +7596,7 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            }
 
                            bool found_response = false;
+                           bool only_fetch_failed = false;
 
                            // NOTE: Waits a few seconds for
                            // the commands to be processed.
@@ -7641,9 +7642,14 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
 
                                  // NOTE: A room is joined before its messages are fetched, so where only the fetch was refused (such as while
                                  // the rooms are being stored) the error follows the members - it is the answer, or the room looks empty.
-                                 if( is_messages_request && !is_adding_room
+                                 // Not where the first line is an error too, as then the message itself was refused.
+                                 if( is_messages_request && !is_adding_room && !has_error_prefix( response )
                                   && ( pos != string::npos ) && has_error_prefix( response.substr( pos + 1 ) ) )
+                                 {
+                                    only_fetch_failed = true;
+
                                     response.erase( 0, pos + 1 );
+                                 }
 
                                  if( !response.empty( ) && !has_error_prefix( response ) )
                                  {
@@ -7659,6 +7665,18 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                               }
 
                               msleep( ( i < 10 ) ? 50 : 100 );
+                           }
+
+                           string user_files( g_html_dir + '/' + string( c_user_files_dir ) + '/' + username );
+
+                           // NOTE: A message is taken even where its room could not be fetched after.
+                           if( found_response && ( only_fetch_failed || !has_error_prefix( response ) ) )
+                           {
+                              if( !alert_people.empty( ) )
+                                 send_message_alerts( username, room, alert_people, now );
+
+                              if( !deleted_unique.empty( ) )
+                                 remove_attachment_use( user_files, room, deleted_unique );
                            }
 
                            if( !found_response || has_error_prefix( response ) )
@@ -7680,11 +7698,6 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                            }
                            else
                            {
-                              if( !alert_people.empty( ) )
-                                 send_message_alerts( username, room, alert_people, now );
-
-                              string user_files( g_html_dir + '/' + string( c_user_files_dir ) + '/' + username );
-
                               // NOTE: The message just taken is the sender's last line with that file in the answer (2026-12-15) - found by
                               // its stored name alone (a hash), as how its CRs are written there is not this code's to know.
                               if( !attached_file.empty( ) && !is_json_output )
@@ -7717,9 +7730,6 @@ bool process_cws_request( http_request_type request_type, const string& uri_suff
                                     }
                                  }
                               }
-
-                              if( !deleted_unique.empty( ) )
-                                 remove_attachment_use( user_files, room, deleted_unique );
 
                               if( !response.empty( )
                                && !is_json_output && is_instance_fetch_request )
