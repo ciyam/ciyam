@@ -1662,9 +1662,6 @@ function unsent_work( )
    if( ciyam.sessid === "" )
       return "";
 
-   if( !document.getElementById( "setup_view" ).hidden )
-      return "Admin's PIN is shown only now.";
-
    if( !document.getElementById( "key_shown" ).hidden )
       return "Your new unlock key is shown only now.";
 

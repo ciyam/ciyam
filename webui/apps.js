@@ -852,11 +852,13 @@ async function apps_newer_file_times( names )
    {
       var response = await fetch( "/file-times?names=" + names.slice( i, i + 100 ).map( encodeURIComponent ).join( "," ), { cache: "no-store" } );
 
-      // NOTE: Refused for now, so not an answer - the same names are asked for again (found by review: they were never watched).
-      if( !response.ok )
+      // NOTE: Refused for now, so not an answer - the same names are asked for again (found by review: they were never watched). An older
+      // node doesn't have the request at all, which is one.
+      if( !response.ok && ( response.status !== 404 ) )
          throw new Error( "file times: " + response.status );
 
-      Object.assign( times, parse_file_times( await response.text( ) ) );
+      if( response.ok )
+         Object.assign( times, parse_file_times( await response.text( ) ) );
    }
 
    return times;
@@ -920,13 +922,15 @@ async function apps_newer_ask( )
       if( g_apps_newer_times !== null )
       {
          answer = file_times_changed( g_apps_newer_times, await apps_newer_file_times( Object.keys( g_apps_newer_times ) ) );
-
-         await apps_newer_name_files( );
       }
 
       // NOTE: No answer leaves what is known as it is - asked again next time.
       if( typeof answer === "string" )
          g_apps_newer_found = answer;
+
+      // NOTE: Last, so that being refused doesn't lose what was found (found by review).
+      if( g_apps_newer_times !== null )
+         await apps_newer_name_files( );
    }
    catch( e )
    {
@@ -950,6 +954,17 @@ function apps_newer_in_dialog( )
    } );
 }
 
+// NOTE: Signed in already, but still being shown admin's PIN to write down - as the node is set up, or got back into with its words.
+function apps_newer_in_setup( )
+{
+   return [ "setup_view", "recover_view" ].some( function( id )
+   {
+      var view = document.getElementById( id );
+
+      return ( view !== null ) && !view.hidden;
+   } );
+}
+
 // NOTE: Only once signed in - before then the page may be setting the node up, its twelve words shown once - and not over a dialog, which
 // may show something once as well (found by review).
 function apps_newer_show( )
@@ -957,7 +972,7 @@ function apps_newer_show( )
    var bar = document.getElementById( "apps_newer" );
 
    var wanted = ( g_apps_newer_found !== "" ) && ( g_apps_newer_found !== g_apps_newer_dismissed ) && ( ciyam.sessid !== "" )
-    && !apps_newer_in_dialog( ) && !apps_newer_in_call( );
+    && !apps_newer_in_setup( ) && !apps_newer_in_dialog( ) && !apps_newer_in_call( );
 
    if( !wanted )
    {
