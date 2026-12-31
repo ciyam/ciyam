@@ -496,7 +496,7 @@ int ssl_socket::recv( unsigned char* buf, int buflen, size_t timeout )
    if( !okay )
       timed_out = true;
    else if( input_limit && !SSL_pending( p_ssl ) )
-      n = recv_limited( buf, buflen, timeout );
+      n = recv_limited( buf, buflen );
    else
       n = SSL_read( p_ssl, ( char* )buf, buflen );
 
@@ -505,9 +505,9 @@ int ssl_socket::recv( unsigned char* buf, int buflen, size_t timeout )
 
 // NOTE: As "SSL_read" needs a whole record it will wait
 // (for as long as that takes) if only part of a record
-// has been sent. If there is an input limit then it can
-// not be allowed to do so.
-int ssl_socket::recv_limited( unsigned char* buf, int buflen, size_t timeout )
+// has been sent. If there is an input limit then it will
+// instead only wait for what remains of that.
+int ssl_socket::recv_limited( unsigned char* buf, int buflen )
 {
    int n = 0;
 
@@ -528,12 +528,10 @@ int ssl_socket::recv_limited( unsigned char* buf, int buflen, size_t timeout )
 
       n = 0;
 
-      size_t wait = ( timeout ? timeout : input_limit_remaining( ) );
-
       if( err == SSL_ERROR_WANT_READ )
-         okay = has_input( wait );
+         okay = has_input( input_limit_remaining( ) );
       else if( err == SSL_ERROR_WANT_WRITE )
-         okay = can_output( min( wait, input_limit_remaining( ) ) );
+         okay = can_output( input_limit_remaining( ) );
       else
          break;
 

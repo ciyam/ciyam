@@ -103,7 +103,8 @@ class socket_base
    // NOTE: The timeouts provided for input are for each wait
    // (so one that is sending a character at a time could take
    // as long as it likes). This limits the total time for all
-   // input (from now) until either cleared or set again.
+   // input that is given a timeout (from now) until it is set
+   // again or cleared.
    void set_input_limit( size_t milliseconds );
    void clear_input_limit( );
 

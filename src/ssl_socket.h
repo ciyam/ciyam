@@ -61,7 +61,7 @@ class ssl_socket : public tcp_socket
    int send( const unsigned char* buf, int buflen, size_t timeout = 0 );
 
    private:
-   int recv_limited( unsigned char* buf, int buflen, size_t timeout );
+   int recv_limited( unsigned char* buf, int buflen );
 
    SSL* p_ssl;
 

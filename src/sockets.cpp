@@ -18,9 +18,9 @@
 #  include <stdexcept>
 #  ifdef __GNUG__
 #     include <poll.h>
+#     include <time.h>
 #     include <fcntl.h>
 #     include <netdb.h>
-#     include <time.h>
 #     include <stdarg.h>
 #     include <unistd.h>
 #     include <sys/time.h>
