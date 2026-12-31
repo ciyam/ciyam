@@ -5649,6 +5649,12 @@ function build_message( entry )
 
    row.classList.toggle( "is-own", ( entry.sender === ciyam.username ) );
 
+   // NOTE: Encrypted and not open here - one with a file is opened by its sealed part (2026-12-31: drawn again, it lost its buttons).
+   var sealed_file = attachment_of( entry.text );
+
+   var unopened = ( message_prefix( entry.text ) === "X" )
+    && ( chat_opened_text( ( sealed_file !== null ) ? sealed_file.sealed : entry.text ) === null );
+
    // NOTE: Private messages too, since 2026-09-28 - the edit says it is private
    // ("edit_for_value( )"), and the server keeps it so. An encrypted one too, edited as it reads ("begin_edit( )"); not one of a
    // kind the chat cannot read - an edit would send it as words. Nor one between two as a direct message is (2026-11-06).
@@ -5661,7 +5667,7 @@ function build_message( entry )
       // in a room with no key it never is (found by "message_format.js", 2026-10-30).
       var sealed = ( message_prefix( entry.text ) === "X" );
 
-      edit.hidden = sealed && ( chat_opened_text( entry.text ) === null );
+      edit.hidden = unopened;
       edit.dataset.sealed = sealed ? "1" : "";
       edit.dataset.unique = entry.unique;
       edit.dataset.text = entry.text;
@@ -5707,8 +5713,6 @@ function build_message( entry )
    var may_react = can_react( entry, ciyam.username );
 
    // NOTE: An encrypted one only once it is open here, as for edit ("chat_offer_sealed_actions( )").
-   var unopened = ( message_prefix( entry.text ) === "X" ) && ( chat_opened_text( entry.text ) === null );
-
    row.classList.toggle( "is-unopened", unopened );
 
    if( may_react )
