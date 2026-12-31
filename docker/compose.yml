@@ -28,3 +28,10 @@ services:
     # as a real install's does.
     init: true
     stop_grace_period: 20s
+    # NOTE: All that is the node's own, kept when the container is replaced. "docker compose down -v" removes it too, for a new
+    # node. After "up" with one already there the node is locked until its admin unlocks it, as after a restart.
+    volumes:
+      - ciyam-data:/ciyam/data
+
+volumes:
+  ciyam-data:

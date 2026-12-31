@@ -65,7 +65,11 @@ RUN if [ ! -e /usr/lib/x86_64-linux-gnu/libtermcap.so ]; then \
 
 # NOTE: Only these two trees are needed to build and serve. Copying them rather
 # than the whole repository keeps ".git" and the test corpus out of the image.
-COPY src/ /ciyam/src/
+#
+# "/ciyam/src" is a link to where the programs are, so that a container with a volume for the
+# node's data can have it be the folder there instead ("keep_data.sh").
+RUN mkdir -p /ciyam/release && ln -s /ciyam/release /ciyam/src
+COPY src/ /ciyam/release/
 COPY webui/ /ciyam/webui/
 
 # NOTE: A Windows checkout with core.autocrlf=true leaves CRLF terminators, which
@@ -92,6 +96,9 @@ RUN sed -i "s|^\( *\)<user_home_path>.*|\1<user_home_path>/home/$CIYAM_USER|" ci
  && grep -q "^ *<user_home_path>/home/$CIYAM_USER$" ciyam_server.sio \
  && mkdir -p "/home/$CIYAM_USER/backup" "/home/$CIYAM_USER/opened" "/home/$CIYAM_USER/shared"
 
+# NOTE: "irc_backup_variables" copies the rooms and messages into "backup" each hour, but only over a file already there.
+RUN mkdir -p "/home/$CIYAM_USER/backup/.ciyam" && touch "/home/$CIYAM_USER/backup/.ciyam/irc_variables.cin"
+
 # NOTE: The node takes the call relay's settings from the "CIYAM_TURN_" variables "entrypoint.sh" gives it only when
 # "ciyam_server.sio" has no "turn" section (2026-11-19). The default has one, its attributes commented out, so the
 # section itself is commented out too.
@@ -113,10 +120,10 @@ RUN touch "/ciyam/src/.${CIYAM_USER}_password_protected"
 # NOTE: IRC only runs if the "irc_store_or_restore" autoscript entry is active, and
 # "autoscript.sio.default" ships it commented out so that a new development
 # environment starts minimal. The "install" script uncomments every entry; only this
-# one is enabled here, because "auto_update" and "ciyam_ddns_ip_updates" have no
-# place in a container. Confirmed on 2026-09-20.
+# one and its backup are enabled here, because "auto_update" and "ciyam_ddns_ip_updates"
+# have no place in a container. Confirmed on 2026-09-20 (the backup since 2026-12-31).
 COPY docker/enable_autoscript.sh /usr/local/bin/enable_autoscript.sh
-RUN chmod +x /usr/local/bin/enable_autoscript.sh && dos2unix -q /usr/local/bin/enable_autoscript.sh && /usr/local/bin/enable_autoscript.sh /ciyam/src/autoscript.sio irc_store_or_restore
+RUN chmod +x /usr/local/bin/enable_autoscript.sh && dos2unix -q /usr/local/bin/enable_autoscript.sh && /usr/local/bin/enable_autoscript.sh /ciyam/src/autoscript.sio irc_store_or_restore irc_backup_variables
 
 # NOTE: Building named targets rather than "make all" for two reasons - the rest of
 # the tree is the IDE, the storage modules and the test tools, none of which serve
@@ -178,12 +185,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends coturn && rm -r
 # 3478 TURN (UDP and TCP), and the UDP ports it relays a call's media through
 EXPOSE 3478/udp 3478/tcp 49160-49200/udp
 
-# NOTE: No VOLUME is declared deliberately. A "docker restart" keeps the container's
-# filesystem and therefore the accounts; a "docker rm" followed by "docker run" starts
-# clean and bootstraps a new PIN. Persisting only ".files" would leave server state
-# behind while the access token was regenerated, which is worse than either.
-
+# NOTE: A volume at "/ciyam/data" keeps all that is the node's own - its identity, accounts, messages and files - so a new
+# container, from a newer image say, carries on as the same node ("keep_data.sh"):
+#   docker run -d --init --name ciyam-server -p 13031:13031 -v ciyam-data:/ciyam/data ciyam-server
+#
+# No VOLUME is declared deliberately, as without one named a "docker rm" followed by "docker run" is to start clean and
+# bootstrap a new PIN (a "docker restart" keeps the container's filesystem and therefore the accounts either way).
+COPY docker/keep_data.sh /usr/local/bin/keep_data.sh
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh && dos2unix -q /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/keep_data.sh /usr/local/bin/entrypoint.sh \
+ && dos2unix -q /usr/local/bin/keep_data.sh /usr/local/bin/entrypoint.sh
 
 ENTRYPOINT [ "/usr/local/bin/entrypoint.sh" ]

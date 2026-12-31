@@ -19,7 +19,22 @@
 #
 # Consequence: use "docker rm" and "docker run" to get a clean container. A "docker
 # restart" or "docker start" keeps the accounts but comes back with the identity locked
-# and IRC unavailable, because nothing here re-supplies the entropy.
+# and IRC unavailable, because nothing here re-supplies the entropy. So does a new
+# container given the volume of an earlier one.
+
+# NOTE: With a volume at "/ciyam/data" what is the node's own is kept there ("keep_data.sh"). Only one container at a time can
+# use it, as two servers would write over each other - the lock is held for as long as anything started here runs.
+if mountpoint -q /ciyam/data; then
+   exec 9>/ciyam/data/.in_use || exit 1
+
+   if ! flock -n 9; then
+      echo "Error: '/ciyam/data' is in use by another container - the node is not started."
+
+      exit 1
+   fi
+
+   /usr/local/bin/keep_data.sh || exit 1
+fi
 
 cd /ciyam/src || exit 1
 
@@ -167,8 +182,8 @@ elif [ ! -f .web_access_admin ]; then
       fi
    ) &
 else
-   echo "(existing access token found - the system identity will be locked, so IRC is"
-   echo " unavailable until the container is recreated rather than restarted)"
+   echo "(existing access token found - the system identity will be locked, so nobody can"
+   echo " sign in and IRC is unavailable until it is unlocked)"
 
    (
       show_banner
