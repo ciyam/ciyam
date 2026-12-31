@@ -66,9 +66,13 @@ RUN if [ ! -e /usr/lib/x86_64-linux-gnu/libtermcap.so ]; then \
 # NOTE: Only these two trees are needed to build and serve. Copying them rather
 # than the whole repository keeps ".git" and the test corpus out of the image.
 #
-# "/ciyam/src" is a link to where the programs are, so that a container with a volume for the
-# node's data can have it be the folder there instead ("keep_data.sh").
-RUN mkdir -p /ciyam/release && ln -s /ciyam/release /ciyam/src
+# "/ciyam/src", the web root and the user's home are links to where the image has them, so that a
+# container with a volume for the node's data can have them be folders there instead, with the
+# image's own always left as they are ("keep_data.sh").
+RUN mkdir -p /ciyam/release /var/lib/ciyam/pages /var/lib/ciyam/home "$( dirname "$WEBDIR" )" \
+ && ln -s /ciyam/release /ciyam/src \
+ && ln -s /var/lib/ciyam/pages "$WEBDIR" \
+ && ln -s /var/lib/ciyam/home "/home/$CIYAM_USER"
 COPY src/ /ciyam/release/
 COPY webui/ /ciyam/webui/
 
@@ -161,8 +165,9 @@ RUN ./save_identity && ./erase_identity
 # NOTE: Static files are served from "g_html_dir" in "http_handler.cpp", which is
 # the fixed relative path "html" - not <web_root>, which belongs to the Meta
 # application's storage. The source comment expects "html" to be a soft link, so
-# that is what it is made here.
-RUN ln -sfn "$WEBDIR" /ciyam/src/html
+# that is what it is made here - straight to the folder, as only the one link is
+# followed when checking that a file is inside it.
+RUN ln -sfn /var/lib/ciyam/pages /ciyam/src/html
 
 # NOTE: Both the harness and the chat prototype are published into the web root, with
 # the ".list" command lists (webcmdlists) the console and the harness can run, and the

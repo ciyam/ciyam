@@ -15,12 +15,17 @@
 #   /ciyam/data/html      the pages, copied from the image, and people's files ("/var/www/html" likewise)
 #   /ciyam/data/home      the "backup", "opened" and "shared" folders ("/home/$CIYAM_USER" likewise)
 #   /ciyam/data/irc       the rooms and messages, as last stored ("@irc_vars_dir")
-#   /ciyam/data/replaced  a file found where the image has one of its own, moved here rather than lost
+#   /ciyam/data/replaced  a file found where the image has one of its own, moved here (by date) rather than lost
+#
+# Nothing of the image's is changed or removed, only what those links point to - so a start that is cut short at any point is
+# simply done again by the next.
 #
 # Usage: keep_data.sh
 
 data=/ciyam/data
 release=/ciyam/release
+image_html=/var/lib/ciyam/pages
+image_home=/var/lib/ciyam/home
 
 node=$data/node
 html=$data/html
@@ -40,8 +45,14 @@ fail( )
  exit 1
 }
 
+# NOTE: Tells this container from another that has used the volume since, whose pages and links would not be right for it.
+if [ ! -s /ciyam/.container ]; then
+ cat /proc/sys/kernel/random/uuid > /ciyam/.container || fail "Unable to name this container"
+fi
+
 # NOTE: Once per container - after a restart it is all in place, as are any pages put there since.
-if [ "$( readlink /ciyam/src )" = "$node" ]; then
+if [ "$( readlink /ciyam/src )" = "$node" ] && [ "$( readlink "$WEBDIR" )" = "$html" ] \
+ && [ "$( readlink "$user_home" )" = "$home" ] && cmp -s /ciyam/.container $data/.container; then
  exit 0
 fi
 
@@ -58,16 +69,19 @@ fi
 # NOTE: The node's keys are among the files here, so nobody but the user it runs as can look.
 mkdir -p $node/.files $html $home $data/irc && chmod 700 $data || fail "Unable to make the folders in '$data'"
 
+# NOTE: Each is made whole under another name first, so none is ever there in part or not yet changed.
 for name in $settings; do
  if [ ! -e $node/$name ]; then
-  cp -p $release/$name $node/$name || fail "Unable to copy '$name'"
+  cp -p $release/$name $data/.setting.new || fail "Unable to copy '$name'"
 
   # NOTE: Has the rooms and messages stored on the volume rather than in "/tmp/ciyam", so none are lost with a container.
   if [ "$name" = "ciyam_server.sio" ]; then
-   sed -i "s|^# <system_variables>\$| <system_variables>@irc_vars_dir=$data/irc|" $node/$name
+   sed -i "s|^# <system_variables>\$| <system_variables>@irc_vars_dir=$data/irc|" $data/.setting.new
 
-   grep -q "^ <system_variables>@irc_vars_dir=$data/irc\$" $node/$name || fail "Unable to set where messages are stored"
+   grep -q "^ <system_variables>@irc_vars_dir=$data/irc\$" $data/.setting.new || fail "Unable to set where messages are stored"
   fi
+
+  mv $data/.setting.new $node/$name || fail "Unable to copy '$name'"
  fi
 done
 
@@ -79,15 +93,17 @@ for name in $settings; do
  skip+=( -o -name "$name" )
 done
 
+replaced=$data/replaced/$( date +%Y%m%d-%H%M%S )
+
 while IFS= read -r name; do
  if [ -e "$release/$name" ]; then
   case " $settings .files html " in
    *" $name "*)
     ;;
    *)
-    mkdir -p $data/replaced && rm -rf "$data/replaced/$name" && mv "$node/$name" $data/replaced/ || fail "Unable to move '$name'"
+    mkdir -p $replaced && mv "$node/$name" $replaced/ || fail "Unable to move '$name'"
 
-    echo "(kept data: '$name' is now the image's, the one found moved to '$data/replaced')" ;;
+    echo "(kept data: '$name' is now the image's, the one found moved to '$replaced')" ;;
   esac
  fi
 done < <( find $node -mindepth 1 -maxdepth 1 -not -type l -not -name "ciyam_server.sid*" -printf "%f\n" )
@@ -102,30 +118,24 @@ find $release -mindepth 1 -maxdepth 1 -type l -not \( "${skip[@]}" \) -exec cp -
 ln -sfn $html $node/html || fail "Unable to link 'html'"
 
 # NOTE: The pages are the image's, so are replaced each time - and any that an earlier image had but this one does not are
-# removed. People's files are never in the list of pages, so are never touched. (Each folder is linked to only once it has
-# been copied, so one that is a link already was done by a start that was cut short, and is not to be listed or copied.)
-if [ ! -L "$WEBDIR" ]; then
- ( cd "$WEBDIR" && find . -type f | sort ) > $pages.new || fail "Unable to list the pages"
+# removed. People's files are never in the list of pages, so are never touched.
+( cd $image_html && find . -type f | sort ) > $pages.new || fail "Unable to list the pages"
 
- if [ -f $pages ]; then
-  while IFS= read -r name; do
-   rm -f "$html/$name"
-  done < <( comm -23 $pages $pages.new )
- fi
-
- cp -a "$WEBDIR/." $html/ && mv $pages.new $pages || fail "Unable to copy the pages"
-
- rm -rf "$WEBDIR" && ln -s $html "$WEBDIR" || fail "Unable to link '$WEBDIR'"
+if [ -f $pages ]; then
+ while IFS= read -r name; do
+  rm -f "/ciyam/data/html/$name"
+ done < <( comm -23 $pages $pages.new )
 fi
 
-if [ ! -L "$user_home" ]; then
- cp -a --update=none "$user_home/." $home/ || fail "Unable to copy '$user_home'"
+cp -a $image_html/. $html/ && mv $pages.new $pages || fail "Unable to copy the pages"
 
- rm -rf "$user_home" && ln -s $home "$user_home" || fail "Unable to link '$user_home'"
-fi
+cp -a --update=none $image_home/. $home/ || fail "Unable to copy '$image_home'"
 
-# NOTE: Last, so that a container which could not do all of it tries again rather than starting part way.
+ln -sfn $home "$user_home" || fail "Unable to link '$user_home'"
+ln -sfn $html "$WEBDIR" || fail "Unable to link '$WEBDIR'"
 ln -sfn $node /ciyam/src || fail "Unable to link '/ciyam/src'"
+
+cp /ciyam/.container $data/.container || fail "Unable to say which container this is"
 
 if [ "$is_new" = "1" ]; then
  echo "(kept data: a new node, kept in '$data')"
