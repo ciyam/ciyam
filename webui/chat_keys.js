@@ -366,7 +366,7 @@ async function chat_scan_read( text )
       if( opened !== g_chat_scan_opened )
          return;
 
-      shown.textContent = room_key_masked( plain );
+      shown.textContent = room_key_masked( reply_words( plain ) );
       shown.hidden = false;
 
       chat_scan_status( "An encrypted message for this " + chat_scan_place( ) + ". It reads:" );

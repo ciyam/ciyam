@@ -350,6 +350,8 @@ ok   - and in the plain places, the pinned line and Home
 ok   a reply - its stamp and its words
 ok   - anything else isn't one
 ok   - as sent, read back the same
+ok   - words typed that would read as one, not a reply, are kept
+ok   - one with a room key is still seen to have it
 ok   - its stamp not in the plain places, the pinned line and Home
 ok   - nor a room key whole
 ok   - what it shows of the other, on one line

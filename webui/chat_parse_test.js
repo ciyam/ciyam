@@ -742,11 +742,15 @@ check( "a reply - its stamp and its words", [ cp.reply_of( ">1798684200000 yes, 
  cp.reply_of( ">1798684200000" ), cp.reply_of( ">1798684200000 " ) ],
  [ { unique: "1798684200000", words: "yes, both" }, { unique: "1798684200000", words: "two\nlines" },
  { unique: "1798684200000", words: "" }, { unique: "1798684200000", words: "" } ] );
-check( "- anything else isn't one", [ "> quoted", ">179868420000 short", ">17986842000001 long", ">1798684200000yes", " >1798684200000 yes", "yes >1798684200000 no",
- "", null ].map( cp.reply_of ), [ null, null, null, null, null, null, null, null ] );
+check( "- anything else isn't one", [ "> quoted", ">179868420000 short", ">17986842000001 long", ">1798684200000yes", " >1798684200000 yes",
+ "yes >1798684200000 no", "", null ].map( cp.reply_of ), [ null, null, null, null, null, null, null, null ] );
 check( "- as sent, read back the same", [ cp.reply_text( "1798684200000", "yes" ), cp.reply_text( "1798684200000", "" ), cp.reply_text( "", "yes" ),
  cp.reply_of( cp.reply_text( "1798684200000", ">1798684200001 nested" ) ).words ],
  [ ">1798684200000 yes", ">1798684200000", "yes", ">1798684200001 nested" ] );
+check( "- words typed that would read as one, not a reply, are kept", [ cp.reply_text( "", ">9781234567897 is the ISBN" ),
+ cp.reply_of( cp.reply_text( "", ">9781234567897 is the ISBN" ) ), cp.reply_text( "", "> quoted" ) ], [ "> 9781234567897 is the ISBN", null, "> quoted" ] );
+check( "- one with a room key is still seen to have it", cp.room_key_in_message( ">1798684200000 0000069#" + "ab12".repeat( 8 ) ),
+ { room: "0000069", key: "ab12".repeat( 8 ) } );
 check( "- its stamp not in the plain places, the pinned line and Home", [ cp.message_plain_text( ">1798684200000 \u001b[31mred\u001b[0m words" ),
  cp.message_plain_text( "hello" ), cp.message_plain_text( "F\r" + "0123456789abcdef".repeat( 4 ) + ".pdf\r9\rplan.pdf\r>1798684200000 the plan" ),
  cp.message_plain_text( "F\r" + "0123456789abcdef".repeat( 4 ) + ".pdf\r9\rplan.pdf\r>1798684200000" ) ],
@@ -758,8 +762,9 @@ check( "- what it shows of the other, on one line", [ cp.reply_line( "one\n\ntwo
  [ "one two three", "an answer", "\uD83D\uDCCA Lunch?", "opened words", "Encrypted message - this chat cannot read it yet",
  "\uD83D\uDCCE plan.pdf - the plan", 200 ] );
 check( "- a call only as one", cp.reply_line( "X\r9f3c", cp.group_call_message( "0a1b2c3d", 1798684200, "maya", "start" ) ), "A call" );
-check( "- a private one answered to the same people", [ cp.reply_people( "maya", true, [ ], "damo" ), cp.reply_people( "damo", true, [ "maya", "tom" ], "damo" ),
- cp.reply_people( "maya", false, [ ], "damo" ) ], [ [ "maya" ], [ "maya", "tom" ], [ ] ] );
+check( "- a private one answered to the same people", [ cp.reply_people( "maya", true, [ ], "sam" ), 
+ cp.reply_people( "sam", true, [ "maya", "tom" ], "sam" ), cp.reply_people( "sam", true, [ "" ], "sam" ),
+ cp.reply_people( "maya", false, [ ], "sam" ) ], [ [ "maya" ], [ "maya", "tom" ], [ ], [ ] ] );
 check( "- not a deleted one, a system line, a key's note, or one of a kind not known", [ { kind: "chat", unique: "1", text: "hi" },
  { kind: "chat", unique: "1", text: "X\r9f3c" }, { kind: "chat", unique: "1", text: "  ", deleted: true }, { kind: "system", unique: "1", text: "hi" },
  { kind: "chat", unique: "1", text: "hi", pair: "maya" }, { kind: "chat", unique: "1", text: "Q\rzz" }, null ].map( cp.can_reply ),

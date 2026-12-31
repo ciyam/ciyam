@@ -722,11 +722,12 @@ function reply_words( text )
    return ( reply === null ) ? String( text || "" ) : reply.words;
 }
 
-// NOTE: The words as they are sent - "unique" the message they answer, or "" for none.
+// NOTE: The words as they are sent - "unique" the message they answer, or "" for none: words typed that would read as a reply then (an
+// ISBN after a ">", say) have a space put after the ">", so they stay as they are.
 function reply_text( unique, words )
 {
    if( !unique )
-      return String( words || "" );
+      return ( reply_of( words ) !== null ) ? c_reply_marker + " " + words.substring( 1 ) : String( words || "" );
 
    return c_reply_marker + unique + ( words ? " " + words : "" );
 }
@@ -3526,7 +3527,8 @@ function key_note_text( text, sender, me, other )
 // (2026-10-26) - as { room, key }, or null.
 function room_key_in_message( text )
 {
-   var lead = c_room_key_leading.exec( String( text || "" ).trim( ) );
+   // NOTE: Sent in reply to something, it is still one (found by review, 2026-12-31).
+   var lead = c_room_key_leading.exec( reply_words( text ).trim( ) );
 
    return lead ? { room: lead[ 1 ], key: lead[ 2 ].toLowerCase( ) } : null;
 }

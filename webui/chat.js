@@ -1693,6 +1693,8 @@ async function do_disconnect( already_ended )
 
    // NOTE: What was typed, its undo and an edit open were this account's too - the next could have undone back to its words
    // (found by review, 2026-10-18).
+   g_reply = null;
+
    do_cancel_edit( );
    clear_composer( );
    resize_composer( );
@@ -3553,7 +3555,8 @@ function send_held( room, pending )
 
       if( lost.length > 0 )
          show_alert( ( ( lost.length === 1 ) ? "A held message could not be sent: " : ( lost.length + " held messages could not be sent: " ) )
-          + lost.map( function( text ) { return "\u201C" + room_key_masked( text ) + "\u201D"; } ).join( ", " ) + " - please send again.", "is-error" );
+          + lost.map( function( text ) { return "\u201C" + room_key_masked( reply_words( text ) ) + "\u201D"; } ).join( ", " )
+          + " - please send again.", "is-error" );
 
       if( ( room === g_room ) && ( pending.texts.length > 0 ) )
          load_messages( "from=0", true );
@@ -7272,6 +7275,7 @@ async function do_leave_room( )
       g_room = "";
       g_start_point = "";
       g_members = [ ];
+      g_reply = null;
 
       clear_pinned( );
    }
@@ -9289,13 +9293,30 @@ function begin_reply( unique )
    if( g_edit_unique !== "" )
       do_abandon_edit( );
 
-   end_reply( );
-
    var body = row.querySelector( ".chat-message-body" );
 
    // NOTE: One to a private message is private to the same people - said over the box, where it can be changed.
    var people = reply_people( row.dataset.sender || "", body.dataset.private === "1",
     ( body.dataset.recipients || "" ).split( "," ), ciyam.username );
+
+   // NOTE: Not where it isn't known who that is - it would go to everyone; nor with words typed for others, which would go to these
+   // instead (both found by review).
+   if( ( body.dataset.private === "1" ) && ( people.length === 0 ) )
+   {
+      show_alert( "This private message can't be replied to - who it was sent to isn't known here.", "is-error", true );
+
+      return;
+   }
+
+   if( ( people.length > 0 ) && ( g_recipients.length > 0 ) && ( input.value.trim( ) !== "" )
+    && ( people.slice( ).sort( ).join( "," ) !== g_recipients.slice( ).sort( ).join( "," ) ) )
+   {
+      show_alert( "Send or clear your private message to " + name_list( g_recipients ) + " first, then reply.", "is-error", true );
+
+      return;
+   }
+
+   end_reply( );
 
    g_reply = { unique: unique, before: null };
 
