@@ -278,7 +278,8 @@ function check_soon( )
 // NOTE: An open page asking whether the node has newer files than those it runs ("apps_newer_ask( )", 2026-12-31) - the usual check
 // made, then the page's own files compared, by their contents, between the set it opened with and the newest. Answered with the newest
 // set's name if any differ, "" if none does, and null for a page this did not open (loaded before there was a worker, or past it), which
-// finds out for itself. A file that only one of the sets has is left out - it may just not have been asked for since.
+// finds out for itself - or undefined if it could not be told, to be asked again. A file that only one of the sets has is left out - it
+// may just not have been asked for since.
 async function newer_than( client_id, names )
 {
    await check_soon( );
@@ -315,7 +316,7 @@ self.addEventListener( "message", function( event )
    if( !Array.isArray( asked ) || !event.ports[ 0 ] || !event.source )
       return;
 
-   event.waitUntil( newer_than( event.source.id, asked ).catch( function( ) { return ""; } ).then( function( answer )
+   event.waitUntil( newer_than( event.source.id, asked ).catch( function( ) { return undefined; } ).then( function( answer )
    {
       event.ports[ 0 ].postMessage( answer );
    } ) );

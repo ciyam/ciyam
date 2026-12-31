@@ -821,8 +821,10 @@ const c_apps_newer_every_ms = 10 * 60 * 1000;
 // NOTE: The most the worker is waited for - one just updated, or stopped by the browser, may never answer.
 const c_apps_newer_wait_ms = 20000;
 
-// NOTE: When each of the page's files last changed, as the page opened - for a page the worker did not open; null for one it did.
+// NOTE: When each of the page's files last changed, as it was loaded, and those the node has been asked about - for a page the worker did
+// not open; null for one it did.
 var g_apps_newer_times = null;
+var g_apps_newer_named = [ ];
 
 var g_apps_newer_asked = Date.now( );
 var g_apps_newer_asking = false;
@@ -831,6 +833,9 @@ var g_apps_newer_asking = false;
 var g_apps_newer_found = "";
 var g_apps_newer_dismissed = "";
 
+// NOTE: What has been typed in, for a Refresh to ask about - not a search, which is nothing to lose.
+var g_apps_newer_typed = [ ];
+
 function apps_newer_files( )
 {
    var loaded = performance.getEntriesByType( "resource" ).map( function( entry ) { return entry.name; } );
@@ -838,16 +843,40 @@ function apps_newer_files( )
    return page_files( [ window.location.origin + window.location.pathname ].concat( loaded ), window.location.origin );
 }
 
+// NOTE: No more than the node answers for at once.
 async function apps_newer_file_times( names )
 {
-   // NOTE: No more than the node answers for at once.
-   var response = await fetch( "/file-times?names=" + names.slice( 0, 100 ).map( encodeURIComponent ).join( "," ), { cache: "no-store" } );
+   var times = { };
 
-   return response.ok ? parse_file_times( await response.text( ) ) : { };
+   for( var i = 0; i < names.length; i += 100 )
+   {
+      var response = await fetch( "/file-times?names=" + names.slice( i, i + 100 ).map( encodeURIComponent ).join( "," ), { cache: "no-store" } );
+
+      if( response.ok )
+         Object.assign( times, parse_file_times( await response.text( ) ) );
+   }
+
+   return times;
 }
 
-// NOTE: What the worker says ("newer_than( )" in "app_worker.js") - null when there is none, it did not open this page, or it doesn't
-// answer.
+// NOTE: The times of files loaded since the last look - most of a page's scripts are, after the page itself (found by review: only those
+// there at first were watched).
+async function apps_newer_name_files( )
+{
+   var names = apps_newer_files( ).filter( function( name ) { return g_apps_newer_named.indexOf( name ) < 0; } );
+
+   if( !names.length )
+      return;
+
+   var times = await apps_newer_file_times( names );
+
+   g_apps_newer_named = g_apps_newer_named.concat( names );
+
+   Object.assign( g_apps_newer_times, times );
+}
+
+// NOTE: What the worker says ("newer_than( )" in "app_worker.js") - null when there is none or it did not open this page, undefined when
+// it doesn't answer.
 function apps_newer_ask_worker( )
 {
    var worker = navigator.serviceWorker ? navigator.serviceWorker.controller : null;
@@ -859,7 +888,7 @@ function apps_newer_ask_worker( )
    {
       var channel = new MessageChannel( );
 
-      window.setTimeout( function( ) { resolve( null ); }, c_apps_newer_wait_ms );
+      window.setTimeout( function( ) { resolve( undefined ); }, c_apps_newer_wait_ms );
 
       channel.port1.onmessage = function( event ) { resolve( event.data ); };
 
@@ -874,17 +903,26 @@ async function apps_newer_ask( )
 
    try
    {
-      var answer = null;
+      var answer = undefined;
 
       if( g_apps_newer_times === null )
+      {
          answer = await apps_newer_ask_worker( );
-      else if( Object.keys( g_apps_newer_times ).length === 0 )
-         g_apps_newer_times = await apps_newer_file_times( apps_newer_files( ) );
-      else
+
+         // NOTE: Not opened by the worker, though it may have been taken on by one since - so it is the times from here on.
+         if( answer === null )
+            g_apps_newer_times = { };
+      }
+
+      if( g_apps_newer_times !== null )
+      {
          answer = file_times_changed( g_apps_newer_times, await apps_newer_file_times( Object.keys( g_apps_newer_times ) ) );
 
+         await apps_newer_name_files( );
+      }
+
       // NOTE: No answer leaves what is known as it is - asked again next time.
-      if( answer !== null )
+      if( typeof answer === "string" )
          g_apps_newer_found = answer;
    }
    catch( e )
@@ -896,11 +934,24 @@ async function apps_newer_ask( )
    apps_newer_show( );
 }
 
+function apps_newer_in_call( )
+{
+   return !!g_apps_options.in_call && g_apps_options.in_call( );
+}
+
+// NOTE: Only once signed in - before then the page may be setting the node up, its twelve words shown once - and not over a dialog, which
+// may show something once as well (found by review).
 function apps_newer_show( )
 {
    var bar = document.getElementById( "apps_newer" );
-   var in_call = !!g_apps_options && !!g_apps_options.in_call && g_apps_options.in_call( );
-   var wanted = ( g_apps_newer_found !== "" ) && ( g_apps_newer_found !== g_apps_newer_dismissed ) && !in_call;
+
+   var in_dialog = Array.from( document.querySelectorAll( "[aria-modal='true']" ) ).some( function( box )
+   {
+      return box.getClientRects( ).length > 0;
+   } );
+
+   var wanted = ( g_apps_newer_found !== "" ) && ( g_apps_newer_found !== g_apps_newer_dismissed ) && ( ciyam.sessid !== "" )
+    && !in_dialog && !apps_newer_in_call( );
 
    if( !wanted )
    {
@@ -944,24 +995,46 @@ function apps_newer_show( )
    document.body.appendChild( bar );
 }
 
-async function apps_newer_refresh( )
+// NOTE: What a refresh would lose - as leaving for another app would, or anything else typed that is still there.
+function apps_newer_unsent( )
 {
    var unsent = g_apps_options.unsent ? g_apps_options.unsent( ) : "";
 
-   if( ( unsent !== "" ) && !await ask_dialog( { title: "Refresh now?", text: unsent, yes: "Refresh", no: "Not yet", focus: "no" } ) )
-      return;
+   if( unsent !== "" )
+      return unsent;
 
+   var typed = g_apps_newer_typed.some( function( field )
+   {
+      return field.isConnected && ( field.value !== "" ) && ( field.getClientRects( ).length > 0 );
+   } );
+
+   return typed ? "What you have typed here would be lost." : "";
+}
+
+async function apps_newer_refresh( )
+{
    var refresh = document.getElementById( "apps_newer_refresh" );
 
-   if( refresh !== null )
-   {
-      refresh.disabled = true;
-      refresh.textContent = "Refreshing\u2026";
-   }
+   refresh.disabled = true;
+   refresh.textContent = "Refreshing\u2026";
 
    // NOTE: The page loads from what the worker has, so that is brought up to date first - for a page it did not open, or if the node has
    // changed again since.
    await apps_newer_ask_worker( );
+
+   // NOTE: Asked last, as more may have been typed, or a call begun, while waiting (found by review).
+   var unsent = apps_newer_unsent( );
+
+   if( apps_newer_in_call( )
+    || ( ( unsent !== "" ) && !await ask_dialog( { title: "Refresh now?", text: unsent, yes: "Refresh", no: "Not yet", focus: "no" } ) ) )
+   {
+      refresh.disabled = false;
+      refresh.textContent = "Refresh";
+
+      apps_newer_show( );
+
+      return;
+   }
 
    signin_keep_session( );
 
@@ -977,9 +1050,16 @@ async function apps_newer_refresh( )
 function apps_newer_tick( )
 {
    if( !document.hidden && !g_apps_newer_asking && ( Date.now( ) - g_apps_newer_asked >= c_apps_newer_every_ms ) )
+   {
       apps_newer_ask( );
-   else
-      apps_newer_show( );
+
+      return;
+   }
+
+   if( ( g_apps_newer_times !== null ) && !g_apps_newer_asking )
+      apps_newer_name_files( ).catch( function( ) { } );
+
+   apps_newer_show( );
 }
 
 // NOTE: Not for a page in another's frame (an app over the chat in a call, the console's drawer) - the page around it says so.
@@ -990,17 +1070,19 @@ function apps_newer_start( )
 
    window.addEventListener( "load", function( )
    {
-      if( !navigator.serviceWorker || ( navigator.serviceWorker.controller === null ) )
-      {
-         // NOTE: Empty until the node has answered - if it doesn't now, it is asked next time.
-         g_apps_newer_times = { };
-
-         apps_newer_file_times( apps_newer_files( ) ).then( function( times ) { g_apps_newer_times = times; } ).catch( function( ) { } );
-      }
+      // NOTE: At once too - the worker opens a page with what it has, and finds out only then that the node has newer.
+      apps_newer_ask( );
 
       window.setInterval( apps_newer_tick, c_apps_newer_tick_ms );
 
       document.addEventListener( "visibilitychange", apps_newer_tick );
+   } );
+
+   document.addEventListener( "input", function( event )
+   {
+      if( event.target.matches( "textarea, input:not( [type=search], [type=checkbox], [type=radio] )" )
+       && ( g_apps_newer_typed.indexOf( event.target ) < 0 ) )
+         g_apps_newer_typed.push( event.target );
    } );
 }
 
