@@ -20,6 +20,7 @@
 #     include <poll.h>
 #     include <fcntl.h>
 #     include <netdb.h>
+#     include <time.h>
 #     include <stdarg.h>
 #     include <unistd.h>
 #     include <sys/time.h>
@@ -69,6 +70,15 @@ const size_t c_ipv4_prefix_len = 7;
 const char* const c_local_host = "localhost";
 
 const char* const c_env_var_name_slotx = "SLOTX";
+
+int64_t monotonic_milliseconds( )
+{
+   struct timespec ts;
+
+   ::clock_gettime( CLOCK_MONOTONIC, &ts );
+
+   return ( ( int64_t )ts.tv_sec * 1000 ) + ( ts.tv_nsec / 1000000 );
+}
 
 struct scoped_empty_file_delete
 {
@@ -238,6 +248,7 @@ socket_base::socket_base( )
  is_ipv6( true ),
  timed_out( false ),
  close_in_dtor( true ),
+ input_limit( 0 ),
  socket( INVALID_SOCKET )
 {
 }
@@ -247,6 +258,7 @@ socket_base::socket_base( SOCKET socket, bool close_in_dtor )
  is_ipv6( true ),
  timed_out( false ),
  close_in_dtor( close_in_dtor ),
+ input_limit( 0 ),
  socket( socket )
 {
 }
@@ -402,11 +414,43 @@ bool socket_base::set_reuse_addr( )
    return set_option( SOL_SOCKET, SO_REUSEADDR, ( const char* )&val, sizeof( val ) );
 }
 
+void socket_base::set_input_limit( size_t milliseconds )
+{
+   input_limit = monotonic_milliseconds( ) + milliseconds;
+}
+
+void socket_base::clear_input_limit( )
+{
+   input_limit = 0;
+}
+
+size_t socket_base::input_limit_remaining( ) const
+{
+   int64_t remaining = 0;
+
+   if( input_limit )
+      remaining = input_limit - monotonic_milliseconds( );
+
+   return ( remaining > 0 ) ? ( size_t )remaining : 0;
+}
+
 bool socket_base::has_input( size_t timeout ) const
 {
    bool okay = false;
 
-   if( socket != INVALID_SOCKET )
+   bool is_past_limit = false;
+
+   if( input_limit )
+   {
+      size_t remaining = input_limit_remaining( );
+
+      if( !remaining )
+         is_past_limit = true;
+
+      timeout = min( timeout, remaining );
+   }
+
+   if( !is_past_limit && ( socket != INVALID_SOCKET ) )
    {
       struct pollfd fds;
 

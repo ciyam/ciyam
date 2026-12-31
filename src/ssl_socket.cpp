@@ -23,6 +23,7 @@
 #  endif
 #endif
 
+#include <openssl/err.h>
 #include <openssl/crypto.h>
 
 using namespace std;
@@ -494,8 +495,57 @@ int ssl_socket::recv( unsigned char* buf, int buflen, size_t timeout )
 
    if( !okay )
       timed_out = true;
+   else if( input_limit && !SSL_pending( p_ssl ) )
+      n = recv_limited( buf, buflen, timeout );
    else
       n = SSL_read( p_ssl, ( char* )buf, buflen );
+
+   return n;
+}
+
+// NOTE: As "SSL_read" needs a whole record it will wait
+// (for as long as that takes) if only part of a record
+// has been sent. If there is an input limit then it can
+// not be allowed to do so.
+int ssl_socket::recv_limited( unsigned char* buf, int buflen, size_t timeout )
+{
+   int n = 0;
+
+   set_non_blocking( );
+
+   while( true )
+   {
+      ERR_clear_error( );
+
+      n = SSL_read( p_ssl, ( char* )buf, buflen );
+
+      if( n > 0 )
+         break;
+
+      bool okay = false;
+
+      int err = SSL_get_error( p_ssl, n );
+
+      n = 0;
+
+      size_t wait = ( timeout ? timeout : input_limit_remaining( ) );
+
+      if( err == SSL_ERROR_WANT_READ )
+         okay = has_input( wait );
+      else if( err == SSL_ERROR_WANT_WRITE )
+         okay = can_output( min( wait, input_limit_remaining( ) ) );
+      else
+         break;
+
+      if( !okay )
+      {
+         timed_out = true;
+
+         break;
+      }
+   }
+
+   set_blocking( );
 
    return n;
 }

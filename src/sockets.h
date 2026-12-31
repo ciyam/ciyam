@@ -100,6 +100,15 @@ class socket_base
 
    bool had_timeout( ) const { return timed_out; }
 
+   // NOTE: The timeouts provided for input are for each wait
+   // (so one that is sending a character at a time could take
+   // as long as it likes). This limits the total time for all
+   // input (from now) until either cleared or set again.
+   void set_input_limit( size_t milliseconds );
+   void clear_input_limit( );
+
+   bool had_input_limit_timeout( ) const { return timed_out && input_limit && !input_limit_remaining( ); }
+
    bool okay( ) const { return socket != INVALID_SOCKET; }
 
    operator bool_type( ) const
@@ -135,6 +144,10 @@ class socket_base
 
    bool timed_out;
    bool close_in_dtor;
+
+   int64_t input_limit;
+
+   size_t input_limit_remaining( ) const;
 
    // FUTURE: Need to add a member in order to detect the "would block" status before allowing these to be public.
    bool set_blocking( );
