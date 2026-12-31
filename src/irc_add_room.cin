@@ -736,8 +736,13 @@ RETURN=
 
             .session_variable @irc_user "$OLD_IRC_USER"
 
-            SUFFIX=@repstr:./|:$NAMES
-            .system_variable @irc_xinvs_%EXISTING%_|$SUFFIX 1
+            ; NOTE: If the message could not be sent then
+            ; they are not marked as being invited (which
+            ; would prevent another invitation being sent).
+            @ifndef $ERROR
+               SUFFIX=@repstr:./|:$NAMES
+               .system_variable @irc_xinvs_%EXISTING%_|$SUFFIX 1
+            @endif
          @}
          @endif
       @}
