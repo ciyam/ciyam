@@ -7511,8 +7511,8 @@ bool peer_session::init_responder( )
          throw runtime_error( "cannot create a non-support peer when has an existing non-support peer session" );
 
       // NOTE: As others could have finished their handshakes
-      // since this was accepted need to check this again (as
-      // was the case then just closes the connection).
+      // since this was accepted the maximum is checked again
+      // (if already reached will just close the connection).
       if( !g_server_shutdown && finished_waiting( ) )
          okay = true;
       else
