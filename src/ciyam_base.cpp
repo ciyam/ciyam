@@ -10189,7 +10189,65 @@ bool has_session_variable( const var_name& var, size_t sess_id )
       up_temp_session.reset( new restorable< session* >( gtp_session, get_session_pointer( sess_id ) ) );
 
    if( gtp_session )
-      retval = gtp_session->variables.count( name );
+   {
+      string::size_type pos = name.find_first_of( "?*" );
+
+      if( pos == string::npos )
+      {
+         if( gtp_session->variables.count( name ) )
+            retval = true;
+         else if( name.find( c_special_variable_keyed_prefix ) == 0 )
+         {
+            pos = name.find( ':' );
+
+            string key( name.substr( 0, pos ) );
+
+            string item;
+
+            if( pos != string::npos )
+               item = name.substr( pos + 1 );
+
+            if( item.empty( ) )
+               retval = gtp_session->mapped_variables.count( key );
+            else if( gtp_session->mapped_variables.count( key ) )
+               retval = gtp_session->mapped_variables[ key ].count( item );
+         }
+         else if( name.find( c_special_variable_queue_prefix ) == 0 )
+            retval = gtp_session->deque_variables.count( name );
+      }
+      else
+      {
+         string prefix( name.substr( 0, pos ) );
+
+         retval = has_matching_var_name( gtp_session->variables, name, prefix );
+
+         if( !retval )
+            retval = has_matching_var_name( gtp_session->deque_variables, name, prefix );
+
+         if( !retval )
+         {
+            pos = name.find( ':' );
+
+            string key( name.substr( 0, pos ) );
+
+            string item;
+
+            if( pos != string::npos )
+            {
+               item = name.substr( pos + 1 );
+
+               pos = key.find_first_of( "?*" );
+
+               prefix = key.substr( 0, pos );
+            }
+
+            if( item.empty( ) )
+               retval = has_matching_var_name( gtp_session->mapped_variables, key, prefix );
+            else
+               retval = has_matching_var_name( gtp_session->mapped_variables, key, prefix, item );
+         }
+      }
+   }
 
    return retval;
 }
@@ -10624,6 +10682,8 @@ struct session_variable_getter : variable_getter
    session_variable_getter( size_t sess_id ) : sess_id( sess_id ) { }
 
    string get_value( const string& name ) const { return get_session_variable( name, sess_id ); }
+
+   bool has_variable( const string& name_or_expr ) const { return has_session_variable( name_or_expr, sess_id ); }
 
    size_t sess_id;
 };
@@ -12999,6 +13059,8 @@ bool storage_supports_sql_undo( )
 struct storage_variable_getter : variable_getter
 {
    string get_value( const string& name ) const { return get_storage_variable( name ); }
+
+   bool has_variable( const string& name_or_expr ) const { return has_storage_variable( name_or_expr ); }
 };
 
 bool has_storage_variable( const var_name& var )

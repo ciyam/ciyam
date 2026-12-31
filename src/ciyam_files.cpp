@@ -1148,7 +1148,7 @@ void init_files_area( progress* p_progress, bool remove_invalid_tags )
                   {
                      string skipping( skipping_msg );
 
-                     replace( skipping_msg, skipping_file, fs.get_name( ) );
+                     replace( skipping, skipping_file, fs.get_name( ) );
 
                      TRACE_LOG( TRACE_MINIMAL, skipping );
                   }

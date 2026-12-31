@@ -132,6 +132,23 @@ system_variable @keyed_test:aaa xxx
 system_variable @keyed_test:bbb xxx
 system_variable @keyed_test:bbb yyy
 system_variable @keyed_test:ccc zzz
+system_variable ?@keyed_test
+1
+system_variable ?@keyed_test:a
+system_variable ?@keyed_test:aa
+system_variable ?@keyed_test:aa*
+1
+system_variable ?@keyed_test:aa?
+1
+system_variable ?@keyed_test:aaa
+1
+system_variable ?@keyed_test:???
+1
+system_variable ?@keyed_test:??b
+1
+system_variable ?@keyed_test:??c
+1
+system_variable ?@keyed_test:??d
 system_variable @keyed_test:ccc
 zzz
 system_variable @keyed_test:bbb
@@ -399,12 +416,21 @@ system_variable @qs_pf_test 1
 system_variable @queue_test aaa
 system_variable @queue_test bbb
 system_variable @queue_test ccc
+system_variable ?@queue_test
+1
+system_variable ?@queue_test1
+system_variable ?@queue_test_?
 system_variable @queue_test1 aaa
 system_variable @queue_test1 bbb
 system_variable @queue_test1 ccc
 system_variable @queue_test2 aaa
 system_variable @queue_test2 bbb
 system_variable @queue_test2 ccc
+system_variable ?@queue_test
+1
+system_variable ?@queue_test1
+1
+system_variable ?@queue_test_?
 system_variable @queue_test_ aaa
 system_variable @queue_test_ bbb
 system_variable @queue_test_ ccc
@@ -425,6 +451,12 @@ system_variable @queue_test*
 @queue_test_1 bbb [+1]
 @queue_test_2 bbb [+1]
 @queue_test_x aaa [+2]
+system_variable ?@queue_test
+1
+system_variable ?@queue_test1
+1
+system_variable ?@queue_test_?
+1
 system_variable @qs_ni_test ""
 system_variable @qs_pf_test ""
 system_variable @queue_test ""

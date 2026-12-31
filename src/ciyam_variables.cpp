@@ -1254,12 +1254,63 @@ bool has_system_variable( const var_name& var )
    else if( name == c_special_variable_complete_restore_needed )
       set_complete_restore_needed( );
 
-   if( g_variables.count( name ) )
-      retval = true;
-   else if( name.find( c_special_variable_keyed_prefix ) == 0 )
-      retval = g_mapped_variables.count( name );
-   else if( name.find( c_special_variable_queue_prefix ) == 0 )
-      retval = g_deque_variables.count( name );
+   string::size_type pos = name.find_first_of( "?*" );
+
+   if( pos == string::npos )
+   {
+      if( g_variables.count( name ) )
+         retval = true;
+      else if( name.find( c_special_variable_keyed_prefix ) == 0 )
+      {
+         pos = name.find( ':' );
+
+         string key( name.substr( 0, pos ) );
+
+         string item;
+
+         if( pos != string::npos )
+            item = name.substr( pos + 1 );
+
+         if( item.empty( ) )
+            retval = g_mapped_variables.count( key );
+         else if( g_mapped_variables.count( key ) )
+            retval = g_mapped_variables[ key ].count( item );
+      }
+      else if( name.find( c_special_variable_queue_prefix ) == 0 )
+         retval = g_deque_variables.count( name );
+   }
+   else
+   {
+      string prefix( name.substr( 0, pos ) );
+
+      retval = has_matching_var_name( g_variables, name, prefix );
+
+      if( !retval )
+         retval = has_matching_var_name( g_deque_variables, name, prefix );
+
+      if( !retval )
+      {
+         pos = name.find( ':' );
+
+         string key( name.substr( 0, pos ) );
+
+         string item;
+
+         if( pos != string::npos )
+         {
+            item = name.substr( pos + 1 );
+
+            pos = key.find_first_of( "?*" );
+
+            prefix = key.substr( 0, pos );
+         }
+
+         if( item.empty( ) )
+            retval = has_matching_var_name( g_mapped_variables, key, prefix );
+         else
+            retval = has_matching_var_name( g_mapped_variables, key, prefix, item );
+      }
+   }
 
    return retval;
 }
@@ -1826,6 +1877,8 @@ struct system_variable_getter : variable_getter
    system_variable_getter( bool is_internal ) : is_internal( is_internal ) { }
 
    string get_value( const string& name ) const { return get_system_variable( name, is_internal ); }
+
+   bool has_variable( const string& name_or_expr ) const { return has_system_variable( name_or_expr ); }
 
    bool is_internal;
 };
