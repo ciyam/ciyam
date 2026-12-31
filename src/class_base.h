@@ -771,6 +771,8 @@ inline std::string construct_class_identity( const class_base& cb )
 struct variable_getter
 {
    virtual std::string get_value( const std::string& name ) const = 0;
+
+   virtual bool has_variable( const std::string& name_or_expr ) const = 0;
 };
 
 struct class_variable_getter : variable_getter
@@ -778,6 +780,8 @@ struct class_variable_getter : variable_getter
    class_variable_getter( const class_base& cb ) : cb( cb ) { }
 
    std::string get_value( const std::string& name ) const;
+
+   bool has_variable( const std::string& name_or_expr ) const;
 
    const class_base& cb;
 };
@@ -848,33 +852,33 @@ struct variable_expression
          return getter.get_value( var1 );
       else if( !is_binary_expression )
       {
-         if( invert_1 )
-            return getter.get_value( var1 ).empty( ) ? "1" : "";
+         if( !invert_1 )
+            return getter.has_variable( var1 ) ? "1" : "";
          else
-            return !getter.get_value( var1 ).empty( ) ? "1" : "";
+            return !getter.has_variable( var1 ) ? "1" : "";
       }
       else
       {
          bool result = false;
 
-         if( invert_1 )
-            result = getter.get_value( var1 ).empty( );
+         if( !invert_1 )
+            result = getter.has_variable( var1 );
          else
-            result = !getter.get_value( var1 ).empty( );
+            result = !getter.has_variable( var1 );
 
          if( binary_type == '&' )
          {
-            if( invert_2 )
-               result = ( result && getter.get_value( var2 ).empty( ) );
+            if( !invert_2 )
+               result = ( result && getter.has_variable( var2 ) );
             else
-               result = ( result && !getter.get_value( var2 ).empty( ) );
+               result = ( result && !getter.has_variable( var2 ) );
          }
          else
          {
-            if( invert_2 )
-               result = ( result || getter.get_value( var2 ).empty( ) );
+            if( !invert_2 )
+               result = ( result || getter.has_variable( var2 ) );
             else
-               result = ( result || !getter.get_value( var2 ).empty( ) );
+               result = ( result || !getter.has_variable( var2 ) );
          }
 
          return ( result ? "1" : "" );

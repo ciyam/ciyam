@@ -645,6 +645,69 @@ void clear_all_peer_mapped_hashes( const std::string& key );
 
 void set_default_session_variables( int port = 0 );
 
+bool wildcard_match( const std::string&, const std::string& );
+
+template< typename T > bool has_matching_var_name(
+ const T& c, const std::string& n, const std::string& p )
+{
+   bool retval = false;
+
+   auto e = c.end( );
+
+   auto i = c.lower_bound( p );
+
+   while( i != e )
+   {
+      if( i->first.find( p ) != 0 )
+         break;
+
+      if( wildcard_match( n, i->first ) )
+      {
+         retval = true;
+
+         break;
+      }
+
+      ++i;
+   }
+
+   return retval;
+}
+
+template< typename T > bool has_matching_var_name( const T& c,
+ const std::string& n, const std::string& p, const std::string& s )
+{
+   bool retval = false;
+
+   auto e = c.end( );
+
+   auto i = c.lower_bound( p );
+
+   while( i != e )
+   {
+      if( i->first.find( p ) != 0 )
+         break;
+
+      if( wildcard_match( n, i->first ) )
+      {
+         std::string name( s );
+
+         std::string::size_type pos = name.find_first_of( "?*" );
+
+         std::string prefix( name.substr( 0, pos ) );
+
+         retval = has_matching_var_name( i->second, name, prefix );
+
+         if( retval )
+            break;
+      }
+
+      ++i;
+   }
+
+   return retval;
+}
+
 bool has_session_variable( const var_name& var, size_t sess_id = 0 );
 
 struct var_local_output
