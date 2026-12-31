@@ -104,9 +104,11 @@ const char c_sync_prefix = '!';
 #ifdef LOCAL_REQUESTS_ONLY
 const size_t c_request_timeout = 1000; // i.e. 1 sec
 const size_t c_ssl_accept_timeout = 1000; // i.e. 1 sec
+const size_t c_first_line_max_time = 2000; // i.e. 2 secs
 #else
 const size_t c_request_timeout = 10000; // i.e. 10 secs
 const size_t c_ssl_accept_timeout = 20000; // i.e. 20 secs
+const size_t c_first_line_max_time = 20000; // i.e. 20 secs
 #endif
 
 const int c_max_local_first_read_secs = 2;
@@ -10276,7 +10278,17 @@ bool ciyam_session::init_connection( )
 
       string pid;
 
+      // NOTE: The timeout for reading a line is for each character
+      // so in order to prevent a connection from being able to keep
+      // its place by sending very slowly the total time is limited.
+      up_socket->set_input_limit( c_first_line_max_time );
+
       up_socket->read_line( pid, c_request_timeout );
+
+      if( up_socket->had_input_limit_timeout( ) )
+         throw runtime_error( "first line was not completed in time" );
+
+      up_socket->clear_input_limit( );
 
       finished_waiting( );
 

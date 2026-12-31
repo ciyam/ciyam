@@ -280,12 +280,16 @@ const int c_shutdown_timeout = 150;
 #ifdef LOCAL_REQUESTS_ONLY
 const int c_ssl_accept_timeout = 1000;
 
+const int c_request_max_time = 2000;
+
 const int c_initial_timeout = 500;
 const int c_subsequent_timeout = 100;
 
 const int c_response_timeout = 200;
 #else
 const int c_ssl_accept_timeout = 10000;
+
+const int c_request_max_time = 20000;
 
 const int c_initial_timeout = 5000;
 const int c_subsequent_timeout = 1000;
@@ -908,6 +912,12 @@ void http_request_handler::process_requests( )
 
          int retries = c_num_retries;
 
+         // NOTE: The timeout for reading a line is for each character
+         // so in order to prevent a connection from being able to keep
+         // its place by sending very slowly the total time is limited
+         // (for the request line and all of its headers).
+         up_socket->set_input_limit( c_request_max_time );
+
          while( true )
          {
             if( up_socket->read_line( next_line,
@@ -927,8 +937,6 @@ void http_request_handler::process_requests( )
             }
 
             first = false;
-
-            finished_waiting( );
 
             if( http_request.empty( ) )
             {
@@ -966,6 +974,10 @@ void http_request_handler::process_requests( )
          }
 
          had_request = true;
+
+         finished_waiting( );
+
+         up_socket->clear_input_limit( );
 
          IF_IS_TRACING( TRACE_DETAILS | TRACE_SESSION )
          {
@@ -2522,7 +2534,7 @@ void init_request_handler( tcp_socket* p_socket, const string& address )
    {
       http_request_handler* p_handler = new http_request_handler( p_socket, address );
 
-      // NOTE: A connection that is yet to send its first line has a thread that
+      // NOTE: A connection that is yet to send its first request has a thread that
       // is waiting for it so will not allow for too many of these at once.
       if( g_server_shutdown || ( g_waiting_handlers > c_max_waiting_handlers ) )
       {

@@ -151,6 +151,7 @@ const size_t c_support_sleep_time = 1000;
 
 const size_t c_connect_timeout = 15000;
 const size_t c_initial_timeout = 10000;
+const size_t c_first_line_max_time = 20000;
 
 const size_t c_request_timeout = 35000;
 const size_t c_support_timeout = 15000;
@@ -7237,7 +7238,17 @@ bool peer_session::init_responder( )
       }
 #endif
 
+      // NOTE: The timeout for reading a line is for each character
+      // so in order to prevent a peer from being able to keep its
+      // place by sending very slowly the total time is limited.
+      up_socket->set_input_limit( c_first_line_max_time );
+
       up_socket->read_line( pid, c_initial_timeout, c_max_greeting_size, p_sock_progress );
+
+      if( up_socket->had_input_limit_timeout( ) )
+         throw runtime_error( invalid_handshake );
+
+      up_socket->clear_input_limit( );
 
       string::size_type pos = pid.find( '=' );
 
