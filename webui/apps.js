@@ -810,6 +810,203 @@ function apps_keep_files( )
 apps_keep_files( );
 
 // ====================================================================
+// A page left open while the node's pages were updated (2026-12-31: a chat open for days was slow until it was refreshed, as it ran
+// the scripts it had opened with). Asked every ten minutes while the page is seen, and as it is come back to: one small request, or
+// the worker's own check. Said with a Refresh button, never refreshed by itself - and not during a call, which that would end.
+// ====================================================================
+
+const c_apps_newer_tick_ms = 15000;
+const c_apps_newer_every_ms = 10 * 60 * 1000;
+
+// NOTE: The most the worker is waited for - one just updated, or stopped by the browser, may never answer.
+const c_apps_newer_wait_ms = 20000;
+
+// NOTE: When each of the page's files last changed, as the page opened - for a page the worker did not open; null for one it did.
+var g_apps_newer_times = null;
+
+var g_apps_newer_asked = Date.now( );
+var g_apps_newer_asking = false;
+
+// NOTE: What the node has that this page does not, and what has been dismissed - "" for nothing.
+var g_apps_newer_found = "";
+var g_apps_newer_dismissed = "";
+
+function apps_newer_files( )
+{
+   var loaded = performance.getEntriesByType( "resource" ).map( function( entry ) { return entry.name; } );
+
+   return page_files( [ window.location.origin + window.location.pathname ].concat( loaded ), window.location.origin );
+}
+
+async function apps_newer_file_times( names )
+{
+   // NOTE: No more than the node answers for at once.
+   var response = await fetch( "/file-times?names=" + names.slice( 0, 100 ).map( encodeURIComponent ).join( "," ), { cache: "no-store" } );
+
+   return response.ok ? parse_file_times( await response.text( ) ) : { };
+}
+
+// NOTE: What the worker says ("newer_than( )" in "app_worker.js") - null when there is none, it did not open this page, or it doesn't
+// answer.
+function apps_newer_ask_worker( )
+{
+   var worker = navigator.serviceWorker ? navigator.serviceWorker.controller : null;
+
+   if( !worker )
+      return Promise.resolve( null );
+
+   return new Promise( function( resolve )
+   {
+      var channel = new MessageChannel( );
+
+      window.setTimeout( function( ) { resolve( null ); }, c_apps_newer_wait_ms );
+
+      channel.port1.onmessage = function( event ) { resolve( event.data ); };
+
+      worker.postMessage( { newer_than: apps_newer_files( ) }, [ channel.port2 ] );
+   } );
+}
+
+async function apps_newer_ask( )
+{
+   g_apps_newer_asked = Date.now( );
+   g_apps_newer_asking = true;
+
+   try
+   {
+      var answer = null;
+
+      if( g_apps_newer_times === null )
+         answer = await apps_newer_ask_worker( );
+      else if( Object.keys( g_apps_newer_times ).length === 0 )
+         g_apps_newer_times = await apps_newer_file_times( apps_newer_files( ) );
+      else
+         answer = file_times_changed( g_apps_newer_times, await apps_newer_file_times( Object.keys( g_apps_newer_times ) ) );
+
+      // NOTE: No answer leaves what is known as it is - asked again next time.
+      if( answer !== null )
+         g_apps_newer_found = answer;
+   }
+   catch( e )
+   {
+   }
+
+   g_apps_newer_asking = false;
+
+   apps_newer_show( );
+}
+
+function apps_newer_show( )
+{
+   var bar = document.getElementById( "apps_newer" );
+   var in_call = !!g_apps_options && !!g_apps_options.in_call && g_apps_options.in_call( );
+   var wanted = ( g_apps_newer_found !== "" ) && ( g_apps_newer_found !== g_apps_newer_dismissed ) && !in_call;
+
+   if( !wanted )
+   {
+      if( bar !== null )
+         bar.remove( );
+
+      return;
+   }
+
+   if( bar !== null )
+      return;
+
+   bar = apps_element( "div", "apps-newer" );
+
+   bar.id = "apps_newer";
+   bar.setAttribute( "role", "status" );
+
+   var refresh = apps_element( "button", "apps-newer-refresh", "Refresh" );
+
+   refresh.type = "button";
+   refresh.id = "apps_newer_refresh";
+   refresh.addEventListener( "click", apps_newer_refresh );
+
+   var dismiss = apps_element( "button", "apps-newer-dismiss", "\u2715" );
+
+   dismiss.type = "button";
+   dismiss.id = "apps_newer_dismiss";
+   dismiss.title = "Not now";
+   dismiss.setAttribute( "aria-label", "Not now" );
+   dismiss.addEventListener( "click", function( )
+   {
+      g_apps_newer_dismissed = g_apps_newer_found;
+
+      apps_newer_show( );
+   } );
+
+   bar.appendChild( apps_element( "span", "", "New version available" ) );
+   bar.appendChild( refresh );
+   bar.appendChild( dismiss );
+
+   document.body.appendChild( bar );
+}
+
+async function apps_newer_refresh( )
+{
+   var unsent = g_apps_options.unsent ? g_apps_options.unsent( ) : "";
+
+   if( ( unsent !== "" ) && !await ask_dialog( { title: "Refresh now?", text: unsent, yes: "Refresh", no: "Not yet", focus: "no" } ) )
+      return;
+
+   var refresh = document.getElementById( "apps_newer_refresh" );
+
+   if( refresh !== null )
+   {
+      refresh.disabled = true;
+      refresh.textContent = "Refreshing\u2026";
+   }
+
+   // NOTE: The page loads from what the worker has, so that is brought up to date first - for a page it did not open, or if the node has
+   // changed again since.
+   await apps_newer_ask_worker( );
+
+   signin_keep_session( );
+
+   // NOTE: Back to where they are - the chat's room, which is not in its address otherwise.
+   var here = g_apps_options.here ? g_apps_options.here( ) : "";
+
+   if( here !== "" )
+      history.replaceState( null, "", window.location.pathname + window.location.search + here );
+
+   window.location.reload( );
+}
+
+function apps_newer_tick( )
+{
+   if( !document.hidden && !g_apps_newer_asking && ( Date.now( ) - g_apps_newer_asked >= c_apps_newer_every_ms ) )
+      apps_newer_ask( );
+   else
+      apps_newer_show( );
+}
+
+// NOTE: Not for a page in another's frame (an app over the chat in a call, the console's drawer) - the page around it says so.
+function apps_newer_start( )
+{
+   if( window.top !== window )
+      return;
+
+   window.addEventListener( "load", function( )
+   {
+      if( !navigator.serviceWorker || ( navigator.serviceWorker.controller === null ) )
+      {
+         // NOTE: Empty until the node has answered - if it doesn't now, it is asked next time.
+         g_apps_newer_times = { };
+
+         apps_newer_file_times( apps_newer_files( ) ).then( function( times ) { g_apps_newer_times = times; } ).catch( function( ) { } );
+      }
+
+      window.setInterval( apps_newer_tick, c_apps_newer_tick_ms );
+
+      document.addEventListener( "visibilitychange", apps_newer_tick );
+   } );
+}
+
+apps_newer_start( );
+
+// ====================================================================
 // Your picture in every app (2026-12-01) - in place of your initial wherever it is shown: the chat's corner and its menu, the menu's
 // foot on Home and My account, Home's card, the apps' panel. Drawn by the stylesheet ("apps.css": ".has-own-picture"), so each
 // page's own drawing of the initial is left as it is. Read once a tab and kept for it ("cws.picture" - the picture itself, small:

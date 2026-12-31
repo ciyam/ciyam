@@ -275,6 +275,52 @@ function check_soon( )
    return g_checking;
 }
 
+// NOTE: An open page asking whether the node has newer files than those it runs ("apps_newer_ask( )", 2026-12-31) - the usual check
+// made, then the page's own files compared, by their contents, between the set it opened with and the newest. Answered with the newest
+// set's name if any differ, "" if none does, and null for a page this did not open (loaded before there was a worker, or past it), which
+// finds out for itself. A file that only one of the sets has is left out - it may just not have been asked for since.
+async function newer_than( client_id, names )
+{
+   await check_soon( );
+
+   var name = await pinned( client_id );
+
+   if( !name || !await caches.has( name ) )
+      return null;
+
+   var newest = await current_set( );
+
+   if( newest === name )
+      return "";
+
+   var had = await caches.open( name );
+   var has = await caches.open( newest );
+
+   for( var file of names )
+   {
+      var before = await had.match( "/" + file );
+      var after = await has.match( "/" + file );
+
+      if( before && after && !await same_contents( before, after ) )
+         return newest;
+   }
+
+   return "";
+}
+
+self.addEventListener( "message", function( event )
+{
+   var asked = event.data ? event.data.newer_than : null;
+
+   if( !Array.isArray( asked ) || !event.ports[ 0 ] || !event.source )
+      return;
+
+   event.waitUntil( newer_than( event.source.id, asked ).catch( function( ) { return ""; } ).then( function( answer )
+   {
+      event.ports[ 0 ].postMessage( answer );
+   } ) );
+} );
+
 // NOTE: Whether every file kept is as the node has it, by when each last changed - all of them asked in one request ("/file-times",
 // 2026-11-29) rather than one each, which over a slow connection was most of a check's time. Only a sure answer counts: a file kept
 // without its time, one not answered or changed since, too many, or a node without the request, and the full check is made.

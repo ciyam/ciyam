@@ -4576,6 +4576,52 @@ const c_tab_chat = "ciyam-chat";
 const c_tab_accounts = "ciyam-accounts";
 const c_tab_console = "ciyam-console";
 
+// NOTE: The files a page runs, by name as the node's "/file-times" takes them - its own page and what that loaded, from "addresses"
+// (2026-12-31, for telling an open page that the node has newer ones). Only what makes the page work, not its pictures or fonts.
+function page_files( addresses, origin )
+{
+   var names = [ ];
+
+   addresses.forEach( function( address )
+   {
+      if( String( address ).indexOf( origin + "/" ) !== 0 )
+         return;
+
+      var name = address.substring( origin.length + 1 ).split( "#" )[ 0 ];
+
+      if( /^[A-Za-z0-9_\/-]+(\.[A-Za-z0-9_-]+)*\.(html|form|js|css)$/.test( name ) && ( names.indexOf( name ) < 0 ) )
+         names.push( name );
+   } );
+
+   return names.sort( );
+}
+
+// NOTE: What "/file-times" answers - "<unix time> <name>" a line, for the files it has - as { name: time }.
+function parse_file_times( text )
+{
+   var times = { };
+
+   String( text || "" ).split( "\n" ).forEach( function( line )
+   {
+      var parts = line.trim( ).match( /^([0-9]+) (.+)$/ );
+
+      if( parts !== null )
+         times[ parts[ 2 ] ] = parts[ 1 ];
+   } );
+
+   return times;
+}
+
+// NOTE: Which of the files have changed between two answers, each with its new time - "" for none. One missing from either is left
+// out, as the node may just not have answered for it.
+function file_times_changed( before, after )
+{
+   return Object.keys( before ).filter( function( name )
+   {
+      return Object.prototype.hasOwnProperty.call( after, name ) && ( after[ name ] !== before[ name ] );
+   } ).sort( ).map( function( name ) { return name + " " + after[ name ]; } ).join( "," );
+}
+
 // NOTE: The app switcher - the same in every app (2026-10-08: no "Back to", one switcher, its button the
 // CIYAM mark and the app's name). Every app, this one marked: Home, Chat, the accounts page - "My account" for
 // everyone since People moved into Home (2026-10-11), "Accounts" for admin before - and the console, admin's and never
@@ -7468,6 +7514,9 @@ if( typeof module !== "undefined" )
       parse_dismissed: parse_dismissed,
       add_dismissed: add_dismissed,
       c_max_dismissed: c_max_dismissed,
+      page_files: page_files,
+      parse_file_times: parse_file_times,
+      file_times_changed: file_times_changed,
       badge_text: badge_text,
       page_title: page_title,
       encode_channel_field: encode_channel_field,

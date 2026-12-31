@@ -225,6 +225,7 @@ function chat( )
          set_error( "signin_error", "You signed out in another tab." );
       },
       unsent: unsent_work,
+      here: function( ) { return ( g_room !== "" ) ? c_room_hash_prefix + g_room : ""; },
       in_call: chat_in_call,
       over: call_over_open
    } );

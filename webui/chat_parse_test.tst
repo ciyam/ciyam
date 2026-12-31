@@ -1237,4 +1237,9 @@ ok   - said, leaving out your own: one, two, three, then several
 ok   the node told while the box has words, at most every 4 seconds; taken back once emptied
 ok   taken from a read's member line only - an error or nothing keeps what was known
 
+Newer pages on the node
+ok   a page's files - this node's scripts, styles, form and page, once each; not pictures, a query or another origin
+ok   the node's answer read - and nothing from none, an error or no answer
+ok   what changed - older counts too; one missing from either answer doesn't
+
 All checks passed.

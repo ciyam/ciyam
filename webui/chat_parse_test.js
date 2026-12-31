@@ -2952,6 +2952,21 @@ check( "taken from a read's member line only - an error or nothing keeps what wa
  [ "amy is typing…", null, null, null ] );
 
 console.log( "" );
+console.log( "Newer pages on the node" );
+
+check( "a page's files - this node's scripts, styles, form and page, once each; not pictures, a query or another origin", cp.page_files( [
+ "https://node:13031/chat.html#0000004", "https://node:13031/chat.js", "https://node:13031/chat.js", "https://node:13031/chat.form",
+ "https://node:13031/bip39.min.js", "https://node:13031/fonts/a.css", "https://node:13031/app_icon.png", "https://node:13031/cws/x?a=1",
+ "https://node:13031/chat.js?x=1", "https://node:130310/chat.css", "https://other/chat.css", "https://node:13031/../a.js", "" ],
+ "https://node:13031" ), [ "bip39.min.js", "chat.form", "chat.html", "chat.js", "fonts/a.css" ] );
+check( "the node's answer read - and nothing from none, an error or no answer", [ "1798684200 chat.js\r\n1798684201 fonts/a.css\n", "[none]",
+ "Error: no", "", null ].map( cp.parse_file_times ), [ { "chat.js": "1798684200", "fonts/a.css": "1798684201" }, { }, { }, { }, { } ] );
+check( "what changed - older counts too; one missing from either answer doesn't", [
+ cp.file_times_changed( { "a.js": "5", "b.js": "5", "c.js": "5" }, { "a.js": "6", "b.js": "5", "c.js": "4" } ),
+ cp.file_times_changed( { "a.js": "5" }, { "a.js": "5" } ), cp.file_times_changed( { "a.js": "5" }, { } ),
+ cp.file_times_changed( { }, { "a.js": "5" } ) ], [ "a.js 6,c.js 4", "", "", "" ] );
+
+console.log( "" );
 console.log( failures === 0 ? "All checks passed." : ( failures + " check(s) FAILED." ) );
 
 process.exit( failures === 0 ? 0 : 1 );

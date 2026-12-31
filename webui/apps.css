@@ -824,6 +824,59 @@
    }
 }
 
+/* NOTE: The node has newer pages than this one runs (2026-12-31, "apps_newer_show( )") - over the page at the top, below the menus. */
+.apps-newer
+{
+   position: fixed;
+   top: calc( env(safe-area-inset-top, 0px) + 72px );
+   left: 50%;
+   z-index: 34;
+   transform: translateX( -50% );
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   box-sizing: border-box;
+   max-width: calc( 100vw - 24px );
+   padding: 8px 8px 8px 16px;
+   background: var(--color-chat-bg-overlay);
+   border: 1px solid var(--color-chat-border-overlay);
+   border-radius: var(--radius-lg);
+   box-shadow: var(--shadow-lg);
+   font-family: var(--font-family-chat);
+   font-size: 14px;
+   color: var(--color-chat-text);
+   white-space: nowrap;
+}
+
+.apps-newer button
+{
+   min-height: 36px;
+   border: 0;
+   border-radius: var(--radius-md);
+   background: none;
+   color: var(--color-chat-accent-deep);
+   font: inherit;
+   font-weight: 600;
+   cursor: pointer;
+}
+
+.apps-newer-refresh
+{
+   padding: 0 12px;
+}
+
+.apps-newer .apps-newer-dismiss
+{
+   width: 36px;
+   color: var(--color-chat-text-secondary);
+   font-weight: 400;
+}
+
+.apps-newer button:hover
+{
+   background: var(--color-chat-bg-selected);
+}
+
 /* NOTE: An iPhone zooms in on a field whose text is under 16px as it is tapped, and stays so - Send was off the screen (2026-12-31). For
    it alone, by a property only its browsers have. The message box's styled copy too, which is drawn over it letter for letter. */
 @supports (-webkit-touch-callout: none)
