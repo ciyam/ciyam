@@ -60,6 +60,10 @@ if [ -f $release/Meta.dat ]; then
  fail "An image with Meta keeps records in MariaDB, which '$data' does not hold"
 fi
 
+# NOTE: From here on the volume is no container's until all is in place - or one that used it before, started again after this one was cut
+# short, would take what it finds as its own (found by review: its links were gone, so its server was too).
+rm -f /ciyam/data/.container || fail "Unable to take '$data' over"
+
 is_new=
 
 if [ ! -d $node ]; then
