@@ -2893,6 +2893,11 @@ string class_variable_getter::get_value( const string& name ) const
    return cb.get_variable( name );
 }
 
+bool class_variable_getter::has_variable( const string& name_or_expr ) const
+{
+   return cb.has_variable( name_or_expr );
+}
+
 struct temporary_object_variable::impl
 {
    impl( class_base& cb, const var_name& var )
