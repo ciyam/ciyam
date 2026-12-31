@@ -69,10 +69,15 @@ class peer_session : public thread
    void set_only_check_dummy( bool new_val ) { only_check_dummy = new_val; }
    void set_is_combined_backup( bool new_val ) { is_combined_backup = new_val; }
 
-   static void increment_session_count( );
-   static void decrement_session_count( );
-
    private:
+   bool init_responder( );
+   void process_session( );
+
+   bool finished_waiting( );
+
+   void increment_session_count( );
+   void decrement_session_count( );
+
    bool is_hub;
    bool is_data;
    bool is_user;
@@ -81,6 +86,7 @@ class peer_session : public thread
    bool is_owner;
 
    bool using_tls;
+   bool is_waiting;
 
    bool is_responder;
    bool is_for_support;

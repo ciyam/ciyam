@@ -132,6 +132,8 @@ const size_t c_max_pubkey_size = 256;
 const size_t c_max_greeting_size = 256;
 const size_t c_max_put_blob_size = 256;
 
+const size_t c_max_waiting_peers = 100;
+
 const size_t c_num_lamport_lines = 256;
 
 const size_t c_min_chk_req_length = 90;
@@ -192,12 +194,20 @@ enum public_key_scale
 };
 
 size_t g_num_peers = 0;
+size_t g_num_waiting_peers = 0;
 
 bool has_max_peers( )
 {
    guard g( g_mutex );
 
    return g_num_peers >= get_max_peers( );
+}
+
+bool has_max_waiting_peers( )
+{
+   guard g( g_mutex );
+
+   return g_num_waiting_peers >= c_max_waiting_peers;
 }
 
 bool g_starting_externals = false;
@@ -6994,6 +7004,7 @@ peer_session::peer_session( int64_t time_val, bool is_responder,
  is_local( false ),
  is_owner( false ),
  using_tls( false ),
+ is_waiting( is_responder ),
  ip_addr( addr_info ),
  time_val( time_val ),
  num_for_support( 0 ),
@@ -7165,295 +7176,10 @@ peer_session::peer_session( int64_t time_val, bool is_responder,
          this->up_socket->write_line( pid, c_initial_timeout, p_sock_progress );
 
          process_greeting( );
+
+         if( !this->is_for_support && has_session_with_ip_addr( ip_addr, blockchain ) )
+            throw runtime_error( "cannot create a non-support peer when has an existing non-support peer session" );
       }
-      else
-      {
-         string invalid_handshake( c_special_message_0 );
-
-         pid.erase( );
-
-#ifdef SSL_SUPPORT
-         if( this->up_socket->is_tls_handshake( ) )
-         {
-            this->up_socket->ssl_accept( );
-
-            using_tls = true;
-         }
-#endif
-
-         this->up_socket->read_line( pid, c_initial_timeout, c_max_greeting_size, p_sock_progress );
-
-         string::size_type pos = pid.find( '=' );
-
-         if( pos == string::npos )
-         {
-            if( !is_local && !use_insecure )
-               throw runtime_error( invalid_handshake );
-         }
-         else
-         {
-            string encrypted_data( pid.substr( pos + 1 ) );
-
-            pid.erase( pos );
-
-            pos = pid.find( ':' );
-
-            if( pos == string::npos )
-               throw runtime_error( invalid_handshake );
-            else
-            {
-               string prefix( pid.substr( 0, pos + 1 ) );
-
-               pid.erase( 0, pos + 1 );
-
-               pos = pid.find( '-' );
-
-               if( pos == string::npos )
-                  throw runtime_error( invalid_handshake );
-               else
-               {
-                  string unix_in_hex( pid.substr( 0, pos ) );
-                  string hash_prefix( pid.substr( pos + 1 ) );
-
-                  istringstream isstr( unix_in_hex );
-
-                  int64_t peer_unix_time = 0;
-
-                  isstr >> hex >> peer_unix_time;
-
-                  int64_t difference = ( unix_time( ) - peer_unix_time );
-
-                  if( difference < 0 )
-                     difference *= -1;
-
-                  // NOTE: Will not accept a unix time that is much older or newer
-                  // than the current value (in order to try and ensure that peers
-                  // have a reasonably accurate clock).
-                  if( difference > c_max_seconds_difference )
-                     throw runtime_error( c_special_message_3 );
-
-                  string hash_secret_lines( get_system_variable(
-                   get_special_var_name( e_special_var_secret_hash ) + "_*" ) );
-
-                  if( !hash_secret_lines.empty( ) )
-                  {
-                     vector< string > all_lines;
-
-                     split( hash_secret_lines, all_lines, '\n' );
-
-                     for( size_t i = 0; i < all_lines.size( ); i++ )
-                     {
-                        string next_line( all_lines[ i ] );
-
-                        pos = next_line.find( ' ' );
-
-                        if( pos != string::npos )
-                        {
-                           string next_hash( next_line.substr( pos + 1 ) );
-
-                           sha256 hash( unix_in_hex + next_hash );
-
-                           if( hash_prefix == hash.get_digest_as_string( ).substr( 0, 9 ) )
-                           {
-                              secret_hash = next_hash;
-
-                              break;
-                           }
-                        }
-                     }
-
-                     if( !secret_hash.empty( ) )
-                     {
-                        stringstream ss( base64::decode( encrypted_data ) );
-
-                        crypt_stream( ss, secret_hash, e_stream_cipher_chacha20 );
-
-                        pid = prefix + ss.str( );
-                     }
-                  }
-               }
-            }
-
-            if( secret_hash.empty( ) )
-               throw runtime_error( invalid_handshake );
-         }
-
-         pos = pid.find( c_key_exchange_suffix );
-
-         if( pos != string::npos )
-         {
-            pid.erase( pos );
-
-            needs_key_exchange = true;
-         }
-
-         pos = pid.find( '!' );
-
-         if( pos != string::npos )
-         {
-            pid.erase( pos );
-
-            other_is_owner = true;
-         }
-
-         pos = pid.find( '+' );
-
-         if( pos != string::npos )
-         {
-            pid.erase( pos );
-
-            this->has_support_sessions = true;
-         }
-
-         pos = pid.find( ':' );
-
-         if( pos != string::npos )
-         {
-            set< string > blockchains;
-
-            split( blockchain, blockchains );
-
-            string peer_info( pid.substr( pos + 1 ) );
-
-            if( peer_info.find( c_bc_prefix ) == 0 )
-               blockchain = peer_info;
-            else
-               blockchain = string( c_bc_prefix ) + peer_info;
-
-            string::size_type spos = blockchain.find( '%' );
-
-            if( spos != string::npos )
-            {
-#ifdef SSL_SUPPORT
-               private_key priv_key( e_key_curve_secp256k1 );
-
-               priv_key.get_secret( secret_key );
-               public_loc = priv_key.get_public( );
-
-               public_ext = blockchain.substr( spos + 1 );
-
-               if( !secret_hash.empty( ) )
-               {
-                  public_key pub_key( public_ext );
-
-                  priv_key.construct_shared( session_secret, pub_key );
-
-                  sha256 hash( secret_hash + session_secret );
-
-                  session_secret = hash.get_digest_as_string( );
-               }
-#endif
-               blockchain.erase( spos );
-            }
-
-            spos = blockchain.find( '&' );
-
-            if( spos != string::npos )
-            {
-               hub_identity = blockchain.substr( spos + 1 );
-
-               blockchain.erase( spos );
-            }
-
-            spos = blockchain.find( '@' );
-
-            if( spos != string::npos )
-            {
-               identity = blockchain.substr( spos + 1 );
-
-               blockchain.erase( spos );
-            }
-
-            spos = blockchain.find( '#' );
-
-            if( spos != string::npos )
-            {
-               chain_type = ( peerchain_type )atoi( blockchain.substr( spos + 1 ).c_str( ) );
-
-               blockchain.erase( spos );
-
-               if( chain_type != e_peerchain_type_any )
-               {
-                  string error;
-
-                  check_blockchain_type( blockchain, chain_type, &error );
-
-                  if( !error.empty( ) )
-                  {
-                     this->up_socket->write_line( string( c_response_error_prefix ) + error, c_initial_timeout );
-
-                     throw runtime_error( error );
-                  }
-
-                  if( chain_type == e_peerchain_type_hub )
-                     is_hub = true;
-                  else if( chain_type == e_peerchain_type_data )
-                     is_data = true;
-                  else if( chain_type == e_peerchain_type_user )
-                     is_user = true;
-               }
-            }
-
-            string unprefixed_blockchain( replaced( blockchain, c_bc_prefix, "" ) );
-
-            bool has_data = false;
-            bool has_user = false;
-
-            if( is_data )
-            {
-               string data_zenith_tag( blockchain + c_zenith_suffix );
-
-               if( has_tag( data_zenith_tag ) || has_file_archive( unprefixed_blockchain ) )
-                  has_data = true;
-            }
-            else if( is_user )
-            {
-               string forwards_tag( blockchain + c_zenith_suffix );
-
-               string reversed( unprefixed_blockchain );
-
-               reverse( reversed.begin( ), reversed.end( ) );
-
-               string reversed_tag( c_bc_prefix + reversed + c_zenith_suffix );
-
-               if( has_tag( forwards_tag ) || has_tag( reversed_tag )
-                || has_file_archive( unprefixed_blockchain ) || has_file_archive( reversed ) )
-                  has_user = true;
-            }
-
-            if( is_locked_blockchain( unprefixed_blockchain, true ) )
-               throw runtime_error( c_special_message_1 );
-
-            if( !has_data && !has_user && !blockchains.count( blockchain ) )
-               throw runtime_error( c_special_message_2 );
-
-            // NOTE: Prevent potential immediate killing of a reconnected session via UI.
-            if( !is_data && !is_user )
-               set_system_variable( '~' + unprefixed_blockchain, "" );
-
-            pid.erase( pos );
-         }
-
-         if( !blockchain.empty( ) && !list_file_tags( blockchain + c_master_suffix ).empty( ) )
-            is_owner = true;
-
-         if( is_owner && other_is_owner )
-            both_are_owners = true;
-
-         if( pid == string( c_dummy_support_tag ) )
-            this->is_for_support = true;
-         else if( pid == string( c_dummy_peer_tag ) )
-            this->is_for_support = false;
-         else if( blockchain.empty( ) )
-            this->is_for_support = false;
-         else
-            throw runtime_error( "unexpected peer handshake" );
-      }
-
-      // NOTE: This check is necessary because listener created sessions set "is_for_support" true but
-      //  whether it is actually a support session is only knowable after the first line has been read.
-      if( !this->is_for_support && has_session_with_ip_addr( ip_addr, blockchain ) )
-         throw runtime_error( "cannot create a non-support peer when has an existing non-support peer session" );
    }
    catch( exception& x )
    {
@@ -7475,7 +7201,351 @@ peer_session::~peer_session( )
    decrement_session_count( );
 }
 
-void peer_session::on_start( )
+// NOTE: Is called from "on_start" (for a responder)
+// rather than the constructor so that a very slow or
+// completely silent peer will only hold up itself as
+// the constructor is executed by the listener thread
+// that is accepting new connections.
+bool peer_session::init_responder( )
+{
+   bool okay = false;
+
+   try
+   {
+      progress* p_sock_progress = 0;
+
+      trace_progress sock_progress( TRACE_VERBOSE | TRACE_SOCKETS );
+
+#ifdef DEBUG_PEER_HANDSHAKE
+      if( get_trace_flags( ) & ( TRACE_VERBOSE | TRACE_SOCKETS ) )
+         p_sock_progress = &sock_progress;
+#endif
+
+      bool use_insecure = has_system_variable( e_special_var_use_insecure_peer_protocol );
+
+      peerchain_type chain_type = e_peerchain_type_any;
+
+      string pid;
+      string invalid_handshake( c_special_message_0 );
+
+#ifdef SSL_SUPPORT
+      if( up_socket->is_tls_handshake( ) )
+      {
+         up_socket->ssl_accept( );
+
+         using_tls = true;
+      }
+#endif
+
+      up_socket->read_line( pid, c_initial_timeout, c_max_greeting_size, p_sock_progress );
+
+      string::size_type pos = pid.find( '=' );
+
+      if( pos == string::npos )
+      {
+         if( !is_local && !use_insecure )
+            throw runtime_error( invalid_handshake );
+      }
+      else
+      {
+         string encrypted_data( pid.substr( pos + 1 ) );
+
+         pid.erase( pos );
+
+         pos = pid.find( ':' );
+
+         if( pos == string::npos )
+            throw runtime_error( invalid_handshake );
+         else
+         {
+            string prefix( pid.substr( 0, pos + 1 ) );
+
+            pid.erase( 0, pos + 1 );
+
+            pos = pid.find( '-' );
+
+            if( pos == string::npos )
+               throw runtime_error( invalid_handshake );
+            else
+            {
+               string unix_in_hex( pid.substr( 0, pos ) );
+               string hash_prefix( pid.substr( pos + 1 ) );
+
+               istringstream isstr( unix_in_hex );
+
+               int64_t peer_unix_time = 0;
+
+               isstr >> hex >> peer_unix_time;
+
+               int64_t difference = ( unix_time( ) - peer_unix_time );
+
+               if( difference < 0 )
+                  difference *= -1;
+
+               // NOTE: Will not accept a unix time that is much older or newer
+               // than the current value (in order to try and ensure that peers
+               // have a reasonably accurate clock).
+               if( difference > c_max_seconds_difference )
+                  throw runtime_error( c_special_message_3 );
+
+               string hash_secret_lines( get_system_variable(
+                get_special_var_name( e_special_var_secret_hash ) + "_*" ) );
+
+               if( !hash_secret_lines.empty( ) )
+               {
+                  vector< string > all_lines;
+
+                  split( hash_secret_lines, all_lines, '\n' );
+
+                  for( size_t i = 0; i < all_lines.size( ); i++ )
+                  {
+                     string next_line( all_lines[ i ] );
+
+                     pos = next_line.find( ' ' );
+
+                     if( pos != string::npos )
+                     {
+                        string next_hash( next_line.substr( pos + 1 ) );
+
+                        sha256 hash( unix_in_hex + next_hash );
+
+                        if( hash_prefix == hash.get_digest_as_string( ).substr( 0, 9 ) )
+                        {
+                           secret_hash = next_hash;
+
+                           break;
+                        }
+                     }
+                  }
+
+                  if( !secret_hash.empty( ) )
+                  {
+                     stringstream ss( base64::decode( encrypted_data ) );
+
+                     crypt_stream( ss, secret_hash, e_stream_cipher_chacha20 );
+
+                     pid = prefix + ss.str( );
+                  }
+               }
+            }
+         }
+
+         if( secret_hash.empty( ) )
+            throw runtime_error( invalid_handshake );
+      }
+
+      pos = pid.find( c_key_exchange_suffix );
+
+      if( pos != string::npos )
+      {
+         pid.erase( pos );
+
+         needs_key_exchange = true;
+      }
+
+      pos = pid.find( '!' );
+
+      if( pos != string::npos )
+      {
+         pid.erase( pos );
+
+         other_is_owner = true;
+      }
+
+      pos = pid.find( '+' );
+
+      if( pos != string::npos )
+      {
+         pid.erase( pos );
+
+         has_support_sessions = true;
+      }
+
+      pos = pid.find( ':' );
+
+      if( pos != string::npos )
+      {
+         set< string > blockchains;
+
+         split( blockchain, blockchains );
+
+         string peer_info( pid.substr( pos + 1 ) );
+
+         if( peer_info.find( c_bc_prefix ) == 0 )
+            blockchain = peer_info;
+         else
+            blockchain = string( c_bc_prefix ) + peer_info;
+
+         string::size_type spos = blockchain.find( '%' );
+
+         if( spos != string::npos )
+         {
+#ifdef SSL_SUPPORT
+            private_key priv_key( e_key_curve_secp256k1 );
+
+            priv_key.get_secret( secret_key );
+            public_loc = priv_key.get_public( );
+
+            public_ext = blockchain.substr( spos + 1 );
+
+            if( !secret_hash.empty( ) )
+            {
+               public_key pub_key( public_ext );
+
+               priv_key.construct_shared( session_secret, pub_key );
+
+               sha256 hash( secret_hash + session_secret );
+
+               session_secret = hash.get_digest_as_string( );
+            }
+#endif
+            blockchain.erase( spos );
+         }
+
+         spos = blockchain.find( '&' );
+
+         if( spos != string::npos )
+         {
+            hub_identity = blockchain.substr( spos + 1 );
+
+            blockchain.erase( spos );
+         }
+
+         spos = blockchain.find( '@' );
+
+         if( spos != string::npos )
+         {
+            identity = blockchain.substr( spos + 1 );
+
+            blockchain.erase( spos );
+         }
+
+         spos = blockchain.find( '#' );
+
+         if( spos != string::npos )
+         {
+            chain_type = ( peerchain_type )atoi( blockchain.substr( spos + 1 ).c_str( ) );
+
+            blockchain.erase( spos );
+
+            if( chain_type != e_peerchain_type_any )
+            {
+               string error;
+
+               check_blockchain_type( blockchain, chain_type, &error );
+
+               if( !error.empty( ) )
+               {
+                  up_socket->write_line( string( c_response_error_prefix ) + error, c_initial_timeout );
+
+                  throw runtime_error( error );
+               }
+
+               if( chain_type == e_peerchain_type_hub )
+                  is_hub = true;
+               else if( chain_type == e_peerchain_type_data )
+                  is_data = true;
+               else if( chain_type == e_peerchain_type_user )
+                  is_user = true;
+            }
+         }
+
+         string unprefixed_blockchain( replaced( blockchain, c_bc_prefix, "" ) );
+
+         bool has_data = false;
+         bool has_user = false;
+
+         if( is_data )
+         {
+            string data_zenith_tag( blockchain + c_zenith_suffix );
+
+            if( has_tag( data_zenith_tag ) || has_file_archive( unprefixed_blockchain ) )
+               has_data = true;
+         }
+         else if( is_user )
+         {
+            string forwards_tag( blockchain + c_zenith_suffix );
+
+            string reversed( unprefixed_blockchain );
+
+            reverse( reversed.begin( ), reversed.end( ) );
+
+            string reversed_tag( c_bc_prefix + reversed + c_zenith_suffix );
+
+            if( has_tag( forwards_tag ) || has_tag( reversed_tag )
+             || has_file_archive( unprefixed_blockchain ) || has_file_archive( reversed ) )
+               has_user = true;
+         }
+
+         if( is_locked_blockchain( unprefixed_blockchain, true ) )
+            throw runtime_error( c_special_message_1 );
+
+         if( !has_data && !has_user && !blockchains.count( blockchain ) )
+            throw runtime_error( c_special_message_2 );
+
+         // NOTE: Prevent potential immediate killing of a reconnected session via UI.
+         if( !is_data && !is_user )
+            set_system_variable( '~' + unprefixed_blockchain, "" );
+
+         pid.erase( pos );
+      }
+
+      if( !blockchain.empty( ) && !list_file_tags( blockchain + c_master_suffix ).empty( ) )
+         is_owner = true;
+
+      if( is_owner && other_is_owner )
+         both_are_owners = true;
+
+      if( pid == string( c_dummy_support_tag ) )
+         is_for_support = true;
+      else if( pid == string( c_dummy_peer_tag ) )
+         is_for_support = false;
+      else if( blockchain.empty( ) )
+         is_for_support = false;
+      else
+         throw runtime_error( "unexpected peer handshake" );
+
+      // NOTE: This check is necessary because listener created sessions set "is_for_support" true but
+      //  whether it is actually a support session is only knowable after the first line has been read.
+      if( !is_for_support && has_session_with_ip_addr( ip_addr, blockchain ) )
+         throw runtime_error( "cannot create a non-support peer when has an existing non-support peer session" );
+
+      // NOTE: As others could have finished their handshakes
+      // since this was accepted need to check this again (as
+      // was the case then just closes the connection).
+      if( !g_server_shutdown && finished_waiting( ) )
+         okay = true;
+      else
+         up_socket->close( );
+   }
+   catch( exception& x )
+   {
+      issue_error( x.what( ), true );
+
+      if( *up_socket )
+      {
+         try
+         {
+            up_socket->write_line( string( c_response_error_prefix ) + x.what( ), c_request_timeout );
+         }
+         catch( ... )
+         {
+         }
+
+         up_socket->close( );
+      }
+   }
+   catch( ... )
+   {
+      issue_error( "unexpected unknown exception occurred in peer handshake" );
+
+      up_socket->close( );
+   }
+
+   return okay;
+}
+
+void peer_session::process_session( )
 {
    bool okay = false;
    bool has_terminated = false;
@@ -8021,6 +8091,12 @@ void peer_session::on_start( )
 
       set_system_variable( '~' + identity, "" );
    }
+}
+
+void peer_session::on_start( )
+{
+   if( !is_responder || init_responder( ) )
+      process_session( );
 
    delete this;
 }
@@ -8153,11 +8229,36 @@ void peer_session::process_greeting( )
    }
 }
 
+// NOTE: A responder is only being counted as a peer after
+// its handshake has completed (otherwise silent strangers
+// could use up "max_peers"). Will return false if already
+// has the maximum number of peers.
+bool peer_session::finished_waiting( )
+{
+   bool okay = false;
+
+   guard g( g_mutex );
+
+   if( g_num_peers < get_max_peers( ) )
+   {
+      okay = true;
+      is_waiting = false;
+
+      ++g_num_peers;
+      --g_num_waiting_peers;
+   }
+
+   return okay;
+}
+
 void peer_session::increment_session_count( )
 {
    guard g( g_mutex );
 
-   ++g_num_peers;
+   if( is_waiting )
+      ++g_num_waiting_peers;
+   else
+      ++g_num_peers;
 
    ciyam_session::increment_session_count( );
 }
@@ -8166,7 +8267,10 @@ void peer_session::decrement_session_count( )
 {
    guard g( g_mutex );
 
-   --g_num_peers;
+   if( is_waiting )
+      --g_num_waiting_peers;
+   else
+      --g_num_peers;
 
    ciyam_session::decrement_session_count( );
 }
@@ -8323,7 +8427,7 @@ void peer_listener::on_start( )
                unique_ptr< tcp_socket > up_socket( new tcp_socket( s.accept( address, c_accept_timeout ) ) );
 #endif
                if( !g_server_shutdown && *up_socket && !is_preparing
-                && !has_max_peers( ) && get_is_accepted_peer_ip_addr( address.get_addr_string( ) ) )
+                && !has_max_peers( ) && !has_max_waiting_peers( ) && get_is_accepted_peer_ip_addr( address.get_addr_string( ) ) )
                {
                   peer_session* p_session = 0;
 
