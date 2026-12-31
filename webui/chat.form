@@ -661,6 +661,14 @@ http://www.opensource.org/licenses/mit-license.php.
             </div>
             <!-- NOTE: The ":name" suggestions - typing ":thu" offers the matching emoji here. -->
             <ul class="chat-emoji-suggest" id="emoji_suggest" role="listbox" aria-label="Emoji suggestions" hidden></ul>
+            <!-- NOTE: The message being replied to (2026-12-31, "begin_reply( )"). -->
+            <div class="chat-composer-reply" id="composer_reply" role="group" aria-label="Replying to" hidden>
+               <span class="chat-composer-reply-label">Replying to</span>
+               <span class="chat-quote-name" id="composer_reply_name"></span>
+               <span class="chat-quote-line" id="composer_reply_line"></span>
+               <button type="button" class="chat-btn chat-btn--small chat-composer-reply-cancel" id="composer_reply_cancel"
+                onclick="do_cancel_reply( )">Cancel</button>
+            </div>
             <!-- NOTE: Shown only while what is typed is private - the words as well as the amber
                  of the box, so the mode is never shown by colour alone. Escape in an empty box
                  leaves it, as do each name's x and "Send to everyone". -->
@@ -1334,6 +1342,8 @@ http://www.opensource.org/licenses/mit-license.php.
             </svg>
             <span class="chat-private-label"></span>
          </span>
+         <!-- NOTE: What it is a reply to (2026-12-31, "draw_reply( )") - pressed, the conversation goes there. -->
+         <button type="button" class="chat-quote" hidden><span class="chat-quote-name"></span><span class="chat-quote-line"></span></button>
          <span class="chat-message-body"></span>
          <span class="chat-edit-tag" hidden>edited</span>
          <!-- NOTE: Pinned, where it was said - just a faint pin after it (2026-10-14: "less visible"). -->
@@ -1343,6 +1353,7 @@ http://www.opensource.org/licenses/mit-license.php.
                <path d="M8 9.35v4.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
             </svg>
          </span>
+         <button type="button" class="chat-message-reply" hidden>reply</button>
          <button type="button" class="chat-message-edit" hidden>edit</button>
          <button type="button" class="chat-message-pin" hidden>pin</button>
          <button type="button" class="chat-message-delete" hidden>delete</button>

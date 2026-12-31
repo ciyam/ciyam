@@ -726,7 +726,7 @@ function chat_draw_opened( element, opened )
 
          chat_call_ends_tidy( );
 
-         [ ".chat-message-qr", ".chat-message-pin", ".chat-message-edit", ".chat-message-react" ].forEach( function( selector )
+         [ ".chat-message-qr", ".chat-message-pin", ".chat-message-edit", ".chat-message-reply", ".chat-message-react" ].forEach( function( selector )
          {
             var button = call_row.querySelector( selector );
 
@@ -753,7 +753,7 @@ function chat_draw_opened( element, opened )
 
    if( details !== null )
    {
-      draw_formatted( element, format_pieces( details.words ), links_here( element ) );
+      draw_formatted( element, format_pieces( draw_reply( element, details.words ) ), links_here( element ) );
       draw_attachment( element, { stored: element.dataset.attachment, sealed: element.dataset.opening, size: details.size,
        name: details.name, words: details.words } );
 
@@ -773,7 +773,7 @@ function chat_draw_opened( element, opened )
    if( note !== "" )
       element.textContent = note;
    else if( opened.ok )
-      draw_formatted( element, format_pieces( room_key_masked( opened.text ) ), links_here( element ) );
+      draw_formatted( element, format_pieces( room_key_masked( draw_reply( element, opened.text ) ) ), links_here( element ) );
    else
       element.textContent = "Encrypted message - not readable with the keys you have";
 
@@ -802,6 +802,13 @@ function chat_offer_sealed_actions( element, opened )
 
    var edit = row.querySelector( ".chat-message-edit" );
    var react = row.querySelector( ".chat-message-react" );
+   var reply = row.querySelector( ".chat-message-reply" );
+
+   // NOTE: To reply to likewise (2026-12-31) - and the replies to it say its words, now it is open.
+   if( ( reply !== null ) && ( reply.dataset.sealed === "1" ) )
+      reply.hidden = !opened;
+
+   draw_replies_soon( );
 
    if( ( edit !== null ) && ( edit.dataset.sealed === "1" ) )
       edit.hidden = !opened;

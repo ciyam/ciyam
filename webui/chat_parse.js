@@ -690,6 +690,7 @@ function message_unreadable_label( text )
 }
 
 // NOTE: A message's words for the places that show plain text - the pinned line, Home - or what is shown for one it cannot read.
+// Without what it replies to, and a room key cut short (2026-12-31).
 function message_plain_text( text )
 {
    var attachment = attachment_of( text );
@@ -697,7 +698,82 @@ function message_plain_text( text )
    if( ( attachment !== null ) && ( attachment.sealed === "" ) )
       return attachment_line( attachment );
 
-   return message_unreadable_label( text ) || strip_format( text );
+   return message_unreadable_label( text ) || strip_format( room_key_masked( reply_words( text ) ) );
+}
+
+// ---- Replies (2026-12-31) - a message in answer to another starts with ">", the other's time stamp (its thirteen digits) and a space,
+// then its words: ordinary text to the node, and inside what is encrypted. What it answers is drawn from the reader's own copy of it,
+// so nobody is shown a private message they weren't sent. With a file and no words nothing follows the stamp.
+const c_reply_marker = ">";
+const c_reply_pattern = /^>([0-9]{13})(?: ([\s\S]*))?$/;
+
+// NOTE: As { unique, words }, or null for a message that isn't a reply.
+function reply_of( text )
+{
+   var found = c_reply_pattern.exec( String( text || "" ) );
+
+   return found ? { unique: found[ 1 ], words: found[ 2 ] || "" } : null;
+}
+
+function reply_words( text )
+{
+   var reply = reply_of( text );
+
+   return ( reply === null ) ? String( text || "" ) : reply.words;
+}
+
+// NOTE: The words as they are sent - "unique" the message they answer, or "" for none.
+function reply_text( unique, words )
+{
+   if( !unique )
+      return String( words || "" );
+
+   return c_reply_marker + unique + ( words ? " " + words : "" );
+}
+
+// NOTE: Not a deleted one, a system line, a key's note between two, nor one of a kind that can't be read here - an encrypted one once
+// it is open ("chat_offer_sealed_actions( )").
+function can_reply( entry )
+{
+   return !!entry && ( entry.kind === c_kind_chat ) && !entry.deleted && !entry.pair && !!entry.unique
+    && ( ( message_unreadable_label( entry.text ) === "" ) || ( message_prefix( entry.text ) === "X" ) );
+}
+
+// NOTE: Who a reply to a private message is for - whoever it was to, or whoever sent it. The node doesn't tell its reader who else it
+// was to, so only the sender. None for one to everyone.
+function reply_people( sender, is_private, recipients, me )
+{
+   if( !is_private )
+      return [ ];
+
+   return ( ( sender === me ) ? ( recipients || [ ] ) : [ sender ] ).filter( function( name ) { return name && ( name !== me ); } );
+}
+
+// NOTE: What a reply shows of the message it answers, on one line - a poll by its question, a call only as one. "opened" is an
+// encrypted one's words as opened here, or null.
+const c_reply_most_shown = 200;
+
+function reply_line( text, opened )
+{
+   var words = text;
+
+   if( ( message_prefix( text ) === "X" ) && ( typeof opened === "string" ) )
+   {
+      var details = ( attachment_of( text ) !== null ) ? attachment_details( opened ) : null;
+
+      if( details !== null )
+         return attachment_line( details ).replace( /\s+/g, " " ).substring( 0, c_reply_most_shown );
+
+      words = opened;
+   }
+
+   if( is_call_message( words ) || is_group_call_message( words ) )
+      return "A call";
+
+   var poll = parse_poll( words );
+
+   return ( ( poll !== null ) ? c_poll_marker + " " + poll.question : message_plain_text( words ) ).replace( /\s+/g, " " ).trim( )
+    .substring( 0, c_reply_most_shown );
 }
 
 // NOTE: A message's words split at its web addresses (2026-09-28; the rules in "Room Joining and Links" in the vault) -
@@ -1197,7 +1273,7 @@ function attachment_of( text )
 // NOTE: An attachment on one line, for the places that show plain text - the pinned line, a notification, Home.
 function attachment_line( attachment )
 {
-   var words = strip_format( attachment.words || "" ).trim( );
+   var words = strip_format( reply_words( attachment.words ) ).trim( );
    var seconds = voice_seconds( attachment.name );
    var line = ( seconds < 0 ) ? "\uD83D\uDCCE " + attachment.name : "\uD83C\uDFA4 Voice message (" + clock_text( seconds ) + ")";
 
@@ -7209,6 +7285,12 @@ if( typeof module !== "undefined" )
       scanned_message: scanned_message,
       message_unreadable_label: message_unreadable_label,
       message_plain_text: message_plain_text,
+      reply_of: reply_of,
+      reply_words: reply_words,
+      reply_text: reply_text,
+      reply_line: reply_line,
+      reply_people: reply_people,
+      can_reply: can_reply,
       message_links: message_links,
       is_unencrypted_message: is_unencrypted_message,
       c_reaction_emojis: c_reaction_emojis,

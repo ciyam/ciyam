@@ -347,6 +347,15 @@ ok   - nothing for what is not one
 ok   a code scanned in to post - the message as kept, or why not
 ok   an encrypted message said so, not shown as its ciphertext
 ok   - and in the plain places, the pinned line and Home
+ok   a reply - its stamp and its words
+ok   - anything else isn't one
+ok   - as sent, read back the same
+ok   - its stamp not in the plain places, the pinned line and Home
+ok   - nor a room key whole
+ok   - what it shows of the other, on one line
+ok   - a call only as one
+ok   - a private one answered to the same people
+ok   - not a deleted one, a system line, a key's note, or one of a kind not known
 ok   a message not encrypted is marked, as 'irc.cin' marks one
 ok   - only where it could have been encrypted - a room with no key says so once instead
 

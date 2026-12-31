@@ -67,6 +67,13 @@ var g_edit_draft = "";
 
 // NOTE: The message being edited as it would be sent, unchanged - so saving it unchanged sends nothing (2026-10-31).
 var g_edit_original = "";
+
+// NOTE: What the message being edited is a reply to, or "" (2026-12-31) - kept as it is saved, and not in the box.
+var g_edit_reply = "";
+
+// NOTE: The message being replied to (2026-12-31), or null - { unique, before }, "before" who the box was for if the reply made it private.
+var g_reply = null;
+
 var g_recipients = [ ];
 
 // NOTE: Direct messages started here and waiting for the others to accept - room number to
@@ -1425,6 +1432,7 @@ function chat_show_rooms( )
    g_selected_invite = "";
    g_members = [ ];
    g_recipients = [ ];
+   g_reply = null;
 
    clear_pinned( );
    hide_undo_delete( );
@@ -2507,6 +2515,8 @@ function draw_room( room )
    g_edit_attachment = null;
    g_edit_draft = "";
    g_edit_original = "";
+   g_edit_reply = "";
+   g_reply = null;
    g_recipients = [ ];
 
    voice_enter_room( );
@@ -2822,6 +2832,8 @@ function select_invitation( room )
    g_edit_unique = "";
    g_edit_private = false;
    g_edit_draft = "";
+   g_edit_reply = "";
+   g_reply = null;
    g_recipients = [ ];
    g_members = [ ];
 
@@ -3456,7 +3468,7 @@ function render_held( )
       held.className = "chat-held-message";
 
       // NOTE: A room key cut short, as in the conversation ("room_key_masked( )").
-      draw_formatted( held, format_pieces( room_key_masked( text ) ), true );
+      draw_formatted( held, format_pieces( room_key_masked( reply_words( text ) ) ), true );
 
       host.appendChild( held );
    } );
@@ -4662,6 +4674,7 @@ function chat_displays_note( members )
 function chat_displays_changed( )
 {
    displays_repaint( );
+   draw_replies( );
 
    render_rooms( false );
    render_members( true );
@@ -5445,6 +5458,7 @@ function fold_deleted( row )
    row.classList.remove( "is-just-deleted" );
 
    regroup_thread( );
+   draw_replies( );
 }
 
 // NOTE: A deleted message, no longer saying so - drawn as nothing, or the copy of it folding to nothing ("fold_away( )").
@@ -5573,6 +5587,7 @@ function append_messages( messages )
    {
       regroup_thread( );
       render_seen_markers( );
+      draw_replies( );
    }
 
    if( was_at_end )
@@ -5654,6 +5669,18 @@ function build_message( entry )
 
    var unopened = ( message_prefix( entry.text ) === "X" )
     && ( chat_opened_text( ( sealed_file !== null ) ? sealed_file.sealed : entry.text ) === null );
+
+   // NOTE: Reply (2026-12-31) - an encrypted one only once it is open here, as for edit; not to a call's line.
+   if( can_reply( entry ) && !row.classList.contains( "is-call" ) )
+   {
+      var reply = row.querySelector( ".chat-message-reply" );
+
+      reply.hidden = unopened;
+      reply.dataset.sealed = ( message_prefix( entry.text ) === "X" ) ? "1" : "";
+      reply.dataset.unique = entry.unique;
+
+      reply.addEventListener( "click", function( event ) { begin_reply( event.currentTarget.dataset.unique ); } );
+   }
 
    // NOTE: Private messages too, since 2026-09-28 - the edit says it is private
    // ("edit_for_value( )"), and the server keeps it so. An encrypted one too, edited as it reads ("begin_edit( )"); not one of a
@@ -6890,6 +6917,7 @@ function apply_posting_rules( )
 
    document.getElementById( "message_list" ).classList.toggle( "is-closed", no_change );
    document.getElementById( "pinned" ).classList.toggle( "is-closed", no_change );
+   document.getElementById( "message_list" ).classList.toggle( "is-no-post", !status.can_post );
    document.getElementById( "message_list" ).classList.toggle( "is-react-only", !!status.react_only );
    document.getElementById( "pinned" ).classList.toggle( "is-react-only", !!status.react_only );
 
@@ -6929,6 +6957,10 @@ function apply_posting_rules( )
    else
    {
       note.textContent = status.reason;
+
+      g_reply = null;
+
+      render_reply( );
 
       input.dataset.refused = "1";
 
@@ -7488,6 +7520,7 @@ function drop_expired_rows( )
 
    regroup_thread( );
    render_seen_markers( );
+   draw_replies( );
 }
 
 // NOTE: The close field offers from now to the present close time, if any - the server refuses a time in the past and
@@ -9086,6 +9119,9 @@ function install_attachments( )
 // (2026-10-26 - "is_unencrypted_message( )"); the padlock is only for an encrypted one that can't be read.
 function draw_message_text( element, text, room )
 {
+   // NOTE: What it replies to only once that is known - an encrypted one's as it is opened ("chat_draw_opened( )").
+   draw_reply( element, "" );
+
    element.classList.toggle( "chat-unencrypted", ( room !== undefined ) && is_unencrypted_message( text, room, chat_secret_for_room( room ) !== "" ) );
    element.classList.remove( "chat-locked" );
 
@@ -9112,7 +9148,7 @@ function draw_message_text( element, text, room )
    {
       element.classList.remove( "chat-encrypted", "chat-unreadable" );
 
-      draw_formatted( element, format_pieces( attachment.words ), links_here( element ) );
+      draw_formatted( element, format_pieces( draw_reply( element, attachment.words ) ), links_here( element ) );
       draw_attachment( element, attachment );
 
       mark_poll( element, "" );
@@ -9134,9 +9170,176 @@ function draw_message_text( element, text, room )
    if( unreadable !== "" )
       element.textContent = unreadable;
    else
-      draw_formatted( element, format_pieces( room_key_masked( text ) ), links_here( element ) );
+      draw_formatted( element, format_pieces( room_key_masked( draw_reply( element, text ) ) ), links_here( element ) );
 
    mark_poll( element, ( unreadable === "" ) ? text : "" );
+}
+
+// ====================================================================
+// Replies (2026-12-31) - "reply_of( )" in "chat_parse.js" for how one is kept
+// ====================================================================
+
+// NOTE: A message's words without what it replies to, that drawn above them - in the conversation; elsewhere, a pinned line or an
+// announcement, only left out. "element" the message's words.
+function draw_reply( element, text )
+{
+   var reply = reply_of( text );
+   var row = element.closest( ".chat-message" );
+   var quote = ( row !== null ) ? row.querySelector( ".chat-quote" ) : null;
+
+   if( quote !== null )
+   {
+      quote.hidden = ( reply === null );
+      quote.dataset.unique = ( reply !== null ) ? reply.unique : "";
+
+      quote.onclick = function( ) { show_pinned_message( quote.dataset.unique, null ); };
+
+      if( reply !== null )
+         draw_quote( quote.querySelector( ".chat-quote-name" ), quote.querySelector( ".chat-quote-line" ), reply.unique, quote );
+   }
+
+   return ( reply !== null ) ? reply.words : text;
+}
+
+function message_row( unique )
+{
+   return unique ? document.querySelector( "#message_list > .chat-message[data-unique=\"" + unique + "\"]" ) : null;
+}
+
+// NOTE: Who said the other message and its words on one line, from this chat's own copy - the conversation's, or a pinned one no longer
+// in it - and "An earlier message" for one it has no copy of: gone, expired, or private and not sent to this person. "button", if
+// given, takes the conversation to it, where it is there to go to.
+function draw_quote( name, line, unique, button )
+{
+   var row = message_row( unique );
+   var said = null;
+
+   if( row !== null )
+   {
+      said = { sender: row.dataset.sender || "", text: row.querySelector( ".chat-message-body" ).dataset.text || "",
+       deleted: row.classList.contains( "is-deleted" ) };
+   }
+   else
+      said = g_pinned.filter( function( message ) { return message.unique === unique; } )[ 0 ] || null;
+
+   if( said === null )
+   {
+      delete name.dataset.person;
+
+      name.textContent = "";
+      line.textContent = "An earlier message";
+   }
+   else
+   {
+      person_set( name, said.sender );
+      name.style.color = "var(--color-sender-" + sender_colour_index( said.sender ) + ")";
+
+      var attachment = attachment_of( said.text );
+
+      line.textContent = said.deleted ? "Message deleted" : reply_line( said.text,
+       ( message_prefix( said.text ) === "X" ) ? chat_opened_text( ( attachment !== null ) ? attachment.sealed : said.text ) : null );
+   }
+
+   if( button )
+   {
+      button.disabled = ( row === null ) || row.hidden || is_hidden_deleted( row );
+      button.title = button.disabled ? "" : "Go to this message";
+   }
+}
+
+// NOTE: Every reply's line drawn again, and the box's - as the message it answers arrives, is opened, edited, or deleted.
+function draw_replies( )
+{
+   document.querySelectorAll( "#message_list > .chat-message .chat-quote:not( [hidden] )" ).forEach( function( quote )
+   {
+      draw_quote( quote.querySelector( ".chat-quote-name" ), quote.querySelector( ".chat-quote-line" ), quote.dataset.unique, quote );
+   } );
+
+   render_reply( );
+}
+
+var g_replies_timer = null;
+
+// NOTE: Once for however many are opened together.
+function draw_replies_soon( )
+{
+   if( g_replies_timer === null )
+      g_replies_timer = window.setTimeout( function( ) { g_replies_timer = null; draw_replies( ); }, 0 );
+}
+
+// NOTE: The bar over the box - not while editing, when it waits behind the edit as the draft does.
+function render_reply( )
+{
+   var bar = document.getElementById( "composer_reply" );
+
+   bar.hidden = ( g_reply === null ) || ( g_edit_unique !== "" );
+
+   if( !bar.hidden )
+      draw_quote( document.getElementById( "composer_reply_name" ), document.getElementById( "composer_reply_line" ), g_reply.unique );
+}
+
+function begin_reply( unique )
+{
+   var row = message_row( unique );
+   var input = document.getElementById( "composer_input" );
+
+   if( ( row === null ) || row.classList.contains( "is-deleted" ) || input.disabled )
+      return;
+
+   if( g_edit_unique !== "" )
+      do_abandon_edit( );
+
+   end_reply( );
+
+   var body = row.querySelector( ".chat-message-body" );
+
+   // NOTE: One to a private message is private to the same people - said over the box, where it can be changed.
+   var people = reply_people( row.dataset.sender || "", body.dataset.private === "1",
+    ( body.dataset.recipients || "" ).split( "," ), ciyam.username );
+
+   g_reply = { unique: unique, before: null };
+
+   if( people.length > 0 )
+   {
+      g_reply.before = g_recipients;
+      g_recipients = people;
+
+      note_typing( );
+   }
+
+   render_composer( );
+   update_composer_count( );
+
+   input.focus( );
+}
+
+// NOTE: No longer a reply. Who the box is for goes back to what it was only with nothing typed - words meant for a few must not become
+// for everyone by it.
+function end_reply( )
+{
+   if( ( g_reply !== null ) && ( g_reply.before !== null ) && ( document.getElementById( "composer_input" ).value.trim( ) === "" ) )
+      g_recipients = g_reply.before;
+
+   g_reply = null;
+}
+
+function do_cancel_reply( )
+{
+   end_reply( );
+
+   render_composer( );
+   update_composer_count( );
+
+   document.getElementById( "composer_input" ).focus( );
+}
+
+// NOTE: What the box's words are sent in answer to - an edit's own, or the message being replied to - or "".
+function reply_to_now( )
+{
+   if( g_edit_unique !== "" )
+      return g_edit_reply;
+
+   return ( g_reply !== null ) ? g_reply.unique : "";
 }
 
 // NOTE: A message's words with their colour and style - a span each run ("format_pieces( )"), the words always as text and
@@ -9608,6 +9811,15 @@ function do_composer_key( event )
       return false;
    }
 
+   if( ( event.key === "Escape" ) && ( g_reply !== null ) )
+   {
+      do_cancel_reply( );
+
+      event.stopPropagation( );
+
+      return false;
+   }
+
    // NOTE: Up in an empty box edits your last message (2026-10-15 - as Element does); not while editing already, nor
    // with a modifier, so the box's own Up is untouched once anything is typed.
    if( ( event.key === "ArrowUp" ) && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey
@@ -9663,6 +9875,8 @@ async function do_send( )
    var recipients = g_recipients.slice( );
    var editing = g_edit_unique;
    var editing_private = g_edit_private;
+   var reply = ( g_edit_unique === "" ) ? g_reply : null;
+   var reply_to = reply_to_now( );
 
    // NOTE: A file chosen, then the message made private - not sent; both left as they are (2026-12-16).
    if( ( attachment !== null ) && ( recipients.length > 0 ) )
@@ -9729,7 +9943,11 @@ async function do_send( )
 
    if( held && ( g_edit_unique === "" ) )
    {
-      held.texts.push( text );
+      held.texts.push( reply_text( reply_to, text ) );
+
+      g_reply = null;
+
+      render_composer( );
 
       clear_composer( );
 
@@ -9751,13 +9969,13 @@ async function do_send( )
    // where it would go unsealed and that is not agreed to ("chat_may_send_unsealed( )"), nor for a room left meanwhile.
    var stored = "";
    var label = "";
-   var body = text;
+   var body = reply_text( reply_to, text );
    var unsealed_agreed = false;
 
    if( edit_attachment !== null )
    {
       stored = edit_attachment.stored;
-      body = attachment_text( edit_attachment.size, edit_attachment.name, text );
+      body = attachment_text( edit_attachment.size, edit_attachment.name, body );
    }
    else if( attachment !== null )
    {
@@ -9799,7 +10017,7 @@ async function do_send( )
       }
 
       stored = uploaded.stored;
-      body = attachment_text( attachment.size, attachment.name, text );
+      body = attachment_text( attachment.size, attachment.name, body );
 
       // NOTE: Its name for the sender's own files (2026-12-16) - sealed with the message's secret, as the file is, so it says no more
       // than the message does.
@@ -9847,6 +10065,14 @@ async function do_send( )
    clear_composer( );
    input.disabled = true;
 
+   // NOTE: Not one begun for another message while this was being prepared.
+   if( ( reply !== null ) && ( g_reply === reply ) )
+   {
+      g_reply = null;
+
+      render_reply( );
+   }
+
    resize_composer( );
    update_announcement_preview( );
    update_format_preview( );
@@ -9866,7 +10092,7 @@ async function do_send( )
       kept = ( sealing.sealed ? "X\r" : "" ) + c_attachment_prefix + "\r" + stored + "\r" + ( sealing.sealed ? sent.substring( 2 ) : body );
 
    var pending = { me: ciyam.username, text: kept, typed: text, after: later_start_point( g_start_point, drawn_start_point( ) ),
-    edit: editing, room: room, attachment: attachment };
+    edit: editing, room: room, attachment: attachment, reply: reply };
 
    var timed_out = false;
 
@@ -9969,6 +10195,13 @@ async function do_send( )
    // out goes back too, until the re-read after the time-out says whether it was sent.
    if( failed )
    {
+      if( ( reply !== null ) && ( g_reply === null ) )
+      {
+         g_reply = reply;
+
+         render_reply( );
+      }
+
       if( ( typed !== null ) && g_composer_codes )
       {
          input.value = typed;
@@ -10040,7 +10273,7 @@ const c_count_from_bytes = 2000;
 
 function message_too_long( )
 {
-   return message_bytes( composer_message( ) ) > c_max_message_bytes;
+   return message_bytes( reply_text( reply_to_now( ), composer_message( ) ) ) > c_max_message_bytes;
 }
 
 function update_composer_count( )
@@ -10049,7 +10282,7 @@ function update_composer_count( )
    var count = document.getElementById( "composer_count" );
 
    // NOTE: As it is sent - the formatting as its escapes, which count towards the limit.
-   var bytes = message_bytes( composer_message( ) );
+   var bytes = message_bytes( reply_text( reply_to_now( ), composer_message( ) ) );
 
    var over = ( bytes > c_max_message_bytes );
 
@@ -10213,6 +10446,13 @@ function begin_edit( unique, text, is_private )
    g_edit_private = !!is_private;
    g_edit_attachment = edit_attachment;
 
+   // NOTE: A reply is edited without its stamp, and stays one.
+   var replied = reply_of( text );
+
+   g_edit_reply = ( replied !== null ) ? replied.unique : "";
+
+   text = reply_words( text );
+
    // NOTE: Its formatting in the box, or the console's shorthand with Codes on - never an escape.
    set_composer_message( text );
 
@@ -10277,6 +10517,7 @@ function do_cancel_edit( )
    g_edit_attachment = null;
    g_edit_draft = "";
    g_edit_original = "";
+   g_edit_reply = "";
 
    document.getElementById( "composer_cancel_edit" ).hidden = true;
 
@@ -10424,6 +10665,8 @@ function do_toggle_scope( )
 
 function render_composer( )
 {
+   render_reply( );
+
    var row = document.getElementById( "recipient_row" );
 
    row.textContent = "";
@@ -11074,6 +11317,11 @@ function resolve_uncertain_send( )
 
       if( composer_message( ) === pending.typed )
       {
+         if( ( pending.reply !== null ) && ( g_reply === pending.reply ) )
+            g_reply = null;
+
+         render_reply( );
+
          clear_composer( );
 
          on_composer_input( );

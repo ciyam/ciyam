@@ -878,11 +878,14 @@ button.chat-avatar:hover
 }
 
 /* NOTE: A closed room keeps its messages to read, but nothing on them can be changed (2026-10-30). */
+.chat-messages.is-closed .chat-message-reply,
 .chat-messages.is-closed .chat-message-edit,
 .chat-messages.is-closed .chat-message-pin,
 .chat-messages.is-closed .chat-message-delete,
 .chat-messages.is-closed .chat-message-react,
 .chat-pinned-strip.is-closed .chat-pinned-unpin,
+.chat-messages.is-no-post .chat-message-reply,
+.chat-messages.is-react-only .chat-message-reply,
 .chat-messages.is-react-only .chat-message-edit,
 .chat-messages.is-react-only .chat-message-pin,
 .chat-messages.is-react-only .chat-message-delete,
@@ -2861,6 +2864,101 @@ button.chat-avatar:hover
    cursor: text;
 }
 
+/* NOTE: What a message is a reply to (2026-12-31) - always one line, so nothing moves as its words are opened. */
+.chat-quote
+{
+   display: flex;
+   align-items: baseline;
+   gap: 6px;
+   width: fit-content;
+   max-width: 100%;
+   margin: 0 0 2px;
+   padding: 1px 8px;
+   border: 0;
+   border-left: 2px solid var(--color-chat-border-selected);
+   background: none;
+   font-family: var(--font-family-chat);
+   font-size: var(--font-size-chat-tiny);
+   line-height: 1.5;
+   text-align: left;
+   color: var(--color-chat-text-faint);
+   cursor: pointer;
+   user-select: none;
+}
+
+.chat-quote[hidden]
+{
+   display: none;
+}
+
+/* NOTE: In a run of one person's messages, apart from the words above it. */
+.chat-message.is-continued .chat-quote
+{
+   margin-top: 5px;
+}
+
+.chat-quote:disabled
+{
+   cursor: default;
+}
+
+.chat-quote:not( :disabled ):hover .chat-quote-line
+{
+   text-decoration: underline;
+}
+
+.chat-quote:focus-visible
+{
+   outline: 2px solid var(--color-focus-ring);
+   outline-offset: 1px;
+}
+
+.chat-quote-name
+{
+   flex: none;
+   font-weight: 600;
+}
+
+.chat-quote-name:empty
+{
+   display: none;
+}
+
+.chat-quote-line
+{
+   min-width: 0;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+.chat-composer-reply
+{
+   display: flex;
+   align-items: center;
+   gap: 6px;
+   margin-bottom: 8px;
+   font-size: var(--font-size-chat-tiny);
+   color: var(--color-chat-text-faint);
+}
+
+.chat-composer-reply[hidden]
+{
+   display: none;
+}
+
+.chat-composer-reply-label
+{
+   flex: none;
+}
+
+.chat-composer-reply-cancel
+{
+   flex: none;
+   margin-left: auto;
+}
+
+.chat-message-reply,
 .chat-message-edit,
 .chat-message-pin,
 .chat-message-delete,
@@ -2877,6 +2975,8 @@ button.chat-avatar:hover
    text-decoration: underline;
 }
 
+.chat-message:hover .chat-message-reply,
+.chat-message-reply:focus-visible,
 .chat-message.is-own:hover .chat-message-edit,
 .chat-message:hover .chat-message-pin,
 .chat-message.is-own:hover .chat-message-delete,
@@ -3200,6 +3300,7 @@ button.chat-poll-option:hover
 /* NOTE: A poll's room - a line on voting in place of the message box ("update_poll_bar( )"). */
 .chat-composer.is-poll .chat-composer-row,
 .chat-composer.is-poll .chat-composer-foot,
+.chat-composer.is-poll .chat-composer-reply,
 .chat-composer.is-poll .chat-composer-private
 {
    display: none;
