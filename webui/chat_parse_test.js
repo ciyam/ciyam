@@ -2480,8 +2480,9 @@ check( "- a room changed or left tried again - but not one changed already", [ [
  .map( asked => cp.busy_refusal_next( busy_of( asked[ 0 ] ), asked[ 1 ], busy_room ) ), [ "again", "", "sent", "again", "sent" ] );
 check( "- nor where the lock leaves it unknown", [ "PATCH", "DELETE" ].map( method =>
  cp.busy_refusal_next( "Error: Unable to obtain the system IRC lock (try again later).", method, busy_room ) ), [ "", "" ] );
-check( "- people invited again only where none were", [ "irc_add_room", "irc_send_message" ].map( script =>
- cp.busy_refusal_next( busy_of( script ), "PATCH", busy_room + "&options=for%3Duser-b" ) ), [ "again", "" ] );
+check( "- people invited again, as none were", [ busy_of( "irc_add_room" ), busy_of( "irc_send_message" ), "Error: Unable to obtain the system IRC lock"
+ + " (try again later).", "Error: Invalid attempt to invite 'user-b' to room '0000123'." ].map( response =>
+ cp.busy_refusal_next( response, "PATCH", busy_room + "&options=for%3Duser-b" ) ), [ "again", "again", "again", "" ] );
 check( "- nothing else", [ cp.busy_refusal_next( "admin+1", "GET", busy_room ), cp.busy_refusal_next( null, "POST", busy_room ),
  cp.busy_refusal_next( busy_of( "irc_send_message" ), "PUT", busy_room ) ], [ "", "", "" ] );
 
