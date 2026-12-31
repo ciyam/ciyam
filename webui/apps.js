@@ -852,8 +852,11 @@ async function apps_newer_file_times( names )
    {
       var response = await fetch( "/file-times?names=" + names.slice( i, i + 100 ).map( encodeURIComponent ).join( "," ), { cache: "no-store" } );
 
-      if( response.ok )
-         Object.assign( times, parse_file_times( await response.text( ) ) );
+      // NOTE: Refused for now, so not an answer - the same names are asked for again (found by review: they were never watched).
+      if( !response.ok )
+         throw new Error( "file times: " + response.status );
+
+      Object.assign( times, parse_file_times( await response.text( ) ) );
    }
 
    return times;
@@ -939,19 +942,22 @@ function apps_newer_in_call( )
    return !!g_apps_options.in_call && g_apps_options.in_call( );
 }
 
+function apps_newer_in_dialog( )
+{
+   return Array.from( document.querySelectorAll( "[aria-modal='true']" ) ).some( function( box )
+   {
+      return box.getClientRects( ).length > 0;
+   } );
+}
+
 // NOTE: Only once signed in - before then the page may be setting the node up, its twelve words shown once - and not over a dialog, which
 // may show something once as well (found by review).
 function apps_newer_show( )
 {
    var bar = document.getElementById( "apps_newer" );
 
-   var in_dialog = Array.from( document.querySelectorAll( "[aria-modal='true']" ) ).some( function( box )
-   {
-      return box.getClientRects( ).length > 0;
-   } );
-
    var wanted = ( g_apps_newer_found !== "" ) && ( g_apps_newer_found !== g_apps_newer_dismissed ) && ( ciyam.sessid !== "" )
-    && !in_dialog && !apps_newer_in_call( );
+    && !apps_newer_in_dialog( ) && !apps_newer_in_call( );
 
    if( !wanted )
    {
@@ -1008,7 +1014,7 @@ function apps_newer_unsent( )
       return field.isConnected && ( field.value !== "" ) && ( field.getClientRects( ).length > 0 );
    } );
 
-   return typed ? "What you have typed here would be lost." : "";
+   return typed ? "What you have typed here may not be saved." : "";
 }
 
 async function apps_newer_refresh( )
@@ -1022,10 +1028,10 @@ async function apps_newer_refresh( )
    // changed again since.
    await apps_newer_ask_worker( );
 
-   // NOTE: Asked last, as more may have been typed, or a call begun, while waiting (found by review).
+   // NOTE: Asked last, as more may have been typed, or a call begun or a dialog opened, while waiting (found by review).
    var unsent = apps_newer_unsent( );
 
-   if( apps_newer_in_call( )
+   if( apps_newer_in_call( ) || apps_newer_in_dialog( )
     || ( ( unsent !== "" ) && !await ask_dialog( { title: "Refresh now?", text: unsent, yes: "Refresh", no: "Not yet", focus: "no" } ) ) )
    {
       refresh.disabled = false;

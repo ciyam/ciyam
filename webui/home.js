@@ -1655,6 +1655,22 @@ function go( section )
    on_section_shown( section );
 }
 
+// NOTE: What a refresh, or leaving for another app in this tab, would lose - what is shown only once (found by review). A new PIN isn't:
+// People shows it again.
+function unsent_work( )
+{
+   if( ciyam.sessid === "" )
+      return "";
+
+   if( !document.getElementById( "setup_view" ).hidden )
+      return "Admin's PIN is shown only now.";
+
+   if( !document.getElementById( "key_shown" ).hidden )
+      return "Your new unlock key is shown only now.";
+
+   return ( g_handover_code !== "" ) ? "The new code is shown only now." : "";
+}
+
 function install_shell( )
 {
    window.name = c_tab_home;
@@ -1669,6 +1685,7 @@ function install_shell( )
       sign_out: do_sign_out,
       signed_out: signed_out_elsewhere,
       from: "home",
+      unsent: unsent_work,
       on_current: function( ) { if( apps_is_phone( ) && ciyam.is_admin ) home_show_list( ); else go( home_section( ciyam.is_admin, "" ) ); },
       console: toggle_console
    } );
