@@ -11057,7 +11057,7 @@ function resolve_uncertain_send( )
    {
       return {
          unique: row.dataset.unique,
-         sender: row.querySelector( ".chat-message-sender-name" ).textContent,
+         sender: row.dataset.sender || "",
          text: row.querySelector( ".chat-message-body" ).dataset.text || ""
       };
    } );
