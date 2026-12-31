@@ -6510,7 +6510,7 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
          string session_id( get_parm_val( parameters, c_cmd_ciyam_session_session_variable_session_id ) );
          string name_or_expr( get_parm_val( parameters, c_cmd_ciyam_session_session_variable_name_or_expr ) );
          bool num_found = has_parm_val( parameters, c_cmd_ciyam_session_session_variable_num_found );
-         bool has_val = has_parm_val( parameters, c_cmd_ciyam_session_session_variable_value );
+         bool has_value = has_parm_val( parameters, c_cmd_ciyam_session_session_variable_value );
          string value( get_parm_val( parameters, c_cmd_ciyam_session_session_variable_value ) );
          bool has_current = has_parm_val( parameters, c_cmd_ciyam_session_session_variable_current );
          string current( get_parm_val( parameters, c_cmd_ciyam_session_session_variable_current ) );
@@ -6554,7 +6554,7 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
           || ( value == deque_variable_name ) )
           && ( name_or_expr.find( c_special_variable_queue_prefix ) == 0 ) )
          {
-            has_val = false;
+            has_value = false;
 
             get_all_queue_items = true;
 
@@ -6585,7 +6585,7 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
 
             size_t num = 0;
 
-            if( !has_val )
+            if( !has_value )
                num = num_have_session_variable( name_or_expr );
             else
                num = num_have_session_variable( name_or_expr, value );
@@ -6594,7 +6594,7 @@ void ciyam_session_command_functor::operator ( )( const string& command, const p
          }
          else
          {
-            if( !has_val )
+            if( !has_value )
                needs_response = true;
             else if( name_or_expr.empty( ) )
             {
