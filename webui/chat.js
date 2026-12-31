@@ -3383,21 +3383,15 @@ async function start_dm( others )
       return { room: "", reply: "", problem: "The conversation could not be started - the server answered: " + reply.trim( ) };
 
    // NOTE: Made, but the other not told of it - so they are now. There is only the one conversation between two, so no other to start.
-   var missed = ( error_after_first_line( reply ) !== "" ) ? ( await invite_all( room, others, "0" ) ) : { problem: "", barred: [ ] };
+   var missed = ( error_after_first_line( reply ) !== "" ) ? ( await invite_all( room, others, "0", true ) ) : { problem: "" };
 
    if( read !== g_chat_keys_read )
       return { room: "", reply: "", problem: "" };
 
    if( missed.problem !== "" )
    {
-      var untold = "The node was too busy to tell " + name_list( others ) + " of the conversation";
-
-      if( ( missed.barred.length > 0 ) || is_already_invited( missed.problem ) )
-         untold += ", and can't tell them again.";
-      else if( is_room_refused_busy( missed.problem ) )
-         untold += ".";
-      else
-         untold = "The conversation was made, but " + name_list( others ) + " may not have been told of it.";
+      var untold = is_busy_refusal( missed.problem ) ? ( "The node was too busy to tell " + name_list( others ) + " of the conversation." )
+       : ( "The conversation was made, but " + name_list( others ) + " may not have been told of it." );
 
       return { room: "", reply: "", problem: untold + " Make a room for it instead." };
    }
@@ -4141,8 +4135,6 @@ async function submit_invite( )
       problem = ciyam.error;
    else if( asked.problem === c_no_answer_error )
       problem = "The node didn't answer - check whether they were invited, then try again.";
-   else if( asked.barred.length > 0 )
-      problem = "The node was too busy to tell " + name_list( asked.barred ) + ", and can't invite them to this room again.";
    else if( is_busy_refusal( asked.problem ) )
       problem = ( ( asked.told.length > 0 ) ? "The node is busy, so not everyone was invited" : "The node is busy, so no one was invited" ) + " - try again.";
    else if( asked.problem !== "" )
@@ -4160,7 +4152,7 @@ async function submit_invite( )
    else if( is_open )
    {
       // NOTE: Only those still to be invited left ticked, for trying again.
-      asked.told.concat( asked.barred ).forEach( function( name )
+      asked.told.forEach( function( name )
       {
          invite_picker( ).mark_unavailable( name, "invited", "Already invited to this room" );
       } );
@@ -4402,14 +4394,14 @@ async function do_submit_room_dialog( )
       show_alert( missed, "is-error" );
 }
 
-// NOTE: People invited to a room, a group at a time ("invite_groups( )") - { told, barred, problem, gone }: those invited; those the node takes
-// as invited but was too busy to tell, so refuses to invite again (measured 2026-12-30); its refusal, or ""; and whether the user signed out
-// meanwhile. Nobody after a refusal is asked for.
-async function invite_all( room, names, start )
+// NOTE: People invited to a room, a group at a time ("invite_groups( )") - { told, problem, gone }: those invited; the node's refusal, or "";
+// and whether the user signed out meanwhile. Nobody after a refusal is asked for. For a room just made ("is_new"), those refused as invited
+// already were told as it was made - they are only taken as invited once they have been (2026-12-31).
+async function invite_all( room, names, start, is_new )
 {
    var groups = invite_groups( names );
    var session = ciyam.sessid;
-   var asked = { told: [ ], barred: [ ], problem: "", gone: false };
+   var asked = { told: [ ], problem: "", gone: false };
 
    for( var i = 0; ( i < groups.length ) && ( asked.problem === "" ) && !asked.gone; i++ )
    {
@@ -4418,15 +4410,10 @@ async function invite_all( room, names, start )
          return answer_of( function( take ) { return ciyam.update_message_room( room, "for=" + invitees_option( groups[ i ], start ), take ); } );
       } ) );
 
-      if( !is_error_response( answer ) )
+      if( !is_error_response( answer ) || ( is_new && is_already_invited( answer ) ) )
          asked.told = asked.told.concat( groups[ i ] );
       else
-      {
          asked.problem = answer;
-
-         if( is_busy_refusal( answer ) && !is_room_refused_busy( answer ) )
-            asked.barred = groups[ i ];
-      }
 
       asked.gone = g_signing_out || ( ciyam.sessid !== session );
    }
@@ -4438,17 +4425,12 @@ async function invite_all( room, names, start )
 // first group - and what to say if any still weren't, or "".
 async function invite_missed( room, invitees, uninvited )
 {
-   var invited = await invite_all( room, uninvited ? invitees : invitees.slice( c_invited_at_once ), "0" );
+   var invited = await invite_all( room, uninvited ? invitees : invitees.slice( c_invited_at_once ), "0", true );
 
    if( ( invited.problem === "" ) || invited.gone )
       return "";
 
    var no_one = uninvited && ( invited.told.length === 0 );
-
-   // NOTE: Refused as invited already, they were in the first try - and not told then either.
-   if( ( invited.barred.length > 0 ) || is_already_invited( invited.problem ) )
-      return "The room was made, but those invited could not " + ( ( no_one && ( invitees.length <= c_invited_at_once ) ) ? "" : "all " ) + "be told"
-       + ", and the node won't invite them to it again - make another room for them.";
 
    return "The room was made, but " + ( no_one ? "no one was" : "not everyone was" ) + " invited - invite " + ( no_one ? "them" : "the rest" )
     + " from the menu by its name.";

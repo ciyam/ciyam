@@ -2294,8 +2294,8 @@ function error_after_first_line( response )
    return ( !is_error_response( lines[ 0 ] ) && is_error_response( lines[ 1 ] ) ) ? lines[ 1 ] : "";
 }
 
-// NOTE: People in groups the node will invite at once - all in one invitation, those of a large node are over the size it allows, and are taken
-// as invited though none is told (found by the suites, 2026-12-30: 257 people). Three thousand characters, and names of up to twelve.
+// NOTE: People in groups the node will invite at once - all in one invitation, those of a large node are over the size it allows, and none is
+// told (found by the suites, 2026-12-30: 257 people). Three thousand characters, and names of up to twelve.
 const c_invited_at_once = 40;
 
 function invite_groups( names )
@@ -2308,8 +2308,7 @@ function invite_groups( names )
    return groups;
 }
 
-// NOTE: Someone invited to a room again - the node's own words, for one it takes as invited already, though it may have been too busy to
-// tell them.
+// NOTE: Someone invited to a room again - the node's own words, for one it takes as invited already.
 function is_already_invited( response )
 {
    return is_error_response( response ) && /^Error:\s*Invalid attempt to invite /.test( response );
