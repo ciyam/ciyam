@@ -50,6 +50,7 @@
 #  <name>irc_backup_variables
 #  <time>00:15:00
 #  <cycle>1h @irc_amend
+#  <logging>errors
 #  <filename>*script*:.lock_as_var
 #  <arguments>irc_backup_variables.cin
 # </script>
