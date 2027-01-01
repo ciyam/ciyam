@@ -20,6 +20,7 @@
       "appId": "org.ciyam.desktop",
       "publish": null,
       "npmRebuild": false,
+      "electronDist": "node_modules/electron/dist",
       "files": [ "*.js", "*.css", "*.html", "*.png" ],
       "extraResources": [ { "from": "../../license.txt", "to": "license.txt" } ],
       "electronFuses": {
