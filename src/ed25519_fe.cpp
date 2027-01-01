@@ -39,6 +39,7 @@ static uint64_t load_3( const unsigned char* in )
    uint64_t result;
 
    result = ( uint64_t )in[ 0 ];
+
    result |= ( ( uint64_t )in[ 1 ] ) << 8;
    result |= ( ( uint64_t )in[ 2 ] ) << 16;
 
@@ -50,6 +51,7 @@ static uint64_t load_4( const unsigned char* in )
    uint64_t result;
 
    result = ( uint64_t )in[ 0 ];
+
    result |= ( ( uint64_t )in[ 1 ] ) << 8;
    result |= ( ( uint64_t )in[ 2 ] ) << 16;
    result |= ( ( uint64_t )in[ 3 ] ) << 24;
@@ -161,6 +163,7 @@ void fe_cmov( fe f, const fe g, unsigned int b )
    int32_t f7 = f[ 7 ];
    int32_t f8 = f[ 8 ];
    int32_t f9 = f[ 9 ];
+
    int32_t g0 = g[ 0 ];
    int32_t g1 = g[ 1 ];
    int32_t g2 = g[ 2 ];
@@ -171,6 +174,7 @@ void fe_cmov( fe f, const fe g, unsigned int b )
    int32_t g7 = g[ 7 ];
    int32_t g8 = g[ 8 ];
    int32_t g9 = g[ 9 ];
+
    int32_t x0 = f0 ^ g0;
    int32_t x1 = f1 ^ g1;
    int32_t x2 = f2 ^ g2;
@@ -183,6 +187,7 @@ void fe_cmov( fe f, const fe g, unsigned int b )
    int32_t x9 = f9 ^ g9;
 
    b = ( unsigned int )( - ( int )b ); // silence warning
+
    x0 &= b;
    x1 &= b;
    x2 &= b;
@@ -223,6 +228,7 @@ void fe_cswap( fe f, fe g, unsigned int b )
    int32_t f7 = f[ 7 ];
    int32_t f8 = f[ 8 ];
    int32_t f9 = f[ 9 ];
+
    int32_t g0 = g[ 0 ];
    int32_t g1 = g[ 1 ];
    int32_t g2 = g[ 2 ];
@@ -233,6 +239,7 @@ void fe_cswap( fe f, fe g, unsigned int b )
    int32_t g7 = g[ 7 ];
    int32_t g8 = g[ 8 ];
    int32_t g9 = g[ 9 ];
+
    int32_t x0 = f0 ^ g0;
    int32_t x1 = f1 ^ g1;
    int32_t x2 = f2 ^ g2;
@@ -243,7 +250,9 @@ void fe_cswap( fe f, fe g, unsigned int b )
    int32_t x7 = f7 ^ g7;
    int32_t x8 = f8 ^ g8;
    int32_t x9 = f9 ^ g9;
+
    b = ( unsigned int )( - ( int )b ); // silence warning
+
    x0 &= b;
    x1 &= b;
    x2 &= b;
@@ -254,6 +263,7 @@ void fe_cswap( fe f, fe g, unsigned int b )
    x7 &= b;
    x8 &= b;
    x9 &= b;
+
    f[ 0 ] = f0 ^ x0;
    f[ 1 ] = f1 ^ x1;
    f[ 2 ] = f2 ^ x2;
@@ -264,6 +274,7 @@ void fe_cswap( fe f, fe g, unsigned int b )
    f[ 7 ] = f7 ^ x7;
    f[ 8 ] = f8 ^ x8;
    f[ 9 ] = f9 ^ x9;
+
    g[ 0 ] = g0 ^ x0;
    g[ 1 ] = g1 ^ x1;
    g[ 2 ] = g2 ^ x2;
@@ -317,6 +328,7 @@ void fe_frombytes( fe h, const unsigned char* s )
    int64_t h7 = load_3( s + 23 ) << 5;
    int64_t h8 = load_3( s + 26 ) << 4;
    int64_t h9 = ( load_3( s + 29 ) & 8388607 ) << 2;
+
    int64_t carry0;
    int64_t carry1;
    int64_t carry2;
@@ -377,94 +389,73 @@ void fe_invert( fe out, const fe z )
    fe t1;
    fe t2;
    fe t3;
+
    int i;
 
    fe_sq( t0, z );
 
    for( i = 1; i < 1; ++i )
-   {
       fe_sq( t0, t0 );
-   }
 
    fe_sq( t1, t0 );
 
    for( i = 1; i < 2; ++i )
-   {
       fe_sq( t1, t1 );
-   }
 
    fe_mul( t1, z, t1 );
    fe_mul( t0, t0, t1 );
    fe_sq( t2, t0 );
 
    for( i = 1; i < 1; ++i )
-   {
       fe_sq( t2, t2 );
-   }
 
    fe_mul( t1, t1, t2 );
    fe_sq( t2, t1 );
 
    for( i = 1; i < 5; ++i )
-   {
       fe_sq( t2, t2 );
-   }
 
    fe_mul( t1, t2, t1 );
    fe_sq( t2, t1 );
 
    for( i = 1; i < 10; ++i )
-   {
       fe_sq( t2, t2 );
-   }
 
    fe_mul( t2, t2, t1 );
    fe_sq( t3, t2 );
 
    for( i = 1; i < 20; ++i )
-   {
       fe_sq( t3, t3 );
-   }
 
    fe_mul( t2, t3, t2 );
    fe_sq( t2, t2 );
 
    for( i = 1; i < 10; ++i )
-   {
       fe_sq( t2, t2 );
-   }
 
    fe_mul( t1, t2, t1 );
    fe_sq( t2, t1 );
 
    for( i = 1; i < 50; ++i )
-   {
       fe_sq( t2, t2 );
-   }
 
    fe_mul( t2, t2, t1 );
    fe_sq( t3, t2 );
 
    for( i = 1; i < 100; ++i )
-   {
       fe_sq( t3, t3 );
-   }
 
    fe_mul( t2, t3, t2 );
    fe_sq( t2, t2 );
 
    for( i = 1; i < 50; ++i )
-   {
       fe_sq( t2, t2 );
-   }
 
    fe_mul( t1, t2, t1 );
    fe_sq( t1, t1 );
 
    for( i = 1; i < 5; ++i )
-   {
       fe_sq( t1, t1 );
-   }
 
    fe_mul( out, t1, t0 );
 }
@@ -498,6 +489,7 @@ int fe_isnonzero( const fe f )
    fe_tobytes( s, f );
 
    r = s[ 0 ];
+
 #define F( i ) r |= s[ i ]
    F( 1 );
    F( 2 );
@@ -575,6 +567,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int32_t f7 = f[ 7 ];
    int32_t f8 = f[ 8 ];
    int32_t f9 = f[ 9 ];
+
    int32_t g0 = g[ 0 ];
    int32_t g1 = g[ 1 ];
    int32_t g2 = g[ 2 ];
@@ -585,6 +578,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int32_t g7 = g[ 7 ];
    int32_t g8 = g[ 8 ];
    int32_t g9 = g[ 9 ];
+
    int32_t g1_19 = 19 * g1; // 1.959375*2^29
    int32_t g2_19 = 19 * g2; // 1.959375*2^30; still ok
    int32_t g3_19 = 19 * g3;
@@ -594,11 +588,13 @@ void fe_mul( fe h, const fe f, const fe g )
    int32_t g7_19 = 19 * g7;
    int32_t g8_19 = 19 * g8;
    int32_t g9_19 = 19 * g9;
+
    int32_t f1_2 = 2 * f1;
    int32_t f3_2 = 2 * f3;
    int32_t f5_2 = 2 * f5;
    int32_t f7_2 = 2 * f7;
    int32_t f9_2 = 2 * f9;
+
    int64_t f0g0 = f0 * ( int64_t )g0;
    int64_t f0g1 = f0 * ( int64_t )g1;
    int64_t f0g2 = f0 * ( int64_t )g2;
@@ -609,6 +605,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t f0g7 = f0 * ( int64_t )g7;
    int64_t f0g8 = f0 * ( int64_t )g8;
    int64_t f0g9 = f0 * ( int64_t )g9;
+
    int64_t f1g0 = f1 * ( int64_t )g0;
    int64_t f1g1_2 = f1_2 * ( int64_t )g1;
    int64_t f1g2 = f1 * ( int64_t )g2;
@@ -619,6 +616,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t f1g7_2 = f1_2 * ( int64_t )g7;
    int64_t f1g8 = f1 * ( int64_t )g8;
    int64_t f1g9_38 = f1_2 * ( int64_t )g9_19;
+
    int64_t f2g0 = f2 * ( int64_t )g0;
    int64_t f2g1 = f2 * ( int64_t )g1;
    int64_t f2g2 = f2 * ( int64_t )g2;
@@ -629,6 +627,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t f2g7 = f2 * ( int64_t )g7;
    int64_t f2g8_19 = f2 * ( int64_t )g8_19;
    int64_t f2g9_19 = f2 * ( int64_t )g9_19;
+
    int64_t f3g0 = f3 * ( int64_t )g0;
    int64_t f3g1_2 = f3_2 * ( int64_t )g1;
    int64_t f3g2 = f3 * ( int64_t )g2;
@@ -639,6 +638,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t f3g7_38 = f3_2 * ( int64_t )g7_19;
    int64_t f3g8_19 = f3 * ( int64_t )g8_19;
    int64_t f3g9_38 = f3_2 * ( int64_t )g9_19;
+
    int64_t f4g0 = f4 * ( int64_t )g0;
    int64_t f4g1 = f4 * ( int64_t )g1;
    int64_t f4g2 = f4 * ( int64_t )g2;
@@ -649,6 +649,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t f4g7_19 = f4 * ( int64_t )g7_19;
    int64_t f4g8_19 = f4 * ( int64_t )g8_19;
    int64_t f4g9_19 = f4 * ( int64_t )g9_19;
+
    int64_t f5g0 = f5 * ( int64_t )g0;
    int64_t f5g1_2 = f5_2 * ( int64_t )g1;
    int64_t f5g2 = f5 * ( int64_t )g2;
@@ -659,6 +660,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t f5g7_38 = f5_2 * ( int64_t )g7_19;
    int64_t f5g8_19 = f5 * ( int64_t )g8_19;
    int64_t f5g9_38 = f5_2 * ( int64_t )g9_19;
+
    int64_t f6g0 = f6 * ( int64_t )g0;
    int64_t f6g1 = f6 * ( int64_t )g1;
    int64_t f6g2 = f6 * ( int64_t )g2;
@@ -669,6 +671,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t f6g7_19 = f6 * ( int64_t )g7_19;
    int64_t f6g8_19 = f6 * ( int64_t )g8_19;
    int64_t f6g9_19 = f6 * ( int64_t )g9_19;
+
    int64_t f7g0 = f7 * ( int64_t )g0;
    int64_t f7g1_2 = f7_2 * ( int64_t )g1;
    int64_t f7g2 = f7 * ( int64_t )g2;
@@ -679,6 +682,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t f7g7_38 = f7_2 * ( int64_t )g7_19;
    int64_t f7g8_19 = f7 * ( int64_t )g8_19;
    int64_t f7g9_38 = f7_2 * ( int64_t )g9_19;
+
    int64_t f8g0 = f8 * ( int64_t )g0;
    int64_t f8g1 = f8 * ( int64_t )g1;
    int64_t f8g2_19 = f8 * ( int64_t )g2_19;
@@ -689,6 +693,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t f8g7_19 = f8 * ( int64_t )g7_19;
    int64_t f8g8_19 = f8 * ( int64_t )g8_19;
    int64_t f8g9_19 = f8 * ( int64_t )g9_19;
+
    int64_t f9g0 = f9 * ( int64_t )g0;
    int64_t f9g1_38 = f9_2 * ( int64_t )g1_19;
    int64_t f9g2_19 = f9 * ( int64_t )g2_19;
@@ -699,6 +704,7 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t f9g7_38 = f9_2 * ( int64_t )g7_19;
    int64_t f9g8_19 = f9 * ( int64_t )g8_19;
    int64_t f9g9_38 = f9_2 * ( int64_t )g9_19;
+
    int64_t h0 = f0g0 + f1g9_38 + f2g8_19 + f3g7_38 + f4g6_19 + f5g5_38 + f6g4_19 + f7g3_38 + f8g2_19 + f9g1_38;
    int64_t h1 = f0g1 + f1g0 + f2g9_19 + f3g8_19 + f4g7_19 + f5g6_19 + f6g5_19 + f7g4_19 + f8g3_19 + f9g2_19;
    int64_t h2 = f0g2 + f1g1_2 + f2g0 + f3g9_38 + f4g8_19 + f5g7_38 + f6g6_19 + f7g5_38 + f8g4_19 + f9g3_38;
@@ -708,7 +714,8 @@ void fe_mul( fe h, const fe f, const fe g )
    int64_t h6 = f0g6 + f1g5_2 + f2g4 + f3g3_2 + f4g2 + f5g1_2 + f6g0 + f7g9_38 + f8g8_19 + f9g7_38;
    int64_t h7 = f0g7 + f1g6 + f2g5 + f3g4 + f4g3 + f5g2 + f6g1 + f7g0 + f8g9_19 + f9g8_19;
    int64_t h8 = f0g8 + f1g7_2 + f2g6 + f3g5_2 + f4g4 + f5g3_2 + f6g2 + f7g1_2 + f8g0 + f9g9_38;
-   int64_t h9 = f0g9 + f1g8 + f2g7 + f3g6 + f4g5 + f5g4 + f6g3 + f7g2 + f8g1 + f9g0 ;
+   int64_t h9 = f0g9 + f1g8 + f2g7 + f3g6 + f4g5 + f5g4 + f6g3 + f7g2 + f8g1 + f9g0;
+
    int64_t carry0;
    int64_t carry1;
    int64_t carry2;
@@ -796,6 +803,7 @@ void fe_mul121666( fe h, fe f )
    int32_t f7 = f[ 7 ];
    int32_t f8 = f[ 8 ];
    int32_t f9 = f[ 9 ];
+
    int64_t h0 = f0 * ( int64_t )121666;
    int64_t h1 = f1 * ( int64_t )121666;
    int64_t h2 = f2 * ( int64_t )121666;
@@ -806,6 +814,7 @@ void fe_mul121666( fe h, fe f )
    int64_t h7 = f7 * ( int64_t )121666;
    int64_t h8 = f8 * ( int64_t )121666;
    int64_t h9 = f9 * ( int64_t )121666;
+
    int64_t carry0;
    int64_t carry1;
    int64_t carry2;
@@ -817,17 +826,17 @@ void fe_mul121666( fe h, fe f )
    int64_t carry8;
    int64_t carry9;
 
-   carry9 = ( h9 + ( int64_t )( 1<<24 ) ) >> 25; h0 += carry9 * 19; h9 -= carry9 << 25;
-   carry1 = ( h1 + ( int64_t )( 1<<24 ) ) >> 25; h2 += carry1; h1 -= carry1 << 25;
-   carry3 = ( h3 + ( int64_t )( 1<<24 ) ) >> 25; h4 += carry3; h3 -= carry3 << 25;
-   carry5 = ( h5 + ( int64_t )( 1<<24 ) ) >> 25; h6 += carry5; h5 -= carry5 << 25;
-   carry7 = ( h7 + ( int64_t )( 1<<24 ) ) >> 25; h8 += carry7; h7 -= carry7 << 25;
+   carry9 = ( h9 + ( int64_t )( 1 << 24 ) ) >> 25; h0 += carry9 * 19; h9 -= carry9 << 25;
+   carry1 = ( h1 + ( int64_t )( 1 << 24 ) ) >> 25; h2 += carry1; h1 -= carry1 << 25;
+   carry3 = ( h3 + ( int64_t )( 1 << 24 ) ) >> 25; h4 += carry3; h3 -= carry3 << 25;
+   carry5 = ( h5 + ( int64_t )( 1 << 24 ) ) >> 25; h6 += carry5; h5 -= carry5 << 25;
+   carry7 = ( h7 + ( int64_t )( 1 << 24 ) ) >> 25; h8 += carry7; h7 -= carry7 << 25;
 
-   carry0 = ( h0 + ( int64_t )( 1<<25 ) ) >> 26; h1 += carry0; h0 -= carry0 << 26;
-   carry2 = ( h2 + ( int64_t )( 1<<25 ) ) >> 26; h3 += carry2; h2 -= carry2 << 26;
-   carry4 = ( h4 + ( int64_t )( 1<<25 ) ) >> 26; h5 += carry4; h4 -= carry4 << 26;
-   carry6 = ( h6 + ( int64_t )( 1<<25 ) ) >> 26; h7 += carry6; h6 -= carry6 << 26;
-   carry8 = ( h8 + ( int64_t )( 1<<25 ) ) >> 26; h9 += carry8; h8 -= carry8 << 26;
+   carry0 = ( h0 + ( int64_t )( 1 << 25 ) ) >> 26; h1 += carry0; h0 -= carry0 << 26;
+   carry2 = ( h2 + ( int64_t )( 1 << 25 ) ) >> 26; h3 += carry2; h2 -= carry2 << 26;
+   carry4 = ( h4 + ( int64_t )( 1 << 25 ) ) >> 26; h5 += carry4; h4 -= carry4 << 26;
+   carry6 = ( h6 + ( int64_t )( 1 << 25 ) ) >> 26; h7 += carry6; h6 -= carry6 << 26;
+   carry8 = ( h8 + ( int64_t )( 1 << 25 ) ) >> 26; h9 += carry8; h8 -= carry8 << 26;
 
    h[ 0 ] = ( int32_t )h0;
    h[ 1 ] = ( int32_t )h1;
@@ -861,6 +870,7 @@ void fe_neg( fe h, const fe f )
    int32_t f7 = f[ 7 ];
    int32_t f8 = f[ 8 ];
    int32_t f9 = f[ 9 ];
+
    int32_t h0 = -f0;
    int32_t h1 = -f1;
    int32_t h2 = -f2;
@@ -893,91 +903,70 @@ void fe_pow22523( fe out, const fe z )
    fe_sq( t0, z );
 
    for( i = 1; i < 1; ++i )
-   {
       fe_sq( t0, t0 );
-   }
 
    fe_sq( t1, t0 );
 
    for( i = 1; i < 2; ++i )
-   {
       fe_sq( t1, t1 );
-   }
 
    fe_mul( t1, z, t1 );
    fe_mul( t0, t0, t1 );
    fe_sq( t0, t0 );
 
    for( i = 1; i < 1; ++i )
-   {
       fe_sq( t0, t0 );
-   }
 
    fe_mul( t0, t1, t0 );
    fe_sq( t1, t0 );
 
    for( i = 1; i < 5; ++i )
-   {
       fe_sq( t1, t1 );
-   }
 
    fe_mul( t0, t1, t0 );
    fe_sq( t1, t0 );
 
    for( i = 1; i < 10; ++i )
-   {
       fe_sq( t1, t1 );
-   }
 
    fe_mul( t1, t1, t0 );
    fe_sq( t2, t1 );
 
    for( i = 1; i < 20; ++i )
-   {
       fe_sq( t2, t2 );
-   }
 
    fe_mul( t1, t2, t1 );
    fe_sq( t1, t1 );
 
    for( i = 1; i < 10; ++i )
-   {
       fe_sq( t1, t1 );
-   }
 
    fe_mul( t0, t1, t0 );
    fe_sq( t1, t0 );
 
    for( i = 1; i < 50; ++i )
-   {
       fe_sq( t1, t1 );
-   }
 
    fe_mul( t1, t1, t0 );
    fe_sq( t2, t1 );
 
    for( i = 1; i < 100; ++i )
-   {
       fe_sq( t2, t2 );
-   }
 
    fe_mul( t1, t2, t1 );
    fe_sq( t1, t1 );
 
    for( i = 1; i < 50; ++i )
-   {
       fe_sq( t1, t1 );
-   }
 
    fe_mul( t0, t1, t0 );
    fe_sq( t0, t0 );
 
    for( i = 1; i < 2; ++i )
-   {
       fe_sq( t0, t0 );
-   }
 
    fe_mul( out, t0, z );
+
    return;
 }
 
@@ -1004,6 +993,7 @@ void fe_sq( fe h, const fe f )
    int32_t f7 = f[ 7 ];
    int32_t f8 = f[ 8 ];
    int32_t f9 = f[ 9 ];
+
    int32_t f0_2 = 2 * f0;
    int32_t f1_2 = 2 * f1;
    int32_t f2_2 = 2 * f2;
@@ -1017,6 +1007,7 @@ void fe_sq( fe h, const fe f )
    int32_t f7_38 = 38 * f7; // 1.959375*2^30
    int32_t f8_19 = 19 * f8; // 1.959375*2^30
    int32_t f9_38 = 38 * f9; // 1.959375*2^30
+
    int64_t f0f0 = f0 * ( int64_t )f0;
    int64_t f0f1_2 = f0_2 * ( int64_t )f1;
    int64_t f0f2_2 = f0_2 * ( int64_t )f2;
@@ -1027,6 +1018,7 @@ void fe_sq( fe h, const fe f )
    int64_t f0f7_2 = f0_2 * ( int64_t )f7;
    int64_t f0f8_2 = f0_2 * ( int64_t )f8;
    int64_t f0f9_2 = f0_2 * ( int64_t )f9;
+
    int64_t f1f1_2 = f1_2 * ( int64_t )f1;
    int64_t f1f2_2 = f1_2 * ( int64_t )f2;
    int64_t f1f3_4 = f1_2 * ( int64_t )f3_2;
@@ -1036,6 +1028,7 @@ void fe_sq( fe h, const fe f )
    int64_t f1f7_4 = f1_2 * ( int64_t )f7_2;
    int64_t f1f8_2 = f1_2 * ( int64_t )f8;
    int64_t f1f9_76 = f1_2 * ( int64_t )f9_38;
+
    int64_t f2f2 = f2 * ( int64_t )f2;
    int64_t f2f3_2 = f2_2 * ( int64_t )f3;
    int64_t f2f4_2 = f2_2 * ( int64_t )f4;
@@ -1044,6 +1037,7 @@ void fe_sq( fe h, const fe f )
    int64_t f2f7_2 = f2_2 * ( int64_t )f7;
    int64_t f2f8_38 = f2_2 * ( int64_t )f8_19;
    int64_t f2f9_38 = f2 * ( int64_t )f9_38;
+
    int64_t f3f3_2 = f3_2 * ( int64_t )f3;
    int64_t f3f4_2 = f3_2 * ( int64_t )f4;
    int64_t f3f5_4 = f3_2 * ( int64_t )f5_2;
@@ -1051,27 +1045,34 @@ void fe_sq( fe h, const fe f )
    int64_t f3f7_76 = f3_2 * ( int64_t )f7_38;
    int64_t f3f8_38 = f3_2 * ( int64_t )f8_19;
    int64_t f3f9_76 = f3_2 * ( int64_t )f9_38;
+
    int64_t f4f4 = f4 * ( int64_t )f4;
    int64_t f4f5_2 = f4_2 * ( int64_t )f5;
    int64_t f4f6_38 = f4_2 * ( int64_t )f6_19;
    int64_t f4f7_38 = f4 * ( int64_t )f7_38;
    int64_t f4f8_38 = f4_2 * ( int64_t )f8_19;
    int64_t f4f9_38 = f4 * ( int64_t )f9_38;
+
    int64_t f5f5_38 = f5 * ( int64_t )f5_38;
    int64_t f5f6_38 = f5_2 * ( int64_t )f6_19;
    int64_t f5f7_76 = f5_2 * ( int64_t )f7_38;
    int64_t f5f8_38 = f5_2 * ( int64_t )f8_19;
    int64_t f5f9_76 = f5_2 * ( int64_t )f9_38;
+
    int64_t f6f6_19 = f6 * ( int64_t )f6_19;
    int64_t f6f7_38 = f6 * ( int64_t )f7_38;
    int64_t f6f8_38 = f6_2 * ( int64_t )f8_19;
    int64_t f6f9_38 = f6 * ( int64_t )f9_38;
+
    int64_t f7f7_38 = f7 * ( int64_t )f7_38;
    int64_t f7f8_38 = f7_2 * ( int64_t )f8_19;
    int64_t f7f9_76 = f7_2 * ( int64_t )f9_38;
+
    int64_t f8f8_19 = f8 * ( int64_t )f8_19;
    int64_t f8f9_38 = f8 * ( int64_t )f9_38;
+
    int64_t f9f9_38 = f9 * ( int64_t )f9_38;
+
    int64_t h0 = f0f0 + f1f9_76 + f2f8_38 + f3f7_76 + f4f6_38 + f5f5_38;
    int64_t h1 = f0f1_2 + f2f9_38 + f3f8_38 + f4f7_38 + f5f6_38;
    int64_t h2 = f0f2_2 + f1f1_2 + f3f9_76 + f4f8_38 + f5f7_76 + f6f6_19;
@@ -1082,6 +1083,7 @@ void fe_sq( fe h, const fe f )
    int64_t h7 = f0f7_2 + f1f6_2 + f2f5_2 + f3f4_2 + f8f9_38;
    int64_t h8 = f0f8_2 + f1f7_4 + f2f6_2 + f3f5_4 + f4f4 + f9f9_38;
    int64_t h9 = f0f9_2 + f1f8_2 + f2f7_2 + f3f6_2 + f4f5_2;
+
    int64_t carry0;
    int64_t carry1;
    int64_t carry2;
@@ -1092,6 +1094,7 @@ void fe_sq( fe h, const fe f )
    int64_t carry7;
    int64_t carry8;
    int64_t carry9;
+
    carry0 = ( h0 + ( int64_t )( 1 << 25 ) ) >> 26;
    h1 += carry0;
    h0 -= carry0 << 26;
@@ -1128,6 +1131,7 @@ void fe_sq( fe h, const fe f )
    carry0 = ( h0 + ( int64_t )( 1 << 25 ) ) >> 26;
    h1 += carry0;
    h0 -= carry0 << 26;
+
    h[ 0 ] = ( int32_t )h0;
    h[ 1 ] = ( int32_t )h1;
    h[ 2 ] = ( int32_t )h2;
@@ -1163,6 +1167,7 @@ void fe_sq2( fe h, const fe f )
    int32_t f7 = f[ 7 ];
    int32_t f8 = f[ 8 ];
    int32_t f9 = f[ 9 ];
+
    int32_t f0_2 = 2 * f0;
    int32_t f1_2 = 2 * f1;
    int32_t f2_2 = 2 * f2;
@@ -1176,6 +1181,7 @@ void fe_sq2( fe h, const fe f )
    int32_t f7_38 = 38 * f7; // 1.959375*2^30
    int32_t f8_19 = 19 * f8; // 1.959375*2^30
    int32_t f9_38 = 38 * f9; // 1.959375*2^30
+
    int64_t f0f0 = f0 * ( int64_t )f0;
    int64_t f0f1_2 = f0_2 * ( int64_t )f1;
    int64_t f0f2_2 = f0_2 * ( int64_t )f2;
@@ -1186,6 +1192,7 @@ void fe_sq2( fe h, const fe f )
    int64_t f0f7_2 = f0_2 * ( int64_t )f7;
    int64_t f0f8_2 = f0_2 * ( int64_t )f8;
    int64_t f0f9_2 = f0_2 * ( int64_t )f9;
+
    int64_t f1f1_2 = f1_2 * ( int64_t )f1;
    int64_t f1f2_2 = f1_2 * ( int64_t )f2;
    int64_t f1f3_4 = f1_2 * ( int64_t )f3_2;
@@ -1195,6 +1202,7 @@ void fe_sq2( fe h, const fe f )
    int64_t f1f7_4 = f1_2 * ( int64_t )f7_2;
    int64_t f1f8_2 = f1_2 * ( int64_t )f8;
    int64_t f1f9_76 = f1_2 * ( int64_t )f9_38;
+
    int64_t f2f2 = f2 * ( int64_t )f2;
    int64_t f2f3_2 = f2_2 * ( int64_t )f3;
    int64_t f2f4_2 = f2_2 * ( int64_t )f4;
@@ -1203,6 +1211,7 @@ void fe_sq2( fe h, const fe f )
    int64_t f2f7_2 = f2_2 * ( int64_t )f7;
    int64_t f2f8_38 = f2_2 * ( int64_t )f8_19;
    int64_t f2f9_38 = f2 * ( int64_t )f9_38;
+
    int64_t f3f3_2 = f3_2 * ( int64_t )f3;
    int64_t f3f4_2 = f3_2 * ( int64_t )f4;
    int64_t f3f5_4 = f3_2 * ( int64_t )f5_2;
@@ -1210,27 +1219,34 @@ void fe_sq2( fe h, const fe f )
    int64_t f3f7_76 = f3_2 * ( int64_t )f7_38;
    int64_t f3f8_38 = f3_2 * ( int64_t )f8_19;
    int64_t f3f9_76 = f3_2 * ( int64_t )f9_38;
+
    int64_t f4f4 = f4 * ( int64_t )f4;
    int64_t f4f5_2 = f4_2 * ( int64_t )f5;
    int64_t f4f6_38 = f4_2 * ( int64_t )f6_19;
    int64_t f4f7_38 = f4 * ( int64_t )f7_38;
    int64_t f4f8_38 = f4_2 * ( int64_t )f8_19;
    int64_t f4f9_38 = f4 * ( int64_t )f9_38;
+
    int64_t f5f5_38 = f5 * ( int64_t )f5_38;
    int64_t f5f6_38 = f5_2 * ( int64_t )f6_19;
    int64_t f5f7_76 = f5_2 * ( int64_t )f7_38;
    int64_t f5f8_38 = f5_2 * ( int64_t )f8_19;
    int64_t f5f9_76 = f5_2 * ( int64_t )f9_38;
+
    int64_t f6f6_19 = f6 * ( int64_t )f6_19;
    int64_t f6f7_38 = f6 * ( int64_t )f7_38;
    int64_t f6f8_38 = f6_2 * ( int64_t )f8_19;
    int64_t f6f9_38 = f6 * ( int64_t )f9_38;
+
    int64_t f7f7_38 = f7 * ( int64_t )f7_38;
    int64_t f7f8_38 = f7_2 * ( int64_t )f8_19;
    int64_t f7f9_76 = f7_2 * ( int64_t )f9_38;
+
    int64_t f8f8_19 = f8 * ( int64_t )f8_19;
    int64_t f8f9_38 = f8 * ( int64_t )f9_38;
+
    int64_t f9f9_38 = f9 * ( int64_t )f9_38;
+
    int64_t h0 = f0f0 + f1f9_76 + f2f8_38 + f3f7_76 + f4f6_38 + f5f5_38;
    int64_t h1 = f0f1_2 + f2f9_38 + f3f8_38 + f4f7_38 + f5f6_38;
    int64_t h2 = f0f2_2 + f1f1_2 + f3f9_76 + f4f8_38 + f5f7_76 + f6f6_19;
@@ -1241,6 +1257,7 @@ void fe_sq2( fe h, const fe f )
    int64_t h7 = f0f7_2 + f1f6_2 + f2f5_2 + f3f4_2 + f8f9_38;
    int64_t h8 = f0f8_2 + f1f7_4 + f2f6_2 + f3f5_4 + f4f4 + f9f9_38;
    int64_t h9 = f0f9_2 + f1f8_2 + f2f7_2 + f3f6_2 + f4f5_2;
+
    int64_t carry0;
    int64_t carry1;
    int64_t carry2;
@@ -1251,6 +1268,7 @@ void fe_sq2( fe h, const fe f )
    int64_t carry7;
    int64_t carry8;
    int64_t carry9;
+
    h0 += h0;
    h1 += h1;
    h2 += h2;
@@ -1261,6 +1279,7 @@ void fe_sq2( fe h, const fe f )
    h7 += h7;
    h8 += h8;
    h9 += h9;
+
    carry0 = ( h0 + ( int64_t )( 1 << 25 ) ) >> 26;
    h1 += carry0;
    h0 -= carry0 << 26;
@@ -1297,6 +1316,7 @@ void fe_sq2( fe h, const fe f )
    carry0 = ( h0 + ( int64_t )( 1 << 25 ) ) >> 26;
    h1 += carry0;
    h0 -= carry0 << 26;
+
    h[ 0 ] = ( int32_t )h0;
    h[ 1 ] = ( int32_t )h1;
    h[ 2 ] = ( int32_t )h2;
@@ -1331,6 +1351,7 @@ void fe_sub( fe h, const fe f, const fe g )
    int32_t f7 = f[ 7 ];
    int32_t f8 = f[ 8 ];
    int32_t f9 = f[ 9 ];
+
    int32_t g0 = g[ 0 ];
    int32_t g1 = g[ 1 ];
    int32_t g2 = g[ 2 ];
@@ -1341,6 +1362,7 @@ void fe_sub( fe h, const fe f, const fe g )
    int32_t g7 = g[ 7 ];
    int32_t g8 = g[ 8 ];
    int32_t g9 = g[ 9 ];
+
    int32_t h0 = f0 - g0;
    int32_t h1 = f1 - g1;
    int32_t h2 = f2 - g2;
@@ -1399,7 +1421,9 @@ void fe_tobytes( unsigned char* s, const fe h )
    int32_t h7 = h[ 7 ];
    int32_t h8 = h[ 8 ];
    int32_t h9 = h[ 9 ];
+
    int32_t q;
+
    int32_t carry0;
    int32_t carry1;
    int32_t carry2;
@@ -1410,6 +1434,7 @@ void fe_tobytes( unsigned char* s, const fe h )
    int32_t carry7;
    int32_t carry8;
    int32_t carry9;
+
    q = ( 19 * h9 + ( ( ( int32_t )1 ) << 24 ) ) >> 25;
    q = ( h0 + q ) >> 26;
    q = ( h1 + q ) >> 25;
@@ -1421,6 +1446,7 @@ void fe_tobytes( unsigned char* s, const fe h )
    q = ( h7 + q ) >> 25;
    q = ( h8 + q ) >> 26;
    q = ( h9 + q ) >> 25;
+
    // Goal: Output h-(2^255-19)q, which is between 0 and 2^255-20.
    h0 += 19 * q;
    // Goal: Output h-2^255 q, which is between 0 and 2^255-20.
