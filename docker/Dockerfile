@@ -58,9 +58,9 @@ RUN if [ -n "$CIYAM_CPP_OPTS" ]; then \
 
 # NOTE: The build links with "-ltermcap", which no longer ships as its own library
 # on Ubuntu - the symbols live in libtinfo, which "libncurses-dev" provides (26.04 has
-# no separate "libtinfo-dev").
-RUN if [ ! -e /usr/lib/x86_64-linux-gnu/libtermcap.so ]; then \
-      ln -s /usr/lib/x86_64-linux-gnu/libtinfo.so /usr/lib/x86_64-linux-gnu/libtermcap.so; \
+# no separate "libtinfo-dev"). The folder is named after the processor ("x86_64-linux-gnu").
+RUN lib_dir="/usr/lib/$( gcc -print-multiarch )" && if [ ! -e "$lib_dir/libtermcap.so" ]; then \
+      ln -s "$lib_dir/libtinfo.so" "$lib_dir/libtermcap.so"; \
     fi
 
 # NOTE: Only these two trees are needed to build and serve. Copying them rather
