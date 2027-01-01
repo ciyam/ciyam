@@ -12,7 +12,8 @@ Getting the package
 -------------------
 
 If you were not given one then it can be built on Linux in about two minutes. This needs Node.js 22.12 or later
-and `ar` (which is in the `binutils` package), but not root:
+(the version that comes with the system may be older, so see "On Linux" in `apps/desktop/README.md` for how to get
+it) and `ar` (which is in the `binutils` package), but not root:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 git clone https://github.com/ciyam/ciyam.git
@@ -37,7 +38,7 @@ given some other way.
 Installing it
 -------------
 
-From the directory that the package is in:
+From the directory that the package is in (its name ends in `_arm64` if it was built on an ARM computer):
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 sudo apt install ./ciyam-desktop_<version>_amd64.deb
@@ -52,8 +53,9 @@ Enter the address of the node just as you would in a browser (such as `node.exam
 your PIN and password. Choose to have both remembered if you want it to sign you in by itself from then on.
 
 To the node the app is a new device, even if you already use the same node in a browser on the same computer. To
-read encrypted messages it needs your keys, which are brought across from a browser or phone that has them. Use
-"Add another device" in "My account" to do this.
+read encrypted messages it needs your keys, which are brought across from a browser or phone that has them. In the
+app open "My account" and choose "Get them from another device" (under "Your keys"), then on the one that has them
+choose "Add another device" (also in "My account"). Each then shows the other a code.
 
 Closing the window leaves the app running in the tray. To stop it use "Quit" in the tray's menu, which also signs
 you out.

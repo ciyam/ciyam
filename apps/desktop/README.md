@@ -95,8 +95,8 @@ Again after any `npm install` that replaces Electron, and after `build_deb.sh`. 
 - **On Windows, run from here,** the app adds a **CIYAM** entry to your Start menu the first time - Windows takes the name and icon
   of its notifications from it ("Electron" without one). Remove it by hand if you like; an install makes its own.
 - **A new device** - the app keeps its own storage, apart from any browser's, so to the node it is a new device: sign in once with
-  the PIN and password, as in a new browser. Encrypted messages need the keys brought across: on **My account**, **Add another
-  device**, answered from a browser or phone that has them.
+  the PIN and password, as in a new browser. Encrypted messages need the keys brought across: on **My account**, **Get them from
+  another device** under Your keys, answered by **Add another device** in a browser or phone that has them.
 - **As it starts** the app signs in as the account last signed in there, if its password is remembered ("Remember on this device" in the
   sign in). Signed out of by hand, it stays signed out until the app is next started.
 - **A lost connection** - the computer woken, or the WiFi gone for a while - is waited for and taken up again by itself, still signed in.
