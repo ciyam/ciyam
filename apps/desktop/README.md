@@ -6,6 +6,35 @@ camera, microphone, alerts, full screen and sharing the screen - nothing else, a
 
 The pages come from the node each time, as in a browser, so a change to them needs nothing done to the app.
 
+## Installing it
+
+On Ubuntu, Linux Mint or Debian, from the folder the `.deb` is in:
+
+    sudo apt install ./ciyam-desktop_<version>_amd64.deb
+
+**CIYAM** is then in the menu, under Internet, and `ciyam-desktop` starts it from a terminal, with the same options as below. Chromium's
+sandbox is set up as it installs. A newer version is installed the same way over the old one, keeping the node chosen and the sign in -
+it doesn't look for one itself. `sudo apt remove ciyam-desktop` takes it off, leaving your own data (see "Its data" below).
+
+To check a `.deb` before installing it, with `SHA256SUMS` and its signature `SHA256SUMS.asc` beside it:
+
+    gpg --verify SHA256SUMS.asc SHA256SUMS
+    sha256sum -c SHA256SUMS
+
+## Building the .deb
+
+On Linux, with Node.js 22.12 or later (see "On Linux" below) and `ar` (`sudo apt install binutils`):
+
+    cd apps/desktop
+    ./build_deb.sh
+
+It takes about two minutes, needs no root, and leaves the `.deb` (about 100 MB) and `SHA256SUMS` in `dist`. What it is built with comes
+at the versions in `package-lock.json`, each checked against the sum kept there. To sign the sum, as `SHA256SUMS.asc`:
+
+    gpg --armor --detach-sign dist/SHA256SUMS
+
+For a new version, change `version` in `package.json` first (and in `package-lock.json`, with `npm install --package-lock-only`).
+
 ## Running it from here
 
 Needs Node.js 22.12 or later (`node --version`).
@@ -14,7 +43,7 @@ Needs Node.js 22.12 or later (`node --version`).
     npm install
     npm start
 
-`npm install` fetches Electron's own files. `npm start -- --node=<address>` opens that node without asking (and keeps it), and
+Electron's own files are fetched the first time it starts. `npm start -- --node=<address>` opens that node without asking (and keeps it), and
 `--user-data-dir=<folder>` keeps the app's data there instead of its usual place.
 
 ### On Linux
@@ -41,8 +70,7 @@ correctly". Set the helper up once, from `apps/desktop`:
     sudo chown root:root node_modules/electron/dist/chrome-sandbox
     sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 
-Again after any `npm install` that replaces Electron. Not `--no-sandbox` - the pages would run without it. The `.deb` will set the
-helper up itself.
+Again after any `npm install` that replaces Electron. Not `--no-sandbox` - the pages would run without it. The `.deb` needs none of this.
 
 **Sharing the screen** - under Wayland the system asks which screen or window to share; under X11 the app offers each as a button.
 
@@ -81,7 +109,3 @@ Give each its own folder with `--user-data-dir` - its own node, sign in and sett
 
 The folder is made if it isn't there, and `--node` is only needed the first time. Use `$HOME` rather than `~`, which the shell leaves as
 it is after an `=`. Each window and tray says who is signed in and the node's domain. `--quit` needs the same `--user-data-dir`, to quit that one.
-
-## Not yet
-
-- The `.deb` - its build steps will be added here.

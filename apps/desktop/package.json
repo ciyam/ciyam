@@ -1,15 +1,50 @@
 {
    "name": "ciyam-desktop",
    "productName": "CIYAM",
-   "version": "0.2.6",
-   "description": "A CIYAM node's apps in a window of their own.",
+   "desktopName": "ciyam-desktop.desktop",
+   "version": "0.2.7",
+   "description": "A window of its own for the apps of a CIYAM node.",
+   "homepage": "https://ciyam.org",
    "license": "MIT",
    "private": true,
    "main": "main.js",
    "scripts": {
-      "start": "electron ."
+      "start": "electron .",
+      "deb": "./build_deb.sh"
    },
    "devDependencies": {
-      "electron": "45.8.2"
+      "electron": "45.8.3",
+      "electron-builder": "26.18.0"
+   },
+   "build": {
+      "appId": "org.ciyam.desktop",
+      "publish": null,
+      "npmRebuild": false,
+      "files": [ "*.js", "*.css", "*.html", "*.png" ],
+      "extraResources": [ { "from": "../../license.txt", "to": "license.txt" } ],
+      "electronFuses": {
+         "runAsNode": false,
+         "enableNodeOptionsEnvironmentVariable": false,
+         "enableNodeCliInspectArguments": false,
+         "onlyLoadAppFromAsar": true
+      },
+      "linux": {
+         "target": "deb",
+         "icon": "icon.png",
+         "category": "Network",
+         "maintainer": "CIYAM Developers",
+         "vendor": "CIYAM Developers",
+         "synopsis": "CIYAM",
+         "executableName": "ciyam-desktop",
+         "syncDesktopName": true
+      },
+      "deb": {
+         "artifactName": "${name}_${version}_${arch}.${ext}",
+         "depends":
+         [
+            "libgbm1", "libnss3", "libxss1", "libuuid1", "libxtst6", "xdg-utils", "libgtk-3-0", "libnotify4", "libsecret-1-0", "libatspi2.0-0",
+            "libasound2t64 | libasound2"
+         ]
+      }
    }
 }
