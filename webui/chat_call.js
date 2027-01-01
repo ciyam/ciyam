@@ -691,6 +691,10 @@ async function call_media( call )
    }
    catch( e )
    {
+      // NOTE: Given up meanwhile - the microphone isn't asked for, and nothing is said.
+      if( g_call !== call )
+         throw e;
+
       var media = await navigator.mediaDevices.getUserMedia( { audio: audio } );
 
       if( g_call === call )
@@ -2588,16 +2592,22 @@ async function call_livekit_join( call, token )
       }
       catch( e )
       {
-         try
+         // NOTE: Given up meanwhile - nothing more is asked for, or said (found by review, 2027-01-01).
+         if( g_call === call )
          {
-            await call.lk.localParticipant.setMicrophoneEnabled( true );
+            var said = call_no_camera_text( String( e && e.name ) );
+
+            try
+            {
+               await call.lk.localParticipant.setMicrophoneEnabled( true );
+            }
+            catch( e2 )
+            {
+               said = "In the call without your camera and microphone - the browser didn't allow them.";
+            }
 
             if( g_call === call )
-               show_alert( call_no_camera_text( String( e && e.name ) ), "is-info" );
-         }
-         catch( e2 )
-         {
-            show_alert( "In the call without your camera and microphone - the browser didn't allow them.", "is-info" );
+               show_alert( said, "is-info" );
          }
       }
    }

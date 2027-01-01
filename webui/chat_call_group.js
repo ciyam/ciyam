@@ -613,21 +613,24 @@ async function do_group_call( how )
          if( g_group_call !== call )
             return;
 
-         if( !video )
-            show_alert( "In the call without your microphone - the browser didn't allow it.", "is-info" );
-         else
+         var said = "In the call without your microphone - the browser didn't allow it.";
+
+         if( video )
          {
+            said = call_no_camera_text( String( e && e.name ) );
+
             try
             {
                await call.lk.localParticipant.setMicrophoneEnabled( true );
-
-               show_alert( call_no_camera_text( String( e && e.name ) ), "is-info" );
             }
             catch( e2 )
             {
-               show_alert( "In the call without your camera and microphone - the browser didn't allow them.", "is-info" );
+               said = "In the call without your camera and microphone - the browser didn't allow them.";
             }
          }
+
+         if( g_group_call === call )
+            show_alert( said, "is-info" );
       }
 
       if( g_group_call !== call )
