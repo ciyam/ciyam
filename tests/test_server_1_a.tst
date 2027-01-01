@@ -84,7 +84,7 @@ field_types_must_match @field1 and @field2 types must match.
 file_is_in_archive File '@file' is in archive '@archive'.
 file_not_found File '@name' was not found.
 files_area_item_size_mismatch Unexpected files area item size mismatch.
-footer Copyright (c) 2012-2026 CIYAM Developers
+footer Copyright (c) 2012-2027 CIYAM Developers
 found_another_record_1 Another @tfield @class already exists.
 found_another_record_2 Another @tfield @class with the same @ofield already exists.
 found_child_record Found @class for @field.

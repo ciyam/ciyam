@@ -1,4 +1,4 @@
-// Copyright (c) 2012-2026 CIYAM Developers
+// Copyright (c) 2012-2027 CIYAM Developers
 
 #include <cstring>
 #include <cstdlib>

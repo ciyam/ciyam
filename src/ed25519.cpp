@@ -1,5 +1,5 @@
 // Copyright (c) 2015 Orson Peters <orsonpeters@gmail.com>
-// Copyright (c) 2026 CIYAM Developers
+// Copyright (c) 2026-2027 CIYAM Developers
 //
 // (sourced from https://github.com/orlp/ed25519 - ALTERED from the original: reformatted to the CIYAM coding standard, made
 // C++, using CIYAM's "sha512" in place of its own and OpenSSL's random bytes (or CIYAM's "uuid") in place of "seed.c", a

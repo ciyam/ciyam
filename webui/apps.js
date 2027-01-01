@@ -1,4 +1,4 @@
-// Copyright (c) 2026 CIYAM Developers
+// Copyright (c) 2026-2027 CIYAM Developers
 //
 // Distributed under the MIT/X11 software license, please refer to the file license.txt
 // in the root project directory or http://www.opensource.org/licenses/mit-license.php.
@@ -1788,7 +1788,7 @@ function apps_about_build( )
    site.target = "_blank";
    site.rel = "noopener noreferrer";
 
-   var licence = apps_element( "p", "chat-dialog-note apps-about-licence", "Copyright 2012-2026 CIYAM Developers. Open source, under the MIT/X11 licence - " );
+   var licence = apps_element( "p", "chat-dialog-note apps-about-licence", "Copyright (c) 2012-2027 CIYAM Developers. Open source, under the MIT/X11 licence - " );
 
    licence.appendChild( site );
 

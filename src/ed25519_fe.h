@@ -1,5 +1,5 @@
 // Copyright (c) 2015 Orson Peters <orsonpeters@gmail.com>
-// Copyright (c) 2026 CIYAM Developers
+// Copyright (c) 2026-2027 CIYAM Developers
 //
 // (sourced from https://github.com/orlp/ed25519 - ALTERED from the original: reformatted to the CIYAM coding standard, made
 // C++ in a namespace of its own, and using CIYAM's "sha512" and random source in place of its own - see "ed25519.cpp")
