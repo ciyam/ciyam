@@ -230,11 +230,11 @@
 
          .session_variable "[]" "*$IRC_VARS_DIR/$IRC_VARS_FILE_NAME"
 
+         .system_variable "-p=$PREFIX" "[]@qs_??_irc"
+
          .system_variable "-p=$PREFIX" "[]@irc_rooms*"
 
          .system_variable "-p=$PREFIX" -quoted "[]@irc_?????_*"
-
-         .system_variable "-p=$PREFIX" "[]@qs_??_irc"
 
          .system_variable "-p=$PREFIX" "[]@session_@queue_irc_*"
 
@@ -254,18 +254,18 @@
          @}
          @endif
 
-         @:LOOP
+         @:MAIN_LOOP
          NEXT_ROOM=%ALL_ROOMS:1%
 
-         @label NEXT
+         @label MAIN_NEXT
 
          @ifndef $NEXT_ROOM
-            @label END_LOOP
+            @label END_MAIN_LOOP
          @endif
 
          @skip
 
-         @:NEXT
+         @:MAIN_NEXT
 
          NEXT_ROOM=@repstr:@irc_names_/:$NEXT_ROOM
 
@@ -276,25 +276,25 @@
 
          ALL_ROOMS=%ALL_ROOMS:-1%
 
-         !!@:LOOP
+         !!@:MAIN_LOOP
 
-         @:END_LOOP
+         @:END_MAIN_LOOP
 
          .system_variable @queue_irc_*
          ALL_MESSAGE_QUEUE_INFO=@strlit:$OUTPUT
 
-         @:OUTER_LOOP
+         @:QUEUE_LOOP
          NEXT_MESSAGE_QUEUE_INFO=@strlit:%ALL_MESSAGE_QUEUE_INFO:1%
 
-         @label OUTER_NEXT
+         @label QUEUE_NEXT
 
          @ifndef $NEXT_MESSAGE_QUEUE_INFO
-            @label OUTER_END_LOOP
+            @label QUEUE_END_LOOP
          @endif
 
          @skip
 
-         @:OUTER_NEXT
+         @:QUEUE_NEXT
          NEXT_MESSAGE_QUEUE_INFO_LINES=@repstr: /\n:$NEXT_MESSAGE_QUEUE_INFO
 
          NEXT_MESSAGE_QUEUE_NAME=@strlit:%NEXT_MESSAGE_QUEUE_INFO_LINES:1%
@@ -307,9 +307,9 @@
 
          ALL_MESSAGE_QUEUE_INFO=@strlit:%ALL_MESSAGE_QUEUE_INFO:-1%
 
-         !!@:OUTER_LOOP
+         !!@:QUEUE_LOOP
 
-         @:OUTER_END_LOOP
+         @:QUEUE_END_LOOP
 
          .session_variable "[]" ""
 
