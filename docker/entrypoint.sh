@@ -4,10 +4,11 @@
 # Distributed under the MIT/X11 software license, please refer to the file license.txt
 # in the root project directory or http://www.opensource.org/licenses/mit-license.php.
 
-# NOTE: On a container's first run there is no web access token, so an "admin" one is
-# created here using the same seeded bootstrap the regression suite performs in
-# "tests/test_node_1_a.sh". The image ships with no system identity (it is erased
-# during the build) because the seeded bootstrap expects to create one.
+# NOTE: A container's first run leaves the node new, to be set up from Home by whoever
+# is to be its admin. With "CIYAM_TEST_SETUP=1" it is set up here instead, as a test node
+# with the password "none", using the same seeded bootstrap the regression suite performs
+# in "tests/test_node_1_a.sh". The image ships with no system identity (it is erased
+# during the build) because either way expects to create one.
 #
 # The bootstrap runs in the background *against the server that goes on running*, rather
 # than against a temporary one that is then stopped. This matters: the identity is
@@ -44,23 +45,28 @@ if [ -f Meta.dat ]; then
    /usr/local/bin/start_mariadb.sh || exit 1
 fi
 
+# NOTE: Admin's PIN is said for a test node only - one set up here, so it still has the PIN kept in ".test_setup" - as the log of a
+# node that people use is no place for it.
 show_banner( )
 {
-   if [ -f .web_access_admin ]; then
-      echo ""
-      echo "=================================================="
-      echo " CIYAM chat prototype"
-      echo ""
-      echo "   chat     http://localhost:13031/chat.html"
+   echo ""
+   echo "=================================================="
+   echo " CIYAM node"
+   echo ""
+   echo "   home     http://localhost:13031/home.html"
+   echo "   chat     http://localhost:13031/chat.html"
+
+   if [ -s .web_access_admin ] && cmp -s .web_access_admin .test_setup; then
       echo "   harness  http://localhost:13031/test_web_session.html"
+      echo ""
+      echo "   A TEST node - not for people to use."
       echo ""
       echo "   PIN      $(cat .web_access_admin)"
       echo "   password none"
-      echo "=================================================="
-      echo ""
-   else
-      echo "Error: Bootstrap did not produce an access token."
    fi
+
+   echo "=================================================="
+   echo ""
 }
 
 wait_for_server( )
@@ -145,12 +151,18 @@ system_state( )
    node -e "fetch('http://localhost:13031/system',{signal:AbortSignal.timeout(5000)}).then(r=>r.text()).then(t=>process.stdout.write(t)).catch(()=>{})" 2>/dev/null
 }
 
-# NOTE: A node left new - "CIYAM_NO_SETUP=1" - so setting one up from Home can be tried (2026-10-12): "/system"
-# answers "*CIYAM*" until someone does. Whoever is first sets it up, so only on a node nobody else can reach.
-if [ ! -f .web_access_admin ] && [ "${CIYAM_NO_SETUP:-}" = "1" ]; then
-   echo "(no access token found - left NEW, to be set up from Home: http://localhost:13031/home.html)"
+# NOTE: A node is left new unless it is asked to be a test one: "/system" answers "*CIYAM*" until someone sets it up from Home.
+# Whoever is first to do so is its admin, so it is said here, and is best done before anyone else can reach it.
+if [ ! -f .web_access_admin ] && [ "${CIYAM_TEST_SETUP:-}" != "1" ]; then
+   if [ -n "${CIYAM_TEST_ENTROPY:-}" ]; then
+      echo "(CIYAM_TEST_ENTROPY ignored - it is only for a test node, with CIYAM_TEST_SETUP=1)"
+   fi
+
+   show_banner
+
+   echo "This node is new. Open its home page now to set it up - whoever does so first is its admin."
 elif [ ! -f .web_access_admin ]; then
-   echo "(no access token found - bootstrapping 'admin')"
+   echo "(CIYAM_TEST_SETUP=1 - setting up a TEST node, with the password 'none')"
 
    (
       if ! wait_for_server; then
@@ -174,20 +186,23 @@ elif [ ! -f .web_access_admin ]; then
 
       unset seed
 
-      show_banner
-
       # NOTE: Only when the bootstrap worked - otherwise "Set up and ready" would be untrue (found by review).
-      if [ -f .web_access_admin ]; then
+      if [ ! -f .web_access_admin ]; then
+         echo "Error: Bootstrap did not produce an access token."
+      else
+         cp .web_access_admin .test_setup
+
+         show_banner
+
          ntfy_alert "Home node started" "low" "white_check_mark" "Set up and ready - admin's PIN is in the container's log."
       fi
    ) &
 else
-   echo "(existing access token found - the system identity will be locked, so nobody can"
-   echo " sign in and IRC is unavailable until it is unlocked)"
+   show_banner
+
+   echo "This node is locked, as it is after every start. Nobody can sign in until its admin unlocks it from the home page."
 
    (
-      show_banner
-
       # NOTE: The alert the Home design leads with - "the node restarted and needs unlocking". Sent only when
       # "/system" says so (":CIYAM:"), so a restart that somehow comes back unlocked stays quiet.
       if wait_for_server && [ "$(system_state | cut -c1-7)" = ":CIYAM:" ]; then

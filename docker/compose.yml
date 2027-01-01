@@ -5,6 +5,9 @@
 
 # NOTE: Run from the repository root:
 #   docker compose -f docker/compose.yml up --build
+#
+# A new node waits to be set up at "http://localhost:13031/home.html" - whoever does so first is its admin, so do it
+# before anyone else can reach it.
 
 services:
   ciyam:
@@ -21,7 +24,9 @@ services:
       - "3478:3478/tcp"
       - "49160-49200:49160-49200/udp"
     # NOTE: Uncomment, with a long random secret, to start coturn; the external address is this node's as phones reach it.
+    # "CIYAM_TEST_SETUP" is for a test node only - it is set up as it starts, with the password "none".
     # environment:
+    #   CIYAM_TEST_SETUP: "1"
     #   CIYAM_TURN_SECRET: "<a long random secret>"
     #   CIYAM_TURN_IP_ADDR: "<this node's public address>"
     # NOTE: The server is otherwise the container's first process, and reaps none of the scripts left to it - a small init does,
