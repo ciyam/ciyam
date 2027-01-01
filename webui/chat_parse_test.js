@@ -2675,6 +2675,11 @@ check( "- crossing one's own: answered at once only if it asks for no more - a c
 check( "- the ring: voice or video, or not yet known; peer to peer said", [ cp.call_ring_text( "maya", true, false ), cp.call_ring_text( "maya", false, false ),
  cp.call_ring_text( "maya", null, false ), cp.call_ring_text( "maya", true, true ) ], [ "Voice call from maya", "Video call from maya", "maya is calling",
  "Voice call from maya - peer to peer" ] );
+check( "- a camera tried again only if it was busy or slow", [ "AbortError", "NotReadableError", "NotAllowedError", "NotFoundError", "" ].map( cp.call_camera_again ),
+ [ true, true, false, false, false ] );
+check( "- and why the call is without it", [ "AbortError", "NotReadableError", "NotAllowedError", "NotFoundError" ].map( cp.call_no_camera_text ),
+ [ "In the call without your camera - it couldn't be started.", "In the call without your camera - another app may be using it.",
+ "In the call without your camera - the browser didn't allow it.", "In the call without your camera - none was found." ] );
 check( "- the caller's ringing: peer to peer said, and their phone rung", [ cp.call_calling_text( "maya", false, false ),
  cp.call_calling_text( "maya", true, false ), cp.call_calling_text( "maya", true, true ), cp.call_calling_text( "maya", false, true ) ],
  [ "Calling maya…", "Calling maya… - peer to peer", "Calling maya… - peer to peer - ringing their phone too", "Calling maya… - ringing their phone too" ] );

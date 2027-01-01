@@ -1164,6 +1164,8 @@ ok   a voice call through LiveKit (2026-12-09) - its key after "==", read back w
 ok   - peer to peer, a voice call's description has no video
 ok   - crossing one's own: answered at once only if it asks for no more - a camera, or an address
 ok   - the ring: voice or video, or not yet known; peer to peer said
+ok   - a camera tried again only if it was busy or slow
+ok   - and why the call is without it
 ok   - the caller's ringing: peer to peer said, and their phone rung
 ok   - the call menu: to begin a call, or join one going
 ok   - the other in the LiveKit room, by name or identity

@@ -6598,6 +6598,28 @@ function call_cross_answers( mine, theirs )
    return ( mine.video || !theirs.video ) && ( mine.direct || !theirs.direct );
 }
 
+// NOTE: Whether a camera that didn't start ("name" - the browser's error) is worth another try (2027-01-01) - one in use for a moment, or
+// slow to start, is; one refused, or not there, isn't.
+function call_camera_again( name )
+{
+   return ( name === "AbortError" ) || ( name === "NotReadableError" );
+}
+
+// NOTE: And what is said as the call goes on without it.
+function call_no_camera_text( name )
+{
+   var why = "it couldn't be started";
+
+   if( name === "NotFoundError" )
+      why = "none was found";
+   else if( name === "NotAllowedError" )
+      why = "the browser didn't allow it";
+   else if( name === "NotReadableError" )
+      why = "another app may be using it";
+
+   return "In the call without your camera - " + why + ".";
+}
+
 // NOTE: What a ringing call says (2026-12-09) - a voice or a video call ("voice" null while not yet known: "<name> is calling"), and
 // "peer to peer" where it is on a node that has LiveKit (2026-12-08: each then has the other's address, so the ring says so).
 function call_ring_text( other, voice, p2p )
@@ -7180,6 +7202,8 @@ if( typeof module !== "undefined" )
       call_livekit_voice: call_livekit_voice,
       call_description_voice: call_description_voice,
       call_ring_text: call_ring_text,
+      call_camera_again: call_camera_again,
+      call_no_camera_text: call_no_camera_text,
       call_cross_answers: call_cross_answers,
       call_calling_text: call_calling_text,
       call_menu_texts: call_menu_texts,

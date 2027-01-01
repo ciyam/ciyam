@@ -648,22 +648,55 @@ function call_apply( room, other, calls )
 // even, asked by name (2026-12-07) - as a group call's are (LiveKit's own defaults), not left to the browser's.
 const c_call_audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 
-// NOTE: The microphone alone for a voice call ("video" false).
-async function call_media( video )
+// NOTE: How long a camera is given before it is tried again.
+const c_call_camera_again_ms = 700;
+
+// NOTE: The camera started by "start", tried once more if it was only busy or slow (2027-01-01: a video call began as voice, with nothing
+// said, when a camera didn't start at once) - not if the call was given up meanwhile ("is_on"). A group call's too.
+async function call_camera_start( start, is_on )
+{
+   try
+   {
+      return await start( );
+   }
+   catch( e )
+   {
+      if( !call_camera_again( String( e && e.name ) ) )
+         throw e;
+
+      await new Promise( function( done ) { window.setTimeout( done, c_call_camera_again_ms ); } );
+
+      if( !is_on( ) )
+         throw e;
+
+      return await start( );
+   }
+}
+
+// NOTE: The microphone alone for a voice call, or if the camera can't be used - said, as the other person is then asked to a voice call.
+async function call_media( call )
 {
    // NOTE: Those chosen for calls in this browser, where there still are (2026-12-16, "chat_call_devices.js").
    var audio = call_devices_wanted( "audioinput", c_call_audio );
 
-   if( video === false )
+   if( call.video === false )
       return await navigator.mediaDevices.getUserMedia( { audio: audio } );
 
    try
    {
-      return await navigator.mediaDevices.getUserMedia( { audio: audio, video: call_devices_wanted( "videoinput", true ) } );
+      return await call_camera_start( function( )
+      {
+         return navigator.mediaDevices.getUserMedia( { audio: audio, video: call_devices_wanted( "videoinput", true ) } );
+      }, function( ) { return g_call === call; } );
    }
    catch( e )
    {
-      return await navigator.mediaDevices.getUserMedia( { audio: audio } );
+      var media = await navigator.mediaDevices.getUserMedia( { audio: audio } );
+
+      if( g_call === call )
+         show_alert( call_no_camera_text( String( e && e.name ) ), "is-info" );
+
+      return media;
    }
 }
 
@@ -1066,7 +1099,7 @@ async function call_offer_data( call )
    }
 
    var relay = call_relay( );
-   var media = await call_media( call.video );
+   var media = await call_media( call );
    var servers = await relay;
 
    if( g_call !== call )
@@ -1590,7 +1623,7 @@ async function call_answer_data( call )
       return "";
 
    var relay = call_relay( );
-   var media = await call_media( call.video );
+   var media = await call_media( call );
    var servers = await relay;
 
    if( g_call !== call )
@@ -2550,7 +2583,8 @@ async function call_livekit_join( call, token )
    {
       try
       {
-         await call.lk.localParticipant.enableCameraAndMicrophone( );
+         await call_camera_start( function( ) { return call.lk.localParticipant.enableCameraAndMicrophone( ); },
+          function( ) { return g_call === call; } );
       }
       catch( e )
       {
@@ -2558,7 +2592,8 @@ async function call_livekit_join( call, token )
          {
             await call.lk.localParticipant.setMicrophoneEnabled( true );
 
-            show_alert( "In the call without your camera - the browser didn't allow it.", "is-info" );
+            if( g_call === call )
+               show_alert( call_no_camera_text( String( e && e.name ) ), "is-info" );
          }
          catch( e2 )
          {

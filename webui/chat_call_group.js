@@ -602,7 +602,8 @@ async function do_group_call( how )
       try
       {
          if( video )
-            await call.lk.localParticipant.enableCameraAndMicrophone( );
+            await call_camera_start( function( ) { return call.lk.localParticipant.enableCameraAndMicrophone( ); },
+             function( ) { return g_group_call === call; } );
          else
             await call.lk.localParticipant.setMicrophoneEnabled( true );
       }
@@ -620,7 +621,7 @@ async function do_group_call( how )
             {
                await call.lk.localParticipant.setMicrophoneEnabled( true );
 
-               show_alert( "In the call without your camera - the browser didn't allow it.", "is-info" );
+               show_alert( call_no_camera_text( String( e && e.name ) ), "is-info" );
             }
             catch( e2 )
             {
