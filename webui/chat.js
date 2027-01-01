@@ -285,6 +285,8 @@ function chat( )
          refresh_announcements( );
    } );
 
+   document.addEventListener( "keydown", voice_key );
+
    // NOTE: Escape cancels whichever dialog is open. Bound on the document because the
    // dialogs are not focus traps, so the key would otherwise be missed depending on
    // what happens to have focus.
@@ -10617,7 +10619,6 @@ function do_toggle_composer_more( force )
 
       document.getElementById( "more_scan" ).hidden = document.getElementById( "composer_scan" ).hidden;
       document.getElementById( "more_attach" ).hidden = ( g_recipients.length > 0 );
-      document.getElementById( "more_voice" ).hidden = ( g_recipients.length > 0 );
       document.getElementById( "more_codes" ).setAttribute( "aria-checked", document.getElementById( "composer_codes" ).checked ? "true" : "false" );
    }
 
@@ -10639,8 +10640,6 @@ function do_composer_more( choice )
 
    if( choice === "attach" )
       do_attach_choose( );
-   else if( choice === "voice" )
-      do_voice_start( );
    else if( choice === "private" )
       do_toggle_scope( );
    else if( choice === "scan" )
@@ -10760,15 +10759,18 @@ function render_composer( )
       row.appendChild( node );
    }
 
-   // NOTE: The button to record (2026-12-31) - shown only while the box is empty and not being typed in ("chat.css").
-   document.getElementById( "composer_record" ).hidden = ( g_edit_unique !== "" ) || ( g_recipients.length > 0 ) || !voice_possible( );
+   // NOTE: The button to record (2026-12-31) - shown only while the box is empty ("chat.css").
+   var can_record = ( g_edit_unique === "" ) && ( g_recipients.length === 0 ) && voice_possible( );
+
+   document.getElementById( "composer_record" ).hidden = !can_record;
 
    var input = document.getElementById( "composer_input" );
 
    if( g_recipients.length > 0 )
       input.placeholder = "Private message to " + g_recipients.join( ", " );
    else
-      input.placeholder = "Message " + ( ( room_is_dm( ) ? dm_title( g_room_name, ciyam.username, g_displays ) : g_room_name ) || ( "#" + g_room ) );
+      input.placeholder = "Message " + ( ( room_is_dm( ) ? dm_title( g_room_name, ciyam.username, g_displays ) : g_room_name ) || ( "#" + g_room ) )
+       + ( ( can_record && has_fine_pointer( ) ) ? ", or Alt-R to record" : "" );
 
    var scope = document.getElementById( "composer_scope" );
 
