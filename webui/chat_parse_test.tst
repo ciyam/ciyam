@@ -507,6 +507,9 @@ ok   the sender's copy and its receipt become one
 ok   the copy carries who it went to, less the sender
 ok   a receipt with no copy stays a notice
 ok   an edited public message is public
+ok   the message box's faint words
+ok   the key that records
+ok   - not without Alt, nor held down
 ok   the message box, to everyone
 ok   the message box, to named people
 ok   the message box, editing a public message

@@ -1036,6 +1036,28 @@ function composer_mode( recipients, editing, edit_private )
    return { is_private: to_people, label: to_people ? "Private to" : "", send: to_people ? "Send privately" : "Send", send_short: "Send" };
 }
 
+// NOTE: The message box's faint words - who it goes to, and the key that records where it would ("by_key").
+function composer_faint( recipients, to, by_key )
+{
+   if( recipients.length > 0 )
+      return "Private message to " + recipients.join( ", " );
+
+   return "Message " + to + ( by_key ? ", or Alt-M to record" : "" );
+}
+
+// NOTE: Alt-M, for microphone (2027-01-01) - not Alt-R, which graphics cards' own software takes before a browser sees it, nor AltGr, which
+// is Ctrl and Alt. A Mac's Alt-M types a micro sign, and a Russian or Greek keyboard a letter of its own, so there it is known by the
+// key's place - but only for a letter, as a French keyboard has its comma there.
+function is_voice_key( event )
+{
+   if( !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat )
+      return false;
+
+   var key = String( event.key ).toLowerCase( );
+
+   return ( key === "m" ) || ( key === "\u00b5" ) || ( ( event.code === "KeyM" ) && /^[^a-z]$/.test( key ) && /^\p{L}$/u.test( key ) );
+}
+
 // NOTE: Time-outs (ISS-020). The server gives up on a request after about 5.5 seconds - "Error: Timed out
 // waiting for web session response." - but may still finish it, and its late answer could
 // reach the next request. The chat then absorbs any late answer, re-reads what is on screen,
@@ -7535,6 +7557,8 @@ if( typeof module !== "undefined" )
       arrived_after_timeout: arrived_after_timeout,
       c_max_timeouts_in_row: c_max_timeouts_in_row,
       composer_mode: composer_mode,
+      composer_faint: composer_faint,
+      is_voice_key: is_voice_key,
       parse_dismissed: parse_dismissed,
       add_dismissed: add_dismissed,
       c_max_dismissed: c_max_dismissed,

@@ -1040,6 +1040,16 @@ var edited_public = cp.parse_message_line( "1790594242000 admin*  pub edited 116
 var edited_private = cp.parse_message_line( "1790594243000 admin* !priv edited 1161" );
 
 check( "an edited public message is public", [ edited_public.edited, edited_public.private, edited_public.text ], [ true, false, "pub edited 1161" ] );
+check( "the message box's faint words", [ cp.composer_faint( [ ], "Lounge", true ), cp.composer_faint( [ ], "Lounge", false ),
+ cp.composer_faint( [ "maya", "nic" ], "Lounge", false ) ], [ "Message Lounge, or Alt-M to record", "Message Lounge", "Private message to maya, nic" ] );
+// NOTE: The fourth a Mac's, the fifth a Russian keyboard's, and the last three a French keyboard's comma, a French Mac's, and AltGr.
+check( "the key that records", [ [ "m", "KeyM" ], [ "M", "KeyM" ], [ "m", "Semicolon" ], [ "\u00b5", "KeyM" ], [ "\u044c", "KeyM" ], [ "r", "KeyR" ],
+ [ ",", "KeyM" ], [ "\u221e", "KeyM" ], [ "m", "KeyM", true ] ].map( function( k )
+ {
+    return cp.is_voice_key( { altKey: true, key: k[ 0 ], code: k[ 1 ], ctrlKey: !!k[ 2 ], metaKey: false, shiftKey: false, repeat: false } );
+ } ), [ true, true, true, true, true, false, false, false, false ] );
+check( "- not without Alt, nor held down", [ cp.is_voice_key( { altKey: false, key: "m", code: "KeyM" } ),
+ cp.is_voice_key( { altKey: true, key: "m", code: "KeyM", repeat: true } ) ], [ false, false ] );
 check( "the message box, to everyone", cp.composer_mode( [ ], false, false ), { is_private: false, label: "", send: "Send", send_short: "Send" } );
 check( "the message box, to named people", cp.composer_mode( [ "verify-a" ], false, false ), { is_private: true, label: "Private to", send: "Send privately", send_short: "Send" } );
 check( "the message box, editing a public message", cp.composer_mode( [ ], true, false ), { is_private: false, label: "", send: "Save edit", send_short: "Save edit" } );
@@ -2675,7 +2685,8 @@ check( "- crossing one's own: answered at once only if it asks for no more - a c
 check( "- the ring: voice or video, or not yet known; peer to peer said", [ cp.call_ring_text( "maya", true, false ), cp.call_ring_text( "maya", false, false ),
  cp.call_ring_text( "maya", null, false ), cp.call_ring_text( "maya", true, true ) ], [ "Voice call from maya", "Video call from maya", "maya is calling",
  "Voice call from maya - peer to peer" ] );
-check( "- a camera tried again only if it was busy or slow", [ "AbortError", "NotReadableError", "NotAllowedError", "NotFoundError", "" ].map( cp.call_camera_again ),
+check( "- a camera tried again only if it was busy or slow",
+ [ "AbortError", "NotReadableError", "NotAllowedError", "NotFoundError", "" ].map( cp.call_camera_again ),
  [ true, true, false, false, false ] );
 check( "- and why the call is without it", [ "AbortError", "NotReadableError", "NotAllowedError", "NotFoundError" ].map( cp.call_no_camera_text ),
  [ "In the call without your camera - it couldn't be started.", "In the call without your camera - another app may be using it.",

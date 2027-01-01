@@ -8737,6 +8737,7 @@ function render_attachment_chip( progress )
    chip.classList.toggle( "is-voice", ( g_attachment !== null ) && ( voice_seconds( g_attachment.name ) >= 0 ) );
 
    draw_composer_audio( );
+   render_composer_faint( );
 
    if( g_attachment !== null )
    {
@@ -10684,6 +10685,20 @@ function do_toggle_scope( )
    render_composer( );
 }
 
+function composer_can_record( )
+{
+   return ( g_edit_unique === "" ) && ( g_recipients.length === 0 ) && voice_possible( );
+}
+
+// NOTE: The key that records isn't said with a file attached, as one goes with each message.
+function render_composer_faint( )
+{
+   var to = ( room_is_dm( ) ? dm_title( g_room_name, ciyam.username, g_displays ) : g_room_name ) || ( "#" + g_room );
+
+   document.getElementById( "composer_input" ).placeholder = composer_faint( g_recipients, to,
+    composer_can_record( ) && ( g_attachment === null ) && has_fine_pointer( ) );
+}
+
 function render_composer( )
 {
    render_reply( );
@@ -10760,17 +10775,9 @@ function render_composer( )
    }
 
    // NOTE: The button to record (2026-12-31) - shown only while the box is empty ("chat.css").
-   var can_record = ( g_edit_unique === "" ) && ( g_recipients.length === 0 ) && voice_possible( );
+   document.getElementById( "composer_record" ).hidden = !composer_can_record( );
 
-   document.getElementById( "composer_record" ).hidden = !can_record;
-
-   var input = document.getElementById( "composer_input" );
-
-   if( g_recipients.length > 0 )
-      input.placeholder = "Private message to " + g_recipients.join( ", " );
-   else
-      input.placeholder = "Message " + ( ( room_is_dm( ) ? dm_title( g_room_name, ciyam.username, g_displays ) : g_room_name ) || ( "#" + g_room ) )
-       + ( ( can_record && has_fine_pointer( ) ) ? ", or Alt-M to record" : "" );
+   render_composer_faint( );
 
    var scope = document.getElementById( "composer_scope" );
 
