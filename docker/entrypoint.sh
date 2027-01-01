@@ -45,8 +45,14 @@ if [ -f Meta.dat ]; then
    /usr/local/bin/start_mariadb.sh || exit 1
 fi
 
-# NOTE: Admin's PIN is said for a test node only - one set up here, so it still has the PIN kept in ".test_setup" - as the log of a
-# node that people use is no place for it.
+# NOTE: Admin's PIN as it is now, with the password's hash kept beside it - a password changed since has another.
+admin_access( )
+{
+   [ -s .web_access_admin ] && cat .web_access_admin ".web_access_$(cat .web_access_admin)" 2>/dev/null
+}
+
+# NOTE: Admin's PIN is said for a test node only - one set up here, and its PIN and password not changed since (".test_setup") - as the
+# log of a node that people use is no place for it.
 show_banner( )
 {
    echo ""
@@ -56,7 +62,7 @@ show_banner( )
    echo "   home     http://localhost:13031/home.html"
    echo "   chat     http://localhost:13031/chat.html"
 
-   if [ -s .web_access_admin ] && cmp -s .web_access_admin .test_setup; then
+   if [ -s .test_setup ] && [ "$(admin_access)" = "$(cat .test_setup)" ]; then
       echo "   harness  http://localhost:13031/test_web_session.html"
       echo ""
       echo "   A TEST node - not for people to use."
@@ -152,8 +158,9 @@ system_state( )
 }
 
 # NOTE: A node is left new unless it is asked to be a test one: "/system" answers "*CIYAM*" until someone sets it up from Home.
-# Whoever is first to do so is its admin, so it is said here, and is best done before anyone else can reach it.
-if [ ! -f .web_access_admin ] && [ "${CIYAM_TEST_SETUP:-}" != "1" ]; then
+# Whoever is first to do so is its admin, so it is said here, and is best done before anyone else can reach it. One stopped part way
+# through that has a PIN but no identity, so is still new (the server drops the PIN within five minutes).
+if [ ! -f ciyam_server.sid ] && [ "${CIYAM_TEST_SETUP:-}" != "1" ]; then
    if [ -n "${CIYAM_TEST_ENTROPY:-}" ]; then
       echo "(CIYAM_TEST_ENTROPY ignored - it is only for a test node, with CIYAM_TEST_SETUP=1)"
    fi
@@ -161,7 +168,12 @@ if [ ! -f .web_access_admin ] && [ "${CIYAM_TEST_SETUP:-}" != "1" ]; then
    show_banner
 
    echo "This node is new. Open its home page now to set it up - whoever does so first is its admin."
-elif [ ! -f .web_access_admin ]; then
+elif [ ! -f ciyam_server.sid ]; then
+   # NOTE: A PIN left by a set up that was stopped part way would have this one refused.
+   if [ -s .web_access_admin ]; then
+      rm -f ".web_access_$(cat .web_access_admin)" .web_access_admin
+   fi
+
    echo "(CIYAM_TEST_SETUP=1 - setting up a TEST node, with the password 'none')"
 
    (
@@ -187,10 +199,10 @@ elif [ ! -f .web_access_admin ]; then
       unset seed
 
       # NOTE: Only when the bootstrap worked - otherwise "Set up and ready" would be untrue (found by review).
-      if [ ! -f .web_access_admin ]; then
+      if [ ! -f .web_access_admin ] || [ ! -f ciyam_server.sid ]; then
          echo "Error: Bootstrap did not produce an access token."
       else
-         cp .web_access_admin .test_setup
+         ( umask 077; admin_access > .test_setup )
 
          show_banner
 

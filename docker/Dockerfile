@@ -194,8 +194,8 @@ EXPOSE 3478/udp 3478/tcp 49160-49200/udp
 # container, from a newer image say, carries on as the same node ("keep_data.sh"):
 #   docker run -d --init --name ciyam-server -p 13031:13031 -v ciyam-data:/ciyam/data ciyam-server
 #
-# No VOLUME is declared deliberately, as without one named a "docker rm" followed by "docker run" is to start clean and
-# bootstrap a new PIN (a "docker restart" keeps the container's filesystem and therefore the accounts either way).
+# No VOLUME is declared deliberately, as without one named a "docker rm" followed by "docker run" is to start clean, as
+# a new node (a "docker restart" keeps the container's filesystem and therefore the accounts either way).
 COPY docker/keep_data.sh /usr/local/bin/keep_data.sh
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/keep_data.sh /usr/local/bin/entrypoint.sh \
