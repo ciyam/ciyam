@@ -103,12 +103,13 @@ async function voice_get_ready( voice )
    return ( g_voice === voice );
 }
 
-// NOTE: Alt-R (2027-01-01, as the message box says on a computer) - wherever the keyboard is in the chat, but not over a dialog. Not AltGr,
-// which is Ctrl and Alt; "code" as a Mac's Alt-R types a character of its own.
+// NOTE: Alt-M, for microphone (2027-01-01, as the message box says on a computer) - wherever the keyboard is in the chat, but not over a
+// dialog. Not Alt-R, which graphics cards' own software takes before a browser sees it. Not AltGr, which is Ctrl and Alt; "code" as a Mac's
+// Alt-M types a character of its own.
 function voice_key( event )
 {
    if( !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat
-    || ( ( String( event.key ).toLowerCase( ) !== "r" ) && ( event.code !== "KeyR" ) ) )
+    || ( ( String( event.key ).toLowerCase( ) !== "m" ) && ( event.code !== "KeyM" ) ) )
       return;
 
    if( ( g_room === "" ) || is_dialog_open( ) )

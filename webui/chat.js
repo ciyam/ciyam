@@ -10770,7 +10770,7 @@ function render_composer( )
       input.placeholder = "Private message to " + g_recipients.join( ", " );
    else
       input.placeholder = "Message " + ( ( room_is_dm( ) ? dm_title( g_room_name, ciyam.username, g_displays ) : g_room_name ) || ( "#" + g_room ) )
-       + ( ( can_record && has_fine_pointer( ) ) ? ", or Alt-R to record" : "" );
+       + ( ( can_record && has_fine_pointer( ) ) ? ", or Alt-M to record" : "" );
 
    var scope = document.getElementById( "composer_scope" );
 
