@@ -30,8 +30,8 @@ cd ~/ciyam/src
  rm -rf $CDD/*
  mkdir -p $CDD/e3733d121
 
- ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -log_files=$CDD -files_area=$CDD 13031 &
- ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_peers &
+ ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -no_auto -log_files=$CDD -files_area=$CDD 13031 &
+ ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_auto -no_peers &
 
  ./ciyam_client -quiet -connect_retries=10 13031
 file_archive -add $CDD/e3733d121 10MB e3733d121
@@ -174,11 +174,11 @@ e3733d121 [okay      ] (178.4 kB/10.0 MB) bc.e3733d121/e3733d121
 #-----------------------------------------------------------------------------------------------------------#
 
  fg
-./ciyam_server -quiet -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_peers
+./ciyam_server -quiet -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_auto -no_peers
 ^C
 
  fg
-./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -log_files=$CDD -files_area=$CDD 13031
+./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -no_auto -log_files=$CDD -files_area=$CDD 13031
 ^C
 
 #-----------------------------------------------------------------------------------------------------------#
@@ -217,8 +217,8 @@ exit
 #-----------------------------------------------------------------------------------------------------------#
  rm -rf .files/*
 
- ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -log_files=$CDD -files_area=$CDD 13031 &
- ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_peers &
+ ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -no_auto -log_files=$CDD -files_area=$CDD 13031 &
+ ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_auto -no_peers &
 
  ./ciyam_client -quiet -connect_retries=10 13031
 peer_listen 12021 e3733d121
@@ -280,7 +280,7 @@ e3733d121 [okay      ] (178.4 kB/10.0 MB) .files/e3733d121
 #-----------------------------------------------------------------------------------------------------------#
 
  fg %1
-./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -log_files=$CDD -files_area=$CDD 13031
+./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -no_auto -log_files=$CDD -files_area=$CDD 13031
 ^C
 
 #-----------------------------------------------------------------------------------------------------------#
@@ -289,7 +289,7 @@ e3733d121 [okay      ] (178.4 kB/10.0 MB) .files/e3733d121
  rm -rf $CDD/*
  mkdir -p $CDD/e3733d121
 
- ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -log_files=$CDD -files_area=$CDD 13031 &
+ ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -no_auto -log_files=$CDD -files_area=$CDD 13031 &
 
  ./ciyam_client -quiet -connect_retries=10 13031
 file_archive -add $CDD/e3733d121 10MB e3733d121
@@ -352,7 +352,7 @@ e3733d121 [okay      ] (178.4 kB/10.0 MB) bc.e3733d121/e3733d121
 #-----------------------------------------------------------------------------------------------------------#
 
  fg %2
-./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_peers
+./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_auto -no_peers
 ^C
 
 #-----------------------------------------------------------------------------------------------------------#
@@ -360,7 +360,7 @@ e3733d121 [okay      ] (178.4 kB/10.0 MB) bc.e3733d121/e3733d121
 #-----------------------------------------------------------------------------------------------------------#
  rm -rf .files/*
 
- ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_peers &
+ ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_auto -no_peers &
 
  ./ciyam_client -quiet -connect_retries=10
 <bc_gen.cin -backup de604cee0755a3d81944ea96aed12681
@@ -432,11 +432,11 @@ ciyam
 #-----------------------------------------------------------------------------------------------------------#
 
  fg
-./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_peers
+./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_auto -no_peers
 ^C
 
  fg
-./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -log_files=$CDD -files_area=$CDD 13031
+./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -no_auto -log_files=$CDD -files_area=$CDD 13031
 ^C
 
 #-----------------------------------------------------------------------------------------------------------#
@@ -597,7 +597,7 @@ d74a4c88ad8f3fc3295da8967ffa452ac2669d3cbf6dee738fadb180ddfd3751 (photo_5.jpg.00
 #-----------------------------------------------------------------------------------------------------------#
 # Assuming normal files area is owner and at height 5 use this to test incomplete backup recovery           #
 #-----------------------------------------------------------------------------------------------------------#
- ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -log_files=$CDD -files_area=$CDD 13031 &
+ ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -no_auto -log_files=$CDD -files_area=$CDD 13031 &
 
 ./ciyam_client 13031
 file_info -content bc.e3733d121.zenith
@@ -645,7 +645,7 @@ peer_listen 12021 e3733d121
 ;trace 70018
 quit
 
- ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_peers &
+ ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_auto -no_peers &
 
 ./ciyam_client
 ;trace 70018
@@ -665,14 +665,14 @@ vi .files/ciyam_server.log
 #-----------------------------------------------------------------------------------------------------------#
 # Assuming special files area is backup and at height 5 use this to test incomplete clone recovery          #
 #-----------------------------------------------------------------------------------------------------------#
- ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -log_files=$CDD -files_area=$CDD 13031 &
+ ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -no_auto -log_files=$CDD -files_area=$CDD 13031 &
 
  ./ciyam_client -quiet -connect_retries=10 13031
 peer_listen 12021 e3733d121
 ;trace 70018
 quit
 
- ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_peers &
+ ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_auto -no_peers &
 
 ./ciyam_client
 file_info -content bc.e3733d121.zenith
@@ -732,14 +732,14 @@ vi .files/ciyam_server.log
 #-----------------------------------------------------------------------------------------------------------#
 # Assuming special files area is backup and at height 5 use this to test incomplete restore recovery        #
 #-----------------------------------------------------------------------------------------------------------#
- ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -log_files=$CDD -files_area=$CDD 13031 &
+ ./ciyam_server -quiet -sid=de604cee0755a3d81944ea96aed12681 -no_auto -log_files=$CDD -files_area=$CDD 13031 &
 
  ./ciyam_client -quiet -connect_retries=10 13031
 peer_listen 12021 e3733d121
 ;trace 70018
 quit
 
- ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_peers &
+ ./ciyam_server -quiet -sid=9a96178dfe775b4baaeed2488c44a54d -no_auto -no_peers &
 
 ./ciyam_client
 file_info -content bc.e3733d121.zenith
