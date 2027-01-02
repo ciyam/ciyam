@@ -14,6 +14,7 @@
 #  include <map>
 #  include <set>
 #  include <atomic>
+#  include <chrono>
 #  include <memory>
 #  include <string>
 #  include <fstream>
@@ -271,6 +272,8 @@ const int c_minimum_timeout = 30;
 
 const int c_max_empty_chunks = 10;
 
+const int c_min_post_data_rate = 4096;
+
 const size_t c_max_waiting_handlers = 100;
 
 const int c_accept_timeout = 250;
@@ -282,6 +285,9 @@ const int c_ssl_accept_timeout = 1000;
 
 const int c_request_max_time = 2000;
 
+const int c_post_data_free_time = 6000;
+const int c_post_data_read_time = 1000;
+
 const int c_initial_timeout = 500;
 const int c_subsequent_timeout = 100;
 
@@ -290,6 +296,9 @@ const int c_response_timeout = 200;
 const int c_ssl_accept_timeout = 10000;
 
 const int c_request_max_time = 20000;
+
+const int c_post_data_free_time = 60000;
+const int c_post_data_read_time = 10000;
 
 const int c_initial_timeout = 5000;
 const int c_subsequent_timeout = 1000;
@@ -1034,6 +1043,7 @@ void http_request_handler::process_requests( )
          bool is_verbose = false;
 
          bool was_endpoint = false;
+         bool has_unread_data = false;
 
          bool is_json_output = false;
          bool is_text_output = true;
@@ -1075,6 +1085,14 @@ void http_request_handler::process_requests( )
             {
                data = string( data_length, '\0' );
 
+               chrono::steady_clock::time_point started = chrono::steady_clock::now( );
+
+               // NOTE: The timeout for reading data is for each piece of it
+               // so the time for each read is limited in order to check how
+               // quickly the data is being sent (is long enough for a whole
+               // TLS record to arrive when using a very slow connection).
+               up_socket->set_input_limit( c_post_data_read_time );
+
                int received = up_socket->recv_n( ( unsigned char* )data.data( ), data_length, c_subsequent_timeout );
 
                if( received < 0 )
@@ -1090,6 +1108,7 @@ void http_request_handler::process_requests( )
                      size_t remaining = ( data_length - received );
 
                      bool had_error = false;
+                     bool was_too_slow = false;
 
                      size_t empty_chunks = 0;
 
@@ -1099,6 +1118,8 @@ void http_request_handler::process_requests( )
                         cerr << "received = " << received << endl;
                         cerr << "remaining = " << remaining << endl;
 #endif
+                        up_socket->set_input_limit( c_post_data_read_time );
+
                         int next_chunk = up_socket->recv_n(
                          ( unsigned char* )data.data( ) + received, remaining, c_subsequent_timeout );
 #ifdef DEBUG
@@ -1115,19 +1136,43 @@ void http_request_handler::process_requests( )
                         {
                            received += next_chunk;
                            remaining -= next_chunk;
+
+                           empty_chunks = 0;
+                        }
+
+                        // NOTE: After the "free time" must have been sent at
+                        // no less than the minimum rate (on average from the
+                        // start) so that sending very slowly can't be used to
+                        // keep a connection open.
+                        if( remaining && !had_error )
+                        {
+                           int64_t elapsed = chrono::duration_cast< chrono::milliseconds >(
+                            chrono::steady_clock::now( ) - started ).count( );
+
+                           if( ( elapsed > c_post_data_free_time )
+                            && ( received < ( ( elapsed / 1000 ) * c_min_post_data_rate ) ) )
+                              had_error = was_too_slow = true;
                         }
 
                         if( had_error )
                         {
                            data.erase( );
 
-                           error = "unexpected error occurred reading post data";
+                           has_unread_data = true;
+
+                           if( was_too_slow )
+                              // FUTURE: This message should be handled as a server string message.
+                              error = "Post data was sent too slowly.";
+                           else
+                              error = "unexpected error occurred reading post data";
 
                            break;
                         }
                      }
                   }
                }
+
+               up_socket->clear_input_limit( );
             }
             else
                // FUTURE: This message should be handled as a server string message.
@@ -2466,7 +2511,9 @@ void http_request_handler::process_requests( )
             }
          }
 
-         if( was_endpoint )
+         // NOTE: If some of the post data was not read then
+         // close as it would be taken for another request.
+         if( was_endpoint || has_unread_data )
             break;
       }
    }
