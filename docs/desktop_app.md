@@ -49,7 +49,8 @@ From the directory that the package is in (its name ends in `_arm64` if it was b
 sudo apt install ./ciyam-desktop_<version>_amd64.deb
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The app is then in the menu as "CIYAM" (under Internet).
+The app is then in the menu as "CIYAM" (under Internet), or can be started with the command `ciyam-desktop`. It is
+installed in `/opt/ciyam-desktop`.
 
 Using it for the first time
 ---------------------------

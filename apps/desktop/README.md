@@ -12,8 +12,9 @@ On Ubuntu, Linux Mint or Debian, from the folder the `.deb` is in (`_arm64` in i
 
     sudo apt install ./ciyam-desktop_<version>_amd64.deb
 
-**CIYAM** is then in the menu, under Internet, and `ciyam-desktop` starts it from a terminal, with the same options as below. Chromium's
-sandbox is set up as it installs. `sudo apt remove ciyam-desktop` takes it off, leaving your own data (see "Its data" below).
+**CIYAM** is then in the menu, under Internet, and `ciyam-desktop` starts it from a terminal, with the same options as below. It is installed
+in `/opt/ciyam-desktop` (named by `productName` under `build` in `package.json`), and Chromium's sandbox is set up with it.
+`sudo apt remove ciyam-desktop` takes it off, leaving your own data (see "Its data" below).
 
 A newer version is installed the same way over the old one, keeping the node chosen and the sign in - it doesn't look for one itself.
 **Quit** the app first (closing its window leaves it in the tray), or the old version goes on running until you do.

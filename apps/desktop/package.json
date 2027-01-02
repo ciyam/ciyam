@@ -2,7 +2,7 @@
    "name": "ciyam-desktop",
    "productName": "CIYAM",
    "desktopName": "ciyam-desktop.desktop",
-   "version": "0.2.7",
+   "version": "0.2.8",
    "description": "A window of its own for the apps of a CIYAM node.",
    "homepage": "https://ciyam.org",
    "author": "CIYAM Developers",
@@ -28,6 +28,7 @@
    },
    "build": {
       "appId": "org.ciyam.desktop",
+      "productName": "ciyam-desktop",
       "publish": null,
       "npmRebuild": false,
       "electronDist": "node_modules/electron/dist",
@@ -47,7 +48,8 @@
          "vendor": "CIYAM Developers",
          "synopsis": "CIYAM",
          "executableName": "ciyam-desktop",
-         "syncDesktopName": true
+         "syncDesktopName": true,
+         "desktop": { "entry": { "Name": "CIYAM" } }
       },
       "deb": {
          "artifactName": "${name}_${version}_${arch}.${ext}",
