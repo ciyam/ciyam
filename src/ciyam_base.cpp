@@ -381,6 +381,7 @@ int64_t g_ext_ip_check_tm_val;
 
 string g_get_name;
 string g_set_name;
+string g_tls_name;
 
 string g_cube_name;
 string g_none_name;
@@ -394,6 +395,13 @@ string g_system_name;
 
 string g_decrement_name;
 string g_increment_name;
+
+string g_progress_clear_name;
+string g_progress_count_name;
+string g_progress_fracs_name;
+string g_progress_prior_name;
+string g_progress_total_name;
+string g_progress_value_name;
 
 string g_gteq_session_queue_name;
 
@@ -5377,6 +5385,7 @@ void init_globals( const char* p_sid, int* p_port, int* p_use_udp, int* p_web_po
 
       g_get_name = get_special_var_name( e_special_var_get );
       g_set_name = get_special_var_name( e_special_var_set );
+      g_tls_name = get_special_var_name( e_special_var_tls );
 
       g_cube_name = get_special_var_name( e_special_var_cube );
       g_none_name = get_special_var_name( e_special_var_none );
@@ -5390,6 +5399,13 @@ void init_globals( const char* p_sid, int* p_port, int* p_use_udp, int* p_web_po
 
       g_decrement_name = get_special_var_name( e_special_var_decrement );
       g_increment_name = get_special_var_name( e_special_var_increment );
+
+      g_progress_clear_name = get_special_var_name( e_special_var_progress_clear );
+      g_progress_count_name = get_special_var_name( e_special_var_progress_count );
+      g_progress_fracs_name = get_special_var_name( e_special_var_progress_fracs );
+      g_progress_prior_name = get_special_var_name( e_special_var_progress_prior );
+      g_progress_total_name = get_special_var_name( e_special_var_progress_total );
+      g_progress_value_name = get_special_var_name( e_special_var_progress_value );
 
       g_gteq_session_queue_name = get_special_var_name( e_special_var_gteq_session_queue );
 
@@ -10301,35 +10317,23 @@ string get_session_variable(
 
    if( gtp_session )
    {
-      string progress_clear_name( get_special_var_name( e_special_var_progress_clear ) );
-      string progress_value_name( get_special_var_name( e_special_var_progress_value ) );
-
       if( gtp_session->using_tls )
       {
-         string tls_name( get_special_var_name( e_special_var_tls ) );
-
-         if( !gtp_session->variables.count( tls_name ) )
-            gtp_session->variables.insert( make_pair( tls_name, c_true_value ) );
+         if( !gtp_session->variables.count( g_tls_name ) )
+            gtp_session->variables.insert( make_pair( g_tls_name, c_true_value ) );
       }
 
-      if( name == progress_clear_name )
+      if( name == g_progress_clear_name )
       {
-         string progress_count_name( get_special_var_name( e_special_var_progress_count ) );
-         string progress_fracs_name( get_special_var_name( e_special_var_progress_fracs ) );
-         string progress_prior_name( get_special_var_name( e_special_var_progress_prior ) );
-         string progress_total_name( get_special_var_name( e_special_var_progress_total ) );
-
-         gtp_session->variables[ progress_count_name ] = c_false_value;
-         gtp_session->variables[ progress_fracs_name ] = c_false_value;
-         gtp_session->variables[ progress_prior_name ] = c_false_value;
-         gtp_session->variables[ progress_total_name ] = c_false_value;
+         gtp_session->variables[ g_progress_count_name ] = c_false_value;
+         gtp_session->variables[ g_progress_fracs_name ] = c_false_value;
+         gtp_session->variables[ g_progress_prior_name ] = c_false_value;
+         gtp_session->variables[ g_progress_total_name ] = c_false_value;
       }
-      else if( name == progress_value_name )
+      else if( name == g_progress_value_name )
       {
-         string progress_count_name( get_special_var_name( e_special_var_progress_count ) );
-         string progress_total_name( get_special_var_name( e_special_var_progress_total ) );
-
-         if( gtp_session->variables.count( progress_count_name ) && gtp_session->variables.count( progress_total_name ) )
+         if( gtp_session->variables.count( g_progress_count_name )
+          && gtp_session->variables.count( g_progress_total_name ) )
          {
             size_t fracs = 0;
             size_t prior = 0;
@@ -10337,26 +10341,22 @@ string get_session_variable(
             unsigned long count = 0;
             unsigned long total = 0;
 
-            string progress_fracs_name( get_special_var_name( e_special_var_progress_fracs ) );
+            if( gtp_session->variables.count( g_progress_fracs_name ) )
+               fracs = from_string< size_t >( gtp_session->variables[ g_progress_fracs_name ] );
 
-            if( gtp_session->variables.count( progress_fracs_name ) )
-               fracs = from_string< size_t >( gtp_session->variables[ progress_fracs_name ] );
+            if( gtp_session->variables.count( g_progress_prior_name ) )
+               prior = from_string< size_t >( gtp_session->variables[ g_progress_prior_name ] );
 
-            string progress_prior_name( get_special_var_name( e_special_var_progress_prior ) );
+            if( gtp_session->variables.count( g_progress_count_name ) )
+               count = from_string< unsigned long >( gtp_session->variables[ g_progress_count_name ] );
 
-            if( gtp_session->variables.count( progress_prior_name ) )
-               prior = from_string< size_t >( gtp_session->variables[ progress_prior_name ] );
+            if( gtp_session->variables.count( g_progress_total_name ) )
+               total = from_string< unsigned long >( gtp_session->variables[ g_progress_total_name ] );
 
-            if( gtp_session->variables.count( progress_count_name ) )
-               count = from_string< unsigned long >( gtp_session->variables[ progress_count_name ] );
+            gtp_session->variables[ g_progress_value_name ] = format_percentage( fracs, prior, count, total );
 
-            if( gtp_session->variables.count( progress_total_name ) )
-               total = from_string< unsigned long >( gtp_session->variables[ progress_total_name ] );
-
-            gtp_session->variables[ progress_value_name ] = format_percentage( fracs, prior, count, total );
-
-            gtp_session->variables[ progress_fracs_name ] = to_string( fracs );
-            gtp_session->variables[ progress_prior_name ] = to_string( prior );
+            gtp_session->variables[ g_progress_fracs_name ] = to_string( fracs );
+            gtp_session->variables[ g_progress_prior_name ] = to_string( prior );
          }
       }
 
