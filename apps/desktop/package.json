@@ -3,7 +3,7 @@
    "productName": "CIYAM",
    "desktopName": "ciyam-desktop.desktop",
    "version": "0.2.8",
-   "description": "A window of its own for the apps of a CIYAM node.",
+   "description": "Secure peer-to-peer node desktop application.",
    "homepage": "https://ciyam.org",
    "author": "CIYAM Developers",
    "license": "MIT",
