@@ -1099,6 +1099,8 @@ void http_request_handler::process_requests( )
                {
                   data.erase( );
 
+                  has_unread_data = true;
+
                   error = "unexpected error occurred reading post data";
                }
                else
@@ -1175,9 +1177,16 @@ void http_request_handler::process_requests( )
                up_socket->clear_input_limit( );
             }
             else
+            {
+               has_unread_data = true;
+
                // FUTURE: This message should be handled as a server string message.
                error = "Post data was too large (maximum allowed is " + format_bytes( g_max_post_data_allowed ) + ").";
+            }
          }
+         else if( header_info.count( c_http_content_length_header )
+          && ( from_string< size_t >( header_info[ c_http_content_length_header ] ) > 0 ) )
+            has_unread_data = true;
 
          // NOTE: If POST content is "application/ciyam" then it is processed
          // now as a replacement HTTP request (but it will retain all headers
