@@ -23,17 +23,22 @@ cd dist
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 If you were given one then check it before installing it. The files `SHA256SUMS` and `SHA256SUMS.asc` should have
-come with it, along with the signer's public key (which is only added once):
+come with it. The public key that it is signed with is at <https://ciyam.org/pubkey.txt> (and is only added once):
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-gpg --import <public key file>
+gpg --import pubkey.txt
 gpg --verify SHA256SUMS.asc SHA256SUMS
 sha256sum -c SHA256SUMS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The first of the two checks should say "Good signature" and the second "OK". A warning that the key is not
-certified just means that `gpg` has not been told to trust it, so compare its fingerprint with one that you were
-given some other way.
+certified just means that `gpg` has not been told to trust it, so check that the fingerprint shown is this one:
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+88D3 914B F7FE FFF4 DA21  BA6A 8F6B 0F01 6487 B480
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+(this key is for 2027, and expires at the end of it)
 
 Installing it
 -------------

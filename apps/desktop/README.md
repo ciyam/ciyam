@@ -19,10 +19,12 @@ A newer version is installed the same way over the old one, keeping the node cho
 **Quit** the app first (closing its window leaves it in the tray), or the old version goes on running until you do.
 
 To check a `.deb` before installing it, with `SHA256SUMS` and its signature `SHA256SUMS.asc` beside it - the first needs the signer's
-public key, added once with `gpg --import <its file>`:
+public key (https://ciyam.org/pubkey.txt), added once with `gpg --import pubkey.txt`:
 
     gpg --verify SHA256SUMS.asc SHA256SUMS
     sha256sum -c SHA256SUMS
+
+The key's fingerprint, for 2027, is `88D3 914B F7FE FFF4 DA21  BA6A 8F6B 0F01 6487 B480`.
 
 ## Building the .deb
 
