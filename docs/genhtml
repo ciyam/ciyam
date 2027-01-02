@@ -10,7 +10,7 @@
 for i in *.md; do sed -i -e "s/<storage>/\&lt;storage\&gt;/g" -e "s/<flags>/\&lt;flags\&gt;/g"\
  -e "s/<directory>/\&lt;directory\&gt;/g" -e "s/<trace_flags>/\&lt;trace_flags\&gt;/g" -e "s/<log_files_path>/\&lt;log_files_path\&gt;/g" "$i"; done
 
-for i in *.md; do p="${i%.*}" && echo "$p" && pandoc -i $p.md -o $p.htm; done
+for i in *.md; do p="${i%.*}" && echo "$p" && pandoc -f markdown-raw_html -i $p.md -o $p.htm; done
 
 ls -1 *.md | sed -e "s/\.md$//" >~genhtml.lst
 

@@ -7,26 +7,24 @@
 <title>CIYAM Docs - `{`(`?`$title`)`$title`,`$line0`}</title>
 
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="copyright" content="Copyright 2012-`{`$y`} CIYAM Developers" />
 
 <link rel="stylesheet" href="document.css" type="text/css"/>
 </head>
 
-<div id="content">
+<body>
 <div id="header">
-   <div id="appname"><a href="//ciyam.org/docs">Docs</a></div>
-   <h3 class="right-top">`{`(`?`$title`)`$title`,`$line0`}</h3>
+   <div id="appname"><a href="index.html">Docs</a></div>
 </div>
 
 <div id="main">
 `{`$htms`}
 </div>
 
-<div style="visibility: visible;" id="footer">
-<p>
-<div class="footer-icon"><a target="_blank" href="//ciyam.org/"><img src="logo-gryscl-128.png" /></a></div>
+<div id="footer">
+<a target="_blank" href="//ciyam.org/"><img src="logo-gryscl-128.png" alt="CIYAM" /></a>
 &copy; 2012-`{`$y`} CIYAM Developers
-</p>
 </div>
 </body>
 

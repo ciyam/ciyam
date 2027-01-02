@@ -53,145 +53,207 @@
    font-weight: 600;
 }
 
-
-* html .clearfix,* html .group
+*
 {
-   height:1%;
-   overflow:visible;
-}
-
-*+html .clearfix,*+html .group
-{
-   min-height:1%;
-}
-
-.clearfix:after
-{
-   clear: both;
-   content: ".";
-   display: block;
-   height: 0;
-   visibility: hidden;
-   font-size: 0;
-}
-
-html
-{
-   height: 100%;
-   min-height: 100%;
-}
-
-h3
-{
-   color: #30D0F0;
-   font-size: 30px;
-   margin: 0;
-   padding: 0;
-   font-weight: 400;
-   margin-bottom: 20px;
-   margin-top: 10px;
-}
-
-h3.right-top
-{
-   color: #888;
-   width: auto;
-   float: right;
-   margin-top: 26px;
-}
-
-h4
-{
-   color: #888;
-   font-size: 20px;
+   box-sizing: border-box;
 }
 
 body
 {
    font-family: 'Open Sans', sans-serif;
-   font-size: 14px;
-   padding: 0px;
-   margin: 0px;
-   height: 100%;
-   min-height: 100%;
-   background: url(background_texture.png) #ccc;
+   font-size: 16px;
+   line-height: 1.6;
+   color: #2A3236;
+   padding: 0;
+   margin: 0;
+   background: url(background_texture.png) #F4F4F4;
+   -webkit-text-size-adjust: 100%;
+}
+
+a
+{
+   color: #0B7288;
+   text-underline-offset: 2px;
+}
+
+a:hover
+{
+   color: #054E5E;
+}
+
+h2
+{
+   color: #1D2528;
+   font-size: 22px;
+   line-height: 1.3;
+   font-weight: 600;
+   margin: 40px 0 12px 0;
+}
+
+#main > h2:first-child
+{
+   font-size: 32px;
+   font-weight: 400;
+   margin: 0 0 20px 0;
+   padding-bottom: 14px;
+   border-bottom: 1px solid #D5DADC;
+}
+
+h3
+{
+   color: #1D2528;
+   font-size: 18px;
+   font-weight: 600;
+   margin: 28px 0 10px 0;
+}
+
+p, ul, ol
+{
+   margin: 0 0 16px 0;
+}
+
+li
+{
+   margin-bottom: 6px;
+}
+
+code
+{
+   font-family: Consolas, 'DejaVu Sans Mono', Menlo, monospace;
+   font-size: 0.92em;
+   background: #E7ECEE;
+   border-radius: 3px;
+   padding: 1px 5px;
+   overflow-wrap: break-word;
 }
 
 pre
 {
-   font-size: 15px;
+   line-height: 1.5;
+   background: #FFFFFF;
+   border: 1px solid #D5DADC;
+   border-radius: 4px;
+   margin: 0 0 20px 0;
+   padding: 12px 16px;
+   overflow-x: auto;
 }
 
-#content
+pre code
 {
-   width: 100%;
-   margin: 0px auto;
-   text-align: center;
-   height: auto !important;
-   height: 100%;
-   min-height: 100%;
+   font-size: 14px;
+   background: none;
+   padding: 0;
+   overflow-wrap: normal;
+}
+
+table
+{
+   display: block;
+   border-collapse: collapse;
+   margin: 0 0 20px 0;
+   overflow-x: auto;
+}
+
+th, td
+{
+   text-align: left;
+   vertical-align: top;
+   border-bottom: 1px solid #D5DADC;
+   padding: 8px 20px 8px 0;
 }
 
 #header
 {
-   width: 90%;
-   max-width: 990px;
-   height: 90px;
-   margin: 0px auto;
-   background: url(name_small.png) center left no-repeat;
-   display: block;
-   position: relative;
+   max-width: 860px;
+   margin: 0 auto;
+   padding: 28px 24px;
 }
 
 #header #appname a
 {
-   clear: both;
-   color: #888;
-   float: left;
-   font-size: 1.6em;
-   margin-top: 35px;
+   display: inline-block;
+   color: #6A7377;
+   font-size: 22px;
+   line-height: 30px;
    padding-left: 118px;
    text-decoration: none;
-}
-
-#header #appname a:focus
-{
-   outline: 0;
+   background: url(name_small.png) left center no-repeat;
 }
 
 #main
 {
-   text-align: left;
-   width: 990px;
+   max-width: 860px;
    margin: 0 auto;
-   padding-bottom: 40px;
+   padding: 12px 24px 40px 24px;
 }
 
-#main #text
+.section
 {
-   text-align: left;
+   margin-bottom: 28px;
+}
+
+.section h2
+{
+   font-size: 20px;
+   margin: 0 0 8px 0;
+}
+
+.section p
+{
+   margin: 0 0 6px 0;
 }
 
 #footer
 {
-   width: 100%;
-   height: 178px;
+   color: #6A7377;
+   font-size: 14px;
    text-align: center;
-   position: relative;
-   left: 0;
-   bottom: 0;
-   visibility: hidden;
+   padding: 20px 24px 40px 24px;
 }
 
-#footer .footer-icon
+#footer img
 {
-   width: 128px;
-   height: 128px;
-   margin: 0 auto;
-}
-
-#footer .footer-icon img,  #footer a.footer-icon
-{
+   display: block;
+   width: 96px;
+   height: 96px;
    border: 0;
+   margin: 0 auto 8px auto;
 }
 
+@media ( max-width: 600px )
+{
+   #header
+   {
+      padding: 18px 16px;
+   }
+
+   #main
+   {
+      padding: 8px 16px 32px 16px;
+   }
+
+   #main > h2:first-child
+   {
+      font-size: 26px;
+   }
+
+   h2
+   {
+      font-size: 20px;
+      margin-top: 32px;
+   }
+}
+
+@media ( min-width: 760px )
+{
+   #sections
+   {
+      columns: 2;
+      column-gap: 48px;
+   }
+
+   .section
+   {
+      break-inside: avoid;
+   }
+}
