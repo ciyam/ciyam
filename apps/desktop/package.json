@@ -5,6 +5,7 @@
    "version": "0.2.7",
    "description": "A window of its own for the apps of a CIYAM node.",
    "homepage": "https://ciyam.org",
+   "author": "CIYAM Developers",
    "license": "MIT",
    "private": true,
    "main": "main.js",
@@ -15,6 +16,15 @@
    "devDependencies": {
       "electron": "45.8.3",
       "electron-builder": "26.18.0"
+   },
+   "overrides": {
+      "tar": "8.2.2",
+      "semver@~7.7.3": "7.8.6",
+      "minimatch@^9.0.3": "11.0.28",
+      "minimatch@^10.2.5": "11.0.28"
+   },
+   "allowScripts": {
+      "electron-winstaller": false
    },
    "build": {
       "appId": "org.ciyam.desktop",

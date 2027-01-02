@@ -33,7 +33,7 @@ command -v ar >/dev/null || fail "'ar' is needed:  sudo apt install binutils"
 # NOTE: What the app is run with from here is replaced, which would break one that is running.
 pgrep -f "$( pwd )/node_modules/electron/dist/" >/dev/null && fail "The app is running from here - quit it first."
 
-npm ci || fail "What it is built with couldn't be installed."
+npm ci --no-fund || fail "What it is built with couldn't be installed."
 
 # NOTE: Electron fetched by its own package, which checks it against the sums inside that package - "electron-builder" would only check it
 # against a list fetched from the same place ("electronDist" in "package.json").

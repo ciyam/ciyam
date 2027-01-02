@@ -36,6 +36,13 @@ On Linux, with Node.js 22.12 or later (see "On Linux" below) and `ar` (`sudo apt
 It takes about two minutes, needs no root, and leaves the `.deb` (about 100 MB) and `SHA256SUMS` in `dist`. What it is built with comes
 at the versions in `package-lock.json`, each checked as it is fetched.
 
+npm says that `inflight`, `rimraf`, `glob` and `boolean` are no longer supported. `electron-builder` still asks for them, and there is nothing to
+do about it. They are only used for the build, and none of them is in the `.deb`.
+
+It should say "found 0 vulnerabilities". As more are reported it may not, and `npm audit fix` can't help where `electron-builder` asks for an older
+version - the newer one is named under `overrides` in `package.json` instead, and the package built and tried again. Not `npm audit fix --force`, which
+puts in a much older `electron-builder`.
+
 It replaces `node_modules`, so quit the app first if it is running from here, and afterwards set its sandbox up again to run it from
 here (see "The sandbox" below). The installed app needs neither.
 
