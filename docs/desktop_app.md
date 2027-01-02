@@ -38,7 +38,7 @@ certified just means that `gpg` has not been told to trust it, so check that the
 88D3 914B F7FE FFF4 DA21  BA6A 8F6B 0F01 6487 B480
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-(this key is for 2027, and expires at the end of it)
+(this key is for 2027, and expires at the end of it - the source's own `apps/desktop/README.md` gives it as well)
 
 Installing it
 -------------

@@ -67,6 +67,7 @@ body
    padding: 0;
    margin: 0;
    background: url(background_texture.png) #F4F4F4;
+   overflow-wrap: break-word;
    -webkit-text-size-adjust: 100%;
 }
 
@@ -124,7 +125,6 @@ code
    background: #E7ECEE;
    border-radius: 3px;
    padding: 1px 5px;
-   overflow-wrap: break-word;
 }
 
 pre
@@ -143,7 +143,6 @@ pre code
    font-size: 14px;
    background: none;
    padding: 0;
-   overflow-wrap: normal;
 }
 
 table
@@ -255,5 +254,19 @@ th, td
    .section
    {
       break-inside: avoid;
+   }
+}
+
+@media print
+{
+   pre
+   {
+      white-space: pre-wrap;
+      overflow: visible;
+   }
+
+   table
+   {
+      display: table;
    }
 }
